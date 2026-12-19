@@ -37,6 +37,21 @@ test('markup has no comment, inline style, literal copy, or blank line', () => {
   ]);
 });
 
+test('blank lines inside preformatted text and a text area stay', () => {
+  expect(markupProblems('page.astro', '<pre>one\n\ntwo</pre>\n')).toEqual([
+    'page.astro has visible text outside source/copy.ts',
+  ]);
+  expect(markupProblems('page.astro', '<textarea>one\n\ntwo</textarea>\n')).toEqual([
+    'page.astro has visible text outside source/copy.ts',
+  ]);
+  expect(markupProblems('page.astro', '<div>\n\n<p></p>\n<pre>one\n\ntwo</pre>\n</div>\n')).toEqual(
+    [
+      'page.astro has visible text outside source/copy.ts',
+      'page.astro has a blank line inside html',
+    ],
+  );
+});
+
 test('visible copy is found in attributes, expressions, and fragments', () => {
   expect(markupProblems('a.astro', "<Image alt='Sand' src={sand} />\n")).toEqual([
     'a.astro has visible text outside source/copy.ts',
