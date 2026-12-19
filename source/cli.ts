@@ -14,6 +14,7 @@ export enum Command {
   ASSET_USAGE = 'asset-usage',
   BUILT_ASSETS = 'built-assets',
   CHECK = 'check',
+  COMMIT_MESSAGE = 'commit-message',
   COMMIT_TITLE = 'commit-title',
   DEAD_CODE = 'dead-code',
   DUPLICATES = 'duplicates',
@@ -21,6 +22,7 @@ export enum Command {
   LIGHTHOUSE = 'lighthouse',
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
+  PULL_REQUEST = 'pull-request',
   SORTED = 'sorted',
   SOURCE = 'source',
   STYLES = 'styles',
@@ -58,20 +60,19 @@ function packageFile(specifier: string, relativePath: string): string {
   return join(dirname(resolvedPath), relativePath);
 }
 
-async function run(current: Command): Promise<number> {
+function run(current: Command): number | Promise<number> {
   process.argv.splice(FIRST_ARGUMENT_INDEX, 1);
   switch (current) {
     case Command.ASSET_USAGE:
-      await import('#source/commands/check-unused-assets');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-unused-assets');
     case Command.BUILT_ASSETS:
-      await import('#source/commands/check-built-assets');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-built-assets');
     case Command.CHECK:
       return runChecks();
+    case Command.COMMIT_MESSAGE:
+      return runModule('#source/commands/clean-commit-message');
     case Command.COMMIT_TITLE:
-      await import('#source/commands/check-commit-message');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-commit-message');
     case Command.DEAD_CODE:
       return runTool(
         packageFile('knip', '../bin/knip.js'),
@@ -82,27 +83,19 @@ async function run(current: Command): Promise<number> {
     case Command.FORMAT:
       return runFormatters();
     case Command.LIGHTHOUSE:
-      await import('#source/commands/check-lighthouse');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-lighthouse');
     case Command.LINE_ENDINGS:
-      await import('#source/commands/check-line-endings');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-line-endings');
     case Command.LINT:
-      return runTool(
-        packageFile('oxlint/package.json', 'bin/oxlint'),
-        [['--type-aware'], commandArguments].flat(),
-        [],
-        { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
-      );
+      return runLint();
+    case Command.PULL_REQUEST:
+      return runModule('#source/commands/clean-pull-request');
     case Command.SORTED:
-      await import('#source/commands/check-sorted');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-sorted');
     case Command.SOURCE:
-      await import('#source/commands/check-source-rules');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-source-rules');
     case Command.STYLES:
-      await import('#source/commands/check-styles');
-      return Number(process.exitCode ?? 0);
+      return runModule('#source/commands/check-styles');
   }
 }
 
@@ -124,6 +117,20 @@ function runFormatters(): number {
     runTool(join(import.meta.dirname, 'commands', script), checkOption, ['--import', 'tsx']),
   );
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
+}
+
+function runLint(): number {
+  return runTool(
+    packageFile('oxlint/package.json', 'bin/oxlint'),
+    [['--type-aware'], commandArguments].flat(),
+    [],
+    { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
+  );
+}
+
+async function runModule(path: string): Promise<number> {
+  await import(path);
+  return Number(process.exitCode ?? 0);
 }
 
 function runTool(

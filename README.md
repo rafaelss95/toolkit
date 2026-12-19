@@ -28,6 +28,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
 - `toolkit built-assets` fails on an image that no built page shows
 - `toolkit check` runs lint, styles, format with `--check`, sorted, line-endings, source, duplicates, and dead-code
+- `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
@@ -35,11 +36,31 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit lighthouse` runs Lighthouse on the built site
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information
+- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
 
 <!-- end sorted -->
+
+## Tool attribution
+
+Coding tools sign their work: `Co-authored-by: Claude …`, `🤖 Generated with …`, `Claude-Session: …`, and the like. With squash merges, the pull request description becomes the commit on `main`, and GitHub adds the co-authors of the squashed commits. The toolkit keeps those lines out of the history in two places:
+
+- A `commit-msg` hook removes them as the commit is written. With [Husky](https://typicode.github.io/husky/) or a plain `.githooks/commit-msg` file, the hook runs `toolkit commit-message "$1"`.
+- The reusable workflow removes them from the pull request description and fails while a commit of the pull request still has one:
+
+```yaml
+jobs:
+  tool-attribution:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: rafaelss95/toolkit/.github/workflows/tool-attribution.yml@main
+```
+
+Co-authors who are people, `Signed-off-by`, and issue references such as `Closes #12` stay.
 
 ## Secrets
 

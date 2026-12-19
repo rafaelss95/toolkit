@@ -31,3 +31,12 @@ jobs:
   secrets:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     uses: ./.github/workflows/secrets.yml
+
+  tool-attribution:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/tool-attribution.yml
+    with:
+      toolkit-ref: ${{ github.head_ref }}
