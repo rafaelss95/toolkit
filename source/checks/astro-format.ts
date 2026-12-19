@@ -5,7 +5,7 @@ const FRONTMATTER_CLOSING_LENGTH = 4;
 const blankLinesPattern = /\n(?:[^\S\n]*\n)+/gu;
 const leadingBlankLinesPattern = /^(?:[^\S\n]*\n)+/u;
 const protectedBlockPattern =
-  /(<(?:pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/(?:pre|script|style|textarea)>)/giu;
+  /(<pre\b[^>]*>[\s\S]*?<\/pre>|<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<textarea\b[^>]*>[\s\S]*?<\/textarea>)/giu;
 const protectedBlockStartPattern = /^<(?:pre|script|textarea)\b/iu;
 
 export function stripMarkupBlankLines(text: string): string {

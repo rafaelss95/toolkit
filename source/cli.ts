@@ -1,15 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
+import { isRecord } from '#source/json-values';
 
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
 const [, cliPath = ''] = process.argv;
 const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
-const filesIgnoredByFormat = ['*.astro', '*.css', 'package-lock.json'] as const;
 const isCheckMode = commandArguments.includes('--check');
 
 export enum Command {
@@ -162,8 +162,10 @@ function sharedFormatArguments(): ReadonlyArray<string> {
     return [];
   }
   const configurationPath = join(import.meta.dirname, '..', FORMAT_CONFIGURATION_FILE_NAME);
-  const ignoredPatterns = filesIgnoredByFormat.map((name) => `!**/${name}`);
-  return [['--config', configurationPath, '.'], ignoredPatterns].flat();
+  const shared: unknown = JSON.parse(readFileSync(configurationPath, 'utf8'));
+  const patterns = isRecord(shared) ? shared.ignorePatterns : null;
+  const ignored = Array.isArray(patterns) ? patterns.map((name) => `!**/${String(name)}`) : [];
+  return [['--config', configurationPath, '.'], ignored].flat();
 }
 
 const current = commandFrom(command);

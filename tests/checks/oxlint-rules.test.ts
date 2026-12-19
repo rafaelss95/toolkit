@@ -173,6 +173,17 @@ test('the settings of an extended configuration count', () => {
   expect(oxlintConfigurationProblems(root)).toEqual([]);
 });
 
+test('a reason goes when the project turns an inherited rule back on', () => {
+  const root = writeTree({
+    '.oxlintrc.json': JSON.stringify({ extends: ['./shared.json'], rules: { 'one-var': 'error' } }),
+    'docs/lint-exceptions.md': EXCEPTIONS,
+    'shared.json': JSON.stringify(validConfiguration),
+  });
+  expect(oxlintConfigurationProblems(root)).toEqual([
+    '.oxlintrc.json rule one-var has a reason in docs/lint-exceptions.md but is not off',
+  ]);
+});
+
 test('a project answers for what it changes over the extended configuration', () => {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify({

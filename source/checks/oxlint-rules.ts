@@ -55,8 +55,7 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
   if (configuration == null) {
     return [`${OXLINT_CONFIGURATION_PATH} is not plain JSON without comments`];
   }
-  const inherited = inheritedLayers(configurationPath, configuration);
-  const layers = [inherited, [configuration]].flat();
+  const layers = [inheritedLayers(configurationPath, configuration), [configuration]].flat();
   const rules = mergedRecords(layers, 'rules') ?? {};
   const exceptionsPath = join(root, LINT_EXCEPTIONS_PATH);
   const exceptionsText = existsSync(exceptionsPath) ? readFileSync(exceptionsPath, 'utf8') : '';
@@ -66,8 +65,8 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
     magicNumberProblems(rules['no-magic-numbers']),
     maximumLineProblems(rules['max-lines']),
     disabledRuleProblems(
-      disabledRuleNames([configuration]),
-      disabledRuleNames(inherited),
+      disabledRuleNames(configuration),
+      disabledRuleNames({ overrides: mergedLists(layers, 'overrides'), rules }),
       lintExceptionReasons(exceptionsText),
     ),
   ]
@@ -89,11 +88,9 @@ function categoryProblems(categories: JsonRecord | null): ReadonlyArray<string> 
   return problems;
 }
 
-function disabledRuleNames(layers: ReadonlyArray<JsonRecord>): ReadonlySet<string> {
+function disabledRuleNames({ overrides, rules }: JsonRecord): ReadonlySet<string> {
   const names = new Set<string>();
-  const ruleSets = layers.flatMap(({ overrides, rules }) =>
-    [[recordOrEmpty(rules)], overrideRules(overrides)].flat(),
-  );
+  const ruleSets = [[recordOrEmpty(rules)], overrideRules(overrides)].flat();
   for (const [name, value] of ruleSets.flatMap((ruleSet) => Object.entries(ruleSet))) {
     if (!isOff(value)) {
       continue;
@@ -104,19 +101,19 @@ function disabledRuleNames(layers: ReadonlyArray<JsonRecord>): ReadonlySet<strin
 }
 
 function disabledRuleProblems(
+  ownDisabledRules: ReadonlySet<string>,
   disabledRules: ReadonlySet<string>,
-  inheritedDisabledRules: ReadonlySet<string>,
   reasons: ReadonlyMap<string, string>,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const name of disabledRules) {
+  for (const name of ownDisabledRules) {
     if ((reasons.get(name) ?? '').length > 0) {
       continue;
     }
     problems.push(`rule ${name} is off without a reason in ${LINT_EXCEPTIONS_PATH}`);
   }
   for (const name of reasons.keys()) {
-    if (disabledRules.has(name) || inheritedDisabledRules.has(name)) {
+    if (disabledRules.has(name)) {
       continue;
     }
     problems.push(`rule ${name} has a reason in ${LINT_EXCEPTIONS_PATH} but is not off`);
