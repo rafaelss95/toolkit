@@ -6,18 +6,20 @@ const assetFolders = [
   { path: 'src/assets/', referencePrefix: 'assets/' },
 ] as const;
 const sourceFolders = ['source/', 'src/'] as const;
-const checkFolder = 'source/checks/';
+const CHECK_FOLDER = 'source/checks/';
 const globCallPattern = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
 const globWildcardPattern = /\*/gu;
 const regularExpressionCharacters = /[$()+.?[\\\]^{|}]/gu;
 const platformFilePaths = new Set<string>(['public/_headers']);
-const siteConfigPath = 'astro.config.ts';
+const SITE_CONFIG_PATH = 'astro.config.ts';
 
 export function isAssetUsageSource(filePath: string): boolean {
-  if (filePath.startsWith(checkFolder) || !isModuleImportFile(filePath)) {
+  if (filePath.startsWith(CHECK_FOLDER) || !isModuleImportFile(filePath)) {
     return false;
   }
-  return filePath === siteConfigPath || sourceFolders.some((folder) => filePath.startsWith(folder));
+  return (
+    filePath === SITE_CONFIG_PATH || sourceFolders.some((folder) => filePath.startsWith(folder))
+  );
 }
 
 export function assetUsageProblems(

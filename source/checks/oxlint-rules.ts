@@ -18,7 +18,7 @@ const allowedMagicNumberIgnoreOptions = new Set<string>([
 ]);
 const exceptionRowPattern = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
-const maximumFileLineCount = 1000;
+const MAXIMUM_FILE_LINE_COUNT = 1000;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
 const requiredMagicNumberOptions = new Map<string, boolean>([
   ['detectObjects', false],
@@ -163,8 +163,8 @@ function magicNumberProblems(rule: unknown): ReadonlyArray<string> {
 
 function maximumLineProblems(rule: unknown): ReadonlyArray<string> {
   const [severity, options] = Array.isArray(rule) ? (rule as ReadonlyArray<unknown>) : [];
-  if (severity !== 'error' || !isRecord(options) || options.max !== maximumFileLineCount) {
-    return [`max-lines must limit files to ${String(maximumFileLineCount)} lines`];
+  if (severity !== 'error' || !isRecord(options) || options.max !== MAXIMUM_FILE_LINE_COUNT) {
+    return [`max-lines must limit files to ${String(MAXIMUM_FILE_LINE_COUNT)} lines`];
   }
   return [];
 }

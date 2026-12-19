@@ -1,7 +1,7 @@
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
 const declarationPattern = /(?:^|[;{\s])(margin(?:-[a-z]+)*)\s*:\s*([^;}]+)/gu;
-const resetFileSuffix = '/reset.css';
+const RESET_FILE_SUFFIX = '/reset.css';
 const scrollbarTrackRulePattern = /[^{};]*::-webkit-scrollbar-track\s*\{[^{}]*\}/gu;
 
 export function marginProblems(filePath: string, style: string): ReadonlyArray<string> {
@@ -22,5 +22,5 @@ function isAllowedMargin(filePath: string, name: string, value: string): boolean
   if (name === 'margin-inline' && value === 'auto') {
     return true;
   }
-  return filePath.endsWith(resetFileSuffix) && name === 'margin' && value === '0';
+  return filePath.endsWith(RESET_FILE_SUFFIX) && name === 'margin' && value === '0';
 }

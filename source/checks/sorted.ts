@@ -18,7 +18,7 @@ import { parsedSource } from '#source/checks/syntax-tree';
 const LIST_MARKER_LENGTH = 2;
 const checkScriptPattern = /"check":\s*"([^"]+)"/u;
 const classAttributePattern = /(?<![\w:-])(?:class|className)=(?:"([^"{}]*)"|'([^'{}]*)')/gu;
-const minimumSortableCount = 2;
+const MINIMUM_SORTABLE_COUNT = 2;
 const sortMarkerPattern = /<!-- sort:([a-z0-9-]+) -->/gu;
 const sortableLiteralPattern = /^[a-z0-9.*/_-]+$/u;
 const sortedLiteralRootNames = new Set<string>(['scripts', 'source', 'src']);
@@ -163,7 +163,7 @@ function literalListProblems(
     ) {
       const values = stringLiteralList(node.initializer);
       const isSortable =
-        values.length >= minimumSortableCount &&
+        values.length >= MINIMUM_SORTABLE_COUNT &&
         values.every((value) => sortableLiteralPattern.test(value) && !value.startsWith('--'));
       if (isSortable && !isSorted(values)) {
         problems.push(`${filePath} ${node.name.text} entries are not sorted: ${values.join(', ')}`);

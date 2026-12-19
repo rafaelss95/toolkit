@@ -99,7 +99,7 @@ const statePseudoNames = new Set<string>([
   'root',
   'target',
 ]);
-const universalResetSelector = '*, *::before, *::after';
+const UNIVERSAL_RESET_SELECTOR = '*, *::before, *::after';
 const variablePattern = /var\([^)]*\)/gu;
 
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
@@ -297,7 +297,7 @@ function isClassBasedCompound(compound: string): boolean {
 
 function isClassBasedSelector(selector: string): boolean {
   const normalized = selector.replaceAll(/\s+/gu, ' ').trim();
-  if (normalized === universalResetSelector || globalPseudoElementPattern.test(normalized)) {
+  if (normalized === UNIVERSAL_RESET_SELECTOR || globalPseudoElementPattern.test(normalized)) {
     return true;
   }
   const complexes = splitTopLevel(selector);

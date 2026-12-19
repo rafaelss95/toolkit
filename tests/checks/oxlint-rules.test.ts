@@ -31,7 +31,7 @@ const validConfiguration = {
     ['one-var', 'off'],
   ]),
 };
-const exceptions =
+const EXCEPTIONS =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
 test('the repository oxlint configuration keeps the recommended settings', () => {
@@ -147,7 +147,7 @@ test('every disabled rule has a reason and every reason names a disabled rule', 
 function problems(configuration: unknown): ReadonlyArray<string> {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify(configuration),
-    'docs/lint-exceptions.md': exceptions,
+    'docs/lint-exceptions.md': EXCEPTIONS,
   });
   return oxlintConfigurationProblems(root);
 }

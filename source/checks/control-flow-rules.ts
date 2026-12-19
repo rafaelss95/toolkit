@@ -8,7 +8,7 @@ const equalityOperators = new Set([
   typescript.SyntaxKind.EqualsEqualsEqualsToken,
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
-const minimumChainLength = 2;
+const MINIMUM_CHAIN_LENGTH = 2;
 const comparisonOperators = new Set([
   typescript.SyntaxKind.EqualsEqualsEqualsToken,
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -103,7 +103,7 @@ function equalityChainName(
     current = current.elseStatement;
   }
   const [comparedValue = null] = names;
-  return names.length < minimumChainLength ? null : comparedValue;
+  return names.length < MINIMUM_CHAIN_LENGTH ? null : comparedValue;
 }
 
 function comparedOperands(
@@ -148,7 +148,7 @@ function exclusiveIfProblems(
   let hasExitBefore = false;
   const flush = (): void => {
     const [compared] = shared;
-    if (runCount >= minimumChainLength && compared != null) {
+    if (runCount >= MINIMUM_CHAIN_LENGTH && compared != null) {
       problems.push(
         `${filePath} compares ${compared} with separate if statements, chain them with else if`,
       );

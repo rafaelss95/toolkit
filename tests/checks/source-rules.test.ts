@@ -39,7 +39,7 @@ test('a site file is checked by every rule that applies to it', () => {
       '</style>',
       '',
     ].join('\n'),
-    'src/scripts/menu.ts': 'const isOpen = true;\n\nconst count = 1;\n',
+    'src/scripts/menu.ts': 'const isOpen = true;\n\nconst COUNT = 1;\n',
     'src/styles/main.css':
       ':root {\n  --color-gold: gold;\n}\n\n@media (max-width: 45rem) {\n  .a .b .c .d {}\n}\n',
   });

@@ -1,6 +1,6 @@
 import { isWorkflowFile } from '#source/checks/file-kinds';
 
-const draftCondition = 'github.event.pull_request.draft == false';
+const DRAFT_CONDITION = 'github.event.pull_request.draft == false';
 const jobNamePattern = /^ {2}([a-z0-9-]+):\s*$/u;
 const runStepPattern = /^\s*- run: (npm run [\w:-]+|npm test)\s*$/u;
 const setupCommands = new Set<string>(['npm run build']);
@@ -22,7 +22,7 @@ export function workflowProblems(filePath: string, text: string): ReadonlyArray<
   }
   for (const [name, body] of jobBodies(text)) {
     problems.push(...unsortedStepProblems(filePath, name, body));
-    if (body.includes(draftCondition)) {
+    if (body.includes(DRAFT_CONDITION)) {
       continue;
     }
     problems.push(`${filePath} job ${name} runs on a draft pull request`);

@@ -72,7 +72,7 @@ const portugueseWords = new Set<string>([
   'rodape',
   'titulo',
 ]);
-const regularExpressionPrecedingCharacters = '([{,:;=?&|~!+-*%^';
+const REGULAR_EXPRESSION_PRECEDING_CHARACTERS = '([{,:;=?&|~!+-*%^';
 
 export function languageProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isLanguageCheckedFile(filePath) || isExempt(filePath)) {
@@ -98,7 +98,7 @@ function canStartRegularExpression(result: string): boolean {
   const previous = trimmed.at(-1) ?? '';
   return (
     previous.length === 0 ||
-    regularExpressionPrecedingCharacters.includes(previous) ||
+    REGULAR_EXPRESSION_PRECEDING_CHARACTERS.includes(previous) ||
     trimmed.endsWith('return') ||
     trimmed.endsWith('case')
   );

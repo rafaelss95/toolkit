@@ -7,7 +7,7 @@ const hexColorPattern = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
 const pageAnchorReferencePattern = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
 const referencePattern =
   /\b(?:aria-controls|aria-describedby|aria-errormessage|aria-labelledby|for)="([^"]*)"/gu;
-const skipLinkTarget = 'content';
+const SKIP_LINK_TARGET = 'content';
 const svgReferencePattern = /(?:href="#|url\(#)([A-Za-z_][\w-]*)/gu;
 
 export function identifierProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
@@ -55,7 +55,7 @@ function fileIdentifierProblems(
 }
 
 function referencedIdentifiers(files: ReadonlyArray<SourceText>): ReadonlySet<string> {
-  const allowed = new Set<string>([skipLinkTarget]);
+  const allowed = new Set<string>([SKIP_LINK_TARGET]);
   for (const file of files) {
     for (const [, value = ''] of file.text.matchAll(referencePattern)) {
       for (const name of value.split(/\s+/u)) {

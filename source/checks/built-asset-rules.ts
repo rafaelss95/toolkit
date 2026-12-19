@@ -1,11 +1,11 @@
 import { extname } from 'node:path';
 import { isImageFile } from '#source/checks/file-kinds';
 
-const assetFolder = 'src/assets/';
+const ASSET_FOLDER = 'src/assets/';
 const regularExpressionCharacters = /[$()*+.?[\\\]^{|}]/gu;
 
 export function isBuiltImageAsset(filePath: string): boolean {
-  return filePath.startsWith(assetFolder) && isImageFile(filePath);
+  return filePath.startsWith(ASSET_FOLDER) && isImageFile(filePath);
 }
 
 export function unshownAssetProblems(

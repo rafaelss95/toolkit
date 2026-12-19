@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { isExit } from '#source/checks/syntax-tree';
 
-const ABBREVIATED_LIMIT_WORDS = new Set<string>(['max', 'min']);
+const abbreviatedLimitWords = new Set<string>(['max', 'min']);
 const MINIMUM_SPREAD_COUNT = 2;
 const comparatorMethodNames = new Set<string>(['sort', 'toSorted']);
 const comparatorParameterNames = ['one', 'other'] as const;
@@ -192,7 +192,7 @@ function nameProblems(filePath: string, node: typescript.Node): ReadonlyArray<st
     return [];
   }
   for (const [word] of name.matchAll(wordPattern)) {
-    if (ABBREVIATED_LIMIT_WORDS.has(word.toLowerCase())) {
+    if (abbreviatedLimitWords.has(word.toLowerCase())) {
       return [`${filePath} names ${name} with ${word.toLowerCase()} instead of maximum or minimum`];
     }
   }

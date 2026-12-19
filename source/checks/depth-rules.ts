@@ -11,7 +11,7 @@ const checkedRootNames = new Set<string>([
   'src',
   'tests',
 ]);
-const maximumDepth = 3;
+const MAXIMUM_DEPTH = 3;
 
 export function cssDepthProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -29,7 +29,7 @@ export function cssDepthProblems(filePath: string, style: string): ReadonlyArray
           (accumulator, parentDepth) => accumulator + parentDepth,
           ownDepth,
         );
-        if (ownDepth > 0 && depth > maximumDepth) {
+        if (ownDepth > 0 && depth > MAXIMUM_DEPTH) {
           problems.push(`${filePath} selector is nested ${String(depth)} levels deep`);
         }
         parentDepths.push(ownDepth);
@@ -56,8 +56,8 @@ export function folderDepthProblems(
     const segments = path.split('/');
     const [rootName = ''] = segments;
     const folderDepth = segments.length - ROOT_AND_FILE_SEGMENT_COUNT;
-    if (checkedRootNames.has(rootName) && folderDepth > maximumDepth) {
-      problems.push(`${path} is nested more than ${String(maximumDepth)} folders deep`);
+    if (checkedRootNames.has(rootName) && folderDepth > MAXIMUM_DEPTH) {
+      problems.push(`${path} is nested more than ${String(MAXIMUM_DEPTH)} folders deep`);
     }
   }
   return problems;
