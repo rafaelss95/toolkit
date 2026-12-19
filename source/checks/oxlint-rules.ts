@@ -3,6 +3,12 @@ import { join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
 import { MAXIMUM_FILE_LINE_COUNT } from '#source/checks/component-length-rules';
 import { formatList } from '#source/checks/format-list';
+import {
+  configurationAt,
+  inheritedLayers,
+  mergedLists,
+  mergedRecords,
+} from '#source/checks/oxlint-layers';
 import { isRecord } from '#source/json-values';
 
 const LINT_EXCEPTIONS_PATH = 'docs/lint-exceptions.md';
@@ -45,20 +51,23 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
   if (!existsSync(configurationPath)) {
     return [`${OXLINT_CONFIGURATION_PATH} is missing`];
   }
-  const configuration = parsedRecord(readFileSync(configurationPath, 'utf8'));
+  const configuration = configurationAt(configurationPath);
   if (configuration == null) {
     return [`${OXLINT_CONFIGURATION_PATH} is not plain JSON without comments`];
   }
-  const rules = recordOrEmpty(configuration.rules);
+  const inherited = inheritedLayers(configurationPath, configuration);
+  const layers = [inherited, [configuration]].flat();
+  const rules = mergedRecords(layers, 'rules') ?? {};
   const exceptionsPath = join(root, LINT_EXCEPTIONS_PATH);
   const exceptionsText = existsSync(exceptionsPath) ? readFileSync(exceptionsPath, 'utf8') : '';
   return [
-    categoryProblems(configuration.categories),
-    pluginProblems(configuration.plugins),
+    categoryProblems(mergedRecords(layers, 'categories')),
+    pluginProblems(mergedLists(layers, 'plugins')),
     magicNumberProblems(rules['no-magic-numbers']),
     maximumLineProblems(rules['max-lines']),
     disabledRuleProblems(
-      [rules, overrideRules(configuration.overrides)].flat(),
+      disabledRuleNames([configuration]),
+      disabledRuleNames(inherited),
       lintExceptionReasons(exceptionsText),
     ),
   ]
@@ -66,8 +75,8 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
     .map((problem) => `${OXLINT_CONFIGURATION_PATH} ${problem}`);
 }
 
-function categoryProblems(categories: unknown): ReadonlyArray<string> {
-  if (!isRecord(categories)) {
+function categoryProblems(categories: JsonRecord | null): ReadonlyArray<string> {
+  if (categories == null) {
     return ['recommended categories are missing'];
   }
   const problems: string[] = [];
@@ -80,23 +89,34 @@ function categoryProblems(categories: unknown): ReadonlyArray<string> {
   return problems;
 }
 
+function disabledRuleNames(layers: ReadonlyArray<JsonRecord>): ReadonlySet<string> {
+  const names = new Set<string>();
+  const ruleSets = layers.flatMap(({ overrides, rules }) =>
+    [[recordOrEmpty(rules)], overrideRules(overrides)].flat(),
+  );
+  for (const [name, value] of ruleSets.flatMap((ruleSet) => Object.entries(ruleSet))) {
+    if (!isOff(value)) {
+      continue;
+    }
+    names.add(name);
+  }
+  return names;
+}
+
 function disabledRuleProblems(
-  ruleSets: ReadonlyArray<JsonRecord>,
+  disabledRules: ReadonlySet<string>,
+  inheritedDisabledRules: ReadonlySet<string>,
   reasons: ReadonlyMap<string, string>,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
-  const disabledRules = new Set<string>();
-  for (const [name, value] of ruleSets.flatMap((ruleSet) => Object.entries(ruleSet))) {
-    if (!isOff(value) || disabledRules.has(name)) {
+  for (const name of disabledRules) {
+    if ((reasons.get(name) ?? '').length > 0) {
       continue;
     }
-    disabledRules.add(name);
-    if ((reasons.get(name) ?? '').length === 0) {
-      problems.push(`rule ${name} is off without a reason in ${LINT_EXCEPTIONS_PATH}`);
-    }
+    problems.push(`rule ${name} is off without a reason in ${LINT_EXCEPTIONS_PATH}`);
   }
   for (const name of reasons.keys()) {
-    if (disabledRules.has(name)) {
+    if (disabledRules.has(name) || inheritedDisabledRules.has(name)) {
       continue;
     }
     problems.push(`rule ${name} has a reason in ${LINT_EXCEPTIONS_PATH} but is not off`);
@@ -183,17 +203,8 @@ function overrideRules(overrides: unknown): ReadonlyArray<JsonRecord> {
   return ruleSets;
 }
 
-function parsedRecord(text: string): JsonRecord | null {
-  try {
-    const value: unknown = JSON.parse(text);
-    return isRecord(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function pluginProblems(plugins: unknown): ReadonlyArray<string> {
-  if (!Array.isArray(plugins)) {
+function pluginProblems(plugins: ReadonlyArray<unknown> | null): ReadonlyArray<string> {
+  if (plugins == null) {
     return ['required plugins are missing'];
   }
   const problems: string[] = [];

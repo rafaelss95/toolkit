@@ -6,8 +6,10 @@ import { reportProblems } from '#source/checks/report';
 
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
+const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
 const [, cliPath = ''] = process.argv;
 const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
+const filesIgnoredByFormat = ['*.astro', '*.css', 'package-lock.json'] as const;
 const isCheckMode = commandArguments.includes('--check');
 
 export enum Command {
@@ -115,9 +117,15 @@ function runChecks(): number {
 
 function runFormatters(): number {
   const checkOption = isCheckMode ? ['--check'] : [];
-  const oxfmtExitCode = runTool(packageFile('oxfmt/package.json', 'bin/oxfmt'), checkOption);
+  const oxfmtExitCode = runTool(
+    packageFile('oxfmt/package.json', 'bin/oxfmt'),
+    [checkOption, sharedFormatArguments()].flat(),
+  );
   const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
-    runTool(join(import.meta.dirname, 'commands', script), checkOption, ['--import', 'tsx']),
+    runTool(join(import.meta.dirname, 'commands', script), checkOption, [
+      '--import',
+      import.meta.resolve('tsx'),
+    ]),
   );
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
 }
@@ -147,6 +155,15 @@ function runTool(
     stdio: 'inherit',
   });
   return result.status ?? 1;
+}
+
+function sharedFormatArguments(): ReadonlyArray<string> {
+  if (existsSync(FORMAT_CONFIGURATION_FILE_NAME)) {
+    return [];
+  }
+  const configurationPath = join(import.meta.dirname, '..', FORMAT_CONFIGURATION_FILE_NAME);
+  const ignoredPatterns = filesIgnoredByFormat.map((name) => `!**/${name}`);
+  return [['--config', configurationPath, '.'], ignoredPatterns].flat();
 }
 
 const current = commandFrom(command);

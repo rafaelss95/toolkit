@@ -2,7 +2,11 @@ import { frontmatterSection } from '#source/checks/astro-sections';
 import { normalizeCssSpacing } from '#source/checks/css-spacing-rules';
 
 const FRONTMATTER_CLOSING_LENGTH = 4;
-const styleBlockPattern = /(<style\b[^>]*>[\s\S]*?<\/style>)/giu;
+const blankLinesPattern = /\n(?:[^\S\n]*\n)+/gu;
+const leadingBlankLinesPattern = /^(?:[^\S\n]*\n)+/u;
+const protectedBlockPattern =
+  /(<(?:pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/(?:pre|script|style|textarea)>)/giu;
+const protectedBlockStartPattern = /^<(?:pre|script|textarea)\b/iu;
 
 export function stripMarkupBlankLines(text: string): string {
   const frontmatter = frontmatterSection(text);
@@ -23,17 +27,16 @@ function normalizedStyleBlock(block: string): string {
 
 function strippedMarkup(markup: string): string {
   const segments: string[] = [];
-  for (const segment of markup.split(styleBlockPattern)) {
+  for (const segment of markup.split(protectedBlockPattern)) {
     if (/^<style\b/iu.test(segment)) {
       segments.push(normalizedStyleBlock(segment));
       continue;
     }
-    const lines = segment.split('\n');
-    segments.push(
-      lines
-        .filter((line, index) => line.trim().length > 0 || index === lines.length - 1)
-        .join('\n'),
-    );
+    if (protectedBlockStartPattern.test(segment)) {
+      segments.push(segment);
+      continue;
+    }
+    segments.push(segment.replaceAll(blankLinesPattern, '\n'));
   }
-  return segments.join('').replace(/\n+$/u, '');
+  return segments.join('').replace(leadingBlankLinesPattern, '').replace(/\n+$/u, '');
 }

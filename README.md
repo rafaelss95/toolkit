@@ -5,16 +5,17 @@ Shared lint rules, formatters, and source checks for every project of rafaelss95
 ## Install
 
 ```sh
-pnpm add --save-dev --save-exact github:rafaelss95/toolkit
+pnpm add --save-dev --save-exact github:rafaelss95/toolkit#<commit>
 ```
 
-npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/toolkit`.
+npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/toolkit#<commit>`. The whole commit pins the package, as `toolkit source` asks of every dependency.
 
 ## Configure
 
 - `.oxlintrc.json`: `{ "extends": ["./node_modules/@rafaelss95/toolkit/.oxlintrc.json"] }`
 - `.stylelintrc.json`: `{ "extends": ["@rafaelss95/toolkit/stylelint.json"] }`
 - `tsconfig.json`: `{ "extends": "@rafaelss95/toolkit/tsconfig.json" }`
+- `package.json`: a script that runs `toolkit check`
 - `toolkit.config.json`, optional, changes the defaults of the project rules:
 
 ```json
@@ -37,7 +38,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
-- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, and `--check` only reports
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and `--check` only reports
 - `toolkit lighthouse` runs Lighthouse on the built site
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information

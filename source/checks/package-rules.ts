@@ -2,6 +2,7 @@ import { isPackageJsonFile } from '#source/checks/file-kinds';
 
 const dependencyFields = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
+const pinnedRepositoryPattern = /^github:[\w.-]+\/[\w.-]+#[\da-f]{40}$/u;
 
 export function packageProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isPackageJsonFile(filePath)) {
@@ -18,13 +19,17 @@ export function packageProblems(filePath: string, text: string): ReadonlyArray<s
       continue;
     }
     for (const [name, version] of Object.entries(dependencies)) {
-      if (typeof version === 'string' && exactVersionPattern.test(version)) {
+      if (typeof version === 'string' && isPinned(version)) {
         continue;
       }
       problems.push(`${filePath} must pin ${name} to an exact version`);
     }
   }
   return problems;
+}
+
+function isPinned(version: string): boolean {
+  return exactVersionPattern.test(version) || pinnedRepositoryPattern.test(version);
 }
 
 function isRecord(value: unknown): value is JsonRecord {

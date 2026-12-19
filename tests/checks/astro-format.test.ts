@@ -11,3 +11,22 @@ test('astro formatting strips markup blank lines and spaces css rules', () => {
   expect(stripMarkupBlankLines('---\nconst a = 1;\n---\n')).toBe('---\nconst a = 1;\n---\n');
   expect(stripMarkupBlankLines('---\nconst open = 1;\n')).toBe('---\nconst open = 1;\n');
 });
+
+test('a script, preformatted text, and a text area keep their blank lines', () => {
+  const text = [
+    '<script>',
+    '  open();',
+    '',
+    '  close();',
+    '</script>',
+    '<pre>one',
+    '',
+    'two</pre>',
+    '<textarea>one',
+    '',
+    'two</textarea>',
+    '',
+  ].join('\n');
+  expect(stripMarkupBlankLines(text)).toBe(text);
+  expect(stripMarkupBlankLines(text.replace('<pre>', '\n<pre>'))).toBe(text);
+});

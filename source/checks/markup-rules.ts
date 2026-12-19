@@ -14,7 +14,7 @@ const attributeNamePattern = /(?:^|\s)([@A-Za-z_:][\w:.@-]*)(?=\s|=|$)/gu;
 const ariaDisabledPattern = /\saria-disabled="true"/u;
 const attributeValuePattern = /"[^"]*"|'[^']*'|\{[^}]*\}/gu;
 const disabledPattern = /\sdisabled(?:[\s=>]|\/>|$)/u;
-const embeddedBlockLinePattern = /\n?<(script|style)\b[^>]*>[\s\S]*?<\/\1>\n?/giu;
+const embeddedBlockLinePattern = /\n?<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>\n?/giu;
 const letterPattern = /\p{L}/u;
 const controlTagPattern = /<(?:a|button)\b[^>]*>/gu;
 const tagPattern = /<([A-Za-z][\w.-]*)\b([^<>]*?)\/?>/gu;

@@ -1,4 +1,4 @@
-const toolkitFormatCheckPattern = /\btoolkit(?:\.js)? format --check\b/u;
+const toolkitFormatCheckPattern = /\btoolkit(?:\.js)? (?:check\b|format --check\b)/u;
 
 export function isFormatterChecked(packageText: string, script: string): boolean {
   return (

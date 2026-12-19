@@ -8,7 +8,7 @@ const assetFolders = [
 const sourceFolders = ['source/', 'src/'] as const;
 const CHECK_FOLDER = 'source/checks/';
 const globCallPattern = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
-const globWildcardPattern = /\*/gu;
+const globWildcardPattern = /\*\*\/|\*+/gu;
 const regularExpressionCharacters = /[$()+.?[\\\]^{|}]/gu;
 const platformFilePaths = new Set<string>(['public/_headers']);
 const SITE_CONFIG_PATH = 'astro.config.ts';
@@ -58,7 +58,17 @@ function globFilePatterns(text: string): ReadonlyArray<RegExp> {
   const patterns: RegExp[] = [];
   for (const [, glob = ''] of text.matchAll(globCallPattern)) {
     const escaped = glob.replaceAll(regularExpressionCharacters, String.raw`\$&`);
-    patterns.push(new RegExp(`^${escaped.replaceAll(globWildcardPattern, '[^/]*')}$`, 'u'));
+    patterns.push(new RegExp(`^${escaped.replaceAll(globWildcardPattern, wildcardSource)}$`, 'u'));
   }
   return patterns;
+}
+
+function wildcardSource(wildcard: string): string {
+  switch (wildcard) {
+    case '*':
+      return '[^/]*';
+    case '**/':
+      return '(?:.*/)?';
+  }
+  return '.*';
 }

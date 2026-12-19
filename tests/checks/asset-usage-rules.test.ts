@@ -50,3 +50,19 @@ test('an asset matched by an import glob counts as used', () => {
     ),
   ).toEqual(['src/assets/maps/city-ink.webp is not used by the site']);
 });
+
+test('a glob with two stars reaches every folder below it', () => {
+  const filePaths = [
+    'src/assets/maps/city.png',
+    'src/assets/maps/north/coast/city.png',
+    'src/assets/maps/north/city.webp',
+  ];
+  const usedBy = (glob: string): ReadonlyArray<string> =>
+    assetUsageProblems(filePaths, [
+      { filePath: 'src/sections/Gallery.astro', text: `import.meta.glob('${glob}');` },
+    ]);
+  expect(usedBy('/src/assets/maps/**/*.png')).toEqual([
+    'src/assets/maps/north/city.webp is not used by the site',
+  ]);
+  expect(usedBy('/src/assets/**')).toEqual([]);
+});

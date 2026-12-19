@@ -159,3 +159,32 @@ function withRule(name: string, value: unknown): unknown {
 function lineLimit(count: number): unknown {
   return Object.fromEntries<unknown>([['max', count]]);
 }
+
+test('the settings of an extended configuration count', () => {
+  const root = writeTree({
+    '.oxlintrc.json': JSON.stringify({ extends: ['./shared/oxlint.json'] }),
+    'shared/base.json': JSON.stringify({ categories: validConfiguration.categories }),
+    'shared/oxlint.json': JSON.stringify({
+      extends: ['./base.json'],
+      plugins: validConfiguration.plugins,
+      rules: validConfiguration.rules,
+    }),
+  });
+  expect(oxlintConfigurationProblems(root)).toEqual([]);
+});
+
+test('a project answers for what it changes over the extended configuration', () => {
+  const root = writeTree({
+    '.oxlintrc.json': JSON.stringify({
+      categories: { perf: 'warn' },
+      extends: ['./shared.json', './missing.json', 1],
+      rules: { curly: 'off' },
+    }),
+    'docs/lint-exceptions.md': EXCEPTIONS,
+    'shared.json': JSON.stringify(validConfiguration),
+  });
+  expect(oxlintConfigurationProblems(root)).toEqual([
+    '.oxlintrc.json category perf is not error',
+    '.oxlintrc.json rule curly is off without a reason in docs/lint-exceptions.md',
+  ]);
+});
