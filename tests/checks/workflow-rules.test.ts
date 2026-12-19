@@ -76,3 +76,56 @@ test('the npm steps between two setup steps run in alphabetical order', () => {
     ),
   ).toEqual([]);
 });
+
+test('the job that sums up the checks waits for every other job', () => {
+  const steps = [
+    'on:',
+    '  pull_request:',
+    '    types:',
+    '      - opened',
+    '      - synchronize',
+    '      - reopened',
+    '      - ready_for_review',
+    'concurrency:',
+    '  cancel-in-progress: true',
+    'jobs:',
+    '  all-checks:',
+    '    if: always() && github.event.pull_request.draft == false',
+    '    needs:',
+    '      - check',
+    '  browser:',
+    '    if: github.event.pull_request.draft == false',
+    '  check:',
+    '    if: github.event.pull_request.draft == false',
+    '',
+  ].join('\n');
+  expect(workflowProblems('ci.yml', steps)).toEqual([
+    'ci.yml job all-checks does not wait for browser',
+  ]);
+});
+
+test('a workflow calls a command or a script instead of carrying code', () => {
+  const steps = [
+    'on:',
+    '  push:',
+    'jobs:',
+    '  check:',
+    '    steps:',
+    '      - run: npm ci',
+    [
+      '      - run: npx playwright install $',
+      "{{ matrix.isPhone && 'webkit' || 'chromium' }}",
+    ].join(''),
+    '      - run: |',
+    '          echo hello',
+    '      - name: Push',
+    '        run: git add . && git push',
+    '      - run: echo "$(date)"',
+    '',
+  ].join('\n');
+  expect(workflowProblems('watch.yml', steps)).toEqual([
+    'watch.yml:8 has code in the workflow, move it to a script file',
+    'watch.yml:11 has code in the workflow, move it to a script file',
+    'watch.yml:12 has code in the workflow, move it to a script file',
+  ]);
+});

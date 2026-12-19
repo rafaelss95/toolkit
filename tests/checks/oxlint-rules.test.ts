@@ -4,7 +4,7 @@ import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
 const EXTRA_IGNORED_NUMBER = 2;
-const LINE_LIMIT_COUNT = 1000;
+const LINE_LIMIT_COUNT = 400;
 const magicNumberOptions = {
   detectObjects: false,
   ignore: [-1, 0, 1],
@@ -103,12 +103,12 @@ test('magic numbers stay strict', () => {
 
 test('files stay under the line limit', () => {
   expect(problems(withRule('max-lines', 'off'))).toEqual([
-    '.oxlintrc.json max-lines must limit files to 1000 lines',
+    '.oxlintrc.json max-lines must limit files to 400 lines',
     '.oxlintrc.json rule max-lines is off without a reason in docs/lint-exceptions.md',
   ]);
   const raisedLimit = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
   expect(problems(withRule('max-lines', raisedLimit))).toEqual([
-    '.oxlintrc.json max-lines must limit files to 1000 lines',
+    '.oxlintrc.json max-lines must limit files to 400 lines',
   ]);
 });
 

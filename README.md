@@ -18,7 +18,12 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit.config.json`, optional, changes the defaults of the project rules:
 
 ```json
-{ "copyFile": "source/copy.ts", "copyObjects": ["copy"], "hexColorIgnoredFolders": [] }
+{
+  "browserStorageFile": "src/scripts/browser-storage.ts",
+  "copyFile": "source/copy.ts",
+  "copyObjects": ["copy"],
+  "hexColorIgnoredFolders": []
+}
 ```
 
 ## Commands
@@ -37,6 +42,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
+- `toolkit secrets`, in CI, scans the Git history with gitleaks
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins

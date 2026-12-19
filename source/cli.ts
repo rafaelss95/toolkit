@@ -23,6 +23,7 @@ export enum Command {
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
   PULL_REQUEST = 'pull-request',
+  SECRETS = 'secrets',
   SORTED = 'sorted',
   SOURCE = 'source',
   STYLES = 'styles',
@@ -90,6 +91,8 @@ function run(current: Command): number | Promise<number> {
       return runLint();
     case Command.PULL_REQUEST:
       return runModule('#source/commands/clean-pull-request');
+    case Command.SECRETS:
+      return runModule('#source/commands/check-secrets');
     case Command.SORTED:
       return runModule('#source/commands/check-sorted');
     case Command.SOURCE:

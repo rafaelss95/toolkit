@@ -70,7 +70,7 @@
     "jest/prefer-strict-equal": "off",
     "jest/require-top-level-describe": "off",
     "max-depth": ["error", 3],
-    "max-lines": ["error", { "max": 1000 }],
+    "max-lines": ["error", { "max": 400 }],
     "max-nested-callbacks": ["error", 3],
     "max-params": ["error", { "max": 4 }],
     "max-statements": "off",

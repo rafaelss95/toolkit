@@ -27,3 +27,14 @@ test('every class a component styles starts with its name', () => {
 test('shared style sheets keep their own class names', () => {
   expect(componentClassProblems('src/styles/layout.css', '.section { gap: 1rem; }')).toEqual([]);
 });
+
+test('a class does not repeat a word', () => {
+  expect(
+    componentClassProblems('src/components/IconButton.astro', '.icon-button-icon { gap: 1rem; }'),
+  ).toEqual([
+    'src/components/IconButton.astro repeats icon in .icon-button-icon, say what the part is for',
+  ]);
+  expect(componentClassProblems('src/styles/layout.css', '.page-of-page { gap: 1rem; }')).toEqual([
+    'src/styles/layout.css repeats page in .page-of-page, say what the part is for',
+  ]);
+});

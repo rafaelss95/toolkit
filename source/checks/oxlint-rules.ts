@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
+import { MAXIMUM_FILE_LINE_COUNT } from '#source/checks/component-length-rules';
 import { formatList } from '#source/checks/format-list';
 import { isRecord } from '#source/json-values';
 
@@ -18,7 +19,6 @@ const allowedMagicNumberIgnoreOptions = new Set<string>([
 ]);
 const exceptionRowPattern = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
-const MAXIMUM_FILE_LINE_COUNT = 1000;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
 const requiredMagicNumberOptions = new Map<string, boolean>([
   ['detectObjects', false],

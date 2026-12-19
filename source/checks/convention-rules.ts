@@ -8,7 +8,7 @@ const comparatorParameterNames = ['one', 'other'] as const;
 const identifierPattern = /^[A-Za-z_$][\w$]*$/u;
 const iterationMethodNames = new Set<string>(['filter', 'flatMap', 'map']);
 const reduceMethodNames = new Set<string>(['reduce', 'reduceRight']);
-const thirdPartyOptionNames = new Set<string>(['maxDiffPixels']);
+const thirdPartyOptionNames = new Set<string>(['maxDiffPixels', 'maxTouchPoints']);
 const wordPattern = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function conventionProblems(

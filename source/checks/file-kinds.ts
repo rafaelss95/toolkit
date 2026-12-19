@@ -61,6 +61,10 @@ export function isAstroFile(filePath: string): boolean {
   return extname(filePath) === '.astro';
 }
 
+export function isBrowserStorageFile(filePath: string): boolean {
+  return normalizedPath(filePath).endsWith(configuration().browserStorageFile);
+}
+
 export function isBrowserTestFile(filePath: string): boolean {
   return browserTestPattern.test(filePath);
 }

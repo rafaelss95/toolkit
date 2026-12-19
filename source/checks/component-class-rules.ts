@@ -15,12 +15,13 @@ export function componentClassProblems(
   style: string,
   sharedClasses: ReadonlySet<string> = sharedClassNames(),
 ): ReadonlyArray<string> {
+  const styledClasses = classNames(style);
+  const problems = repeatedWordProblems(filePath, styledClasses);
   if (extname(filePath) !== ASTRO_EXTENSION) {
-    return [];
+    return problems;
   }
   const name = componentClassName(filePath);
-  const problems: string[] = [];
-  for (const className of classNames(style)) {
+  for (const className of styledClasses) {
     if (className === name || className.startsWith(`${name}-`) || sharedClasses.has(className)) {
       continue;
     }
@@ -36,6 +37,19 @@ export function componentClassName(filePath: string): string {
 function classNames(style: string): ReadonlySet<string> {
   const text = withoutComments(blankedStrings(style)).replaceAll(globalEscapePattern, '');
   return new Set([...text.matchAll(classPattern)].map(([, className = '']) => className));
+}
+
+function repeatedWordProblems(filePath: string, styledClasses: ReadonlySet<string>): string[] {
+  const problems: string[] = [];
+  for (const className of styledClasses) {
+    const words = className.split('-');
+    const repeatedWord = words.find((word, index) => words.indexOf(word) !== index);
+    if (repeatedWord == null) {
+      continue;
+    }
+    problems.push(`${filePath} repeats ${repeatedWord} in .${className}, say what the part is for`);
+  }
+  return problems;
 }
 
 function sharedClassNames(): ReadonlySet<string> {

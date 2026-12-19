@@ -1,8 +1,14 @@
 import type { Declaration } from 'postcss';
 import { parse } from 'postcss';
 import { splitTopLevel } from '#source/checks/css-text';
-import { closestRule, mediaConditions, startLineNumber } from '#source/checks/css-tree';
+import {
+  closestRule,
+  keyframesName,
+  mediaConditions,
+  startLineNumber,
+} from '#source/checks/css-tree';
 
+const FADE_PREFIX = 'fade-';
 const motionProperties = new Set<string>([
   'animation',
   'animation-name',
@@ -23,6 +29,20 @@ const stillTransitionProperties = new Set<string>([
   'text-decoration-color',
 ]);
 const STILL_VALUE = 'none';
+
+export function fadeProblems(filePath: string, style: string): ReadonlyArray<string> {
+  const problems: string[] = [];
+  parse(style).walkDecls((declaration) => {
+    const name = keyframesName(declaration);
+    if (name?.startsWith(FADE_PREFIX) !== true || declaration.prop === 'opacity') {
+      return;
+    }
+    problems.push(
+      `${filePath}:${String(startLineNumber(declaration))} changes ${declaration.prop} in ${name}, and a ${FADE_PREFIX} animation only changes opacity`,
+    );
+  });
+  return problems;
+}
 
 export function reducedMotionProblems(filePath: string, style: string): ReadonlyArray<string> {
   const root = parse(style);
@@ -62,12 +82,19 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
   return problems;
 }
 
+function isFade(animation: string): boolean {
+  return animation
+    .trim()
+    .split(/\s+/u)
+    .some((word) => word.startsWith(FADE_PREFIX));
+}
+
 function isMotion({ prop, value }: Declaration): boolean {
   if (value.trim() === STILL_VALUE) {
     return false;
   }
   if (!prop.startsWith('transition')) {
-    return true;
+    return splitTopLevel(value).some((part) => !isFade(part));
   }
   return splitTopLevel(value).some((part) => {
     const [property = ''] = part.trim().split(/\s+/u);

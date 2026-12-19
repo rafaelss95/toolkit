@@ -10,8 +10,10 @@ import {
   formatterBlankLineProblems,
 } from '#source/checks/blank-line-rules';
 import { booleanPrefixProblems } from '#source/checks/boolean-prefix-rules';
+import { browserStorageProblems } from '#source/checks/browser-storage-rules';
 import { browserTestProblems } from '#source/checks/browser-test-rules';
 import { classProblems } from '#source/checks/class-rules';
+import { componentLengthProblems } from '#source/checks/component-length-rules';
 import { componentPropProblems } from '#source/checks/component-prop-rules';
 import { constantCaseProblems } from '#source/checks/constant-case-rules';
 import { controlFlowProblems } from '#source/checks/control-flow-rules';
@@ -37,6 +39,7 @@ import { hexColorProblems } from '#source/checks/hex-color-rules';
 import { hrefProblems } from '#source/checks/href-rules';
 import { identifierProblems } from '#source/checks/identifier-rules';
 import { importCycleProblems, relativeImportProblems } from '#source/checks/import-rules';
+import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
 import { markupProblems } from '#source/checks/markup-rules';
@@ -62,6 +65,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
   const styles: string[] = [];
   const problems = [
     oxlintConfigurationProblems(root),
+    componentLengthProblems(root, sourceTexts),
     importCycleProblems(root, sourceTexts),
     copyProblems(root, sourceTexts),
     identifierProblems(sourceTexts),
@@ -91,12 +95,14 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     formatterBlankLineProblems(filePath, text),
     formatterCssProblems(filePath, text),
     formatterOptionProblems(filePath, text),
+    browserStorageProblems(root, filePath, text),
     browserTestProblems(filePath, text),
     classProblems(filePath, text),
     componentPropProblems(filePath, text),
     fileExtensionProblems(filePath, text),
     flakyTestProblems(filePath, text),
     hrefProblems(filePath, text),
+    keyNumberProblems(root, filePath, text),
     labelProblems(filePath, text),
     languageProblems(filePath, text),
     markupProblems(filePath, text),

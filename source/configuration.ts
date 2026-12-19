@@ -4,6 +4,7 @@ import { isRecord } from '#source/json-values';
 
 const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
 const defaults: Configuration = {
+  browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
   copyObjects: ['copy'],
   hexColorIgnoredFolders: [],
@@ -25,6 +26,10 @@ function configurationAt(root: string): Configuration {
     return defaults;
   }
   return {
+    browserStorageFile:
+      typeof own.browserStorageFile === 'string'
+        ? own.browserStorageFile
+        : defaults.browserStorageFile,
     copyFile: typeof own.copyFile === 'string' ? own.copyFile : defaults.copyFile,
     copyObjects: stringList(own.copyObjects) ?? defaults.copyObjects,
     hexColorIgnoredFolders:
@@ -51,6 +56,7 @@ function stringList(value: unknown): ReadonlyArray<string> | null {
 }
 
 export type Configuration = {
+  browserStorageFile: string;
   copyFile: string;
   copyObjects: ReadonlyArray<string>;
   hexColorIgnoredFolders: ReadonlyArray<string>;

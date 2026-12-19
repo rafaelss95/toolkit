@@ -12,6 +12,17 @@ export function closestRule(node: Node): Rule | null {
   return null;
 }
 
+export function keyframesName(node: Node): string | null {
+  let parent = node.parent;
+  while (parent != null) {
+    if (parent instanceof AtRule && parent.name === 'keyframes') {
+      return parent.params;
+    }
+    ({ parent } = parent);
+  }
+  return null;
+}
+
 export function mediaConditions(node: Node): ReadonlyArray<string> {
   const conditions: string[] = [];
   let parent = node.parent;

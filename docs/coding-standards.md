@@ -16,7 +16,11 @@ Do not use an em dash in prose. Do not use a semicolon in prose. Do not use bold
 
 `source/copy.ts` exports `copy`, and visible text lives in `copy.text` under English keys. A script reads `copy.text` instead of writing literal text.
 
-A text that needs a value is a function exported by the copy file that takes the value as a typed parameter, such as `itemCountText(itemCount)`. A function that takes a count picks the singular for one and the plural otherwise, so the noun and every word that agrees with it match the count, and the caller never chooses between them. The caller passes a number in a text, such as an age, a number of days, a weight, or a date, from the module that owns it, so the same number never drifts between two texts or between a text and the code. A function whose count can be zero returns its own sentence for zero, so the empty case reads as a sentence and not as a number.
+A text that needs a value is a function exported by the copy file that takes the value as a typed parameter, such as `itemCountText(itemCount)`.
+
+The noun and every word that agrees with a count match it, and the caller never chooses between the singular and the plural. A function whose count can be zero returns its own sentence for zero, so the empty case reads as a sentence and not as a number.
+
+The caller passes a number in a text, such as an age, a number of days, a weight, or a date, from the module that owns it, so the same number never drifts between two texts or between a text and the code.
 
 An icon is an SVG component.
 
@@ -48,9 +52,17 @@ A disabled control uses `cursor: not-allowed`. A disabled `input`, `select`, or 
 
 ## Components
 
-A component takes props that name the choice, such as `width={ButtonWidth.FULL}`, and sets its own classes from them. It maps each enum member to its class by name, as in `const widthClasses = { [ButtonWidth.FULL]: 'button-width-full' } satisfies Record<ButtonWidth, string>`, so a search for the class finds where it is set and a new member fails the type check until it has a class. A member that keeps the base look maps to `null`, so the page carries no class without a style. A prop that picks a look is an enum, so two choices can never contradict each other. A boolean prop only turns a state on or off, such as `isOpen`. A parent that needs to place a component wraps it in its own element. The Astro `Image` component is the exception, because it renders a single `img`.
+A component takes props that name the choice, such as `width={ButtonWidth.FULL}`, and sets its own classes from them.
 
-Repeated UI has one component, and a page or section uses it instead of styling its own copy.
+It maps each enum member to its class by name, as in `const widthClasses = { [ButtonWidth.FULL]: 'button-width-full' } satisfies Record<ButtonWidth, string>`, so a search for the class finds where it is set and a new member fails the type check until it has a class. A member that keeps the base look maps to `null`, so the page carries no class without a style.
+
+A prop that picks a look is an enum, so two choices can never contradict each other. `variant` picks the whole look, and a prop that picks one part of it takes the name of that part: `shape`, `size`, `tone`, or `width`. A member says how the component looks, such as `LARGE` or `ON_DARK`, and never where it appears.
+
+A boolean prop only turns a state on or off, such as `isOpen`. A parent that needs to place a component wraps it in its own element. The Astro `Image` component is the exception, because it renders a single `img`.
+
+Repeated UI has one component, and a page or section uses it instead of styling its own copy. A button or a link that shows only an icon is one of them, so it always has a tooltip and the same hover and press as the others.
+
+A primary button comes after the secondary one: on the right when they sit side by side, and below when they stack on a phone. The markup keeps that order, so the order a screen reader and the Tab key follow is the order the eye sees.
 
 A component keeps its own rules in its `<style>` block and imports its own behavior from `src/scripts` in a `<script>` block. Each script handles one feature. An element made at runtime is cloned from a `<template>` in the component, so the scoped styles reach it.
 
@@ -86,9 +98,11 @@ Define breakpoints with `@custom-media` in one style sheet. The override check r
 
 Choose animation behavior by interaction.
 
-Hover motion comes from shared classes in one style sheet, so every card moves the same way, and a component does not write its own. A surface inside a card moves with its card and does not move on its own.
+Hover motion lives in shared classes of one style sheet, so every card moves the same way. A surface inside a card moves with its card and does not move on its own.
 
-Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press. The motion runs only where `hover: hover` matches. With reduced motion nothing moves.
+Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press.
+
+The motion runs only where `hover: hover` matches. With reduced motion nothing moves, and a fade stays.
 
 Give `:hover` a `(hover: none)` fallback, because a tap leaves touch screens in the hover state.
 
@@ -126,6 +140,8 @@ After changing visible layout or interaction, inspect the affected page in a bro
 Commit the lockfile.
 
 Pull requests are squash merged, and the squash commit takes the pull request title. Commits inside a branch can say anything.
+
+A pull request that changes the interface shows it in its description with screenshots or a video, before and after, on the phone and on the desktop. A video shows motion, a tap, or a flow across screens.
 
 ## Automatic rules
 

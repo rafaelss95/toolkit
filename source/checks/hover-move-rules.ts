@@ -1,10 +1,29 @@
+import type { Declaration } from 'postcss';
 import { parse } from 'postcss';
 import { closestRule, startLineNumber } from '#source/checks/css-tree';
+import { isAstroFile } from '#source/checks/file-kinds';
 
 const combinatorPattern = /\s+|>|\+|~/u;
+const hoveredPattern = /(?<!:not\():hover\b/u;
 const hoverDescendantPattern = /:hover\s+(.+)$/u;
 const moveProperties = new Set<string>(['rotate', 'scale', 'transform', 'translate']);
 const STILL_VALUE = 'none';
+
+export function componentHoverProblems(filePath: string, style: string): ReadonlyArray<string> {
+  if (!isAstroFile(filePath)) {
+    return [];
+  }
+  const problems: string[] = [];
+  parse(style).walkDecls((declaration) => {
+    if (!isMove(declaration) || !isHovered(declaration)) {
+      return;
+    }
+    problems.push(
+      `${filePath}:${String(startLineNumber(declaration))} writes its own hover movement with ${declaration.prop}, use a shared class of src/styles`,
+    );
+  });
+  return problems;
+}
 
 export function hoverMoveProblems(filePath: string, style: string): ReadonlyArray<string> {
   const root = parse(style);
@@ -19,7 +38,7 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
   });
   const problems: string[] = [];
   root.walkDecls((declaration) => {
-    if (!moveProperties.has(declaration.prop) || declaration.value.trim() === STILL_VALUE) {
+    if (!isMove(declaration)) {
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
@@ -34,4 +53,19 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
     }
   });
   return problems;
+}
+
+function isHovered(declaration: Declaration): boolean {
+  let rule = closestRule(declaration);
+  while (rule != null) {
+    if (hoveredPattern.test(rule.selector)) {
+      return true;
+    }
+    rule = closestRule(rule);
+  }
+  return false;
+}
+
+function isMove({ prop, value }: Declaration): boolean {
+  return moveProperties.has(prop) && value.trim() !== STILL_VALUE;
 }

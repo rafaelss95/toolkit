@@ -1,16 +1,22 @@
 import { isWorkflowFile } from '#source/checks/file-kinds';
 
+const ALL_CHECKS_JOB_NAME = 'all-checks';
 const DRAFT_CONDITION = 'github.event.pull_request.draft == false';
+const expressionPattern = /\$\{\{.*?\}\}/gu;
+const inlineCodePattern = /^\s*(?:- )?run: (?:[|>]|.*(?:&&|\|\||[;|`]|\$\())/u;
 const jobNamePattern = /^ {2}([a-z0-9-]+):\s*$/u;
 const runStepPattern = /^\s*- run: (npm run [\w:-]+|npm test)\s*$/u;
 const setupCommands = new Set<string>(['npm run build']);
 const pullRequestTypes = ['opened', 'ready_for_review', 'reopened', 'synchronize'] as const;
 
 export function workflowProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (!isWorkflowFile(filePath) || !/^on:/mu.test(text) || !/^[ \t]*pull_request:/mu.test(text)) {
+  if (!isWorkflowFile(filePath) || !/^on:/mu.test(text)) {
     return [];
   }
-  const problems: string[] = [];
+  const problems = inlineCodeProblems(filePath, text);
+  if (!/^[ \t]*pull_request:/mu.test(text)) {
+    return problems;
+  }
   for (const type of pullRequestTypes) {
     if (new RegExp(`^[ \\t]*-[ \\t]+${type}[ \\t]*$`, 'mu').test(text)) {
       continue;
@@ -26,6 +32,35 @@ export function workflowProblems(filePath: string, text: string): ReadonlyArray<
       continue;
     }
     problems.push(`${filePath} job ${name} runs on a draft pull request`);
+  }
+  return [problems, uncountedJobProblems(filePath, text)].flat();
+}
+
+function inlineCodeProblems(filePath: string, text: string): string[] {
+  const problems: string[] = [];
+  for (const [index, line] of text.split('\n').entries()) {
+    if (!inlineCodePattern.test(line.replaceAll(expressionPattern, ''))) {
+      continue;
+    }
+    problems.push(
+      `${filePath}:${String(index + 1)} has code in the workflow, move it to a script file`,
+    );
+  }
+  return problems;
+}
+
+function uncountedJobProblems(filePath: string, text: string): ReadonlyArray<string> {
+  const bodies = jobBodies(text);
+  const allChecksBody = bodies.get(ALL_CHECKS_JOB_NAME);
+  if (allChecksBody == null) {
+    return [];
+  }
+  const problems: string[] = [];
+  for (const name of bodies.keys()) {
+    if (name === ALL_CHECKS_JOB_NAME || allChecksBody.includes(`      - ${name}\n`)) {
+      continue;
+    }
+    problems.push(`${filePath} job ${ALL_CHECKS_JOB_NAME} does not wait for ${name}`);
   }
   return problems;
 }

@@ -10,6 +10,7 @@ import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const copyKeyPattern = /^[a-z][a-zA-Z0-9]*$/u;
+const countStringPattern = /\bString\((\w*[Cc]ount)\)/gu;
 const iconCharacterPattern = /(?![©®])[\p{Extended_Pictographic}★☆]/u;
 const placeholderPattern = /\{\w+\}/u;
 const skippedConsumerFolders = ['source/checks/', 'tests/'] as const;
@@ -51,18 +52,7 @@ export function copyProblems(
     }
     problems.push(`${copyPath} is missing text key ${key} referenced in ${paths.join(', ')}`);
   }
-  for (const key of placeholderKeys(copyFile.text)) {
-    problems.push(
-      `${copyPath} text key ${key} has a placeholder, use a function that takes the value`,
-    );
-  }
-  for (const [lineIndex, line] of copyFile.text.split('\n').entries()) {
-    if (!iconCharacterPattern.test(line)) {
-      continue;
-    }
-    problems.push(`${copyPath} contains an icon character on line ${String(lineIndex + 1)}`);
-  }
-  return problems;
+  return [problems, copyTextProblems(copyPath, copyFile.text)].flat();
 }
 
 function astroCompositionLineNumbers(
@@ -145,6 +135,27 @@ function copyTextKeys(text: string): ReadonlyArray<string> {
     keys.push(propertyNameText(property.name));
   }
   return keys;
+}
+
+function copyTextProblems(copyPath: string, text: string): ReadonlyArray<string> {
+  const problems: string[] = [];
+  for (const key of placeholderKeys(text)) {
+    problems.push(
+      `${copyPath} text key ${key} has a placeholder, use a function that takes the value`,
+    );
+  }
+  for (const [, count = ''] of text.matchAll(countStringPattern)) {
+    problems.push(
+      `${copyPath} writes ${count} with String(), use a helper that picks the singular or the plural, so the words agree with the count`,
+    );
+  }
+  for (const [lineIndex, line] of text.split('\n').entries()) {
+    if (!iconCharacterPattern.test(line)) {
+      continue;
+    }
+    problems.push(`${copyPath} contains an icon character on line ${String(lineIndex + 1)}`);
+  }
+  return problems;
 }
 
 function hasAstroCopyText(value: unknown, textPrefixes: ReadonlyArray<string>): boolean {

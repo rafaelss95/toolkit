@@ -12,27 +12,28 @@ import { cssDepthProblems } from '#source/checks/depth-rules';
 import { durationProblems } from '#source/checks/duration-rules';
 import { fontSizeProblems } from '#source/checks/font-size-rules';
 import { globalProblems } from '#source/checks/global-rules';
-import { hoverMoveProblems } from '#source/checks/hover-move-rules';
+import { componentHoverProblems, hoverMoveProblems } from '#source/checks/hover-move-rules';
 import { layerProblems } from '#source/checks/layer-rules';
 import { letterSpacingProblems } from '#source/checks/letter-spacing-rules';
 import { lineHeightProblems } from '#source/checks/line-height-rules';
 import { marginProblems } from '#source/checks/margin-rules';
-import { reducedMotionProblems } from '#source/checks/motion-rules';
+import { fadeProblems, reducedMotionProblems } from '#source/checks/motion-rules';
 import { pressProblems } from '#source/checks/press-rules';
 import { radiusProblems } from '#source/checks/radius-rules';
 import { ruleOrderProblems } from '#source/checks/rule-order-rules';
 import { spacingProblems } from '#source/checks/spacing-rules';
 
 const PLUGIN_NAMESPACE = 'toolkit';
-const PROBLEM_END_COLUMN_NUMBER = 2;
 const RULE_DOCUMENTATION_URL =
   'https://github.com/rafaelss95/toolkit/blob/main/docs/testing.md#what-each-check-enforces';
 const styleChecks = [
   { check: breakpointProblems, name: 'breakpoint' },
   { check: componentClassProblems, name: 'component-class' },
+  { check: componentHoverProblems, name: 'component-hover' },
   { check: customPropertyOrderProblems, name: 'custom-property-order' },
   { check: cssDepthProblems, name: 'depth' },
   { check: durationProblems, name: 'duration-token' },
+  { check: fadeProblems, name: 'fade' },
   { check: fontSizeProblems, name: 'font-size-token' },
   { check: globalProblems, name: 'global-escape' },
   { check: hoverMoveProblems, name: 'hover-move' },
@@ -85,7 +86,7 @@ function reportProblem(
   const startLineNumber = root.source?.start?.line ?? 1;
   const problemLineNumber = lineNumber == null ? startLineNumber : startLineNumber + lineNumber - 1;
   stylelint.utils.report({
-    end: { column: PROBLEM_END_COLUMN_NUMBER, line: problemLineNumber },
+    end: { column: 2, line: problemLineNumber },
     message: `${message} (${ruleName})`,
     node: root,
     result,

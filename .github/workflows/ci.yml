@@ -15,6 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  all-checks:
+    if: always() && (github.event_name == 'push' || github.event.pull_request.draft == false)
+    needs:
+      - check
+      - secrets
+      - tool-attribution
+    runs-on: ubuntu-24.04
+    steps:
+      - if: contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
+        run: exit 1
+
   check:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
@@ -31,6 +42,8 @@ jobs:
   secrets:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     uses: ./.github/workflows/secrets.yml
+    with:
+      toolkit-ref: ${{ github.head_ref || github.ref_name }}
 
   tool-attribution:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false

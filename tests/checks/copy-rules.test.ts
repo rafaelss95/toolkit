@@ -120,6 +120,23 @@ test('copy text keeps no placeholders for values', () => {
   ]);
 });
 
+test('a count in the copy agrees with its words', () => {
+  const countCopyText = [
+    'export const copy = { text: {} } as const;',
+    'export function grapeCountText(grapeCount: number): string {',
+    "  return [String(grapeCount), 'uvas'].join(' ');",
+    '}',
+    '',
+  ].join('\n');
+  const sourceTexts = [
+    file('source/copy.ts', countCopyText),
+    file('src/scripts/grape.ts', 'show(grapeCountText(2));\n'),
+  ];
+  expect(copyProblems(ROOT, sourceTexts)).toEqual([
+    'source/copy.ts writes grapeCount with String(), use a helper that picks the singular or the plural, so the words agree with the count',
+  ]);
+});
+
 function file(path: string, text: string): SourceTextFixture {
   return { filePath: join(ROOT, path), text };
 }
