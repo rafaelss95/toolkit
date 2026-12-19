@@ -31,13 +31,18 @@ test('a script, preformatted text, and a text area keep their blank lines', () =
   expect(stripMarkupBlankLines(text.replace('<pre>', '\n<pre>'))).toBe(text);
 });
 
-test('a protected block ends only at its own closing tag', () => {
+test('a closing tag of another block does not end a protected block', () => {
   const text = [
     '<script>',
-    "  const closing = '</pre>';",
+    '  const html = "</pre>";',
     '',
-    '  show(closing);',
+    '  run();',
     '</script>',
+    '<pre>',
+    '</script>',
+    '',
+    'two',
+    '</pre>',
     '',
   ].join('\n');
   expect(stripMarkupBlankLines(text)).toBe(text);

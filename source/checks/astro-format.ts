@@ -4,9 +4,8 @@ import { normalizeCssSpacing } from '#source/checks/css-spacing-rules';
 const FRONTMATTER_CLOSING_LENGTH = 4;
 const blankLinesPattern = /\n(?:[^\S\n]*\n)+/gu;
 const leadingBlankLinesPattern = /^(?:[^\S\n]*\n)+/u;
-const protectedBlockPattern =
-  /(<pre\b[^>]*>[\s\S]*?<\/pre>|<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<textarea\b[^>]*>[\s\S]*?<\/textarea>)/giu;
-const protectedBlockStartPattern = /^<(?:pre|script|textarea)\b/iu;
+const protectedBlockPattern = /<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
+const styleBlockStartPattern = /^<style\b/iu;
 
 export function stripMarkupBlankLines(text: string): string {
   const frontmatter = frontmatterSection(text);
@@ -27,16 +26,20 @@ function normalizedStyleBlock(block: string): string {
 
 function strippedMarkup(markup: string): string {
   const segments: string[] = [];
-  for (const segment of markup.split(protectedBlockPattern)) {
-    if (/^<style\b/iu.test(segment)) {
-      segments.push(normalizedStyleBlock(segment));
-      continue;
-    }
-    if (protectedBlockStartPattern.test(segment)) {
-      segments.push(segment);
-      continue;
-    }
-    segments.push(segment.replaceAll(blankLinesPattern, '\n'));
+  let lastIndex = 0;
+  for (const match of markup.matchAll(protectedBlockPattern)) {
+    const [block] = match;
+    const index = match.index;
+    segments.push(
+      strippedGap(markup.slice(lastIndex, index)),
+      styleBlockStartPattern.test(block) ? normalizedStyleBlock(block) : block,
+    );
+    lastIndex = index + block.length;
   }
+  segments.push(strippedGap(markup.slice(lastIndex)));
   return segments.join('').replace(leadingBlankLinesPattern, '').replace(/\n+$/u, '');
+}
+
+function strippedGap(text: string): string {
+  return text.replaceAll(blankLinesPattern, '\n');
 }
