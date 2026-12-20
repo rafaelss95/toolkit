@@ -16,6 +16,7 @@
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit line-endings` checks that tracked text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information and the correctness, suspicious, perf, pedantic, and style categories
+- `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
 - `toolkit secrets`, in CI, downloads gitleaks, compares it with the checksum of its release, and scans every commit of the Git history
 - `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
@@ -51,6 +52,21 @@ A job named `all-checks` waits for every other job and passes only when none fai
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
+
+### Automatic merge
+
+`.github/workflows/merge-pull-requests.yml` runs `toolkit merge`. It is off until a project calls it with a token, as the README shows. `source/merge-readiness.ts` decides. A pull request is ready when all of these hold.
+
+- It is not a draft and comes from a branch of the same repository
+- It does not conflict with `main`
+- Every check on its last commit passed, and `all-checks` is one of them. The latest run of a check is the one that counts, also when it has not started yet
+- No review comment is open, and it has no more checks or review comments than one page
+- Its title is a Conventional Commit and does not start with `revert`, since a person decides on undoing a merge
+- The required workflows passed on the current commit of `main`. A missing run counts as still running, so a broken `main` stops the line
+
+It merges one at a time, the oldest first, and only the commit it read. `source/merge-message.ts` writes the message from the description, without what the tools add.
+
+The workflow runs the code of this repository and never the code of the pull request, so a branch cannot reach the token.
 
 ## What each check enforces
 

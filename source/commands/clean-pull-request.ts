@@ -1,51 +1,37 @@
 import { reportProblems } from '#source/checks/report';
-import { isRecord } from '#source/json-values';
+import { gitHubAnswer } from '#source/github';
+import { listAt, textAt } from '#source/json-values';
 import { attributionLines, withoutAttribution } from '#source/tool-attribution';
 
-const API_ADDRESS = 'https://api.github.com';
 const SHORT_SHA_LENGTH = 7;
 const { GITHUB_REPOSITORY, GITHUB_TOKEN, PULL_REQUEST_NUMBER } = process.env;
 
-async function cleanPullRequest(
-  repository: string,
-  token: string,
-  pullRequestNumber: string,
-): Promise<ReadonlyArray<string>> {
-  const pullRequestAddress = `${API_ADDRESS}/repos/${repository}/pulls/${pullRequestNumber}`;
-  const headers = { accept: 'application/vnd.github+json', authorization: `Bearer ${token}` };
-  const pullRequestResponse = await fetch(pullRequestAddress, { headers });
-  const pullRequest: unknown = await pullRequestResponse.json();
-  const body = isRecord(pullRequest) ? textField(pullRequest, 'body') : '';
+async function cleanPullRequest(path: string, token: string): Promise<ReadonlyArray<string>> {
+  const pullRequest = await gitHubAnswer({ path, token });
+  const body = textAt(pullRequest.value, ['body']) ?? '';
   if (attributionLines(body).length > 0) {
-    await fetch(pullRequestAddress, {
-      body: JSON.stringify({ body: withoutAttribution(body) }),
-      headers,
+    const { isSuccessful, statusNumber } = await gitHubAnswer({
+      fields: { body: withoutAttribution(body) },
       method: 'PATCH',
+      path,
+      token,
     });
+    if (!isSuccessful) {
+      return [
+        `the description keeps the tool attribution, GitHub answered ${String(statusNumber)}`,
+      ];
+    }
     process.stdout.write('removed the tool attribution from the description\n');
   }
-  const commitsResponse = await fetch(`${pullRequestAddress}/commits?per_page=100`, { headers });
-  const commits: unknown = await commitsResponse.json();
-  return Array.isArray(commits) ? commitProblems(commits) : [];
+  const commits = await gitHubAnswer({ path: `${path}/commits?per_page=100`, token });
+  return listAt({ commits: commits.value }, ['commits']).flatMap((entry) => commitProblems(entry));
 }
 
-function commitProblems(commits: ReadonlyArray<unknown>): ReadonlyArray<string> {
-  const problems: string[] = [];
-  for (const entry of commits) {
-    if (!isRecord(entry) || !isRecord(entry.commit)) {
-      continue;
-    }
-    const shortSha = textField(entry, 'sha').slice(0, SHORT_SHA_LENGTH);
-    for (const line of attributionLines(textField(entry.commit, 'message'))) {
-      problems.push(`commit ${shortSha} carries "${line}", amend it before merging`);
-    }
-  }
-  return problems;
-}
-
-function textField(record: Readonly<Record<string, unknown>>, name: string): string {
-  const value = record[name];
-  return typeof value === 'string' ? value : '';
+function commitProblems(entry: unknown): ReadonlyArray<string> {
+  const shortSha = (textAt(entry, ['sha']) ?? '').slice(0, SHORT_SHA_LENGTH);
+  return attributionLines(textAt(entry, ['commit', 'message']) ?? '').map(
+    (line) => `commit ${shortSha} carries "${line}", amend it before merging`,
+  );
 }
 
 process.exitCode =
@@ -53,4 +39,9 @@ process.exitCode =
     ? reportProblems([
         'toolkit pull-request needs GITHUB_REPOSITORY, GITHUB_TOKEN, and PULL_REQUEST_NUMBER',
       ])
-    : reportProblems(await cleanPullRequest(GITHUB_REPOSITORY, GITHUB_TOKEN, PULL_REQUEST_NUMBER));
+    : reportProblems(
+        await cleanPullRequest(
+          `repos/${GITHUB_REPOSITORY}/pulls/${PULL_REQUEST_NUMBER}`,
+          GITHUB_TOKEN,
+        ),
+      );

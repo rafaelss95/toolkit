@@ -24,6 +24,7 @@ export enum Command {
   LIGHTHOUSE = 'lighthouse',
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
+  MERGE = 'merge',
   PULL_REQUEST = 'pull-request',
   SECRETS = 'secrets',
   SORTED = 'sorted',
@@ -40,6 +41,7 @@ const checkCommands = [
   [Command.SOURCE],
   [Command.DUPLICATES],
   [Command.DEAD_CODE],
+  [Command.ASSET_USAGE],
 ] as const;
 
 function commandFrom(text: string): Command | null {
@@ -91,6 +93,8 @@ function run(current: Command): number | Promise<number> {
       return runModule('#source/commands/check-line-endings');
     case Command.LINT:
       return runLint();
+    case Command.MERGE:
+      return runModule('#source/commands/merge-pull-request');
     case Command.PULL_REQUEST:
       return runModule('#source/commands/clean-pull-request');
     case Command.SECRETS:

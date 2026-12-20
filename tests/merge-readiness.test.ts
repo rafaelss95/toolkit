@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest';
+import type { CheckContext, PullRequest, WorkflowState } from '#source/merge-readiness';
+import { CheckState, checkState, waitingReasons, workflowStates } from '#source/merge-readiness';
+
+const mainRuns = [
+  { state: CheckState.PASSED, workflowName: 'CI' },
+] as const satisfies ReadonlyArray<WorkflowState>;
+const allChecks = context({ name: 'all-checks', startedAt: '2026-12-18T10:00:00Z' });
+const ready: PullRequest = {
+  contexts: [allChecks, context({ conclusion: 'NEUTRAL', name: 'Review bot' })],
+  description: 'One sentence.',
+  hasUnreadPage: false,
+  headCommit: 'a1b2c3d',
+  isCrossRepository: false,
+  isDraft: false,
+  mergeable: 'MERGEABLE',
+  number: 1,
+  openThreadCount: 0,
+  title: 'fix: lower the notice',
+};
+
+test('a pull request with everything passed and answered is ready', () => {
+  expect(waitingReasons(ready, mainRuns)).toEqual([]);
+});
+
+test('a pull request waits for each thing that is still open', () => {
+  expect(waitingReasons({ ...ready, isDraft: true }, mainRuns)).toEqual(['it is a draft']);
+  expect(waitingReasons({ ...ready, isCrossRepository: true }, mainRuns)).toEqual([
+    'it comes from another repository',
+  ]);
+  expect(waitingReasons({ ...ready, title: 'Lower the notice' }, mainRuns)).toEqual([
+    'its title is not a Conventional Commit',
+  ]);
+  expect(waitingReasons({ ...ready, title: 'revert: lower the notice' }, mainRuns)).toEqual([
+    'a person decides on a revert',
+  ]);
+  expect(waitingReasons({ ...ready, mergeable: 'CONFLICTING' }, mainRuns)).toEqual([
+    'it conflicts with main',
+  ]);
+  expect(waitingReasons({ ...ready, hasUnreadPage: true }, mainRuns)).toEqual([
+    'it has more checks or comments than one page',
+  ]);
+  expect(waitingReasons({ ...ready, openThreadCount: 1 }, mainRuns)).toEqual([
+    'a review comment is open',
+  ]);
+  expect(waitingReasons({ ...ready, contexts: [] }, mainRuns)).toEqual(['all-checks did not pass']);
+});
+
+test('a pull request waits while main is broken or still runs', () => {
+  expect(
+    waitingReasons(ready, [
+      { state: CheckState.RUNNING, workflowName: 'CI' },
+      { state: CheckState.FAILED, workflowName: 'Deploy' },
+    ]),
+  ).toEqual(['CI of main still runs', 'Deploy of main failed']);
+});
+
+test('a workflow without a run on main counts as still running', () => {
+  const runs = [
+    context({ name: 'CI', startedAt: '2026-12-18T11:00:00Z' }),
+    context({ conclusion: 'FAILURE', name: 'CI', startedAt: '2026-12-18T10:00:00Z' }),
+    context({ conclusion: 'FAILURE', name: 'Deploy' }),
+  ];
+  expect(workflowStates(['CI', 'Deploy', 'Screenshots'], runs)).toEqual([
+    { state: CheckState.PASSED, workflowName: 'CI' },
+    { state: CheckState.FAILED, workflowName: 'Deploy' },
+    { state: CheckState.RUNNING, workflowName: 'Screenshots' },
+  ]);
+});
+
+test('one failed check fails them all and one running check keeps them running', () => {
+  const running = context({ conclusion: null, name: 'update', status: 'IN_PROGRESS' });
+  const failed = context({ conclusion: 'CANCELLED', name: 'browser' });
+  expect(checkState([running, allChecks])).toBe(CheckState.RUNNING);
+  expect(checkState([running, failed])).toBe(CheckState.FAILED);
+  expect(checkState([])).toBe(CheckState.PASSED);
+});
+
+test('only the last run of a check counts, and the merge job never waits for itself', () => {
+  const failed = context({
+    conclusion: 'FAILURE',
+    name: 'all-checks',
+    startedAt: '2026-12-18T09:00:00Z',
+  });
+  const queued = context({ conclusion: null, name: 'all-checks', status: 'QUEUED' });
+  const merging = context({
+    conclusion: null,
+    name: 'merge / merge-ready-pull-request',
+    status: 'IN_PROGRESS',
+  });
+  const waiting = ['a check failed or still runs', 'all-checks did not pass'];
+  for (const contexts of [
+    [allChecks, failed, merging],
+    [failed, merging, allChecks],
+  ]) {
+    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toEqual([]);
+  }
+  for (const contexts of [
+    [allChecks, queued],
+    [queued, allChecks],
+  ]) {
+    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toEqual(waiting);
+  }
+});
+
+function context(changes: Partial<CheckContext>): CheckContext {
+  return { conclusion: 'SUCCESS', name: 'check', startedAt: null, status: 'COMPLETED', ...changes };
+}
