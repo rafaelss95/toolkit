@@ -30,12 +30,6 @@ jobs:
   check:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-      pull-requests: read
-      statuses: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -45,10 +39,6 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
-      - run: node bin/toolkit.js merge
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          REQUIRED_WORKFLOWS: CI
 
   pull-request-title:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
