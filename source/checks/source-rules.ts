@@ -38,6 +38,7 @@ import { formatterOptionProblems } from '#source/checks/formatter-rules';
 import { hexColorProblems } from '#source/checks/hex-color-rules';
 import { hrefProblems } from '#source/checks/href-rules';
 import { identifierProblems } from '#source/checks/identifier-rules';
+import { importPathProblems } from '#source/checks/import-path-rules';
 import { importCycleProblems, relativeImportProblems } from '#source/checks/import-rules';
 import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
@@ -69,6 +70,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     oxlintConfigurationProblems(root),
     componentLengthProblems(root, sourceTexts),
     importCycleProblems(root, sourceTexts),
+    importPathProblems(root),
     copyProblems(root, sourceTexts),
     identifierProblems(sourceTexts),
     cssVariableProblems(sourceTexts),

@@ -41,6 +41,7 @@ export enum Command {
   NEW_TESTS = 'new-tests',
   PAGES = 'pages',
   PULL_REQUEST = 'pull-request',
+  SCREENSHOTS = 'screenshots',
   SECRETS = 'secrets',
   SORTED = 'sorted',
   SOURCE = 'source',
@@ -60,10 +61,28 @@ const checkCommands = [
   [Command.DEAD_CODE],
   [Command.ASSET_USAGE],
 ] as const;
+const moduleCommands = {
+  [Command.ASSET_USAGE]: '#source/commands/check-unused-assets',
+  [Command.BUILT_ASSETS]: '#source/commands/check-built-assets',
+  [Command.COMMIT_MESSAGE]: '#source/commands/clean-commit-message',
+  [Command.COMMIT_TITLE]: '#source/commands/check-commit-message',
+  [Command.HOOKS]: '#source/commands/install-hooks',
+  [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
+  [Command.LINE_ENDINGS]: '#source/commands/check-line-endings',
+  [Command.MERGE]: '#source/commands/merge-pull-request',
+  [Command.PAGES]: '#source/commands/check-pages',
+  [Command.PULL_REQUEST]: '#source/commands/clean-pull-request',
+  [Command.SCREENSHOTS]: '#source/commands/check-screenshots',
+  [Command.SECRETS]: '#source/commands/check-secrets',
+  [Command.SORTED]: '#source/commands/check-sorted',
+  [Command.SOURCE]: '#source/commands/check-source-rules',
+  [Command.STYLES]: '#source/commands/check-styles',
+} as const satisfies Readonly<Partial<Record<Command, string>>>;
 const neededPackages: NeededPackages = {
   [Command.LIGHTHOUSE]: ['@playwright/test', 'lighthouse'],
   [Command.NEW_TESTS]: ['@playwright/test'],
   [Command.PAGES]: ['@playwright/test'],
+  [Command.SCREENSHOTS]: ['@playwright/test'],
 };
 
 function commandFrom(text: string): Command | null {
@@ -82,6 +101,10 @@ function isCommand(text: string): text is Command {
   return Object.values<string>(Command).includes(text);
 }
 
+function isModuleCommand(current: Command): current is ModuleCommand {
+  return Object.hasOwn(moduleCommands, current);
+}
+
 function missingPackages(current: Command): ReadonlyArray<string> {
   return (neededPackages[current] ?? []).filter((name) => !existsSync(join('node_modules', name)));
 }
@@ -93,17 +116,12 @@ function packageFile(specifier: string, relativePath: string): string {
 
 function run(current: Command): number | Promise<number> {
   process.argv.splice(FIRST_ARGUMENT_INDEX, 1);
+  if (isModuleCommand(current)) {
+    return runModule(moduleCommands[current]);
+  }
   switch (current) {
-    case Command.ASSET_USAGE:
-      return runModule('#source/commands/check-unused-assets');
-    case Command.BUILT_ASSETS:
-      return runModule('#source/commands/check-built-assets');
     case Command.CHECK:
       return runChecks();
-    case Command.COMMIT_MESSAGE:
-      return runModule('#source/commands/clean-commit-message');
-    case Command.COMMIT_TITLE:
-      return runModule('#source/commands/check-commit-message');
     case Command.DEAD_CODE:
       return runTool(
         packageFile('knip', '../bin/knip.js'),
@@ -113,30 +131,10 @@ function run(current: Command): number | Promise<number> {
       return runTool(packageFile('jscpd/package.json', 'run-jscpd.js'), duplicateArguments());
     case Command.FORMAT:
       return runFormatters();
-    case Command.HOOKS:
-      return runModule('#source/commands/install-hooks');
-    case Command.LIGHTHOUSE:
-      return runModule('#source/commands/check-lighthouse');
-    case Command.LINE_ENDINGS:
-      return runModule('#source/commands/check-line-endings');
     case Command.LINT:
       return runLint();
-    case Command.MERGE:
-      return runModule('#source/commands/merge-pull-request');
     case Command.NEW_TESTS:
       return runNewTests();
-    case Command.PAGES:
-      return runModule('#source/commands/check-pages');
-    case Command.PULL_REQUEST:
-      return runModule('#source/commands/clean-pull-request');
-    case Command.SECRETS:
-      return runModule('#source/commands/check-secrets');
-    case Command.SORTED:
-      return runModule('#source/commands/check-sorted');
-    case Command.SOURCE:
-      return runModule('#source/commands/check-source-rules');
-    case Command.STYLES:
-      return runModule('#source/commands/check-styles');
     case Command.TYPES:
       return runTypes();
   }
@@ -253,5 +251,7 @@ process.exitCode =
   current == null
     ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
     : await runWithPackages(current);
+
+type ModuleCommand = keyof typeof moduleCommands;
 
 type NeededPackages = Readonly<Partial<Record<Command, ReadonlyArray<string>>>>;

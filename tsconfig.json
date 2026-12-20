@@ -10,7 +10,12 @@
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,
-    "paths": { "#source/*": ["./source/*"], "#tests/*": ["./tests/*"] },
+    "paths": {
+      "#bin/*": ["./bin/*"],
+      "#helpers/*": ["./helpers/*"],
+      "#source/*": ["./source/*"],
+      "#tests/*": ["./tests/*"]
+    },
     "skipLibCheck": true,
     "strict": true,
     "target": "es2024",

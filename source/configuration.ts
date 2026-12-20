@@ -9,6 +9,7 @@ const defaults: Configuration = {
   copyObjects: ['copy'],
   hexColorIgnoredFolders: [],
   pages: [pageSettings({ path: '/' })],
+  screenshotTime: '2026-01-15T12:00:00Z',
 };
 let loadedConfiguration: Configuration | null = null;
 
@@ -36,6 +37,8 @@ export function configurationAt(root: string): Configuration {
     hexColorIgnoredFolders:
       stringList(own.hexColorIgnoredFolders) ?? defaults.hexColorIgnoredFolders,
     pages: pageList(own.pages) ?? defaults.pages,
+    screenshotTime:
+      typeof own.screenshotTime === 'string' ? own.screenshotTime : defaults.screenshotTime,
   };
 }
 
@@ -92,6 +95,7 @@ export type Configuration = {
   copyObjects: ReadonlyArray<string>;
   hexColorIgnoredFolders: ReadonlyArray<string>;
   pages: ReadonlyArray<PageSettings>;
+  screenshotTime: string;
 };
 
 export type PageSettings = {

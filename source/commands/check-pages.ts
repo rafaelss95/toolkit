@@ -7,6 +7,7 @@ import { accessibilityProblems } from '#source/pages/accessibility';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
+import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import {
   launchBrowser,
   newPage,
@@ -36,7 +37,12 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
+  { check: hiddenImageProblems, options: {} },
+  { check: hiddenImageProblems, options: { screen: PageScreen.PHONE } },
+  { check: hiddenImageProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
+  { check: hiddenImageProblems, options: { screen: PageScreen.TABLET } },
   { check: iconAlignmentProblems, options: {} },
+  { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },

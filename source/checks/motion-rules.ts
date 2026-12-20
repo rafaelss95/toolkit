@@ -1,5 +1,5 @@
 import type { Declaration } from 'postcss';
-import { parse } from 'postcss';
+import { list, parse } from 'postcss';
 import { splitTopLevel } from '#source/checks/css-text';
 import {
   closestRule,
@@ -15,8 +15,10 @@ const motionProperties = new Set<string>([
   'transition',
   'transition-property',
 ]);
-const reducedMotionPattern = /prefers-reduced-motion\s*:\s*reduce/u;
-const reducedMotionPreferencePattern = /prefers-reduced-motion/u;
+const negationPattern = /\bnot\b/iu;
+const alternativeQueryPattern = /\b(?:not|or)\b/iu;
+const movementAllowedPattern = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
+const reducedMotionPattern = /\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/iu;
 const stillTransitionProperties = new Set<string>([
   'background-color',
   'border-color',
@@ -29,6 +31,8 @@ const stillTransitionProperties = new Set<string>([
   'text-decoration-color',
 ]);
 const STILL_VALUE = 'none';
+const timingPattern =
+  /\(|^(?:[-+]?[\d.]|(?:allow-discrete|ease|ease-in|ease-in-out|ease-out|linear|normal|step-end|step-start)$)/iu;
 
 export function fadeProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -55,16 +59,13 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
     const conditions = mediaConditions(declaration);
     if (
       declaration.value.trim() === STILL_VALUE &&
-      conditions.some((condition) => reducedMotionPattern.test(condition))
+      conditions.some((condition) => isReducedMotion(condition))
     ) {
       for (const selector of closestRule(declaration)?.selectors ?? []) {
         stoppedSelectors.add(selectorKey(declaration.prop, selector));
       }
     }
-    if (
-      !conditions.some((condition) => reducedMotionPreferencePattern.test(condition)) &&
-      isMotion(declaration)
-    ) {
+    if (!conditions.some((condition) => isMotionGuard(condition)) && isMotion(declaration)) {
       moving.push(declaration);
     }
   });
@@ -75,7 +76,7 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
         continue;
       }
       problems.push(
-        `${filePath}:${String(startLineNumber(declaration))} animates ${selector} outside prefers-reduced-motion, move it into no-preference or stop it in reduce`,
+        `${filePath}:${String(startLineNumber(declaration))} animates ${selector} with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce`,
       );
     }
   }
@@ -97,9 +98,19 @@ function isMotion({ prop, value }: Declaration): boolean {
     return splitTopLevel(value).some((part) => !isFade(part));
   }
   return splitTopLevel(value).some((part) => {
-    const [property = ''] = part.trim().split(/\s+/u);
+    const property = list.space(part).find((word) => !timingPattern.test(word)) ?? 'all';
     return !stillTransitionProperties.has(property);
   });
+}
+
+function isMotionGuard(condition: string): boolean {
+  return list
+    .comma(condition)
+    .every((query) => movementAllowedPattern.test(query) && !alternativeQueryPattern.test(query));
+}
+
+function isReducedMotion(condition: string): boolean {
+  return reducedMotionPattern.test(condition) && !negationPattern.test(condition);
 }
 
 function selectorKey(property: string, selector: string): string {

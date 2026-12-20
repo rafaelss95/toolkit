@@ -46,6 +46,7 @@ export function launchBrowser(engine = PageEngine.CHROMIUM): Promise<Browser> {
 export async function newPage(
   browser: Browser,
   {
+    densityNumber = 1,
     hasReducedMotion = true,
     isPolicyOn = false,
     screen = PageScreen.DESKTOP,
@@ -56,13 +57,16 @@ export async function newPage(
     ...screenOptions[screen],
     bypassCSP: !isPolicyOn,
     colorScheme: theme,
+    deviceScaleFactor: densityNumber,
     reducedMotion: hasReducedMotion ? 'reduce' : 'no-preference',
+    timezoneId: 'UTC',
   });
   await context.addInitScript({ content: NAME_HELPER_SCRIPT });
   return context.newPage();
 }
 
 export type PageOptions = {
+  densityNumber?: number;
   hasReducedMotion?: boolean;
   isPolicyOn?: boolean;
   screen?: PageScreen;
