@@ -5,21 +5,25 @@ import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 const BYTES_PER_KILOBYTE = 1024;
 const TOTAL_KIND = 'total';
 
+export async function pageErrorProblems(
+  page: Page,
+  address: string,
+): Promise<ReadonlyArray<string>> {
+  const errors = watchErrors(page, new URL(address).origin);
+  await page.goto(address, { waitUntil: 'load' });
+  await visitEveryScreen(page, () => Promise.resolve());
+  return [...errors];
+}
+
 export async function pageLoadProblems(
   page: Page,
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
   const { origin } = new URL(address);
-  const errors = new Set<string>();
+  const errors = watchErrors(page, origin);
   const requests: Request[] = [];
   page.on('request', (request) => requests.push(request));
-  page.on('pageerror', (error) => errors.add(`throws in the page: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error' && isFromOrigin(message.location().url, origin)) {
-      errors.add(`writes an error in the console: ${message.text()}`);
-    }
-  });
   await page.goto(address, { waitUntil: 'load' });
   await settle(page);
   const load = await measuredLoad(requests, origin);
@@ -94,6 +98,17 @@ async function measuredLoad(requests: ReadonlyArray<Request>, origin: string): P
 
 function isFromOrigin(address: string, origin: string): boolean {
   return !/^https?:/u.test(address) || new URL(address).origin === origin;
+}
+
+function watchErrors(page: Page, origin: string): ReadonlySet<string> {
+  const errors = new Set<string>();
+  page.on('pageerror', (error) => errors.add(`throws in the page: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && isFromOrigin(message.location().url, origin)) {
+      errors.add(`writes an error in the console: ${message.text()}`);
+    }
+  });
+  return errors;
 }
 
 export type PageLoad = {

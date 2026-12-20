@@ -45,22 +45,26 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 
 ## Page checks
 
-`toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
+`toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`, in Chromium and in WebKit, the engine of Safari. A problem says the screen, the theme, and when it only happens in Safari. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
 
-- `accessibility.ts` runs axe on the desktop and the phone, in both themes, on every screen of the page
+- `accessibility.ts` runs axe on every screen of the page, on the desktop and the phone in both themes, and on the tablet and the phone on its side in the light theme
 - `card-alignment.ts` checks at seven widths that cards side by side line up at the top and at the bottom. A card is a rounded surface of at least 140 by 100 pixels inside a `section`, outside an `aria-hidden` element. A `data-part="section-heading"` above a card counts as the top of its column
-- `contrast.ts` measures the texts axe cannot judge, such as one over a gradient or a photo. It takes two pictures of the text, one without its letters, and compares the ink with the pixels behind each letter
+- `contrast.ts` measures the texts axe cannot judge, such as one over a gradient or a photo. It takes two pictures of the text, one without its letters, and compares the ink with the pixels behind each letter. What floats over the page, such as a notice, stays out of the pictures
 - `control-motion.ts` hovers and presses one control of each look. A change without a transition fails, a press that shows nothing fails, and so does a control that moves with reduced motion
 - `icon-alignment.ts` checks that the drawing of an icon ends on the line of the text beside it, in every `data-part="text-with-icon"`
 - `page-head.ts` checks the title, the description, the picture of a shared link, the canonical address, and the icon of a page saved on a phone. A page with `noindex` only needs the icon
 - `page-load.ts` fails on an error in the console, on a file from an origin the page does not list, and on a first load over its budget
+- `script-order.ts` checks that no script comes before what the first screen shows. A classic script has `defer` or `async`, and a module has `fetchpriority="low"`, which an Astro project adds to the built page with a middleware
 - `search-files.ts` checks that `robots.txt` names a sitemap and that the sitemap lists every page without `noindex`
 - `sideways-scroll.ts` checks at twelve widths, from 320 to 1920 pixels, that the page never scrolls sideways
 - `skip-link.ts` presses Tab once and expects a visible link that takes the focus to the content
 - `text-fit.ts` checks at 320, 360, and 390 pixels that every text stays in its box, also with letters 30% larger
+- `theme.ts` runs on a page with a `data-part="theme-toggle"`. A first visit follows the theme of the device, the button switches it, and the choice stays when the page loads again
 - `touch-area.ts` measures on the phone what answers a finger around the center of each link and button. It needs 44 pixels from top to bottom and 24 from side to side, so a text that covers the edge of a link counts against it. A link inside a sentence is left out
 
-The tests of this repository open small pages of their own in the same browser, so `pnpm run check` needs `pnpm exec playwright install chromium` once.
+In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, and touch checks, and looks for errors in the console.
+
+The tests of this repository open small pages of their own in the same browser, so `pnpm run check` needs `pnpm exec playwright install chromium webkit` once.
 
 ## Flaky tests
 
@@ -73,6 +77,8 @@ CI skips a draft pull request. A workflow that listens to `pull_request` uses `o
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
+
+`.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the two workflows below. `templates/ci.yml` calls it.
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
 

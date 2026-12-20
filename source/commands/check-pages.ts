@@ -1,60 +1,91 @@
 import type { Browser, Page } from '@playwright/test';
 import type { PageSettings } from '#source/configuration';
+import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
-import { launchBrowser, newPage, PageTheme } from '#source/pages/page-browser';
+import {
+  launchBrowser,
+  newPage,
+  PageEngine,
+  PageScreen,
+  PageTheme,
+} from '#source/pages/page-browser';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
-import { pageLoadProblems } from '#source/pages/page-load';
+import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
 import { settle } from '#source/pages/page-scroll';
+import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
 import { skipLinkProblems } from '#source/pages/skip-link';
 import { textFitProblems } from '#source/pages/text-fit';
+import { themeProblems } from '#source/pages/theme';
 import { touchAreaProblems } from '#source/pages/touch-area';
 import { startPreviewServer } from '#source/preview-server';
 
 const PREVIEW_PORT_NUMBER = 4330;
 const pageChecks = [
+  { check: accessibilityProblems, options: {} },
+  { check: accessibilityProblems, options: { theme: PageTheme.DARK } },
+  { check: accessibilityProblems, options: { screen: PageScreen.PHONE } },
+  { check: accessibilityProblems, options: { screen: PageScreen.PHONE, theme: PageTheme.DARK } },
+  { check: accessibilityProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
+  { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: iconAlignmentProblems, options: {} },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
+  { check: scriptOrderProblems, options: {} },
   { check: sidewaysScrollProblems, options: {} },
   { check: skipLinkProblems, options: {} },
   { check: textFitProblems, options: {} },
-  { check: touchAreaProblems, options: { isPhone: true } },
-] as const;
-const screens = [
-  { isPhone: false, name: 'desktop' },
-  { isPhone: true, name: 'phone' },
-] as const;
+  { check: themeProblems, options: {} },
+  { check: touchAreaProblems, options: { screen: PageScreen.PHONE } },
+] as const satisfies ReadonlyArray<PageCheck>;
+const safariChecks = [
+  { check: cardAlignmentProblems, options: { screen: PageScreen.PHONE } },
+  { check: iconAlignmentProblems, options: { screen: PageScreen.PHONE } },
+  { check: sidewaysScrollProblems, options: { screen: PageScreen.PHONE } },
+  { check: textFitProblems, options: { screen: PageScreen.PHONE } },
+  { check: themeProblems, options: { screen: PageScreen.PHONE } },
+  { check: touchAreaProblems, options: { screen: PageScreen.PHONE } },
+] as const satisfies ReadonlyArray<PageCheck>;
 
 async function pageProblems(
-  browser: Browser,
+  { chromium, safari }: PageBrowsers,
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
-  const problems: string[] = [];
-  const load = await newPage(browser, { isPolicyOn: true });
-  problems.push(...(await pageLoadProblems(load, address, settings)));
+  const load = await newPage(chromium, { isPolicyOn: true });
+  const problems = [...(await pageLoadProblems(load, address, settings))];
   await load.context().close();
-  for (const { isPhone, name } of screens) {
-    for (const theme of Object.values(PageTheme)) {
-      const page = await openPage(browser, address, { isPhone, theme });
-      for (const problem of await accessibilityProblems(page)) {
-        problems.push(`${problem}, on the ${name} in the ${theme} theme`);
-      }
-      await page.context().close();
-    }
+  problems.push(...(await checkedProblems(chromium, address, pageChecks)));
+  const safariLoad = await newPage(safari, { isPolicyOn: true, screen: PageScreen.PHONE });
+  const safariProblems = [...(await pageErrorProblems(safariLoad, address))];
+  await safariLoad.context().close();
+  safariProblems.push(...(await checkedProblems(safari, address, safariChecks)));
+  for (const problem of safariProblems) {
+    problems.push(`${problem}, in Safari`);
   }
-  for (const { check, options } of pageChecks) {
+  return problems;
+}
+
+async function checkedProblems(
+  browser: Browser,
+  address: string,
+  checks: ReadonlyArray<PageCheck>,
+): Promise<ReadonlyArray<string>> {
+  const problems: string[] = [];
+  for (const { check, options } of checks) {
     const page = await openPage(browser, address, options);
-    problems.push(...(await check(page)));
+    const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
+    for (const problem of await check(page)) {
+      problems.push(`${problem}, on the ${screen} in the ${theme} theme`);
+    }
     await page.context().close();
   }
   return problems;
@@ -63,7 +94,7 @@ async function pageProblems(
 async function openPage(
   browser: Browser,
   address: string,
-  options: Parameters<typeof newPage>[1] = {},
+  options: PageOptions = {},
 ): Promise<Page> {
   const page = await newPage(browser, options);
   await page.goto(address, { waitUntil: 'load' });
@@ -84,16 +115,19 @@ async function listedPaths(browser: Browser, siteAddress: string): Promise<Reado
 }
 
 async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>> {
-  const browser = await launchBrowser();
-  const paths = await listedPaths(browser, siteAddress);
+  const browsers = {
+    chromium: await launchBrowser(),
+    safari: await launchBrowser(PageEngine.SAFARI),
+  };
+  const paths = await listedPaths(browsers.chromium, siteAddress);
   const problems = [...(await searchFileProblems(siteAddress, paths))];
   for (const settings of configuration().pages) {
     const address = new URL(settings.path, siteAddress).href;
-    const found = await pageProblems(browser, address, settings);
+    const found = await pageProblems(browsers, address, settings);
     problems.push(...found.map((problem) => `${settings.path} ${problem}`));
     process.stdout.write(`${settings.path} checked, ${String(found.length)} problems\n`);
   }
-  await browser.close();
+  await Promise.all([browsers.chromium.close(), browsers.safari.close()]);
   return problems;
 }
 
@@ -105,3 +139,7 @@ try {
 } finally {
   server.stop();
 }
+
+type PageBrowsers = { chromium: Browser; safari: Browser };
+
+type PageCheck = { check: (page: Page) => Promise<ReadonlyArray<string>>; options: PageOptions };

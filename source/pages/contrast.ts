@@ -7,6 +7,7 @@ const LARGE_TEXT_CONTRAST_RATIO = 3;
 const MARKER_INK = 'rgb(255 0 255)';
 const MAXIMUM_WEAK_SHARE_RATIO = 0.02;
 const MEASURED_ATTRIBUTE_NAME = 'data-toolkit-measured';
+const OVERLAY_ATTRIBUTE_NAME = 'data-toolkit-overlay';
 const PERCENT_PER_SHARE = 100;
 const TEXT_CONTRAST_RATIO = 4.5;
 
@@ -20,6 +21,7 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
   if (ink.alpha === 0) {
     return null;
   }
+  await text.evaluate(markOverlays, OVERLAY_ATTRIBUTE_NAME);
   const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
   const marked = await paintedLetters(text, MARKER_INK);
   const hidden = await paintedLetters(text, HIDDEN_INK);
@@ -36,12 +38,25 @@ async function paintedLetters(text: Locator, letterInk: string): Promise<string>
   }, MEASURED_ATTRIBUTE_NAME);
   const image = await text.screenshot({
     animations: 'disabled',
-    style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; }`,
+    style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; } [${OVERLAY_ATTRIBUTE_NAME}] { visibility: hidden !important; }`,
   });
   await text.evaluate((element, name) => {
     element.removeAttribute(name);
   }, MEASURED_ATTRIBUTE_NAME);
   return `data:image/png;base64,${image.toString('base64')}`;
+}
+
+function markOverlays(text: Element, name: string): void {
+  const sideCount = 2;
+  for (const element of document.querySelectorAll('body *')) {
+    element.removeAttribute(name);
+    if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
+      continue;
+    }
+    const { height, left, top, width } = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / sideCount, top + height / sideCount);
+    element.toggleAttribute(name, hit != null && element.contains(hit) && !text.contains(hit));
+  }
 }
 
 function readLook(element: Element): TextLook {

@@ -36,6 +36,23 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 }
 ```
 
+## Continuous integration
+
+Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/ci.yml`. It calls one reusable workflow that runs everything the toolkit checks, with npm or pnpm, whichever lockfile the project has:
+
+<!-- sorted -->
+
+- `browser` runs the Playwright tests of the project, one job for each name in `playwright-projects`, after the ones that changed ran three times each
+- `check` runs `toolkit check` and the `test` script
+- `pull-request-title` checks that the title is a Conventional Commit
+- `secrets` scans the Git history with gitleaks
+- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, and `toolkit pages`
+- `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
+
+<!-- end sorted -->
+
+A job of the project itself goes in the same file and in the list of `all-checks`, the only check a branch rule has to ask for.
+
 ## Commands
 
 <!-- sorted -->
@@ -54,7 +71,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit lint` runs oxlint with type information
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
-- `toolkit pages` opens the built site in Chromium and checks how each page in `toolkit.config.json` looks and moves
+- `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
 - `toolkit secrets`, in CI, scans the Git history with gitleaks
 - `toolkit sorted` checks the sorted lists
@@ -66,7 +83,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 
 ## Page checks
 
-`toolkit pages` runs after the build of an Astro project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test`, and CI runs `playwright install --with-deps chromium` before it.
+`toolkit pages` runs after the build of an Astro project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
 
 The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
 
@@ -89,7 +106,7 @@ The number is written the way Brazilian Portuguese does, unless a fourth argumen
 Coding tools sign their work: `Co-authored-by: Claude …`, `🤖 Generated with …`, `Claude-Session: …`, and the like. With squash merges, the pull request description becomes the commit on `main`, and GitHub adds the co-authors of the squashed commits. The toolkit keeps those lines out of the history in two places:
 
 - A `commit-msg` hook, which `toolkit hooks` writes, removes them as the commit is written. With [Husky](https://typicode.github.io/husky/), its own hook runs `toolkit commit-message "$1"`.
-- The reusable workflow removes them from the pull request description and fails while a commit of the pull request still has one:
+- The `tool-attribution` job of the CI above removes them from the pull request description and fails while a commit of the pull request still has one. A project with a CI of its own can call that workflow alone:
 
 ```yaml
 jobs:
@@ -151,7 +168,7 @@ jobs:
 
 ## Secrets
 
-A project scans its Git history with gitleaks through the reusable workflow:
+The CI above scans the Git history with gitleaks. A project with a CI of its own can call that workflow alone:
 
 ```yaml
 jobs:

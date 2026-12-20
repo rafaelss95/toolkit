@@ -31,6 +31,20 @@ test('only the part of the picture behind the letters counts', async () => {
   await expect(contrastProblem(page, 'p')).resolves.toBeNull();
 });
 
+test('the shadow of a floating notice does not count, and a fixed background does', async () => {
+  const body = '<div class="fixed"></div><main><p>Ripe grapes</p></main>';
+  const floating = await fixturePage(
+    'main { background: linear-gradient(white, white); } p { color: rgb(100 100 100); padding: 20px; } .fixed { background: white; box-shadow: 0 0 60px 30px black; height: 60px; left: 120px; position: fixed; top: 10px; width: 200px; }',
+    body,
+  );
+  await expect(contrastProblem(floating, 'p')).resolves.toBeNull();
+  const behind = await fixturePage(
+    'main { position: relative; } p { color: white; } .fixed { background: linear-gradient(white, silver); inset: 0; position: fixed; }',
+    body,
+  );
+  await expect(contrastProblem(behind, 'p')).resolves.toContain('p has 100% of its letters');
+});
+
 test('a text that does not show is not measured', async () => {
   const page = await fixturePage(
     '.hidden { display: none; } .clear { color: transparent; }',
