@@ -77,7 +77,7 @@ test('an animation only stops in a query that matches with reduced motion', () =
 test('a transition names its property before or after its time', () => {
   const style = [
     '.card { transition: 0.2s ease-out opacity; }',
-    '.sheet { transition: calc(1s * 2) linear(0, 0.5, 1) color; }',
+    '.sheet { transition: calc(1s * 2) linear(0, 0.5, 1) color, steps(4, end) 1s opacity; }',
     '.toast { transition: 0.2s ease-out translate; }',
     '.badge { transition: 0.2s; }',
     '',

@@ -5,11 +5,12 @@ import {
   closeLiveIssue,
   closeUndo,
   hasDeployEnded,
+  hasLiveIssue,
   isDeployed,
   openLiveIssue,
   undoLastMerge,
 } from '#source/live-report';
-import { lastingProblems, problemsNow } from '#source/live-request';
+import { lastingProblems } from '#source/live-request';
 import { hasSiteProblem, problemList, slowDeployProblem } from '#source/live-site';
 
 const isReporting = process.argv.includes('--report');
@@ -18,10 +19,7 @@ const root = process.cwd();
 async function reportLiveSite(settings: LiveSiteSettings): Promise<ReadonlyArray<string>> {
   const { deployCheck } = settings;
   const isAfterMerge = process.env.GITHUB_EVENT_NAME === 'push' && deployCheck != null;
-  const isWorkingBeforeDeploy =
-    isAfterMerge &&
-    !isDeployed(root, deployCheck) &&
-    !hasSiteProblem(await problemsNow(root, settings));
+  const isWorkingBeforeDeploy = isAfterMerge && (await wasWorking(settings, deployCheck));
   const hasSlowDeploy = isAfterMerge && !hasDeployEnded(root, deployCheck);
   const problems = [
     hasSlowDeploy ? [slowDeployProblem] : [],
@@ -38,6 +36,12 @@ async function reportLiveSite(settings: LiveSiteSettings): Promise<ReadonlyArray
     undoLastMerge(root, problemList(problems));
   }
   return problems.map(({ text }) => text);
+}
+
+async function wasWorking(settings: LiveSiteSettings, deployCheck: string): Promise<boolean> {
+  return isDeployed(root, deployCheck)
+    ? !hasLiveIssue(root)
+    : !hasSiteProblem(await lastingProblems(root, settings, { pauseInSeconds: 5 }));
 }
 
 const { liveSite } = configuration();

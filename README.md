@@ -180,12 +180,12 @@ It is off until a project sets `liveSite` and copies `templates/live-site.yml` t
 
 - `address` is where the site is published
 - `deployCheck` is how the name of the check that publishes a commit starts. The workflow waits up to 10 minutes for it
-- `pages` are the pages that have to answer, each with the texts it has to contain
+- `pages` are the pages that have to answer, by their final address, since a redirect counts as broken, each with the texts it has to contain
 - `script`, optional, is a script of the project with a check of its own, such as the price another service charges. Each line it prints when it fails is a problem
 
 <!-- end sorted -->
 
-A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
+A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
 
 ## Counted text
 

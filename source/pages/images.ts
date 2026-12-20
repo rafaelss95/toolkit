@@ -49,12 +49,14 @@ async function shownImages(): Promise<ReadonlyArray<ShownImage>> {
   const shown: ShownImage[] = [];
   for (const image of document.images) {
     const { currentSrc: address } = image;
-    if (!image.checkVisibility() || !image.complete || address.length === 0) {
+    if (!image.checkVisibility() || !image.complete || image.naturalWidth === 0) {
       continue;
     }
-    const response = await fetch(address);
-    const file = await response.blob();
-    if (file.type.includes('svg')) {
+    const file = await fetch(address).then(
+      (response) => response.blob(),
+      () => null,
+    );
+    if (file == null || file.type.includes('svg')) {
       continue;
     }
     const picture = await createImageBitmap(file);
@@ -71,9 +73,15 @@ async function shownImages(): Promise<ReadonlyArray<ShownImage>> {
     if (width <= 0 || height <= 0) {
       continue;
     }
-    const densities = [picture.width / width, picture.height / height];
+    const ownDensity = picture.width / image.naturalWidth;
+    const boxDensities = [picture.width / width, picture.height / height];
+    const densities: Readonly<Record<string, number>> = {
+      contain: Math.max(...boxDensities),
+      none: ownDensity,
+      'scale-down': Math.max(ownDensity, ...boxDensities),
+    };
     shown.push({
-      density: objectFit === 'contain' ? Math.max(...densities) : Math.min(...densities),
+      density: densities[objectFit] ?? Math.min(...boxDensities),
       path: new URL(address).pathname,
       widthInPixels: width,
     });

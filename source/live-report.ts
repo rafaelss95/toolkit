@@ -11,15 +11,13 @@ export function closeLiveIssue(root: string): void {
 }
 
 export function closeUndo(root: string): void {
-  const branch = undoBranchName(lastCommit(root));
-  const numbers = commandLines({
-    parameters: ['pr', 'list', `--head=${branch}`, '--json=number', '--jq=.[].number'],
-    program: 'gh',
-    root,
-  });
-  for (const number of numbers) {
+  for (const number of undoNumbers(root)) {
     gh(root, ['pr', 'close', number, '--comment', 'The site works again.', '--delete-branch']);
   }
+}
+
+export function hasLiveIssue(root: string): boolean {
+  return liveIssueNumbers(root).length > 0;
 }
 
 export function openLiveIssue(root: string, body: string): void {
@@ -33,33 +31,38 @@ export function openLiveIssue(root: string, body: string): void {
 
 export function isDeployed(root: string, deployCheck: string): boolean {
   const filter = `.check_runs[] | select(.name | startswith("${deployCheck}")) | .status`;
-  const address = `repos/{owner}/{repo}/commits/${lastCommit(root)}/check-runs`;
+  const address = `repos/{owner}/{repo}/commits/${lastCommit(root)}/check-runs?per_page=100`;
   const parameters = ['api', address, '--jq', filter];
-  return commandText({ parameters, program: 'gh', root }) === 'completed';
+  const states = commandLines({ parameters, program: 'gh', root });
+  return states.length > 0 && states.every((state) => state === 'completed');
 }
 
 export function undoLastMerge(root: string, body: string): void {
   const commit = lastCommit(root);
-  const branch = undoBranchName(commit);
-  const isOpen = isGitSuccessful(root, ['ls-remote', '--exit-code', 'origin', branch]);
+  const branch = `revert/${commit}`;
   const [mainReference = ''] = commandLines({
     parameters: ['ls-remote', 'origin', 'refs/heads/main'],
     program: 'git',
     root,
   });
-  if (isOpen || !mainReference.startsWith(commit)) {
+  if (undoNumbers(root).length > 0 || !mainReference.startsWith(commit)) {
     process.stdout.write('the undo is already open, or main moved on\n');
     return;
   }
   const subject = commandText({ parameters: ['log', '-1', '--format=%s'], program: 'git', root });
   const title = `revert: ${subject}`;
-  runCommand({ parameters: ['switch', '--create', branch], program: 'git', root });
-  runCommand({ parameters: ['revert', '--no-commit', 'HEAD'], program: 'git', root });
-  runCommand({ parameters: ['commit', '--message', title], program: 'git', root });
+  const hasBranch = isGitSuccessful(root, ['ls-remote', '--exit-code', 'origin', branch]);
   const hasOpened =
-    isGitSuccessful(root, ['push', 'origin', branch]) &&
+    (hasBranch || hasPushedUndo(root, branch, title)) &&
     isCommandSuccessful({
-      parameters: ['pr', 'create', '--base=main', `--body=${body}`, `--title=${title}`],
+      parameters: [
+        'pr',
+        'create',
+        '--base=main',
+        `--body=${body}`,
+        `--head=${branch}`,
+        `--title=${title}`,
+      ],
       program: 'gh',
       root,
     });
@@ -67,7 +70,9 @@ export function undoLastMerge(root: string, body: string): void {
     openIssue(root, 'Undo the last merge by hand', `${commit} broke the site.\n\n${body}`);
     return;
   }
-  startChecks(root, branch);
+  if (!hasBranch) {
+    startChecks(root, branch);
+  }
 }
 
 export function hasDeployEnded(root: string, deployCheck: string, attemptNumber = 1): boolean {
@@ -80,12 +85,15 @@ export function hasDeployEnded(root: string, deployCheck: string, attemptNumber 
   return hasDeployEnded(root, deployCheck, attemptNumber + 1);
 }
 
-export function undoBranchName(commit: string): string {
-  return `revert/${commit}`;
-}
-
 function gh(root: string, parameters: ReadonlyArray<string>): void {
   runCommand({ parameters, program: 'gh', root });
+}
+
+function hasPushedUndo(root: string, branch: string, title: string): boolean {
+  runCommand({ parameters: ['switch', '--create', branch], program: 'git', root });
+  runCommand({ parameters: ['revert', '--no-commit', 'HEAD'], program: 'git', root });
+  runCommand({ parameters: ['commit', '--message', title], program: 'git', root });
+  return isGitSuccessful(root, ['push', 'origin', branch]);
 }
 
 function isGitSuccessful(root: string, parameters: ReadonlyArray<string>): boolean {
@@ -118,4 +126,13 @@ function startChecks(root: string, branch: string): void {
     root,
   });
   runCommand({ parameters: ['push', 'origin', branch], program: 'git', root });
+}
+
+function undoNumbers(root: string): ReadonlyArray<string> {
+  const filter = `.[] | select(.headRefName | test("^revert/[0-9a-f]{40}$")) | .number`;
+  return commandLines({
+    parameters: ['pr', 'list', '--json=headRefName,number', '--limit=100', '--jq', filter],
+    program: 'gh',
+    root,
+  });
 }

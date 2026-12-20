@@ -6,8 +6,8 @@ import {
   closeLiveIssue,
   closeUndo,
   hasDeployEnded,
+  isDeployed,
   openLiveIssue,
-  undoBranchName,
   undoLastMerge,
 } from '#source/live-report';
 import { callsOf, fakeProgramPaths, useFakePrograms } from '#tests/fake-programs';
@@ -23,6 +23,13 @@ beforeEach(() => {
 
 function git(root: string, parameters: ReadonlyArray<string>): string {
   return execFileSync('git', [...parameters], { cwd: root, encoding: 'utf8' });
+}
+
+function gitHubCommands(root: string): ReadonlyArray<string> {
+  return Array.from(
+    callsOf(root).matchAll(/^gh (?<command>\S+ \S+)/gmu),
+    ({ groups }) => groups?.command ?? '',
+  );
 }
 
 function publish(root: string): string {
@@ -83,9 +90,26 @@ test('a merge that broke the site is undone in a pull request, once', () => {
     'ci: start the checks of the undo\nrevert: feat: a new page (#9)\n',
   );
   git(root, ['switch', 'main']);
-  const calls = callsOf(root);
+  useFakePrograms(root, { gh: ['if [ "$2" = list ]; then echo 12; fi'] });
   undoLastMerge(root, '- / answers 404');
-  expect(callsOf(root)).toBe(calls);
+  expect(gitHubCommands(root)).toEqual(['pr list', 'pr create', 'pr list']);
+});
+
+test('an undo branch that has no pull request gets one', () => {
+  const root = repository({ pullRequestExitCode: 1 });
+  publish(root);
+  undoLastMerge(root, '- / answers 404');
+  expect(callsOf(root)).toContain('--title=Undo the last merge by hand');
+  git(root, ['switch', 'main']);
+  useFakePrograms(root, { gh: [] });
+  undoLastMerge(root, '- / answers 404');
+  expect(gitHubCommands(root)).toEqual([
+    'pr list',
+    'pr create',
+    'issue create',
+    'pr list',
+    'pr create',
+  ]);
 });
 
 test('a merge is not undone once another one is on main', () => {
@@ -99,23 +123,17 @@ test('a merge is not undone once another one is on main', () => {
 test('the undo closes once the site works again', () => {
   const root = repository({ undoNumber: '12' });
   closeUndo(root);
-  const commit = git(root, ['rev-parse', 'HEAD']).trim();
-  expect(callsOf(root)).toContain(`pr list --head=${undoBranchName(commit)}`);
+  expect(callsOf(root)).toContain('gh pr list --json=headRefName,number');
   expect(callsOf(root)).toContain('pr close 12');
   const quietRoot = repository({});
   closeUndo(quietRoot);
   expect(callsOf(quietRoot)).not.toContain('pr close');
 });
 
-test('an issue asks for the undo when the pull request cannot be opened', () => {
-  const root = repository({ pullRequestExitCode: 1 });
-  publish(root);
-  undoLastMerge(root, '- / answers 404');
-  expect(callsOf(root)).toContain('--title=Undo the last merge by hand');
-});
-
-test('the watch starts after the deploy of the commit', () => {
-  const root = repository({ checkStatus: 'completed' });
+test('the watch starts after every deploy of the commit', () => {
+  expect(isDeployed(repository({}), 'Deploy')).toBe(false);
+  expect(isDeployed(repository({ checkStatus: 'completed\nqueued' }), 'Deploy')).toBe(false);
+  const root = repository({ checkStatus: 'completed\ncompleted' });
   expect(hasDeployEnded(root, 'Deploy')).toBe(true);
   expect(callsOf(root)).toContain(git(root, ['rev-parse', 'HEAD']).trim());
 });
