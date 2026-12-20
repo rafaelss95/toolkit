@@ -25,5 +25,6 @@ test('the content of a tag ends at its own closing tag', () => {
   ]);
   expect(contentsOf('<p>open', 'p')).toEqual([null]);
   expect(contentsOf('<p><input></p>', 'input')).toEqual([null]);
+  expect(contentsOf('<Input>one</Input>', 'Input')).toEqual(['one']);
   expect(contentsOf('<dialog>one</DIALOG>two', 'dialog')).toEqual(['one']);
 });

@@ -31,7 +31,7 @@ export function markupTags(text: string): ReadonlyArray<MarkupTag> {
 }
 
 export function tagContent(text: string, { end, name, text: tag }: MarkupTag): string | null {
-  if (tag.endsWith('/>') || voidNames.has(name.toLowerCase())) {
+  if (tag.endsWith('/>') || voidNames.has(name)) {
     return null;
   }
   const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'giu');
