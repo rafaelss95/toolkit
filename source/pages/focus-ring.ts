@@ -1,0 +1,72 @@
+import type { Page } from '@playwright/test';
+
+const CONTROL_SELECTOR =
+  'a[href], button, input:not([type="hidden"]), select, summary, textarea, [tabindex="0"]';
+const lookProperties = [
+  'background',
+  'border',
+  'box-shadow',
+  'color',
+  'content',
+  'opacity',
+  'text-decoration',
+  'transform',
+] as const;
+
+export async function focusRingProblems(page: Page): Promise<ReadonlyArray<string>> {
+  await page.addStyleTag({
+    content: '*, ::before, ::after { animation: none !important; transition: none !important; }',
+  });
+  await page.keyboard.press('Tab');
+  const names = await page.evaluate(controlsWithoutRing, {
+    properties: lookProperties,
+    selector: CONTROL_SELECTOR,
+  });
+  return names.map((name) => `${name} looks the same with the keyboard focus, give it an outline`);
+}
+
+function controlsWithoutRing({ properties, selector }: ControlSearch): ReadonlyArray<string> {
+  const nearParentCount = 3;
+  const looks = new Set<string>();
+  const names: string[] = [];
+  const lookOf = (element: Element, pseudoElement: string | null): string => {
+    const style = getComputedStyle(element, pseudoElement);
+    const hasOutline = style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
+    return [
+      hasOutline ? style.outline : 'no outline',
+      ...properties.map((property) => style.getPropertyValue(property)),
+    ].join('|');
+  };
+  const lookAround = (control: Element): string => {
+    const elements = [control, ...control.querySelectorAll('*')];
+    let parent = control.parentElement;
+    for (let level = 0; level < nearParentCount && parent != null; level += 1) {
+      elements.push(parent);
+      parent = parent.parentElement;
+    }
+    return elements
+      .flatMap((element) => [null, '::before', '::after'].map((part) => lookOf(element, part)))
+      .join('\n');
+  };
+  for (const control of document.querySelectorAll<HTMLElement>(selector)) {
+    const look = [control.tagName, ...[...control.classList].toSorted()].join('.');
+    const isVisible = control.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (looks.has(look) || control.matches(':disabled, [tabindex="-1"]') || !isVisible) {
+      continue;
+    }
+    looks.add(look);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    const before = lookAround(control);
+    control.focus({ preventScroll: true });
+    if (document.activeElement !== control || lookAround(control) !== before) {
+      continue;
+    }
+    const name = (control.ariaLabel ?? control.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
+    names.push(`<${control.localName}> "${name}"`);
+  }
+  return names;
+}
+
+type ControlSearch = { properties: ReadonlyArray<string>; selector: string };

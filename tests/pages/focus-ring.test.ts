@@ -1,0 +1,28 @@
+import { expect, test } from 'vitest';
+import { focusRingProblems } from '#source/pages/focus-ring';
+import { fixturePage } from '#tests/pages/fixture-page';
+
+test('a ring of the browser, of the control, around it, or inside it passes', async () => {
+  const page = await fixturePage(
+    [
+      '.own:focus-visible { outline: 2px solid red; transition: outline 1s; }',
+      '.card:has(:focus-visible) { box-shadow: 0 0 0 2px red; }',
+      '.bare, .inner { outline: none; }',
+      '.inner:focus-visible span { text-decoration: underline; }',
+      '.gone { display: none; outline: none; }',
+    ].join('\n'),
+    '<main><a href="/grapes/">Grapes</a><button class="own">Buy</button><p class="card"><a class="bare" href="/pears/">Pears</a><a class="bare small" href="/plums/">Plums</a></p><button class="inner"><span>Open</span></button><button class="gone">Gone</button></main>',
+  );
+  await expect(focusRingProblems(page)).resolves.toEqual([]);
+});
+
+test('a control that hides its ring is found once for each look', async () => {
+  const page = await fixturePage(
+    '.flat:focus-visible { outline: none; } .zero:focus-visible { outline: 0 solid red; }',
+    '<main><button>Start</button><button class="flat">Buy</button><button class="flat">Buy two</button><a aria-label="Shop" class="zero" href="/shop/">Go</a></main>',
+  );
+  await expect(focusRingProblems(page)).resolves.toEqual([
+    '<button> "Buy" looks the same with the keyboard focus, give it an outline',
+    '<a> "Shop" looks the same with the keyboard focus, give it an outline',
+  ]);
+});

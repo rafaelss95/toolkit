@@ -129,7 +129,7 @@ After changing visible layout or interaction, inspect the affected page in a bro
 
 Pull requests are squash merged, and the squash commit takes the pull request title. Commits inside a branch can say anything.
 
-A pull request that changes the interface shows it in its description with screenshots or a video, before and after, on the phone and on the desktop. A video shows motion, a tap, or a flow across screens.
+The pictures in the description of a pull request show before and after, on the phone and on the desktop. A video shows motion, a tap, or a flow across screens.
 
 ## Automatic rules
 

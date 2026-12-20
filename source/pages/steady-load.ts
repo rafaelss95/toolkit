@@ -1,0 +1,106 @@
+import type { Page } from '@playwright/test';
+import { settle } from '#source/pages/page-scroll';
+
+const MAXIMUM_SHIFT_SCORE = 0.05;
+const SCORE_DIGIT_COUNT = 2;
+
+export async function steadyLoadProblems(
+  page: Page,
+  address: string,
+): Promise<ReadonlyArray<string>> {
+  await page.addInitScript(watchFloatingParts);
+  await page.addInitScript(watchShifts);
+  await page.goto(address, { waitUntil: 'load' });
+  await settle(page);
+  const { leavingNames, movedNames, shiftScore } = await page.evaluate(firstLoadReport);
+  const problems = leavingNames.map(
+    (name) =>
+      `shows ${name} while it loads and then takes it away, decide from the place where things end`,
+  );
+  if (shiftScore > MAXIMUM_SHIFT_SCORE) {
+    problems.push(
+      `jumps while it loads, by ${shiftScore.toFixed(SCORE_DIGIT_COUNT)} of the screen, and moves ${movedNames.join(', ')}, keep the room of what comes late`,
+    );
+  }
+  return problems;
+}
+
+function firstLoadReport(): LoadReport {
+  const {
+    toolkitLeaving = '',
+    toolkitMoved = '',
+    toolkitShift = '0',
+  } = document.documentElement.dataset;
+  return {
+    leavingNames: toolkitLeaving.split(' ').filter((name) => name.length > 0),
+    movedNames: toolkitMoved.split(' ').filter((name) => name.length > 0),
+    shiftScore: Number(toolkitShift),
+  };
+}
+
+function watchFloatingParts(): void {
+  const edgeInPixels = 4;
+  const sideCount = 2;
+  const floating = new Set<Element>();
+  const step = (): void => {
+    const points = [edgeInPixels, innerWidth / sideCount, innerWidth - edgeInPixels].flatMap(
+      (left) =>
+        [edgeInPixels, innerHeight / sideCount, innerHeight - edgeInPixels].map((top) => ({
+          left,
+          top,
+        })),
+    );
+    for (const { left, top } of points) {
+      let element = document.elementFromPoint(left, top);
+      while (element != null && getComputedStyle(element).position !== 'fixed') {
+        element = element.parentElement;
+      }
+      if (element != null) {
+        floating.add(element);
+      }
+    }
+    const leavingNames: string[] = [];
+    for (const element of floating) {
+      const { bottom, height, top } = element.getBoundingClientRect();
+      const isVisible = element.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      });
+      if (isVisible && height > 0 && bottom > 0 && top < innerHeight) {
+        continue;
+      }
+      leavingNames.push(element.classList.item(0) ?? element.localName);
+    }
+    document.documentElement.dataset.toolkitLeaving = leavingNames.join(' ');
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function watchShifts(): void {
+  const movedNames = new Set<string>();
+  let shiftScore = 0;
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) {
+      shiftScore += 'value' in entry && typeof entry.value === 'number' ? entry.value : 0;
+      const sources: ReadonlyArray<unknown> =
+        'sources' in entry && Array.isArray(entry.sources) ? entry.sources : [];
+      for (const source of sources) {
+        const node =
+          typeof source === 'object' && source != null && 'node' in source ? source.node : null;
+        if (node instanceof Element) {
+          movedNames.add(node.classList.item(0) ?? node.localName);
+        }
+      }
+    }
+    const { dataset } = document.documentElement;
+    dataset.toolkitMoved = [...movedNames].join(' ');
+    dataset.toolkitShift = String(shiftScore);
+  }).observe({ buffered: true, type: 'layout-shift' });
+}
+
+type LoadReport = {
+  leavingNames: ReadonlyArray<string>;
+  movedNames: ReadonlyArray<string>;
+  shiftScore: number;
+};

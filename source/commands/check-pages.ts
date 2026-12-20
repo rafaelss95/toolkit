@@ -4,8 +4,10 @@ import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
+import { brokenLinkProblems } from '#source/pages/broken-links';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
+import { focusRingProblems } from '#source/pages/focus-ring';
 import { footerLinkProblems } from '#source/pages/footer-links';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
@@ -24,6 +26,7 @@ import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
 import { skipLinkProblems } from '#source/pages/skip-link';
+import { steadyLoadProblems } from '#source/pages/steady-load';
 import { textFitProblems } from '#source/pages/text-fit';
 import { themeProblems } from '#source/pages/theme';
 import { tooltipProblems } from '#source/pages/tooltips';
@@ -39,10 +42,13 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.PHONE, theme: PageTheme.DARK } },
   { check: accessibilityProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
+  { check: brokenLinkProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
   { check: earlyVideoProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
+  { check: focusRingProblems, options: {} },
+  { check: focusRingProblems, options: { theme: PageTheme.DARK } },
   { check: footerLinkProblems, options: {} },
   { check: hiddenImageProblems, options: {} },
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE } },
@@ -79,6 +85,13 @@ async function pageProblems(
   const load = await newPage(chromium, { isPolicyOn: true });
   const problems = [...(await pageLoadProblems(load, address, settings))];
   await load.context().close();
+  for (const screen of [PageScreen.DESKTOP, PageScreen.PHONE]) {
+    const first = await newPage(chromium, { hasReducedMotion: false, screen });
+    for (const problem of await steadyLoadProblems(first, address)) {
+      problems.push(`${problem}, on the ${screen}`);
+    }
+    await first.context().close();
+  }
   problems.push(...(await checkedProblems(chromium, address, pageChecks)));
   const safariLoad = await newPage(safari, { isPolicyOn: true, screen: PageScreen.PHONE });
   const safariProblems = [...(await pageErrorProblems(safariLoad, address))];

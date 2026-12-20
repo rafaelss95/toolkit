@@ -94,7 +94,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
-- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
+- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
 - `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
 - `toolkit screenshots` compares each section of the pages with its saved picture, and `--update` saves the new ones
 - `toolkit secrets`, in CI, scans the Git history with gitleaks
