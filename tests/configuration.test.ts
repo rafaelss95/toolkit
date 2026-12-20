@@ -25,12 +25,12 @@ test('a project sets only what changes, page by page', () => {
       copyObjects: ['copy', 1],
       pages: [
         {
-          kilobyteBudgets: { image: 400, total: '600' },
+          kilobyteBudgets: { image: 400, total: 600 },
           maximumRequestCount: 40,
           outsideOrigins: ['https://example.com'],
           path: '/privacy/',
         },
-        {},
+        { kilobyteBudgets: { image: 400, total: '600' } },
       ],
     }),
   });
@@ -40,7 +40,7 @@ test('a project sets only what changes, page by page', () => {
     copyObjects: ['copy'],
     pages: [
       {
-        kilobyteBudgets: { image: 400 },
+        kilobyteBudgets: { image: 400, total: 600 },
         maximumRequestCount: 40,
         outsideOrigins: ['https://example.com'],
         path: '/privacy/',

@@ -9,7 +9,9 @@ test('the browser tests fail on a flaky test and on a focused one', () => {
     ]),
   ).toEqual([]);
   expect(
-    problems('playwright.config.ts', ['export default defineConfig({ forbidOnly: false });']),
+    problems('playwright.config.ts', [
+      'export default defineConfig({ forbidOnly: false, use: { forbidOnly: true } });',
+    ]),
   ).toEqual([
     'playwright.config.ts must set failOnFlakyTests to true',
     'playwright.config.ts must set forbidOnly to true',
@@ -30,8 +32,8 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
   expect(
     problems('vitest.config.ts', [
       'export default defineConfig({ test: {',
-      '  coverage: { thresholds: { branches: 80, functions: 90, lines: missing } },',
-      '  lines: 100,',
+      '  coverage: { thresholds: { branches: 80, functions: IMPORTED_MINIMUM, "src/**": { branches: 95, lines: 100 } } },',
+      '  statements: 100,',
       '} });',
     ]),
   ).toEqual([

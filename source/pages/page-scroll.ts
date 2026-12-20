@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 
-const MAXIMUM_SCREEN_COUNT = 60;
-const NEEDED_STILL_FRAME_COUNT = 3;
+const MAXIMUM_ROUND_COUNT = 100;
+const MAXIMUM_SCREEN_COUNT = 100;
+const MOTION_LIMIT_IN_MILLISECONDS = 5000;
+const NEEDED_STILL_ROUND_COUNT = 3;
 const SCREEN_STEP_RATIO = 0.8;
 
 export async function visitEveryScreen(page: Page, visit: () => Promise<void>): Promise<void> {
@@ -15,20 +17,25 @@ export async function visitEveryScreen(page: Page, visit: () => Promise<void>): 
       return;
     }
   }
+  throw new Error(`The page is longer than ${String(MAXIMUM_SCREEN_COUNT)} screens`);
 }
 
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
-  let stillFrameCount = 0;
-  while (stillFrameCount < NEEDED_STILL_FRAME_COUNT) {
-    const hadMotion = await page.evaluate(finishMotion);
-    stillFrameCount = hadMotion ? 0 : stillFrameCount + 1;
+  let stillRoundCount = 0;
+  for (
+    let roundCount = 0;
+    stillRoundCount < NEEDED_STILL_ROUND_COUNT && roundCount < MAXIMUM_ROUND_COUNT;
+    roundCount += 1
+  ) {
+    const hadMotion = await page.evaluate(finishMotion, MOTION_LIMIT_IN_MILLISECONDS);
+    stillRoundCount = hadMotion ? 0 : stillRoundCount + 1;
   }
 }
 
-async function finishMotion(): Promise<boolean> {
+async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
   await new Promise((resolve) => {
     requestAnimationFrame(() => {
       requestAnimationFrame(resolve);
@@ -44,14 +51,21 @@ async function finishMotion(): Promise<boolean> {
     }
     endings.push(animation.finished.catch(() => null));
   }
-  await Promise.all(endings);
+  const limit = new Promise((resolve) => {
+    globalThis.setTimeout(resolve, limitInMilliseconds);
+  });
+  await Promise.race([Promise.all(endings), limit]);
   return endings.length > 0;
 }
 
 function scrollMain(stepRatio: number): boolean {
   const main = document.querySelector('main') ?? document.body;
   let scroller: Element | null = main;
-  while (scroller != null && !/auto|scroll/u.test(getComputedStyle(scroller).overflowY)) {
+  while (
+    scroller != null &&
+    (scroller.scrollHeight <= scroller.clientHeight ||
+      !/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
+  ) {
     scroller = scroller.parentElement;
   }
   const target = scroller ?? document.scrollingElement ?? document.documentElement;

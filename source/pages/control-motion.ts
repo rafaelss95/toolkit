@@ -73,20 +73,19 @@ export function changedProperties(before: Look, after: Look): ReadonlyArray<stri
   return changed;
 }
 
-async function changeOf(page: Page, { index, look }: Control): Promise<ControlChange> {
+async function changeOf(page: Page, { index, look, motions }: Control): Promise<ControlChange> {
   const element = page.locator(controlSelector(index));
-  const hasScriptedMotion = await element.evaluate((control) =>
-    control.getAnimations().some((animation) => !(animation instanceof CSSTransition)),
-  );
+  const currentMotions = await element.evaluate(readMotions);
+  const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
   await settle(page);
   const after = await element.evaluate(readLook, lookProperties);
   const transitioned = await page.evaluate(takeTransitions);
   const changed = changedProperties(look, after);
   return {
-    abruptProperties: hasScriptedMotion
+    abruptProperties: hasNewMotion
       ? []
       : changed.filter((property) => !transitioned.includes(property)),
-    hasChanged: hasScriptedMotion || changed.length > 0,
+    hasChanged: hasNewMotion || changed.length > 0,
     look: after,
   };
 }
@@ -111,7 +110,8 @@ async function forEachControl(
       continue;
     }
     await page.evaluate(takeTransitions);
-    await visit({ ...point, index, look: await element.evaluate(readLook, lookProperties) });
+    const look = await element.evaluate(readLook, lookProperties);
+    await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
   }
 }
 
@@ -164,6 +164,16 @@ function readLook(control: Element, properties: ReadonlyArray<string>): Look {
   );
 }
 
+function readMotions(control: Element): ReadonlyArray<string> {
+  return control
+    .getAnimations()
+    .flatMap((animation, index) =>
+      animation instanceof CSSTransition
+        ? []
+        : [animation instanceof CSSAnimation ? animation.animationName : `script ${String(index)}`],
+    );
+}
+
 async function release(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
@@ -184,4 +194,4 @@ type ControlPoint = { label: string; leftInPixels: number; topInPixels: number }
 
 type Look = Readonly<Record<string, string>>;
 
-type MeasuredLook = { index: number; look: Look };
+type MeasuredLook = { index: number; look: Look; motions: ReadonlyArray<string> };

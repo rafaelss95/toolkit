@@ -37,6 +37,7 @@ function enlargeLetters(ratio: number): void {
 }
 
 function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
+  const halfRatio = 0.5;
   const texts: string[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
@@ -45,6 +46,8 @@ function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
     const range = document.createRange();
     range.selectNodeContents(node);
     const letters = range.getBoundingClientRect();
+    const [firstLine = letters] = range.getClientRects();
+    const halfLineInPixels = firstLine.height * halfRatio;
     let box = node.parentElement;
     while (box != null && box !== document.body) {
       const { backgroundColor, backgroundImage, display, overflowX } = getComputedStyle(box);
@@ -62,7 +65,13 @@ function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
     if (text.length === 0 || letters.width === 0 || edges == null || isHidden) {
       continue;
     }
+    const isCut =
+      edges.height > 0 &&
+      !/auto|scroll/u.test(getComputedStyle(box ?? document.body).overflowY) &&
+      (letters.top + halfLineInPixels < edges.top ||
+        letters.bottom - halfLineInPixels > edges.bottom);
     if (
+      isCut ||
       letters.left < edges.left - toleranceInPixels ||
       letters.right > edges.right + toleranceInPixels
     ) {

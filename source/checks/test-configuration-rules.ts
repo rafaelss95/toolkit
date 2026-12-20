@@ -57,7 +57,25 @@ function constantNumbers(source: typescript.SourceFile): ReadonlyMap<string, num
 }
 
 function isTrue(node: typescript.Node, name: string): boolean {
-  return assignedValues(node, name).some(({ kind }) => kind === typescript.SyntaxKind.TrueKeyword);
+  const values = assignedValues(node, name);
+  return (
+    values.length > 0 && values.every(({ kind }) => kind === typescript.SyntaxKind.TrueKeyword)
+  );
+}
+
+function ownValues(
+  node: typescript.Expression,
+  name: string,
+): ReadonlyArray<typescript.Expression> {
+  return typescript.isObjectLiteralExpression(node)
+    ? node.properties.flatMap((property) =>
+        typescript.isPropertyAssignment(property) &&
+        typescript.isIdentifier(property.name) &&
+        property.name.text === name
+          ? [property.initializer]
+          : [],
+      )
+    : [];
 }
 
 function playwrightProblems(
@@ -74,14 +92,14 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
   const constants = constantNumbers(source);
   const thresholds = assignedValues(source, 'thresholds');
   for (const kind of coverageKinds) {
-    const values = thresholds.flatMap((threshold) => assignedValues(threshold, kind));
-    const isHighEnough = values.some((value) => {
+    const values = thresholds.flatMap((threshold) => ownValues(threshold, kind));
+    const isLow = values.some((value) => {
       const number = typescript.isIdentifier(value)
-        ? (constants.get(value.text) ?? 0)
+        ? constants.get(value.text)
         : Number(value.getText(source));
-      return number >= MINIMUM_COVERAGE_IN_PERCENT;
+      return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
     });
-    if (isHighEnough) {
+    if (values.length > 0 && !isLow) {
       continue;
     }
     problems.push(

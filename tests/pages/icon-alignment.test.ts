@@ -27,3 +27,24 @@ test('an icon alone and a hidden text are left out', async () => {
   );
   await expect(iconAlignmentProblems(page)).resolves.toEqual([]);
 });
+
+test('a moved shape is measured where it shows, and a shape that only clips is left out', async () => {
+  const style = 'p { align-items: baseline; display: flex; }';
+  const moved = await fixturePage(
+    style,
+    iconBody(
+      '<defs><path d="M0 0v90" /></defs><g transform="translate(0 4)"><path d="M4 4h16v16h-16z" /></g>',
+    ),
+  );
+  await expect(iconAlignmentProblems(moved)).resolves.toEqual([]);
+  const raised = await fixturePage(style, iconBody('<path d="M4 4h16v10h-16z" />'));
+  await expect(iconAlignmentProblems(raised)).resolves.toEqual([
+    'the icon beside "Download" ends 10.0 pixels above the line of the text',
+  ]);
+  const empty = await fixturePage(style, iconBody(''));
+  await expect(iconAlignmentProblems(empty)).resolves.toEqual([]);
+});
+
+function iconBody(shapes: string): string {
+  return `<main><p data-part="text-with-icon"><svg width="24" height="24" viewBox="0 0 24 24">${shapes}</svg><span>Download</span></p></main>`;
+}

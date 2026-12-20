@@ -50,7 +50,7 @@ function numbersByName(value: unknown): Readonly<Record<string, number>> | null 
   const numbers: [string, number][] = [];
   for (const [name, number] of Object.entries(value)) {
     if (typeof number !== 'number') {
-      continue;
+      return null;
     }
     numbers.push([name, number]);
   }
