@@ -48,6 +48,9 @@ async function paintedLetters(text: Locator, letterInk: string): Promise<string>
 
 function markOverlays(text: Element, name: string): void {
   const sideCount = 2;
+  const pointerStyle = document.createElement('style');
+  pointerStyle.textContent = '* { pointer-events: auto !important; }';
+  document.head.append(pointerStyle);
   for (const element of document.querySelectorAll('body *')) {
     element.removeAttribute(name);
     if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
@@ -57,6 +60,7 @@ function markOverlays(text: Element, name: string): void {
     const hit = document.elementFromPoint(left + width / sideCount, top + height / sideCount);
     element.toggleAttribute(name, hit != null && element.contains(hit) && !text.contains(hit));
   }
+  pointerStyle.remove();
 }
 
 function readLook(element: Element): TextLook {

@@ -13,10 +13,11 @@ test('a script that waits for the first screen has no problem', async () => {
 test('a script that comes before the first screen is found', async () => {
   const page = await fixturePage(
     '',
-    '<main></main><script src="/first.js"></script><script src="/module.js" type="module"></script>',
+    '<main></main><script src="/first.js"></script><script src="/module.js" type="module"></script><script src="/waiting.js" type="module" async defer></script>',
   );
   await expect(scriptOrderProblems(page)).resolves.toEqual([
     'stops the first screen while /first.js downloads, give it defer',
     'downloads /module.js before the pictures and fonts of the first screen, give it fetchpriority="low"',
+    'downloads /waiting.js before the pictures and fonts of the first screen, give it fetchpriority="low"',
   ]);
 });

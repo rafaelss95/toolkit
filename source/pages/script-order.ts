@@ -14,7 +14,7 @@ export async function scriptOrderProblems(page: Page): Promise<ReadonlyArray<str
   );
   const problems: string[] = [];
   for (const { hasLowPriority, isLate, isModule, path } of scripts) {
-    if (isLate || (isModule && hasLowPriority)) {
+    if (isModule ? hasLowPriority : isLate) {
       continue;
     }
     problems.push(

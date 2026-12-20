@@ -16,6 +16,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `.stylelintrc.json`: `{ "extends": ["@rafaelss95/toolkit/stylelint.json"] }`
 - `tsconfig.json`: `{ "extends": "@rafaelss95/toolkit/tsconfig.json" }`
 - `package.json`: a script that runs `toolkit check`, and `"prepare": "toolkit hooks"` for the commit hooks
+- `.node-version`: the version of Node the CI installs, such as `22.23.5`
 - `.github/pull_request_template.md`: a copy of `node_modules/@rafaelss95/toolkit/templates/pull_request_template.md`, which a project with an interface needs
 - `toolkit.config.json`, optional, changes the defaults of the project rules:
 
@@ -50,6 +51,19 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 - `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
 
 <!-- end sorted -->
+
+What the jobs need from the project:
+
+<!-- sorted -->
+
+- `@astrojs/check`, in an Astro project, for `check`
+- `@playwright/test`, for `browser` and `site`
+- `lighthouse`, for `site`
+- `.node-version`, for every job
+
+<!-- end sorted -->
+
+A command that misses one of these packages says which one to install. A project without a site leaves `has-site` out, and one without browser tests leaves `playwright-projects` out.
 
 A job of the project itself goes in the same file and in the list of `all-checks`, the only check a branch rule has to ask for.
 

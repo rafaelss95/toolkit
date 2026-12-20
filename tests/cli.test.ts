@@ -25,6 +25,22 @@ test('a project with the same import names never replaces the modules of the too
   }
 });
 
+test('a command says which package the project has to install', () => {
+  const root = writeTree({ 'package.json': '{ "name": "grapes" }\n' });
+  const messages = ['lighthouse', 'new-tests', 'pages'].map((command) => {
+    const { status, stdout } = spawnSync(process.execPath, [cliPath, command], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    return `${String(status)} ${stdout.trim()}`;
+  });
+  expect(messages).toEqual([
+    '1 toolkit lighthouse needs @playwright/test and lighthouse in the project, installed as a development dependency',
+    '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
+    '1 toolkit pages needs @playwright/test in the project, installed as a development dependency',
+  ]);
+});
+
 test('an unknown command lists the ones that exist', () => {
   const { status, stdout } = spawnSync(process.execPath, [cliPath, 'grapes'], { encoding: 'utf8' });
   expect(status).toBe(1);

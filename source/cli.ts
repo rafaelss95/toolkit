@@ -60,6 +60,11 @@ const checkCommands = [
   [Command.DEAD_CODE],
   [Command.ASSET_USAGE],
 ] as const;
+const neededPackages: NeededPackages = {
+  [Command.LIGHTHOUSE]: ['@playwright/test', 'lighthouse'],
+  [Command.NEW_TESTS]: ['@playwright/test'],
+  [Command.PAGES]: ['@playwright/test'],
+};
 
 function commandFrom(text: string): Command | null {
   return isCommand(text) ? text : null;
@@ -75,6 +80,10 @@ function duplicateArguments(): ReadonlyArray<string> {
 
 function isCommand(text: string): text is Command {
   return Object.values<string>(Command).includes(text);
+}
+
+function missingPackages(current: Command): ReadonlyArray<string> {
+  return (neededPackages[current] ?? []).filter((name) => !existsSync(join('node_modules', name)));
 }
 
 function packageFile(specifier: string, relativePath: string): string {
@@ -133,6 +142,15 @@ function run(current: Command): number | Promise<number> {
   }
 }
 
+function runWithPackages(current: Command): number | Promise<number> {
+  const missing = missingPackages(current);
+  return missing.length === 0
+    ? run(current)
+    : reportProblems([
+        `toolkit ${current} needs ${missing.join(' and ')} in the project, installed as a development dependency`,
+      ]);
+}
+
 function runChecks(): number {
   let exitCode = 0;
   for (const [current, ...options] of checkCommands) {
@@ -181,9 +199,7 @@ function runNewTests(): number {
   if (!hasMainBranch()) {
     return reportProblems(['toolkit new-tests needs the main branch of origin to compare with']);
   }
-  return existsSync(PLAYWRIGHT_PATH)
-    ? runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat())
-    : reportProblems(['toolkit new-tests needs @playwright/test in the project']);
+  return runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat());
 }
 
 function runTypes(): number {
@@ -236,4 +252,6 @@ const current = commandFrom(command);
 process.exitCode =
   current == null
     ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
-    : await run(current);
+    : await runWithPackages(current);
+
+type NeededPackages = Readonly<Partial<Record<Command, ReadonlyArray<string>>>>;
