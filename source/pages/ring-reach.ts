@@ -2,33 +2,50 @@ const lengthPattern = /-?[\d.]+px/gu;
 const layerPattern = /,(?![^(]*\))/u;
 const TOLERANCE_IN_PIXELS = 0.5;
 
-export function isRingCut({ box, clipBoxes, outlineReach, shadow }: Ring): boolean {
-  const reach = Math.max(outlineReach, shadowReach(shadow)) - TOLERANCE_IN_PIXELS;
-  if (reach <= 0) {
-    return false;
-  }
+export function isRingCut({ box, clipBoxes, outlineReach, restingShadow, shadow }: Ring): boolean {
+  const resting = shadowLayers(restingShadow);
+  const reach = sideReach(
+    outlineReach,
+    shadowLayers(shadow).filter((layer) => !resting.includes(layer)),
+  );
   return clipBoxes.some(
     (clip) =>
-      (clip.isClippedAcross && (box.left - reach < clip.left || box.right + reach > clip.right)) ||
-      (clip.isClippedDown && (box.top - reach < clip.top || box.bottom + reach > clip.bottom)),
+      (clip.isClippedAcross &&
+        (box.left - reach.left < clip.left || box.right + reach.right > clip.right)) ||
+      (clip.isClippedDown &&
+        (box.top - reach.top < clip.top || box.bottom + reach.bottom > clip.bottom)),
   );
 }
 
-export function shadowReach(shadow: string): number {
-  if (shadow === 'none') {
-    return 0;
-  }
-  const reaches = shadow.split(layerPattern).map((layer) => {
+export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): Edges {
+  let bottom = outlineReach;
+  let left = outlineReach;
+  let right = outlineReach;
+  let top = outlineReach;
+  for (const layer of layers) {
     if (layer.includes('inset')) {
-      return 0;
+      continue;
     }
     const [across = 0, down = 0, blur = 0, spread = 0] = Array.from(
       layer.match(lengthPattern) ?? [],
-      (length) => Math.abs(Number(length.replace('px', ''))),
+      (length) => Number(length.replace('px', '')),
     );
-    return Math.max(across, down) + blur + spread;
-  });
-  return Math.max(0, ...reaches);
+    const growth = Math.abs(blur) + spread;
+    bottom = Math.max(bottom, growth + down);
+    left = Math.max(left, growth - across);
+    right = Math.max(right, growth + across);
+    top = Math.max(top, growth - down);
+  }
+  return {
+    bottom: bottom - TOLERANCE_IN_PIXELS,
+    left: left - TOLERANCE_IN_PIXELS,
+    right: right - TOLERANCE_IN_PIXELS,
+    top: top - TOLERANCE_IN_PIXELS,
+  };
+}
+
+function shadowLayers(shadow: string): ReadonlyArray<string> {
+  return shadow === 'none' ? [] : shadow.split(layerPattern).map((layer) => layer.trim());
 }
 
 export type ClipBox = Edges & ClipSides;
@@ -41,5 +58,6 @@ export type Ring = {
   box: Edges;
   clipBoxes: ReadonlyArray<ClipBox>;
   outlineReach: number;
+  restingShadow: string;
   shadow: string;
 };

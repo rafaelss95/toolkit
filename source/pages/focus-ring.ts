@@ -165,7 +165,8 @@ function ringOf(index: number): FocusedRing | null {
         ? 0
         : Number(style.outlineWidth.replace('px', '')) +
           Number(style.outlineOffset.replace('px', '')),
-    shadow: style.boxShadow === restingShadow ? 'none' : style.boxShadow,
+    restingShadow,
+    shadow: style.boxShadow,
   };
 }
 
