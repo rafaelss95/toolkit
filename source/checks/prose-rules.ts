@@ -2,7 +2,7 @@ import { isMarkdownFile } from '#source/checks/file-kinds';
 import { countedThings } from '#source/checks/prose-counts';
 import { unsortedLists } from '#source/checks/prose-lists';
 
-const fencePattern = /^```.*?^```|<!--.*?-->/gmsu;
+const fencePattern = /^```.*?^```|^<!--.*?-->|(?<=\s)<!--.*?-->/gmsu;
 const codePattern = /^```.*?^```|`[^`]*`|<!--.*?-->/gmsu;
 const EM_DASH_CODE_POINT = 0x20_14;
 const emDash = String.fromCodePoint(EM_DASH_CODE_POINT);

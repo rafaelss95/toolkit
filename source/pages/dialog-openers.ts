@@ -126,7 +126,12 @@ function targetMenuItem({ index, selectors: { menu, menuItem } }: Target): numbe
     ) {
       continue;
     }
-    items.push(...list.querySelectorAll<HTMLElement>(menuItem));
+    for (const item of list.querySelectorAll<HTMLElement>(menuItem)) {
+      if (!item.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+        continue;
+      }
+      items.push(item);
+    }
   }
   const item = items[index];
   if (item != null) {

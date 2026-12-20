@@ -20,6 +20,8 @@ test('prose keeps short sentences and a calm voice', () => {
     'Fill the four baskets.',
     '',
     'Pick `pear`, `grape`, and `fig`.',
+    '',
+    'Write `a`, `c`, and `b` with `<!--` and `-->`.',
   ];
   expect(proseProblems('docs/harvest.md', lines.join('\n'))).toEqual([
     'docs/harvest.md:3 uses an em dash, write two sentences or a comma',
@@ -28,6 +30,7 @@ test('prose keeps short sentences and a calm voice', () => {
     'docs/harvest.md:9 shouts a word in capitals',
     'docs/harvest.md:11 counts "four baskets", drop the number, because it gets old',
     'docs/harvest.md:13 lists pear, grape, fig out of order, write fig, grape, pear',
+    'docs/harvest.md:15 lists a, c, b out of order, write a, b, c',
   ]);
 });
 

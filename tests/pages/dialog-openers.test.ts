@@ -22,6 +22,7 @@ test('a menu item and a button that opens a dialog share the title of the dialog
       '<button aria-haspopup="menu" data-opens="menu">Basket</button>',
       '<div data-part="menu" hidden role="menu">',
       '<button data-opens="archive" role="menuitem">Archive grapes</button>',
+      '<button data-opens="zoom" hidden role="menuitem">Zoom</button>',
       '<button data-opens="plant" role="menuitem">Plant...</button>',
       '<button onclick="location.assign(\'/elsewhere/\')" role="menuitem">Leave</button>',
       '</div>',
