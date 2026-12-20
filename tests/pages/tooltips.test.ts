@@ -15,7 +15,7 @@ test('a button that shows only an icon has a tooltip', async () => {
 test('a button without a tooltip is found by its label or by its class', async () => {
   const page = await fixturePage(
     '.only-read { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; }',
-    `<main><button aria-label="Close">${ICON}</button><button class="print">${ICON}<span class="only-read">Print</span></button><svg class="zoom" height="10" role="button" width="10"><rect height="1" width="1" /></svg><button aria-describedby="note" class="share">${ICON}</button><p id="note">Grapes</p></main>`,
+    `<main><button aria-label="Close">${ICON}</button><button class="print" title="">${ICON}<span class="only-read">Print</span></button><svg class="zoom" height="10" role="button" width="10"><rect height="1" width="1" /></svg><button aria-describedby="note" class="share">${ICON}</button><p id="note">Grapes</p></main>`,
   );
   await expect(tooltipProblems(page)).resolves.toEqual([
     'the button "Close" shows only an icon and has no tooltip',

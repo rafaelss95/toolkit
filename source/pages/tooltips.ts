@@ -39,7 +39,9 @@ function buttonsWithoutTooltip(): ReadonlyArray<string> {
     if (
       hasText ||
       (!button.matches('svg') && button.querySelector('img, svg') == null) ||
-      button.matches('[title], [data-tooltip], [interestfor]') ||
+      button.matches(
+        '[title]:not([title=""]), [data-tooltip]:not([data-tooltip=""]), [interestfor]',
+      ) ||
       button.querySelector(`${tooltipSelector}, title`) != null ||
       isDescribedByTooltip(button) ||
       !button.checkVisibility({ opacityProperty: true, visibilityProperty: true })

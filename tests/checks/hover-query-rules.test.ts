@@ -5,7 +5,7 @@ test('a hover that reaches touch screens is found once for each rule', () => {
   const style = [
     '.card:hover { color: red; opacity: 1; }',
     '@media (width >= 40rem) { .badge:hover .icon { color: red; } }',
-    '@media not (hover: hover) { .cover:hover { color: red; } }',
+    '@media not all and (hover: hover) { .cover:hover { color: red; } }',
     '@media (hover: hover), (width >= 40rem) { .drawer:hover { color: red; } }',
   ].join('\n');
   const hint = 'outside (hover: hover), so a tap leaves a touch screen in that state';
@@ -21,6 +21,8 @@ test('a hover inside its query, a rule without hover, and the scrollbar pass', (
   const style = [
     '.card:hover { @media (hover: hover) { color: red; } @media (hover: none) { color: blue; } }',
     '@media (hover: hover) and (width >= 40rem) { .badge:hover { color: red; } }',
+    '@media screen and (hover: hover) and (not (width >= 40rem)) { .cover:hover { color: red; } }',
+    '@media ((width >= 40rem) or (height >= 40rem)) and (hover: hover) { .drawer:hover { color: red; } }',
     '.card:not(:hover) { color: blue; }',
     '.card:not([aria-selected="true"], :hover) { color: blue; }',
     '::-webkit-scrollbar-thumb:hover { background: red; }',

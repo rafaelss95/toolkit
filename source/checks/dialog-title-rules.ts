@@ -1,11 +1,13 @@
 import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
 import { isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
+import { markupTags, tagContent } from '#source/checks/markup-tags';
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const headingPattern =
-  /(?:<\w*dialog\b|role="(?:alert)?dialog")(?:(?!<\/\w*dialog>).)*?<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gisu;
+const dialogNamePattern = /dialog$/iu;
+const dialogRolePattern = /\srole="(?:alert)?dialog"/u;
+const headingPattern = /<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
 const QUESTION_MARK = '?';
 const titleAttributePattern =
   /<\w*Dialog\b[^>]*?\b(?:heading|title)=\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
@@ -23,7 +25,7 @@ export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
       continue;
     }
     const titles = [
-      [...text.matchAll(headingPattern)],
+      [...dialogContent(text).matchAll(headingPattern)],
       [...text.matchAll(titleAttributePattern)],
     ].flat();
     for (const { groups } of titles) {
@@ -39,6 +41,16 @@ export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
     (key) =>
       `${configuration().copyFile} asks a question in the dialog title ${key}, name the operation and ask in the text below`,
   );
+}
+
+function dialogContent(text: string): string {
+  return markupTags(text)
+    .flatMap((tag) =>
+      dialogNamePattern.test(tag.name) || dialogRolePattern.test(tag.text)
+        ? [tagContent(text, tag) ?? '']
+        : [],
+    )
+    .join('\n');
 }
 
 function questionTextKeys({ filePath, text }: SourceText): ReadonlyArray<string> {

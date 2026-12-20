@@ -26,7 +26,7 @@ test('a dialog title names the operation and never asks', () => {
 test('a question outside a dialog is left alone', () => {
   const page = {
     filePath: '/shop/src/pages/index.astro',
-    text: '<main>\n  <h2>{copy.text.answers}</h2>\n  <dialog><h2>{copy.text.save}</h2></dialog>\n  <h2>{copy.text.answers}</h2>\n</main>\n',
+    text: '<main>\n  <h2>{copy.text.answers}</h2>\n  <dialog><h2>{copy.text.save}</h2></dialog>\n  <div role="dialog"><div>{copy.text.save}</div></div>\n  <h2>{copy.text.answers}</h2>\n</main>\n',
   };
   const calmCopy = {
     ...copyFile,

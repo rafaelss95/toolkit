@@ -2,6 +2,8 @@ import type { Node } from 'postcss';
 import { AtRule, list, Rule } from 'postcss';
 
 const alternativeQueryPattern = /\b(?:not|or)\b/iu;
+const negatedQueryPattern = /^\s*not\b/iu;
+const queryMarkPattern = /[()]|\band\b/giu;
 
 export function closestRule(node: Node): Rule | null {
   let parent = node.parent;
@@ -17,7 +19,11 @@ export function closestRule(node: Node): Rule | null {
 export function everyQueryNeeds(condition: string, pattern: RegExp): boolean {
   return list
     .comma(condition)
-    .every((query) => pattern.test(query) && !alternativeQueryPattern.test(query));
+    .every(
+      (query) =>
+        !negatedQueryPattern.test(query) &&
+        queryParts(query).some((part) => pattern.test(part) && !alternativeQueryPattern.test(part)),
+    );
 }
 
 export function keyframesName(node: Node): string | null {
@@ -41,6 +47,23 @@ export function mediaConditions(node: Node): ReadonlyArray<string> {
     ({ parent } = parent);
   }
   return conditions;
+}
+
+function queryParts(query: string): ReadonlyArray<string> {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (const { 0: mark, index } of query.matchAll(queryMarkPattern)) {
+    if (mark === '(') {
+      depth += 1;
+    } else if (mark === ')') {
+      depth -= 1;
+    } else if (depth === 0) {
+      parts.push(query.slice(start, index));
+      start = index + mark.length;
+    }
+  }
+  return [parts, [query.slice(start)]].flat();
 }
 
 export function startLineNumber(node: Node): number {
