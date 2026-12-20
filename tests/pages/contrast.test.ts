@@ -40,6 +40,16 @@ test('the shadow of a floating notice does not count, and a fixed background doe
   await expect(contrastProblem(floating, 'p')).resolves.toBeNull();
   await floating.addStyleTag({ content: '.fixed { pointer-events: none; }' });
   await expect(contrastProblem(floating, 'p')).resolves.toBeNull();
+  await floating.addStyleTag({
+    content:
+      '.fixed { pointer-events: auto; } .flakes { inset: 0; pointer-events: none; position: fixed; }',
+  });
+  await floating.evaluate(() => {
+    const flakes = document.createElement('div');
+    flakes.className = 'flakes';
+    document.body.append(flakes);
+  });
+  await expect(contrastProblem(floating, 'p')).resolves.toBeNull();
   const behind = await fixturePage(
     'main { position: relative; } p { color: white; } .fixed { background: linear-gradient(white, silver); inset: 0; position: fixed; }',
     body,

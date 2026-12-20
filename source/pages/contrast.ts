@@ -51,14 +51,28 @@ function markOverlays(text: Element, name: string): void {
   const pointerStyle = document.createElement('style');
   pointerStyle.textContent = '* { pointer-events: auto !important; }';
   document.head.append(pointerStyle);
+  const lines = [...text.getClientRects()];
   for (const element of document.querySelectorAll('body *')) {
     element.removeAttribute(name);
     if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
       continue;
     }
-    const { height, left, top, width } = element.getBoundingClientRect();
-    const hit = document.elementFromPoint(left + width / sideCount, top + height / sideCount);
-    element.toggleAttribute(name, hit != null && element.contains(hit) && !text.contains(hit));
+    const layer = element.getBoundingClientRect();
+    const covered = lines.find(
+      ({ bottom, left, right, top }) =>
+        left < layer.right && right > layer.left && top < layer.bottom && bottom > layer.top,
+    );
+    if (covered == null) {
+      element.toggleAttribute(name, true);
+      continue;
+    }
+    const stack = document.elementsFromPoint(
+      (Math.max(covered.left, layer.left) + Math.min(covered.right, layer.right)) / sideCount,
+      (Math.max(covered.top, layer.top) + Math.min(covered.bottom, layer.bottom)) / sideCount,
+    );
+    const layerIndex = stack.findIndex((item) => element.contains(item));
+    const textIndex = stack.findIndex((item) => item.contains(text) || text.contains(item));
+    element.toggleAttribute(name, layerIndex !== -1 && layerIndex < textIndex);
   }
   pointerStyle.remove();
 }
