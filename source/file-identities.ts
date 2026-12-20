@@ -37,7 +37,11 @@ export function currentFileIdentities(
 
 export function gitText(root: string, gitArguments: ReadonlyArray<string>): string | null {
   try {
-    return execFileSync('git', gitArguments, { cwd: root, encoding: 'utf8' });
+    return execFileSync('git', gitArguments, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch {
     return null;
   }

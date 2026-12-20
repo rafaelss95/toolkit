@@ -11,7 +11,7 @@
   "overrides": [
     { "files": ["source/stylelint/lint.ts"], "rules": { "id-denylist": "off" } },
     {
-      "files": ["bin/**", "src/**"],
+      "files": ["bin/**", "scripts/**", "src/**"],
       "rules": { "jest/require-hook": "off", "vitest/require-hook": "off" }
     }
   ],
