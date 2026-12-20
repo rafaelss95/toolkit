@@ -3,16 +3,16 @@ import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
 const minimumArea = { heightInPixels: 44, widthInPixels: 24 } as const;
-const startShares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
+const shares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
+const startShares = shares.flatMap(({ share: topShare }) =>
+  shares.map(({ share: leftShare }) => ({ leftShare, topShare })),
+);
 
 export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
   await settle(page);
   const problems: string[] = [];
   for (const control of await page.locator(CONTROL_SELECTOR).all()) {
-    const area = await control.evaluate(touchArea, {
-      limitInPixels: minimumArea.heightInPixels,
-      starts: startShares,
-    });
+    const area = await control.evaluate(touchArea, { minimum: minimumArea, starts: startShares });
     if (area == null) {
       continue;
     }
@@ -39,7 +39,7 @@ function sideProblems(
       ];
 }
 
-function touchArea(control: Element, { limitInPixels, starts }: AreaSearch): TouchArea | null {
+function touchArea(control: Element, { minimum, starts }: AreaSearch): TouchArea | null {
   const isInSentence =
     getComputedStyle(control).display === 'inline' &&
     (control.parentElement?.textContent ?? '').trim() !== (control.textContent ?? '').trim();
@@ -55,42 +55,43 @@ function touchArea(control: Element, { limitInPixels, starts }: AreaSearch): Tou
     const hit = document.elementFromPoint(leftInPixels, topInPixels);
     return hit != null && control.contains(hit);
   };
-  const hits: DOMPoint[] = [];
-  for (const { share: topShare } of starts) {
-    for (const { share: leftShare } of starts) {
-      const point = new DOMPoint(
-        Math.floor(left + width * leftShare),
-        Math.floor(top + height * topShare),
-      );
-      if (!isHit(point.x, point.y)) {
-        continue;
-      }
-      hits.push(point);
-    }
-  }
-  if (hits.length === 0) {
-    return null;
-  }
+  const shareOfMinimum = ({ heightInPixels, widthInPixels }: AreaSize): number =>
+    Math.min(heightInPixels / minimum.heightInPixels, widthInPixels / minimum.widthInPixels);
   const reach = (start: DOMPoint, horizontalStep: number, verticalStep: number): number => {
     let pointCount = 0;
     while (
-      pointCount < limitInPixels &&
+      pointCount < minimum.heightInPixels &&
       isHit(start.x + pointCount * horizontalStep, start.y + pointCount * verticalStep)
     ) {
       pointCount += 1;
     }
     return pointCount;
   };
+  const areas: AreaSize[] = [];
+  for (const { leftShare, topShare } of starts) {
+    const start = new DOMPoint(
+      Math.floor(left + width * leftShare),
+      Math.floor(top + height * topShare),
+    );
+    if (!isHit(start.x, start.y)) {
+      continue;
+    }
+    areas.push({
+      heightInPixels: reach(start, 0, 1) + reach(start, 0, -1) - 1,
+      widthInPixels: reach(start, 1, 0) + reach(start, -1, 0) - 1,
+    });
+  }
+  const [largest = null] = areas.toSorted(
+    (one, other) => shareOfMinimum(other) - shareOfMinimum(one),
+  );
   const name = control.getAttribute('aria-label') ?? control.textContent ?? '';
-  return {
-    heightInPixels: Math.max(...hits.map((hit) => reach(hit, 0, 1) + reach(hit, 0, -1) - 1)),
-    name: name.replaceAll(/\s+/gu, ' ').trim(),
-    widthInPixels: Math.max(...hits.map((hit) => reach(hit, 1, 0) + reach(hit, -1, 0) - 1)),
-  };
+  return largest == null ? null : { ...largest, name: name.replaceAll(/\s+/gu, ' ').trim() };
 }
 
-type AreaSearch = { limitInPixels: number; starts: ReadonlyArray<StartShare> };
+type AreaSearch = { minimum: AreaSize; starts: ReadonlyArray<StartShare> };
 
-type StartShare = { share: number };
+type AreaSize = { heightInPixels: number; widthInPixels: number };
+
+type StartShare = { leftShare: number; topShare: number };
 
 type TouchArea = { heightInPixels: number; name: string; widthInPixels: number };

@@ -48,6 +48,19 @@ test('a round control with a covered center is measured along its longest free l
   await expect(touchAreaProblems(page)).resolves.toEqual([]);
 });
 
+test('a tall strip and a wide strip of one control do not add up', async () => {
+  const page = await fixturePage(
+    `${STYLE} .strips { clip-path: path("M15 0h20v60h-20z M0 70h100v10h-100z"); height: 100px; width: 100px; }`,
+    '<main><button class="strips" type="button">Strips</button></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([
+    expect.stringMatching(
+      /^"Strips" answers a finger on an area \d+ pixels wide, and it needs 24$/u,
+    ),
+  ]);
+});
+
 test('a link inside a sentence and a hidden control are left out', async () => {
   const page = await fixturePage(
     `${STYLE} .hidden { height: 10px; opacity: 0; }`,

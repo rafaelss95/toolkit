@@ -96,7 +96,10 @@ async function readIcon(address: string): Promise<IconPicture | null> {
   if (response?.ok !== true || response.headers.get('content-type') !== 'image/png') {
     return null;
   }
-  const bitmap = await createImageBitmap(await response.blob()).catch(() => null);
+  const bitmap = await response
+    .blob()
+    .then((body) => createImageBitmap(body))
+    .catch(() => null);
   if (bitmap == null) {
     return null;
   }
