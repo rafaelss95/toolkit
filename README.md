@@ -94,9 +94,6 @@ on:
     workflows:
       - CI
 
-concurrency:
-  group: merge-pull-requests
-
 jobs:
   merge:
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'

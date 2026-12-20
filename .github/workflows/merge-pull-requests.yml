@@ -18,6 +18,8 @@ on:
 jobs:
   merge-ready-pull-request:
     runs-on: ubuntu-24.04
+    concurrency:
+      group: toolkit-merge-pull-requests
     permissions:
       actions: read
       checks: read

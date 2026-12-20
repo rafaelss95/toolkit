@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest';
-import { mainCommitOf, openPullRequests, workflowRuns } from '#source/merge-candidates';
+import {
+  mainCommitOf,
+  openPullRequestCount,
+  openPullRequests,
+  workflowRuns,
+} from '#source/merge-candidates';
 
 const pullRequest = {
   body: 'One sentence.',
@@ -11,6 +16,7 @@ const pullRequest = {
             contexts: {
               nodes: [
                 {
+                  checkSuite: { workflowRun: { workflow: { name: 'CI' } } },
                   conclusion: 'SUCCESS',
                   name: 'all-checks',
                   startedAt: '2026-12-18T10:00:00Z',
@@ -38,6 +44,7 @@ const pullRequest = {
 test('the answer of GitHub becomes the list of open pull requests', () => {
   const answer = listing(pullRequest);
   expect(mainCommitOf(answer)).toBe('f00dcafe');
+  expect(openPullRequestCount(answer)).toBe(1);
   expect(openPullRequests(answer)).toEqual([
     {
       contexts: [
@@ -46,9 +53,22 @@ test('the answer of GitHub becomes the list of open pull requests', () => {
           name: 'all-checks',
           startedAt: '2026-12-18T10:00:00Z',
           status: 'COMPLETED',
+          workflowName: 'CI',
         },
-        { conclusion: 'PENDING', name: 'deploy', startedAt: null, status: 'PENDING' },
-        { conclusion: 'FAILURE', name: 'preview', startedAt: null, status: 'COMPLETED' },
+        {
+          conclusion: 'PENDING',
+          name: 'deploy',
+          startedAt: null,
+          status: 'PENDING',
+          workflowName: null,
+        },
+        {
+          conclusion: 'FAILURE',
+          name: 'preview',
+          startedAt: null,
+          status: 'COMPLETED',
+          workflowName: null,
+        },
       ],
       description: 'One sentence.',
       hasUnreadPage: false,
@@ -65,6 +85,7 @@ test('the answer of GitHub becomes the list of open pull requests', () => {
 
 test('what the answer leaves out never makes a pull request ready', () => {
   expect(mainCommitOf({ errors: [] })).toBeNull();
+  expect(openPullRequestCount({ errors: [] })).toBe(0);
   expect(openPullRequests({ errors: [] })).toEqual([]);
   expect(openPullRequests(listing({}))).toEqual([
     {
@@ -100,14 +121,31 @@ test('the runs of a workflow use the same words as the checks of a pull request'
     ],
   };
   expect(workflowRuns(answer)).toEqual([
-    { conclusion: 'SUCCESS', name: 'CI', startedAt: '2026-12-18T10:00:00Z', status: 'COMPLETED' },
-    { conclusion: null, name: 'Deploy', startedAt: null, status: 'IN_PROGRESS' },
+    {
+      conclusion: 'SUCCESS',
+      name: 'CI',
+      startedAt: '2026-12-18T10:00:00Z',
+      status: 'COMPLETED',
+      workflowName: null,
+    },
+    {
+      conclusion: null,
+      name: 'Deploy',
+      startedAt: null,
+      status: 'IN_PROGRESS',
+      workflowName: null,
+    },
   ]);
   expect(workflowRuns({ message: 'Not Found' })).toEqual([]);
 });
 
 function listing(node: unknown): unknown {
   return {
-    data: { repository: { pullRequests: { nodes: [node] }, ref: { target: { oid: 'f00dcafe' } } } },
+    data: {
+      repository: {
+        pullRequests: { nodes: [node], totalCount: 1 },
+        ref: { target: { oid: 'f00dcafe' } },
+      },
+    },
   };
 }

@@ -103,6 +103,20 @@ test('only the last run of a check counts, and the merge job never waits for its
   }
 });
 
+test('a job of another workflow with the same name never hides a failure', () => {
+  const failed = context({ conclusion: 'FAILURE', startedAt: '2026-12-18T09:00:00Z' });
+  const passed = context({ startedAt: '2026-12-18T10:00:00Z', workflowName: 'Screenshots' });
+  expect(checkState([failed, passed])).toBe(CheckState.FAILED);
+  expect(checkState([failed, { ...passed, workflowName: 'CI' }])).toBe(CheckState.PASSED);
+});
+
 function context(changes: Partial<CheckContext>): CheckContext {
-  return { conclusion: 'SUCCESS', name: 'check', startedAt: null, status: 'COMPLETED', ...changes };
+  return {
+    conclusion: 'SUCCESS',
+    name: 'check',
+    startedAt: null,
+    status: 'COMPLETED',
+    workflowName: 'CI',
+    ...changes,
+  };
 }

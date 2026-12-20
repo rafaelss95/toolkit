@@ -81,15 +81,16 @@ export function workflowStates(
 function latestContexts(contexts: ReadonlyArray<CheckContext>): ReadonlyArray<CheckContext> {
   const latest = new Map<string, CheckContext>();
   for (const context of contexts) {
-    const { name } = context;
-    const previous = latest.get(name);
+    const { name, workflowName } = context;
+    const key = `${workflowName ?? ''} / ${name}`;
+    const previous = latest.get(key);
     if (
       name.split(' / ').at(-1) === MERGE_JOB_NAME ||
       (previous != null && startOf(context) < startOf(previous))
     ) {
       continue;
     }
-    latest.set(name, context);
+    latest.set(key, context);
   }
   return [...latest.values()];
 }
@@ -117,6 +118,7 @@ export type CheckContext = {
   name: string;
   startedAt: string | null;
   status: string;
+  workflowName: string | null;
 };
 
 export type PullRequest = {

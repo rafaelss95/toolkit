@@ -7,10 +7,10 @@ const pendingStates = new Set<string>(['EXPECTED', PENDING_STATE_NAME]);
 const rollupKeys = ['commit', 'statusCheckRollup', 'contexts'] as const;
 export const OPEN_PULL_REQUESTS_QUERY = `query($name: String!, $owner: String!) {
   repository(name: $name, owner: $owner) {
-    pullRequests(baseRefName: "main", first: 100, orderBy: { direction: ASC, field: CREATED_AT }, states: OPEN) { nodes {
+    pullRequests(baseRefName: "main", first: 100, orderBy: { direction: ASC, field: CREATED_AT }, states: OPEN) { totalCount nodes {
       body headRefOid isCrossRepository isDraft mergeable number title
       commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { totalCount nodes {
-        ... on CheckRun { conclusion name startedAt status }
+        ... on CheckRun { checkSuite { workflowRun { workflow { name } } } conclusion name startedAt status }
         ... on StatusContext { context state }
       } } } } } }
       reviewThreads(first: 100) { nodes { isResolved } totalCount }
@@ -21,6 +21,10 @@ export const OPEN_PULL_REQUESTS_QUERY = `query($name: String!, $owner: String!) 
 
 export function mainCommitOf(answer: unknown): string | null {
   return textAt(answer, ['data', 'repository', 'ref', 'target', 'oid']);
+}
+
+export function openPullRequestCount(answer: unknown): number {
+  return numberAt(answer, ['data', 'repository', 'pullRequests', 'totalCount']) ?? 0;
 }
 
 export function openPullRequests(answer: unknown): ReadonlyArray<PullRequest> {
@@ -51,6 +55,7 @@ export function workflowRuns(answer: unknown): ReadonlyArray<CheckContext> {
     name: textAt(run, ['name']) ?? '',
     startedAt: textAt(run, ['run_started_at']),
     status: (textAt(run, ['status']) ?? '').toUpperCase(),
+    workflowName: null,
   }));
 }
 
@@ -62,6 +67,7 @@ function contextOf(context: unknown): CheckContext {
       name: textAt(context, ['name']) ?? '',
       startedAt: textAt(context, ['startedAt']),
       status: textAt(context, ['status']) ?? '',
+      workflowName: textAt(context, ['checkSuite', 'workflowRun', 'workflow', 'name']),
     };
   }
   return {
@@ -69,5 +75,6 @@ function contextOf(context: unknown): CheckContext {
     name: textAt(context, ['context']) ?? '',
     startedAt: null,
     status: pendingStates.has(state) ? PENDING_STATE_NAME : COMPLETED_STATUS_NAME,
+    workflowName: null,
   };
 }

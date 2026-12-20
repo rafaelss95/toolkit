@@ -2,10 +2,10 @@ import type { GitHubAnswer } from '#source/github';
 import type { PullRequest } from '#source/merge-readiness';
 import { reportProblems } from '#source/checks/report';
 import { gitHubAnswer } from '#source/github';
-import { textAt } from '#source/json-values';
 import {
   mainCommitOf,
   OPEN_PULL_REQUESTS_QUERY,
+  openPullRequestCount,
   openPullRequests,
   workflowRuns,
 } from '#source/merge-candidates';
@@ -19,42 +19,62 @@ function listedNames(text: string): ReadonlyArray<string> {
 }
 
 async function mergeFirstReady(repository: string, token: string): Promise<ReadonlyArray<string>> {
+  const listing = await readListing(repository, token);
+  if (listing.mainCommit == null) {
+    return [`GitHub did not list the pull requests, it answered ${String(listing.statusNumber)}`];
+  }
+  if (listing.openCount > listing.candidates.length) {
+    print(`only the oldest ${String(listing.candidates.length)} open pull requests were read`);
+  }
+  for (const { pullRequest, reasons } of listing.candidates) {
+    const state = reasons.length === 0 ? 'is ready' : `waits: ${reasons.join(', ')}`;
+    print(`#${String(pullRequest.number)} ${state}`);
+  }
+  for (const { pullRequest, reasons } of listing.candidates) {
+    if (reasons.length === 0 && (await hasMergedNow(repository, token, pullRequest.number))) {
+      break;
+    }
+  }
+  return [];
+}
+
+async function hasMergedNow(
+  repository: string,
+  token: string,
+  pullRequestNumber: number,
+): Promise<boolean> {
+  const { candidates } = await readListing(repository, token);
+  const current = candidates.find(({ pullRequest }) => pullRequest.number === pullRequestNumber);
+  if (current == null || current.reasons.length > 0) {
+    print(`#${String(pullRequestNumber)} changed meanwhile, so the next run decides`);
+    return false;
+  }
+  return hasMerged(repository, current.pullRequest);
+}
+
+async function readListing(repository: string, token: string): Promise<Listing> {
   const [owner = '', name = ''] = repository.split('/');
-  const listing = await gitHubAnswer({
+  const { statusNumber, value } = await gitHubAnswer({
     fields: { query: OPEN_PULL_REQUESTS_QUERY, variables: { name, owner } },
     method: 'POST',
     path: 'graphql',
     token,
   });
-  const mainCommit = mainCommitOf(listing.value);
-  if (mainCommit == null) {
-    return [`GitHub did not list the pull requests, it answered ${String(listing.statusNumber)}`];
-  }
+  const mainCommit = mainCommitOf(value);
   const runs = await gitHubAnswer({
-    path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit}&per_page=100`,
+    path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit ?? ''}&per_page=100`,
     token,
   });
   const mainRuns = workflowStates(listedNames(REQUIRED_WORKFLOWS), workflowRuns(runs.value));
-  const readyPullRequests: PullRequest[] = [];
-  for (const pullRequest of openPullRequests(listing.value)) {
-    const reasons = waitingReasons(pullRequest, mainRuns);
-    const state = reasons.length === 0 ? 'is ready' : `waits: ${reasons.join(', ')}`;
-    print(`#${String(pullRequest.number)} ${state}`);
-    if (reasons.length === 0) {
-      readyPullRequests.push(pullRequest);
-    }
-  }
-  const current = await gitHubAnswer({ path: `repos/${repository}/commits/main`, token });
-  if (textAt(current.value, ['sha']) !== mainCommit) {
-    print('main moved on, so the next run decides');
-    return [];
-  }
-  for (const pullRequest of readyPullRequests) {
-    if (await hasMerged(repository, pullRequest)) {
-      break;
-    }
-  }
-  return [];
+  return {
+    candidates: openPullRequests(value).map((pullRequest) => ({
+      pullRequest,
+      reasons: waitingReasons(pullRequest, mainRuns),
+    })),
+    mainCommit,
+    openCount: openPullRequestCount(value),
+    statusNumber,
+  };
 }
 
 async function hasMerged(repository: string, pullRequest: PullRequest): Promise<boolean> {
@@ -93,3 +113,12 @@ process.exitCode =
   GITHUB_REPOSITORY == null || GITHUB_TOKEN == null
     ? reportProblems(['toolkit merge needs GITHUB_REPOSITORY and GITHUB_TOKEN'])
     : reportProblems(await mergeFirstReady(GITHUB_REPOSITORY, GITHUB_TOKEN));
+
+type Candidate = { pullRequest: PullRequest; reasons: ReadonlyArray<string> };
+
+type Listing = {
+  candidates: ReadonlyArray<Candidate>;
+  mainCommit: string | null;
+  openCount: number;
+  statusNumber: number;
+};

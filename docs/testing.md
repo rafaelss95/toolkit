@@ -59,12 +59,12 @@ A workflow only calls commands. The logic lives in TypeScript files, where it ha
 
 - It is not a draft and comes from a branch of the same repository
 - It does not conflict with `main`
-- Every check on its last commit passed, and `all-checks` is one of them. The latest run of a check is the one that counts, also when it has not started yet
+- Every check on its last commit passed, and `all-checks` is one of them. The latest run of a check is the one that counts, also when it has not started yet, and two workflows with a job of the same name count as two checks
 - No review comment is open, and it has no more checks or review comments than one page
 - Its title is a Conventional Commit and does not start with `revert`, since a person decides on undoing a merge
 - The required workflows passed on the current commit of `main`. A missing run counts as still running, so a broken `main` stops the line
 
-It merges one at a time, the oldest first, and only the commit it read. `source/merge-message.ts` writes the message from the description, without what the tools add.
+It merges one at a time, the oldest first, and reads the pull request again right before the merge. Two runs never overlap. `source/merge-message.ts` writes the message from the description, without what the tools add.
 
 The workflow runs the code of this repository and never the code of the pull request, so a branch cannot reach the token.
 
