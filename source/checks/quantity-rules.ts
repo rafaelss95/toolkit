@@ -113,16 +113,13 @@ function nameWords(name: string): ReadonlyArray<string> {
 }
 
 function numericConstantName(node: typescript.Node): string | null {
-  if (
-    !typescript.isVariableDeclaration(node) ||
-    !typescript.isIdentifier(node.name) ||
-    !typescript.isVariableDeclarationList(node.parent) ||
-    (node.parent.flags & typescript.NodeFlags.Const) === 0 ||
-    !isNumericLiteralExpression(node.initializer)
-  ) {
+  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
     return null;
   }
-  return node.name.text;
+  const isConst =
+    typescript.isVariableDeclarationList(node.parent) &&
+    (node.parent.flags & typescript.NodeFlags.Const) !== 0;
+  return isConst && isNumericLiteralExpression(node.initializer) ? node.name.text : null;
 }
 
 function unitWord(words: ReadonlyArray<string>): string | null {

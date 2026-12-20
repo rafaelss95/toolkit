@@ -7,18 +7,7 @@ import { configuration } from '#source/configuration';
 const WORD_GAP_PATTERN = /\p{L}\s+\p{L}/u;
 
 export function testCopyProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
-  const copyTexts = new Set<string>();
-  for (const { filePath, text } of sourceTexts) {
-    if (!isCopyFile(filePath)) {
-      continue;
-    }
-    for (const copyText of literalTexts(filePath, text)) {
-      if (!WORD_GAP_PATTERN.test(copyText)) {
-        continue;
-      }
-      copyTexts.add(copyText);
-    }
-  }
+  const copyTexts = sentencesOfCopy(sourceTexts);
   const problems: string[] = [];
   for (const { filePath, text } of sourceTexts) {
     if (copyTexts.size === 0 || !isScriptFile(filePath) || !isTestFile(filePath)) {
@@ -34,6 +23,22 @@ export function testCopyProblems(sourceTexts: ReadonlyArray<SourceText>): Readon
     }
   }
   return problems;
+}
+
+function sentencesOfCopy(sourceTexts: ReadonlyArray<SourceText>): ReadonlySet<string> {
+  const copyTexts = new Set<string>();
+  for (const { filePath, text } of sourceTexts) {
+    if (!isCopyFile(filePath)) {
+      continue;
+    }
+    for (const copyText of literalTexts(filePath, text)) {
+      if (!WORD_GAP_PATTERN.test(copyText)) {
+        continue;
+      }
+      copyTexts.add(copyText);
+    }
+  }
+  return copyTexts;
 }
 
 function literalTexts(filePath: string, text: string): ReadonlyArray<string> {

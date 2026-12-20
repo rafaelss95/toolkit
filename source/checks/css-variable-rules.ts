@@ -9,20 +9,7 @@ const USAGE_PATTERN = /var\(\s*(--[a-z0-9-]+)/giu;
 
 export function cssVariableProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const styles = styleSources(sourceTexts);
-  const declared = new Set<string>();
-  for (const { text } of styles) {
-    for (const [, name = ''] of text.matchAll(STYLE_DECLARATION_PATTERN)) {
-      declared.add(name.toLowerCase());
-    }
-  }
-  for (const { filePath, text } of sourceTexts) {
-    if (!isScriptFile(filePath)) {
-      continue;
-    }
-    for (const [, name = ''] of text.matchAll(RUNTIME_PROPERTY_PATTERN)) {
-      declared.add(name.toLowerCase());
-    }
-  }
+  const declared = declaredNames(styles, sourceTexts);
   const problems = [...deadTokenProblems(styles, sourceTexts)];
   for (const style of styles) {
     for (const match of style.text.matchAll(USAGE_PATTERN)) {
@@ -39,10 +26,28 @@ export function cssVariableProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
   return problems;
 }
 
-function deadTokenProblems(
+function declaredNames(
   styles: ReadonlyArray<SourceText>,
   sourceTexts: ReadonlyArray<SourceText>,
-): ReadonlyArray<string> {
+): ReadonlySet<string> {
+  const declared = new Set<string>();
+  for (const { text } of styles) {
+    for (const [, name = ''] of text.matchAll(STYLE_DECLARATION_PATTERN)) {
+      declared.add(name.toLowerCase());
+    }
+  }
+  for (const { filePath, text } of sourceTexts) {
+    if (!isScriptFile(filePath)) {
+      continue;
+    }
+    for (const [, name = ''] of text.matchAll(RUNTIME_PROPERTY_PATTERN)) {
+      declared.add(name.toLowerCase());
+    }
+  }
+  return declared;
+}
+
+function readNames(sourceTexts: ReadonlyArray<SourceText>): ReadonlySet<string> {
   const read = new Set<string>();
   for (const { filePath, text } of sourceTexts) {
     if (isMarkdownFile(filePath) || isTestFile(filePath)) {
@@ -52,6 +57,14 @@ function deadTokenProblems(
       read.add(name.toLowerCase());
     }
   }
+  return read;
+}
+
+function deadTokenProblems(
+  styles: ReadonlyArray<SourceText>,
+  sourceTexts: ReadonlyArray<SourceText>,
+): ReadonlyArray<string> {
+  const read = readNames(sourceTexts);
   const readPrefixes = [...read].filter((name) => name.endsWith('-'));
   const problems = new Set<string>();
   for (const { filePath, text } of styles) {

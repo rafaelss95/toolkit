@@ -12,10 +12,12 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
     await page.setViewportSize({ height: 740, width });
     await page.reload();
     await settle(page);
-    await page.evaluate(partsThatLeave, TOLERANCE_IN_PIXELS);
+    await page.evaluate(markLeavingParts, TOLERANCE_IN_PIXELS);
+    await page.evaluate(leavingNames);
     await enlargeLetters(page, LARGE_LETTERS_RATIO);
     await settle(page);
-    for (const name of await page.evaluate(partsThatLeave, TOLERANCE_IN_PIXELS)) {
+    await page.evaluate(markLeavingParts, TOLERANCE_IN_PIXELS);
+    for (const name of await page.evaluate(leavingNames)) {
       problems.push(
         `"${name}" leaves the screen with letters twice as large at ${String(width)} pixels`,
       );
@@ -24,44 +26,11 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
   return problems;
 }
 
-function partsThatLeave(toleranceInPixels: number): ReadonlyArray<string> {
-  const controlSelector = 'a, button, input, select, summary, textarea';
+function leavingNames(): ReadonlyArray<string> {
   const nameLengthInCharacters = 40;
-  const seenAttribute = 'data-toolkit-off-screen';
-  const main = document.querySelector('main');
   const names = new Set<string>();
-  for (const element of document.querySelectorAll<HTMLElement>('body *')) {
-    const { clipPath, position } = getComputedStyle(element);
-    const isFixed = position === 'fixed' || position === 'sticky';
-    if (
-      (!isFixed && !element.matches(controlSelector)) ||
-      clipPath !== 'none' ||
-      element.closest('[inert]') != null ||
-      !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-    ) {
-      continue;
-    }
-    let scroller = element.parentElement;
-    while (
-      scroller != null &&
-      (scroller.scrollWidth <= scroller.clientWidth ||
-        scroller.contains(main) ||
-        !/auto|scroll/u.test(getComputedStyle(scroller).overflowX))
-    ) {
-      scroller = scroller.parentElement;
-    }
-    const { left, right, width } = element.getBoundingClientRect();
-    const isOutside =
-      left < -toleranceInPixels || right > globalThis.innerWidth + toleranceInPixels;
-    const isTooFull = isFixed && element.scrollWidth > element.clientWidth + toleranceInPixels;
-    if (
-      scroller != null ||
-      width === 0 ||
-      (!isOutside && !isTooFull) ||
-      !element.toggleAttribute(seenAttribute)
-    ) {
-      continue;
-    }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-toolkit-leaving]')) {
+    delete element.dataset.toolkitLeaving;
     const text = element.textContent?.trim().replaceAll(/\s+/gu, ' ') ?? '';
     const name =
       text.length === 0
@@ -70,4 +39,53 @@ function partsThatLeave(toleranceInPixels: number): ReadonlyArray<string> {
     names.add(name.slice(0, nameLengthInCharacters));
   }
   return [...names];
+}
+
+function markLeavingParts(toleranceInPixels: number): void {
+  const controlSelector = 'a, button, input, select, summary, textarea';
+  const seenAttribute = 'data-toolkit-off-screen';
+  const main = document.querySelector('main');
+  const isWatched = (element: HTMLElement, isFixed: boolean): boolean => {
+    const isShown =
+      element.closest('[inert]') == null &&
+      element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const isPart = isFixed || element.matches(controlSelector);
+    return isPart && getComputedStyle(element).clipPath === 'none' && isShown;
+  };
+  const hasScroller = (element: HTMLElement): boolean => {
+    for (
+      let scroller = element.parentElement;
+      scroller != null;
+      scroller = scroller.parentElement
+    ) {
+      const isScroller =
+        scroller.scrollWidth > scroller.clientWidth &&
+        !scroller.contains(main) &&
+        /auto|scroll/u.test(getComputedStyle(scroller).overflowX);
+      if (isScroller) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const leaves = (element: HTMLElement, isFixed: boolean): boolean => {
+    const { left, right, width } = element.getBoundingClientRect();
+    const isOutside =
+      left < -toleranceInPixels || right > globalThis.innerWidth + toleranceInPixels;
+    const isTooFull = isFixed && element.scrollWidth > element.clientWidth + toleranceInPixels;
+    return width > 0 && (isOutside || isTooFull);
+  };
+  for (const element of document.querySelectorAll<HTMLElement>('body *')) {
+    const { position } = getComputedStyle(element);
+    const isFixed = position === 'fixed' || position === 'sticky';
+    if (
+      !isWatched(element, isFixed) ||
+      hasScroller(element) ||
+      !leaves(element, isFixed) ||
+      !element.toggleAttribute(seenAttribute)
+    ) {
+      continue;
+    }
+    element.dataset.toolkitLeaving = '';
+  }
 }

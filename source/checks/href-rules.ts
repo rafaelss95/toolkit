@@ -11,24 +11,28 @@ export function hrefProblems(filePath: string, text: string): ReadonlyArray<stri
   }
   const problems: string[] = [];
   for (const [, attributes = ''] of text.matchAll(/<a\b([^>]*?)>/giu)) {
-    const href = literalHref(attributes);
-    if (href == null || externalPrefixes.some((prefix) => href.startsWith(prefix))) {
+    const problem = hrefProblem(attributes);
+    if (problem == null) {
       continue;
     }
-    if (PAGE_ANCHOR_PATTERN.test(href)) {
-      continue;
-    }
-    if (href.includes('#')) {
-      if (href !== SKIP_LINK_TARGET || !attributes.includes('skip-link')) {
-        problems.push(`${filePath} uses a hash href`);
-      }
-      continue;
-    }
-    if (!href.startsWith('/')) {
-      problems.push(`${filePath} uses a relative href`);
-    }
+    problems.push(`${filePath} uses a ${problem} href`);
   }
   return problems;
+}
+
+function hrefProblem(attributes: string): string | null {
+  const href = literalHref(attributes);
+  const isFree =
+    href == null ||
+    externalPrefixes.some((prefix) => href.startsWith(prefix)) ||
+    PAGE_ANCHOR_PATTERN.test(href);
+  if (isFree) {
+    return null;
+  }
+  if (href.includes('#')) {
+    return href === SKIP_LINK_TARGET && attributes.includes('skip-link') ? null : 'hash';
+  }
+  return href.startsWith('/') ? null : 'relative';
 }
 
 function literalHref(attributes: string): string | null {

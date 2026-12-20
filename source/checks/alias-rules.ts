@@ -7,24 +7,37 @@ export function aliasProblems(
   const moduleNames = moduleConstantNames(source);
   const problems: string[] = [];
   const visit = (node: typescript.Node): void => {
-    if (
-      typescript.isVariableDeclaration(node) &&
-      typescript.isIdentifier(node.name) &&
-      node.initializer != null &&
-      typescript.isIdentifier(node.initializer) &&
-      isConstDeclaration(node) &&
-      moduleNames.has(node.initializer.text)
-    ) {
+    const renamed = renamedConstant(node, moduleNames);
+    if (renamed != null) {
       const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-      const { text } = node.initializer;
       problems.push(
-        `${filePath}:${String(line + 1)} renames ${text} to ${node.name.text}, use ${text} directly`,
+        `${filePath}:${String(line + 1)} renames ${renamed.original} to ${renamed.name}, use ${renamed.original} directly`,
       );
     }
     typescript.forEachChild(node, visit);
   };
   visit(source);
   return problems;
+}
+
+function renamedConstant(
+  node: typescript.Node,
+  moduleNames: ReadonlySet<string>,
+): RenamedConstant | null {
+  if (
+    !typescript.isVariableDeclaration(node) ||
+    !typescript.isIdentifier(node.name) ||
+    !isConstDeclaration(node)
+  ) {
+    return null;
+  }
+  const { initializer } = node;
+  if (initializer == null || !typescript.isIdentifier(initializer)) {
+    return null;
+  }
+  return moduleNames.has(initializer.text)
+    ? { name: node.name.text, original: initializer.text }
+    : null;
 }
 
 function importedNames(statement: typescript.ImportDeclaration): ReadonlyArray<string> {
@@ -71,3 +84,5 @@ function moduleConstantNames(source: typescript.SourceFile): ReadonlySet<string>
   }
   return names;
 }
+
+type RenamedConstant = { name: string; original: string };

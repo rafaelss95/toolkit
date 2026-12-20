@@ -13,26 +13,9 @@ export function componentPropProblems(filePath: string, text: string): ReadonlyA
   if (!isAstroFile(filePath)) {
     return [];
   }
-  const problems: string[] = [];
-  const [frontmatterBlock = '', frontmatter = ''] = /^---\n([\s\S]*?)\n---/u.exec(text) ?? [];
-  const [, props = ''] = /type Props = \{([\s\S]*?)\};/u.exec(frontmatter) ?? [];
-  if (CLASS_PROP_PATTERN.test(props)) {
-    problems.push(`${filePath} accepts a class prop, take a prop that names the choice instead`);
-  }
-  const booleanPropCount = [...props.matchAll(BOOLEAN_PROP_PATTERN)].length;
-  if (booleanPropCount > MAXIMUM_BOOLEAN_PROP_COUNT) {
-    problems.push(
-      `${filePath} takes ${String(booleanPropCount)} boolean props, pick the look with an enum and keep at most one boolean for a state`,
-    );
-  }
-  const dynamicTags = new Set(
-    Array.from(frontmatter.matchAll(DYNAMIC_TAG_PATTERN), ([, name = '']) => name),
-  );
-  for (const [, names = ''] of frontmatter.matchAll(TAG_FUNCTION_PATTERN)) {
-    for (const [, name = ''] of names.matchAll(RENAMED_TAG_PATTERN)) {
-      dynamicTags.add(name);
-    }
-  }
+  const { frontmatter, frontmatterBlock, props } = componentParts(text);
+  const problems = [...propTypeProblems(filePath, props)];
+  const dynamicTags = dynamicTagsOf(frontmatter);
   for (const [, component = ''] of text
     .slice(frontmatterBlock.length)
     .matchAll(CLASS_PASS_PATTERN)) {
@@ -43,3 +26,37 @@ export function componentPropProblems(filePath: string, text: string): ReadonlyA
   }
   return problems;
 }
+
+function componentParts(text: string): ComponentParts {
+  const [frontmatterBlock = '', frontmatter = ''] = /^---\n([\s\S]*?)\n---/u.exec(text) ?? [];
+  const [, props = ''] = /type Props = \{([\s\S]*?)\};/u.exec(frontmatter) ?? [];
+  return { frontmatter, frontmatterBlock, props };
+}
+
+function dynamicTagsOf(frontmatter: string): ReadonlySet<string> {
+  const dynamicTags = new Set(
+    Array.from(frontmatter.matchAll(DYNAMIC_TAG_PATTERN), ([, name = '']) => name),
+  );
+  for (const [, names = ''] of frontmatter.matchAll(TAG_FUNCTION_PATTERN)) {
+    for (const [, name = ''] of names.matchAll(RENAMED_TAG_PATTERN)) {
+      dynamicTags.add(name);
+    }
+  }
+  return dynamicTags;
+}
+
+function propTypeProblems(filePath: string, props: string): ReadonlyArray<string> {
+  const problems: string[] = [];
+  if (CLASS_PROP_PATTERN.test(props)) {
+    problems.push(`${filePath} accepts a class prop, take a prop that names the choice instead`);
+  }
+  const booleanPropCount = [...props.matchAll(BOOLEAN_PROP_PATTERN)].length;
+  if (booleanPropCount > MAXIMUM_BOOLEAN_PROP_COUNT) {
+    problems.push(
+      `${filePath} takes ${String(booleanPropCount)} boolean props, pick the look with an enum and keep at most one boolean for a state`,
+    );
+  }
+  return problems;
+}
+
+type ComponentParts = { frontmatter: string; frontmatterBlock: string; props: string };

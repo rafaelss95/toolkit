@@ -93,9 +93,10 @@ function fileProblems(root: string, filePath: string): ReadonlyArray<string> {
   if (isMarkupFile(filePath)) {
     return classNameProblems(path, readFileSync(filePath, 'utf8'));
   }
-  if (!isScriptFile(filePath)) {
-    return [];
-  }
+  return isScriptFile(filePath) ? scriptFileProblems(path, filePath) : [];
+}
+
+function scriptFileProblems(path: string, filePath: string): ReadonlyArray<string> {
   const text = readFileSync(filePath, 'utf8');
   const source = parsedSource(filePath, text);
   const [rootName = ''] = path.split('/');
@@ -157,8 +158,7 @@ function literalListProblems(
     if (
       typescript.isVariableDeclaration(node) &&
       typescript.isIdentifier(node.name) &&
-      typescript.isVariableDeclarationList(node.parent) &&
-      (node.parent.flags & typescript.NodeFlags.Const) !== 0 &&
+      isConstDeclaration(node) &&
       node.initializer != null
     ) {
       const values = stringLiteralList(node.initializer);
@@ -222,22 +222,34 @@ function propertyNameText(name: typescript.PropertyName): string {
   return name.getText();
 }
 
+function isConstDeclaration(node: typescript.VariableDeclaration): boolean {
+  return (
+    typescript.isVariableDeclarationList(node.parent) &&
+    (node.parent.flags & typescript.NodeFlags.Const) !== 0
+  );
+}
+
+function isSetOfList(expression: typescript.Expression): expression is typescript.NewExpression {
+  return (
+    typescript.isNewExpression(expression) &&
+    typescript.isIdentifier(expression.expression) &&
+    expression.expression.text === 'Set'
+  );
+}
+
 function stringLiteralList(initializer: typescript.Expression): ReadonlyArray<string> {
   let expression = initializer;
   while (typescript.isAsExpression(expression) || typescript.isSatisfiesExpression(expression)) {
     ({ expression } = expression);
   }
-  if (
-    typescript.isNewExpression(expression) &&
-    typescript.isIdentifier(expression.expression) &&
-    expression.expression.text === 'Set'
-  ) {
+  if (isSetOfList(expression)) {
     const [argument] = expression.arguments ?? [];
     return argument == null ? [] : stringLiteralList(argument);
   }
-  if (!typescript.isArrayLiteralExpression(expression)) {
-    return [];
-  }
+  return typescript.isArrayLiteralExpression(expression) ? arrayTexts(expression) : [];
+}
+
+function arrayTexts(expression: typescript.ArrayLiteralExpression): ReadonlyArray<string> {
   const values: string[] = [];
   for (const element of expression.elements) {
     if (!typescript.isStringLiteral(element)) {

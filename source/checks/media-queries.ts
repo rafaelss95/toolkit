@@ -183,11 +183,19 @@ function samples(text: string): ReadonlyArray<MediaSample> {
 }
 
 function sizeCondition(inner: string): SizeCondition | null {
+  return rangeCondition(inner) ?? limitCondition(inner);
+}
+
+function rangeCondition(inner: string): SizeCondition | null {
   const [, rangeDimension, operator = '', rangeLength = '', rangeUnit = ''] =
     RANGE_PATTERN.exec(inner) ?? [];
-  if (rangeDimension != null) {
-    return { dimension: rangeDimension, limitInRem: lengthInRem(rangeLength, rangeUnit), operator };
+  if (rangeDimension == null) {
+    return null;
   }
+  return { dimension: rangeDimension, limitInRem: lengthInRem(rangeLength, rangeUnit), operator };
+}
+
+function limitCondition(inner: string): SizeCondition | null {
   const [, bound, limitDimension = '', limitLength = '', limitUnit = ''] =
     LIMIT_PATTERN.exec(inner) ?? [];
   if (bound == null) {

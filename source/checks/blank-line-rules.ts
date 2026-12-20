@@ -53,15 +53,7 @@ export function stripBlankLinesInsideFunctions(filePath: string, text: string): 
 }
 
 function functionBlock(node: typescript.Node): typescript.Block | null {
-  if (
-    !typescript.isArrowFunction(node) &&
-    !typescript.isConstructorDeclaration(node) &&
-    !typescript.isFunctionDeclaration(node) &&
-    !typescript.isFunctionExpression(node) &&
-    !typescript.isGetAccessorDeclaration(node) &&
-    !typescript.isMethodDeclaration(node) &&
-    !typescript.isSetAccessorDeclaration(node)
-  ) {
+  if (!typescript.isFunctionLike(node) || !('body' in node)) {
     return null;
   }
   const { body } = node;

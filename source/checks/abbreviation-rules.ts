@@ -55,6 +55,10 @@ export function abbreviationProblems(filePath: string, text: string): ReadonlyAr
   ) {
     return [];
   }
+  return Array.from(abbreviatedWords(text), (word) => `${filePath} uses the abbreviation ${word}`);
+}
+
+function abbreviatedWords(text: string): ReadonlySet<string> {
   const words = new Set<string>();
   let scanned = text;
   for (const pattern of addressPatterns) {
@@ -65,13 +69,17 @@ export function abbreviationProblems(filePath: string, text: string): ReadonlyAr
       continue;
     }
     for (const word of tokenWords(token)) {
-      if (!forbiddenWords.has(word) || (word === 'init' && !/^init(?:[A-Z]|$)/u.test(token))) {
+      if (!isAbbreviation(word, token)) {
         continue;
       }
       words.add(word);
     }
   }
-  return Array.from(words, (word) => `${filePath} uses the abbreviation ${word}`);
+  return words;
+}
+
+function isAbbreviation(word: string, token: string): boolean {
+  return forbiddenWords.has(word) && (word !== 'init' || /^init(?:[A-Z]|$)/u.test(token));
 }
 
 function tokenWords(token: string): ReadonlyArray<string> {

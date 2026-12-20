@@ -72,22 +72,40 @@ function astroCompositionLineNumbers(
     if (!isAstroNode(value) || isEmbeddedBlock(value)) {
       return;
     }
-    const type = stringProperty(value, 'type');
-    const isPlus = type === 'BinaryExpression' && stringProperty(value, 'operator') === '+';
-    const isTemplate = type === 'TemplateLiteral';
-    if ((isTemplate || (isPlus && !isInsidePlus)) && hasAstroCopyText(value, textPrefixes)) {
-      const start = typeof value.start === 'number' ? value.start : 0;
-      lineNumbers.push(text.slice(0, templateOffset + start).split('\n').length);
+    if (isComposedCopy(value, isInsidePlus, textPrefixes)) {
+      lineNumbers.push(text.slice(0, templateOffset + startOf(value)).split('\n').length);
     }
-    for (const [key, child] of Object.entries(value)) {
-      if (key === 'parent') {
-        continue;
-      }
-      visit(child, isPlus);
+    for (const child of childValues(value)) {
+      visit(child, isPlusNode(value));
     }
   };
   visit(parse(template).ast.body, false);
   return lineNumbers;
+}
+
+function childValues(value: AstroNode): ReadonlyArray<unknown> {
+  return Object.entries(value).flatMap(([key, child]) => (key === 'parent' ? [] : [child]));
+}
+
+function isComposedCopy(
+  value: AstroNode,
+  isInsidePlus: boolean,
+  textPrefixes: ReadonlyArray<string>,
+): boolean {
+  const isComposed =
+    stringProperty(value, 'type') === 'TemplateLiteral' || (isPlusNode(value) && !isInsidePlus);
+  return isComposed && hasAstroCopyText(value, textPrefixes);
+}
+
+function startOf(value: AstroNode): number {
+  return typeof value.start === 'number' ? value.start : 0;
+}
+
+function isPlusNode(value: AstroNode): boolean {
+  return (
+    stringProperty(value, 'type') === 'BinaryExpression' &&
+    stringProperty(value, 'operator') === '+'
+  );
 }
 
 function astroMemberPath(value: unknown): string | null {

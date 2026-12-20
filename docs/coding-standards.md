@@ -132,7 +132,7 @@ Tools enforce every other rule. These files hold them.
 <!-- sort:automatic-rules -->
 
 - [`.oxfmtrc.json`](../.oxfmtrc.json) and [`.prettierrc.json`](../.prettierrc.json) format scripts and Astro files and sort imports
-- [`.oxlintrc.json`](../.oxlintrc.json) lints scripts, with magic numbers, nesting, file length, parameters, and sorted keys, and [lint-exceptions.md](lint-exceptions.md) says why a rule is off
+- [`.oxlintrc.json`](../.oxlintrc.json) lints scripts, with branches per function, magic numbers, nesting, file length, parameters, and sorted keys, and [lint-exceptions.md](lint-exceptions.md) says why a rule is off
 - [`.stylelintrc.json`](../.stylelintrc.json) lints style sheets and `<style>` blocks, and [`source/stylelint/plugins.ts`](../source/stylelint/plugins.ts) adds the rules for tokens, order, margins, motion, presses, and overrides
 - [`configs/jscpd.json`](../configs/jscpd.json) sets the size of a duplicated block that `toolkit duplicates` fails on
 - [`docs/testing.md`](testing.md) lists every check and the rule it enforces

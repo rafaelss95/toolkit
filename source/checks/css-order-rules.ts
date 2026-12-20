@@ -105,20 +105,15 @@ function propertiesConflict(one: string, other: string): boolean {
   return one === other || expandedLonghands(one).has(other) || expandedLonghands(other).has(one);
 }
 
-function safelySortedPieces(pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> {
-  const sorted = pieces.map((piece) => ({ ...piece }));
-  const declarationIndexes: number[] = [];
-  for (const [index, piece] of pieces.entries()) {
-    if (declarationName(piece.text).length === 0) {
-      continue;
-    }
-    declarationIndexes.push(index);
-  }
+function conflictFreeSegments(
+  pieces: ReadonlyArray<Piece>,
+  declarationIndexes: ReadonlyArray<number>,
+): ReadonlyArray<ReadonlyArray<number>> {
   const segments: number[][] = [];
   let segment: number[] = [];
   let segmentNames: string[] = [];
   for (const index of declarationIndexes) {
-    const name = declarationName(sorted[index]?.text ?? '');
+    const name = declarationName(pieces[index]?.text ?? '');
     if (segmentNames.some((earlier) => propertiesConflict(earlier, name))) {
       segments.push(segment);
       segment = [];
@@ -128,7 +123,19 @@ function safelySortedPieces(pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> 
     segmentNames.push(name);
   }
   segments.push(segment);
-  for (const indexes of segments) {
+  return segments;
+}
+
+function safelySortedPieces(pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> {
+  const sorted = pieces.map((piece) => ({ ...piece }));
+  const declarationIndexes: number[] = [];
+  for (const [index, piece] of pieces.entries()) {
+    if (declarationName(piece.text).length === 0) {
+      continue;
+    }
+    declarationIndexes.push(index);
+  }
+  for (const indexes of conflictFreeSegments(pieces, declarationIndexes)) {
     const texts = indexes.map((index) => sorted[index]?.text ?? '');
     texts.sort((one, other) => naturalOrder(declarationName(one), declarationName(other)));
     for (const [order, index] of indexes.entries()) {

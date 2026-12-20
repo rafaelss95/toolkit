@@ -157,13 +157,8 @@ function hasForbiddenUnit(property: string, value: string): boolean {
 }
 
 function isAnimationName(name: string): boolean {
-  return (
-    name.length > 0 &&
-    !name.startsWith('!') &&
-    !name.includes('(') &&
-    !animationKeywords.has(name) &&
-    !/^[\d.-]/u.test(name)
-  );
+  const isWord = name.length > 0 && !name.startsWith('!') && !name.includes('(');
+  return isWord && !animationKeywords.has(name) && !/^[\d.-]/u.test(name);
 }
 
 function isBorderProperty(property: string): boolean {

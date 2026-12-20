@@ -136,6 +136,24 @@ function comparedOperands(
   return operands;
 }
 
+function chainLink(
+  statement: typescript.Statement,
+  source: typescript.SourceFile,
+): ChainLink | null {
+  if (!typescript.isIfStatement(statement) || statement.elseStatement != null) {
+    return null;
+  }
+  const operands = comparedOperands(statement.expression, source);
+  if (operands == null || operands.size === 0) {
+    return null;
+  }
+  return {
+    isEquality: comparedName(statement.expression, source) != null,
+    operands,
+    thenStatement: statement.thenStatement,
+  };
+}
+
 function exclusiveIfProblems(
   filePath: string,
   source: typescript.SourceFile,
@@ -157,16 +175,12 @@ function exclusiveIfProblems(
     shared = new Set();
   };
   for (const statement of statements) {
-    if (!typescript.isIfStatement(statement) || statement.elseStatement != null) {
+    const link = chainLink(statement, source);
+    if (link == null) {
       flush();
       continue;
     }
-    const operands = comparedOperands(statement.expression, source);
-    if (operands == null || operands.size === 0) {
-      flush();
-      continue;
-    }
-    const isEquality = comparedName(statement.expression, source) != null;
+    const { isEquality, operands, thenStatement } = link;
     const common = new Set([...shared].filter((name) => operands.has(name)));
     const isExclusive = hasExitBefore || (isEqualityRun && isEquality);
     if (runCount > 0 && common.size > 0 && isExclusive) {
@@ -179,7 +193,7 @@ function exclusiveIfProblems(
       runCount = 1;
       isEqualityRun = isEquality;
     }
-    hasExitBefore = isExit(statement.thenStatement);
+    hasExitBefore = isExit(thenStatement);
   }
   flush();
   return problems;
@@ -220,10 +234,13 @@ function isEnumMember(expression: typescript.Expression): boolean {
   return (
     typescript.isPropertyAccessExpression(expression) &&
     typescript.isIdentifier(expression.expression) &&
-    !builtinNamespaces.has(expression.expression.text) &&
-    ENUM_NAME_PATTERN.test(expression.expression.text) &&
+    isEnumName(expression.expression.text) &&
     ENUM_MEMBER_PATTERN.test(expression.name.text)
   );
+}
+
+function isEnumName(name: string): boolean {
+  return !builtinNamespaces.has(name) && ENUM_NAME_PATTERN.test(name);
 }
 
 function isNegatedLogicalCondition(expression: typescript.Expression): boolean {
@@ -249,3 +266,9 @@ function unwrapped(expression: typescript.Expression): typescript.Expression {
   }
   return current;
 }
+
+type ChainLink = {
+  isEquality: boolean;
+  operands: ReadonlySet<string>;
+  thenStatement: typescript.Statement;
+};

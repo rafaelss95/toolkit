@@ -60,20 +60,15 @@ export function pluralProblems(
 ): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
-    const numberName = numberNamedAsList(node);
-    if (numberName != null) {
-      problems.push(`${filePath} names the number ${numberName} as a list, end it in Count`);
+    const listedNumber = numberNamedAsList(node);
+    if (listedNumber != null) {
+      problems.push(`${filePath} names the number ${listedNumber} as a list, end it in Count`);
     }
-    if (
-      !typescript.isVariableDeclaration(node) ||
-      !typescript.isIdentifier(node.name) ||
-      node.initializer == null ||
-      !isCollection(node.initializer) ||
-      isPlural(node.name.text)
-    ) {
+    const listName = singularListName(node);
+    if (listName == null) {
       continue;
     }
-    problems.push(`${filePath} names the list ${node.name.text} in the singular`);
+    problems.push(`${filePath} names the list ${listName} in the singular`);
   }
   return problems;
 }
@@ -96,11 +91,8 @@ function isNamedItem(element: typescript.Expression): boolean {
 
 function isPlural(name: string): boolean {
   const word = lastWord(name.replace(MEASURE_PATTERN, ''));
-  return (
-    collectiveWords.has(word) ||
-    (PARTICIPLE_PATTERN.test(word) && !singularNouns.has(word)) ||
-    (word.endsWith('s') && !word.endsWith('ss'))
-  );
+  const isParticiple = PARTICIPLE_PATTERN.test(word) && !singularNouns.has(word);
+  return collectiveWords.has(word) || isParticiple || (word.endsWith('s') && !word.endsWith('ss'));
 }
 
 function lastWord(name: string): string {
@@ -108,17 +100,31 @@ function lastWord(name: string): string {
 }
 
 function numberNamedAsList(node: typescript.Node): string | null {
-  if (
-    (!typescript.isParameter(node) &&
-      !typescript.isPropertySignature(node) &&
-      !typescript.isVariableDeclaration(node)) ||
-    node.type?.kind !== typescript.SyntaxKind.NumberKeyword ||
-    !typescript.isIdentifier(node.name) ||
-    MEASURE_PATTERN.test(node.name.text)
-  ) {
+  const name = numberName(node);
+  if (name == null || MEASURE_PATTERN.test(name)) {
     return null;
   }
-  const word = lastWord(node.name.text);
+  const word = lastWord(name);
   const isList = word.endsWith('s') && !/(?:is|ss|us)$/u.test(word) && !measureWords.has(word);
-  return isList ? node.name.text : null;
+  return isList ? name : null;
+}
+
+function numberName(node: typescript.Node): string | null {
+  const isTyped =
+    typescript.isParameter(node) ||
+    typescript.isPropertySignature(node) ||
+    typescript.isVariableDeclaration(node);
+  if (!isTyped || node.type?.kind !== typescript.SyntaxKind.NumberKeyword) {
+    return null;
+  }
+  return typescript.isIdentifier(node.name) ? node.name.text : null;
+}
+
+function singularListName(node: typescript.Node): string | null {
+  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
+    return null;
+  }
+  const { initializer, name } = node;
+  const isList = initializer != null && isCollection(initializer);
+  return isList && !isPlural(name.text) ? name.text : null;
 }

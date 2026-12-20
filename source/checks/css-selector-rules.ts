@@ -54,11 +54,7 @@ function collectSelectors(text: string): ReadonlyArray<string> {
       case '{': {
         const prelude = buffer.trim();
         const next = frameForPrelude(prelude, frame);
-        if (
-          next === FrameKind.RULE &&
-          frame !== FrameKind.KEYFRAMES &&
-          isSelectorPrelude(prelude)
-        ) {
+        if (isRuleSelector(prelude, frame, next)) {
           selectors.push(prelude);
         }
         frames.push(next);
@@ -76,6 +72,10 @@ function collectSelectors(text: string): ReadonlyArray<string> {
     buffer = character === ';' ? '' : `${buffer}${character}`;
   }
   return selectors;
+}
+
+function isRuleSelector(prelude: string, frame: FrameKind | null, next: FrameKind): boolean {
+  return next === FrameKind.RULE && frame !== FrameKind.KEYFRAMES && isSelectorPrelude(prelude);
 }
 
 function compoundStep(compound: string, index: number, hasAnchor: boolean): CompoundStep | null {

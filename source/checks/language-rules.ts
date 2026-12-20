@@ -133,15 +133,8 @@ function codeWithoutStrings(text: string): string {
 
 function codeStep(text: string, index: number, result: string): ScanStep {
   const character = text.charAt(index);
-  const next = text.charAt(index + 1);
-  if (character === '/' && next === '/') {
-    const end = text.indexOf('\n', index);
-    const commentEnd = end === -1 ? text.length : end;
-    return scanStep({ index: commentEnd - 1, output: text.slice(index, commentEnd) });
-  }
-  if (character === '/' && next === '*') {
-    const end = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
-    const commentEnd = end === -1 ? text.length : end + COMMENT_MARK_LENGTH;
+  const commentEnd = commentEndAt(text, index);
+  if (commentEnd != null) {
     return scanStep({ index: commentEnd - 1, output: text.slice(index, commentEnd) });
   }
   if (character === '/' && canStartRegularExpression(result)) {
@@ -151,6 +144,20 @@ function codeStep(text: string, index: number, result: string): ScanStep {
     return scanStep({ index, opening: character, output: ' ' });
   }
   return scanStep({ index, isPassthrough: true });
+}
+
+function commentEndAt(text: string, index: number): number | null {
+  switch (text.slice(index, index + COMMENT_MARK_LENGTH)) {
+    case '/*': {
+      const end = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
+      return end === -1 ? text.length : end + COMMENT_MARK_LENGTH;
+    }
+    case '//': {
+      const end = text.indexOf('\n', index);
+      return end === -1 ? text.length : end;
+    }
+  }
+  return null;
 }
 
 function isExempt(filePath: string): boolean {

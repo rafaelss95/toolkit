@@ -115,10 +115,6 @@ function propertiesCollide(one: string, other: string): boolean {
 }
 
 function selectorShape(selector: string): SelectorShape {
-  const simpleSelectors: string[] = [];
-  const excluded: string[][] = [];
-  const valued: [string, string][] = [];
-  let pseudoElement = '';
   const root = selectorParser().astSync(selector);
   const [first] = root.nodes;
   const nodes = first?.nodes ?? [];
@@ -130,15 +126,27 @@ function selectorShape(selector: string): SelectorShape {
     }
     ancestors.push(node.toString().trim());
   }
-  for (const node of nodes.slice(lastCombinator + NEXT_DECLARATION_COUNT)) {
+  return { ...compoundShape(nodes.slice(lastCombinator + NEXT_DECLARATION_COUNT)), ancestors };
+}
+
+function excludedSelectors(node: selectorParser.Pseudo): ReadonlyArray<ReadonlyArray<string>> {
+  return node.nodes.map((argument) => argument.nodes.map((part) => part.toString().trim()));
+}
+
+function compoundShape(
+  nodes: ReadonlyArray<selectorParser.Node>,
+): Omit<SelectorShape, 'ancestors'> {
+  const simpleSelectors: string[] = [];
+  const excluded: ReadonlyArray<string>[] = [];
+  const valued: [string, string][] = [];
+  let pseudoElement = '';
+  for (const node of nodes) {
     if (node.type === 'pseudo' && node.value.startsWith('::')) {
       pseudoElement = node.toString();
       continue;
     }
     if (node.type === 'pseudo' && node.value === ':not') {
-      for (const argument of node.nodes) {
-        excluded.push(argument.nodes.map((part) => part.toString().trim()));
-      }
+      excluded.push(...excludedSelectors(node));
       continue;
     }
     if (node.type === 'attribute' && node.value != null) {
@@ -152,7 +160,7 @@ function selectorShape(selector: string): SelectorShape {
   const identity = simpleSelectors.filter(
     (simple) => !simple.startsWith(':') || simple.startsWith(':nth'),
   );
-  return { ancestors, excluded, identity, pseudoElement, simpleSelectors, valued };
+  return { excluded, identity, pseudoElement, simpleSelectors, valued };
 }
 
 function sharesAncestors(one: SelectorShape, other: SelectorShape): boolean {

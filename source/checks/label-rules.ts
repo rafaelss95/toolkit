@@ -42,13 +42,10 @@ function attributeValue(tag: string, name: string): string | null {
 function isLabeled(field: string, labeledIds: ReadonlySet<string>): boolean {
   const type = attributeValue(field, 'type');
   const id = attributeValue(field, 'id');
-  return (
-    SPREAD_PATTERN.test(field) ||
-    (type != null && labelFreeInputTypes.has(type)) ||
-    attributeValue(field, 'aria-label') != null ||
-    attributeValue(field, 'aria-labelledby') != null ||
-    (id != null && labeledIds.has(id))
-  );
+  const hasAriaName =
+    attributeValue(field, 'aria-label') != null || attributeValue(field, 'aria-labelledby') != null;
+  const hasLabel = hasAriaName || (id != null && labeledIds.has(id));
+  return SPREAD_PATTERN.test(field) || (type != null && labelFreeInputTypes.has(type)) || hasLabel;
 }
 
 type LabelRange = { end: number; start: number };

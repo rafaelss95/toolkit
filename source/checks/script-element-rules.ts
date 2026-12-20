@@ -24,6 +24,10 @@ export function scriptElementProblems(
   const script = scriptTexts(filePath, text)
     .map((section) => section.text)
     .join('\n');
+  return [lookupProblems(filePath, script), madeElementProblems(filePath, script)].flat();
+}
+
+function lookupProblems(filePath: string, script: string): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const { groups } of script.matchAll(SELECTOR_PATTERN)) {
     const selector = groups?.selector ?? '';
@@ -35,6 +39,11 @@ export function scriptElementProblems(
   for (const { groups } of script.matchAll(OTHER_LOOKUP_PATTERN)) {
     problems.push(`${filePath} uses ${groups?.name ?? ''}, use querySelector with a data-part`);
   }
+  return problems;
+}
+
+function madeElementProblems(filePath: string, script: string): ReadonlyArray<string> {
+  const problems: string[] = [];
   for (const { groups } of script.matchAll(MADE_ELEMENT_PATTERN)) {
     const name = groups?.name ?? '';
     if (hiddenElementNames.has(name)) {

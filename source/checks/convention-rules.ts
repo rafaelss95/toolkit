@@ -9,6 +9,25 @@ const IDENTIFIER_PATTERN = /^[A-Za-z_$][\w$]*$/u;
 const iterationMethodNames = new Set<string>(['filter', 'flatMap', 'map']);
 const reduceMethodNames = new Set<string>(['reduce', 'reduceRight']);
 const thirdPartyOptionNames = new Set<string>(['maxDiffPixels', 'maxTouchPoints']);
+const loopChecks = [
+  typescript.isDoStatement,
+  typescript.isForInStatement,
+  typescript.isForOfStatement,
+  typescript.isForStatement,
+  typescript.isWhileStatement,
+] as const;
+const namedNodeChecks = [
+  typescript.isBindingElement,
+  typescript.isEnumMember,
+  typescript.isFunctionDeclaration,
+  typescript.isMethodDeclaration,
+  typescript.isParameter,
+  typescript.isPropertyAssignment,
+  typescript.isPropertyDeclaration,
+  typescript.isPropertySignature,
+  typescript.isTypeAliasDeclaration,
+  typescript.isVariableDeclaration,
+] as const;
 const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function conventionProblems(
@@ -49,6 +68,17 @@ function callProblems(
   const methodName = node.expression.name.text;
   const [callback] = node.arguments;
   const parameterNames = callback == null ? [] : callbackParameterNames(callback);
+  return [
+    callbackNameProblems(filePath, methodName, parameterNames),
+    chainProblems(filePath, source, node.expression),
+  ].flat();
+}
+
+function callbackNameProblems(
+  filePath: string,
+  methodName: string,
+  parameterNames: ReadonlyArray<string>,
+): ReadonlyArray<string> {
   const problems: string[] = [];
   const isComparator =
     comparatorMethodNames.has(methodName) &&
@@ -68,18 +98,27 @@ function callProblems(
       `${filePath} names the reduce accumulator ${firstParameter} instead of accumulator`,
     );
   }
-  const receiver = node.expression.expression;
+  return problems;
+}
+
+function chainProblems(
+  filePath: string,
+  source: typescript.SourceFile,
+  call: typescript.PropertyAccessExpression,
+): ReadonlyArray<string> {
+  const methodName = call.name.text;
+  const receiver = call.expression;
   if (
     iterationMethodNames.has(methodName) &&
     typescript.isCallExpression(receiver) &&
     typescript.isPropertyAccessExpression(receiver.expression) &&
     iterationMethodNames.has(receiver.expression.name.text)
   ) {
-    problems.push(
-      `${filePath} chains ${methodName} after ${receiver.expression.name.text} at line ${String(lineNumber(source, node))}, fuse them into one pass`,
-    );
+    return [
+      `${filePath} chains ${methodName} after ${receiver.expression.name.text} at line ${String(lineNumber(source, call))}, fuse them into one pass`,
+    ];
   }
-  return problems;
+  return [];
 }
 
 function callbackParameterNames(callback: typescript.Expression): ReadonlyArray<string> {
@@ -94,23 +133,33 @@ function callbackParameterNames(callback: typescript.Expression): ReadonlyArray<
 }
 
 function declaredName(node: typescript.Node): string | null {
-  if (
-    (typescript.isBindingElement(node) ||
-      typescript.isEnumMember(node) ||
-      typescript.isFunctionDeclaration(node) ||
-      typescript.isMethodDeclaration(node) ||
-      typescript.isParameter(node) ||
-      typescript.isPropertyAssignment(node) ||
-      typescript.isPropertyDeclaration(node) ||
-      typescript.isPropertySignature(node) ||
-      typescript.isTypeAliasDeclaration(node) ||
-      typescript.isVariableDeclaration(node)) &&
-    node.name != null &&
-    typescript.isIdentifier(node.name)
-  ) {
-    return node.name.text;
+  if (!isNamedNode(node)) {
+    return null;
   }
-  return null;
+  const { name } = node;
+  return name != null && typescript.isIdentifier(name) ? name.text : null;
+}
+
+function elementAccessProblems(
+  filePath: string,
+  source: typescript.SourceFile,
+  node: typescript.Node,
+): ReadonlyArray<string> {
+  if (!typescript.isElementAccessExpression(node)) {
+    return [];
+  }
+  const place = `${filePath} reads ${node.getText(source)} at line ${String(lineNumber(source, node))}`;
+  const { argumentExpression } = node;
+  if (typescript.isNumericLiteral(argumentExpression) && !isAssignmentTarget(node)) {
+    return [`${place}, use destructuring`];
+  }
+  if (
+    typescript.isStringLiteralLike(argumentExpression) &&
+    IDENTIFIER_PATTERN.test(argumentExpression.text)
+  ) {
+    return [`${place}, use dot notation`];
+  }
+  return [];
 }
 
 function hasModifier(node: typescript.HasModifiers, kind: typescript.SyntaxKind): boolean {
@@ -139,14 +188,23 @@ function isEqualityOperator(kind: typescript.SyntaxKind): boolean {
   );
 }
 
+function isExposedStaticField(node: typescript.PropertyDeclaration): boolean {
+  const isStaticReadonly =
+    hasModifier(node, typescript.SyntaxKind.StaticKeyword) &&
+    hasModifier(node, typescript.SyntaxKind.ReadonlyKeyword);
+  const isHidden =
+    hasModifier(node, typescript.SyntaxKind.PrivateKeyword) ||
+    hasModifier(node, typescript.SyntaxKind.ProtectedKeyword) ||
+    typescript.isPrivateIdentifier(node.name);
+  return isStaticReadonly && !isHidden;
+}
+
 function isLoop(node: typescript.Node): node is typescript.IterationStatement {
-  return (
-    typescript.isDoStatement(node) ||
-    typescript.isForInStatement(node) ||
-    typescript.isForOfStatement(node) ||
-    typescript.isForStatement(node) ||
-    typescript.isWhileStatement(node)
-  );
+  return loopChecks.some((isKind) => isKind(node));
+}
+
+function isNamedNode(node: typescript.Node): node is NamedNode {
+  return namedNodeChecks.some((isKind) => isKind(node));
 }
 
 function isReadonlyArrayType(type: typescript.TypeNode): boolean {
@@ -169,11 +227,8 @@ function loopProblems(
   source: typescript.SourceFile,
   node: typescript.IterationStatement,
 ): ReadonlyArray<string> {
-  const { statement } = node;
-  const [onlyStatement] = typescript.isBlock(statement) ? statement.statements : [statement];
-  const isSingleStatement = !typescript.isBlock(statement) || statement.statements.length === 1;
+  const onlyStatement = singleStatement(node.statement);
   if (
-    !isSingleStatement ||
     onlyStatement == null ||
     !typescript.isIfStatement(onlyStatement) ||
     onlyStatement.elseStatement != null ||
@@ -230,14 +285,7 @@ function declarationShapeProblems(
   node: typescript.Node,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
-  if (
-    typescript.isPropertyDeclaration(node) &&
-    hasModifier(node, typescript.SyntaxKind.StaticKeyword) &&
-    hasModifier(node, typescript.SyntaxKind.ReadonlyKeyword) &&
-    !hasModifier(node, typescript.SyntaxKind.PrivateKeyword) &&
-    !hasModifier(node, typescript.SyntaxKind.ProtectedKeyword) &&
-    !typescript.isPrivateIdentifier(node.name)
-  ) {
+  if (typescript.isPropertyDeclaration(node) && isExposedStaticField(node)) {
     problems.push(
       `${filePath} exposes the static readonly field ${node.name.getText()}, keep it private behind a method`,
     );
@@ -262,28 +310,14 @@ function expressionShapeProblems(
   source: typescript.SourceFile,
   node: typescript.Node,
 ): ReadonlyArray<string> {
-  const problems: string[] = [];
   const line = String(lineNumber(source, node));
+  const problems = [...elementAccessProblems(filePath, source, node)];
   if (
     typescript.isArrayLiteralExpression(node) &&
     node.elements.filter((element) => typescript.isSpreadElement(element)).length >=
       MINIMUM_SPREAD_COUNT
   ) {
     problems.push(`${filePath} spreads two or more arrays at line ${line}, use flat()`);
-  }
-  if (
-    typescript.isElementAccessExpression(node) &&
-    typescript.isNumericLiteral(node.argumentExpression) &&
-    !isAssignmentTarget(node)
-  ) {
-    problems.push(`${filePath} reads ${node.getText(source)} at line ${line}, use destructuring`);
-  }
-  if (
-    typescript.isElementAccessExpression(node) &&
-    typescript.isStringLiteralLike(node.argumentExpression) &&
-    IDENTIFIER_PATTERN.test(node.argumentExpression.text)
-  ) {
-    problems.push(`${filePath} reads ${node.getText(source)} at line ${line}, use dot notation`);
   }
   if (
     typescript.isBinaryExpression(node) &&
@@ -293,6 +327,14 @@ function expressionShapeProblems(
     problems.push(`${filePath} compares with an empty string at line ${line}, use .length === 0`);
   }
   return problems;
+}
+
+function singleStatement(statement: typescript.Statement): typescript.Statement | null {
+  if (!typescript.isBlock(statement)) {
+    return statement;
+  }
+  const [onlyStatement = null] = statement.statements;
+  return statement.statements.length === 1 ? onlyStatement : null;
 }
 
 function switchProblems(
@@ -326,3 +368,15 @@ function unwrapped(expression: typescript.Expression): typescript.Expression {
   }
   return current;
 }
+
+type NamedNode =
+  | typescript.BindingElement
+  | typescript.EnumMember
+  | typescript.FunctionDeclaration
+  | typescript.MethodDeclaration
+  | typescript.ParameterDeclaration
+  | typescript.PropertyAssignment
+  | typescript.PropertyDeclaration
+  | typescript.PropertySignature
+  | typescript.TypeAliasDeclaration
+  | typescript.VariableDeclaration;

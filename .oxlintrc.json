@@ -25,6 +25,7 @@
   ],
   "plugins": ["eslint", "import", "jest", "oxc", "typescript", "unicorn", "vitest"],
   "rules": {
+    "complexity": ["error", { "max": 10 }],
     "curly": "error",
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "func-style": ["error", "declaration", { "allowArrowFunctions": true }],

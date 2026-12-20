@@ -17,6 +17,7 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
       await page.reload();
       await enlargeLetters(page, ratio);
       await settle(page);
+      await page.evaluate(markEdgeBoxes);
       for (const text of await page.evaluate(textsOutOfTheirBox, TOLERANCE_IN_PIXELS)) {
         problems.push(`"${text}" leaves its box with ${name} at ${String(width)} pixels`);
       }
@@ -25,8 +26,36 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
   return problems;
 }
 
+function markEdgeBoxes(): void {
+  for (const box of document.querySelectorAll<HTMLElement>('body *')) {
+    const { backgroundColor, backgroundImage, display, overflowX } = getComputedStyle(box);
+    const hasEdge =
+      overflowX !== 'visible' ||
+      backgroundImage !== 'none' ||
+      !/(?:, | \/ )0\)$/u.test(backgroundColor);
+    if (hasEdge && display !== 'inline') {
+      box.dataset.toolkitEdge = '';
+    }
+  }
+}
+
 function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
   const halfRatio = 0.5;
+  const isOutside = (range: Range, box: HTMLElement): boolean => {
+    const letters = range.getBoundingClientRect();
+    const edges = box.getBoundingClientRect();
+    const [firstLine = letters] = range.getClientRects();
+    const halfLineInPixels = firstLine.height * halfRatio;
+    const isCut =
+      edges.height > 0 &&
+      !/auto|scroll/u.test(getComputedStyle(box).overflowY) &&
+      (letters.top + halfLineInPixels < edges.top ||
+        letters.bottom - halfLineInPixels > edges.bottom);
+    const isWider =
+      letters.left < edges.left - toleranceInPixels ||
+      letters.right > edges.right + toleranceInPixels;
+    return isCut || isWider;
+  };
   const texts: string[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
@@ -34,36 +63,15 @@ function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
     const text = node.textContent?.trim() ?? '';
     const range = document.createRange();
     range.selectNodeContents(node);
-    const letters = range.getBoundingClientRect();
-    const [firstLine = letters] = range.getClientRects();
-    const halfLineInPixels = firstLine.height * halfRatio;
-    let box = node.parentElement;
-    while (box != null && box !== document.body) {
-      const { backgroundColor, backgroundImage, display, overflowX } = getComputedStyle(box);
-      const hasEdge =
-        overflowX !== 'visible' ||
-        backgroundImage !== 'none' ||
-        !/(?:, | \/ )0\)$/u.test(backgroundColor);
-      if (hasEdge && display !== 'inline') {
-        break;
-      }
-      box = box.parentElement;
-    }
-    const edges = box?.getBoundingClientRect();
-    const isHidden = box != null && getComputedStyle(box).clipPath !== 'none';
-    if (text.length === 0 || letters.width === 0 || edges == null || isHidden) {
+    const box = node.parentElement?.closest<HTMLElement>('[data-toolkit-edge]') ?? document.body;
+    if (
+      text.length === 0 ||
+      range.getBoundingClientRect().width === 0 ||
+      getComputedStyle(box).clipPath !== 'none'
+    ) {
       continue;
     }
-    const isCut =
-      edges.height > 0 &&
-      !/auto|scroll/u.test(getComputedStyle(box ?? document.body).overflowY) &&
-      (letters.top + halfLineInPixels < edges.top ||
-        letters.bottom - halfLineInPixels > edges.bottom);
-    if (
-      isCut ||
-      letters.left < edges.left - toleranceInPixels ||
-      letters.right > edges.right + toleranceInPixels
-    ) {
+    if (isOutside(range, box)) {
       texts.push(text);
     }
   }

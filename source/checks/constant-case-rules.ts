@@ -21,16 +21,26 @@ export function constantCaseProblems(
       if (!typescript.isIdentifier(name) || frameworkExportNames.has(name.text)) {
         continue;
       }
-      const isFixed = isFixedValue(initializer);
-      const isConstantCase = CONSTANT_CASE_PATTERN.test(name.text);
-      if (isFixed && !isConstantCase) {
-        problems.push(`${filePath} names the fixed value ${name.text} in camelCase`);
-      } else if (!isFixed && isConstantCase) {
-        problems.push(`${filePath} names ${name.text} in upper case, but its value is not fixed`);
-      }
+      problems.push(...nameProblems(filePath, name.text, initializer));
     }
   }
   return problems;
+}
+
+function nameProblems(
+  filePath: string,
+  name: string,
+  initializer: typescript.Expression | undefined,
+): ReadonlyArray<string> {
+  const isFixed = isFixedValue(initializer);
+  const isConstantCase = CONSTANT_CASE_PATTERN.test(name);
+  if (isFixed && !isConstantCase) {
+    return [`${filePath} names the fixed value ${name} in camelCase`];
+  }
+  if (!isFixed && isConstantCase) {
+    return [`${filePath} names ${name} in upper case, but its value is not fixed`];
+  }
+  return [];
 }
 
 function isFixedDate(expression: typescript.Expression): boolean {
@@ -86,13 +96,13 @@ function isFixedValue(expression: typescript.Expression | undefined): boolean {
     typescript.isAsExpression(expression) || typescript.isSatisfiesExpression(expression)
       ? expression.expression
       : expression;
-  return (
-    isFixedText(value) ||
-    typescript.isRegularExpressionLiteral(value) ||
-    isFixedDate(value) ||
-    isFixedPattern(value) ||
-    (!typescript.isIdentifier(value) && isFixedArithmetic(value))
-  );
+  const isFixedShape = [
+    isFixedText,
+    typescript.isRegularExpressionLiteral,
+    isFixedDate,
+    isFixedPattern,
+  ].some((isFixedKind) => isFixedKind(value));
+  return isFixedShape || (!typescript.isIdentifier(value) && isFixedArithmetic(value));
 }
 
 function isFixedPattern(expression: typescript.Expression): boolean {
@@ -111,17 +121,20 @@ function isFixedPart(expression: typescript.Expression): boolean {
   );
 }
 
+function isRawTag(tag: typescript.Expression): boolean {
+  return (
+    typescript.isPropertyAccessExpression(tag) &&
+    typescript.isIdentifier(tag.expression) &&
+    tag.expression.text === 'String' &&
+    tag.name.text === 'raw'
+  );
+}
+
 function isFixedText(expression: typescript.Expression): boolean {
   if (typescript.isStringLiteralLike(expression)) {
     return true;
   }
-  if (
-    typescript.isTaggedTemplateExpression(expression) &&
-    typescript.isPropertyAccessExpression(expression.tag) &&
-    typescript.isIdentifier(expression.tag.expression) &&
-    expression.tag.expression.text === 'String' &&
-    expression.tag.name.text === 'raw'
-  ) {
+  if (typescript.isTaggedTemplateExpression(expression) && isRawTag(expression.tag)) {
     return isFixedText(expression.template);
   }
   return (

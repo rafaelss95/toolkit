@@ -153,13 +153,7 @@ function magicNumberProblems(rule: unknown): ReadonlyArray<string> {
   if (!isRecord(options)) {
     return ['no-magic-numbers is missing its options'];
   }
-  const problems: string[] = [];
-  for (const [option, expected] of requiredMagicNumberOptions) {
-    if (options[option] === expected) {
-      continue;
-    }
-    problems.push(`no-magic-numbers must set ${option} to ${String(expected)}`);
-  }
+  const problems = [...magicNumberOptionProblems(options)];
   if (!isSameNumberList(options.ignore, ignoredMagicNumbers)) {
     problems.push(
       `no-magic-numbers ignore list must be ${formatList(ignoredMagicNumbers.map(String))}`,
@@ -174,6 +168,17 @@ function magicNumberProblems(rule: unknown): ReadonlyArray<string> {
       continue;
     }
     problems.push(`no-magic-numbers enables ${option}`);
+  }
+  return problems;
+}
+
+function magicNumberOptionProblems(options: JsonRecord): ReadonlyArray<string> {
+  const problems: string[] = [];
+  for (const [option, expected] of requiredMagicNumberOptions) {
+    if (options[option] === expected) {
+      continue;
+    }
+    problems.push(`no-magic-numbers must set ${option} to ${String(expected)}`);
   }
   return problems;
 }

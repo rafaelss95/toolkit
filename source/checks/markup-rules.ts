@@ -27,34 +27,38 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   }
   const template = templateText(text) ?? '';
   const markup = withoutEmbeddedBlocks(template);
-  const problems: string[] = [];
-  if (markup.includes('<!--')) {
-    problems.push(`${filePath} has a comment`);
-  }
-  if (/\bstyle\s*=/iu.test(markup)) {
-    problems.push(`${filePath} uses an inline style`);
-  }
-  if (hasVisibleCopyNode(parse(markup).ast.body)) {
-    problems.push(`${filePath} has visible text outside ${configuration().copyFile}`);
-  }
-  const lines = template.replaceAll(EMBEDDED_BLOCK_LINE_PATTERN, '').split('\n');
-  if (lines.some((line, index) => line.trim().length === 0 && index < lines.length - 1)) {
-    problems.push(`${filePath} has a blank line inside html`);
-  }
-  if (/<br\b/iu.test(markup.replaceAll(/<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu, ''))) {
-    problems.push(`${filePath} breaks a line with <br>, put each line in a block of its own`);
-  }
-  if (isAstroFile(filePath) && /<img\b/u.test(markup)) {
-    problems.push(`${filePath} uses img instead of the Astro Image component`);
-  }
-  if (hasUndescribedDisabledControl(markup)) {
-    problems.push(`${filePath} has a disabled control without aria-describedby`);
-  }
   const unsortedTag = firstUnsortedTag(markup);
-  if (unsortedTag != null) {
-    problems.push(`${filePath} must sort the attributes alphabetically on <${unsortedTag}>`);
-  }
-  return problems;
+  const findings = [
+    { isFound: markup.includes('<!--'), problem: 'has a comment' },
+    { isFound: /\bstyle\s*=/iu.test(markup), problem: 'uses an inline style' },
+    {
+      isFound: hasVisibleCopyNode(parse(markup).ast.body),
+      problem: `has visible text outside ${configuration().copyFile}`,
+    },
+    { isFound: hasBlankLine(template), problem: 'has a blank line inside html' },
+    {
+      isFound: /<br\b/iu.test(markup.replaceAll(/<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu, '')),
+      problem: 'breaks a line with <br>, put each line in a block of its own',
+    },
+    {
+      isFound: isAstroFile(filePath) && /<img\b/u.test(markup),
+      problem: 'uses img instead of the Astro Image component',
+    },
+    {
+      isFound: hasUndescribedDisabledControl(markup),
+      problem: 'has a disabled control without aria-describedby',
+    },
+    {
+      isFound: unsortedTag != null,
+      problem: `must sort the attributes alphabetically on <${unsortedTag ?? ''}>`,
+    },
+  ];
+  return findings.flatMap(({ isFound, problem }) => (isFound ? [`${filePath} ${problem}`] : []));
+}
+
+function hasBlankLine(template: string): boolean {
+  const lines = template.replaceAll(EMBEDDED_BLOCK_LINE_PATTERN, '').split('\n');
+  return lines.some((line, index) => line.trim().length === 0 && index < lines.length - 1);
 }
 
 function attributeNames(attributes: string): ReadonlyArray<string> {

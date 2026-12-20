@@ -23,20 +23,7 @@ function fileIdentifierProblems(
   file: SourceText,
   allowed: ReadonlySet<string>,
 ): ReadonlyArray<string> {
-  const problems: string[] = [];
-  if (isMarkupFile(file.filePath)) {
-    const seen = new Set<string>();
-    for (const [, name = ''] of file.text.matchAll(/(?<![\w-])id="([^"]+)"/gu)) {
-      if (seen.has(name)) {
-        problems.push(`${file.filePath} gives ${name} an id more than once`);
-      }
-      seen.add(name);
-      if (allowed.has(name)) {
-        continue;
-      }
-      problems.push(`${file.filePath} gives ${name} an id`);
-    }
-  }
+  const problems = isMarkupFile(file.filePath) ? [...markupIdProblems(file, allowed)] : [];
   if (file.text.includes(elementLookup)) {
     problems.push(`${file.filePath} uses ${elementLookup.slice(0, -1)}`);
   }
@@ -50,6 +37,22 @@ function fileIdentifierProblems(
   }
   if (isCssFile(file.filePath)) {
     problems.push(...styleIdentifierProblems(file, allowed));
+  }
+  return problems;
+}
+
+function markupIdProblems(file: SourceText, allowed: ReadonlySet<string>): ReadonlyArray<string> {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const [, name = ''] of file.text.matchAll(/(?<![\w-])id="([^"]+)"/gu)) {
+    if (seen.has(name)) {
+      problems.push(`${file.filePath} gives ${name} an id more than once`);
+    }
+    seen.add(name);
+    if (allowed.has(name)) {
+      continue;
+    }
+    problems.push(`${file.filePath} gives ${name} an id`);
   }
   return problems;
 }

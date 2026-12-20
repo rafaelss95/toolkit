@@ -15,12 +15,7 @@ export function comparatorProblems(
   const problems: string[] = [];
   for (const node of nodes) {
     const declared = declaredFunction(node);
-    if (
-      declared == null ||
-      declared.parameterNames.length !== PARAMETER_COUNT ||
-      (!sorterNames.has(declared.name) &&
-        (!declared.hasSameTypes || !COMPARATOR_NAME_PATTERN.test(declared.name)))
-    ) {
+    if (declared == null || !isComparatorShape(declared, sorterNames)) {
       continue;
     }
     const names = declared.parameterNames.join(' and ');
@@ -38,16 +33,24 @@ function declaredFunction(node: typescript.Node): DeclaredFunction | null {
   if (typescript.isFunctionDeclaration(node) && node.name != null) {
     return { ...parametersOf(node), name: node.name.text };
   }
-  if (
-    typescript.isVariableDeclaration(node) &&
-    typescript.isIdentifier(node.name) &&
-    node.initializer != null &&
-    (typescript.isArrowFunction(node.initializer) ||
-      typescript.isFunctionExpression(node.initializer))
-  ) {
-    return { ...parametersOf(node.initializer), name: node.name.text };
+  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
+    return null;
   }
-  return null;
+  const { initializer } = node;
+  const isFunction =
+    initializer != null &&
+    (typescript.isArrowFunction(initializer) || typescript.isFunctionExpression(initializer));
+  return isFunction ? { ...parametersOf(initializer), name: node.name.text } : null;
+}
+
+function isComparatorShape(
+  { hasSameTypes, name, parameterNames }: DeclaredFunction,
+  sorterNames: ReadonlySet<string>,
+): boolean {
+  return (
+    parameterNames.length === PARAMETER_COUNT &&
+    (sorterNames.has(name) || (hasSameTypes && COMPARATOR_NAME_PATTERN.test(name)))
+  );
 }
 
 function parametersOf({

@@ -8,15 +8,7 @@ export function isRingCut({ box, clipBoxes, outlineReach, restingShadow, shadow 
     outlineReach,
     shadowLayers(shadow).filter((layer) => !resting.includes(layer)),
   );
-  return clipBoxes.some(
-    (clip) =>
-      (clip.isClippedAcross &&
-        ((reach.left > 0 && box.left - reach.left < clip.left) ||
-          (reach.right > 0 && box.right + reach.right > clip.right))) ||
-      (clip.isClippedDown &&
-        ((reach.top > 0 && box.top - reach.top < clip.top) ||
-          (reach.bottom > 0 && box.bottom + reach.bottom > clip.bottom))),
-  );
+  return clipBoxes.some((clip) => isCutAcross(clip, box, reach) || isCutDown(clip, box, reach));
 }
 
 export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): Edges {
@@ -44,6 +36,18 @@ export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): 
     right: right - TOLERANCE_IN_PIXELS,
     top: top - TOLERANCE_IN_PIXELS,
   };
+}
+
+function isCutAcross(clip: ClipBox, box: Edges, reach: Edges): boolean {
+  const isLeftCut = reach.left > 0 && box.left - reach.left < clip.left;
+  const isRightCut = reach.right > 0 && box.right + reach.right > clip.right;
+  return clip.isClippedAcross && (isLeftCut || isRightCut);
+}
+
+function isCutDown(clip: ClipBox, box: Edges, reach: Edges): boolean {
+  const isTopCut = reach.top > 0 && box.top - reach.top < clip.top;
+  const isBottomCut = reach.bottom > 0 && box.bottom + reach.bottom > clip.bottom;
+  return clip.isClippedDown && (isTopCut || isBottomCut);
 }
 
 function shadowLayers(shadow: string): ReadonlyArray<string> {

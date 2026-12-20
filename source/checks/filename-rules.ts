@@ -51,14 +51,12 @@ export function filenameProblems(
   return problems;
 }
 
-function caseProblemFor(path: string, segments: ReadonlyArray<string>): string | null {
-  const names = segments.map((segment) =>
-    segment.startsWith('.') ? '' : segment.replace(EXTENSIONS_PATTERN, ''),
-  );
-  const fileName = names.at(-1) ?? '';
-  const isComponent =
-    isAstroFile(path) && componentFolders.some((folder) => path.startsWith(folder));
-  const segmentPattern = path.startsWith(ROUTE_FOLDER) ? ROUTE_SEGMENT_PATTERN : KEBAB_CASE_PATTERN;
+function fileNameProblem(
+  path: string,
+  fileName: string,
+  isComponent: boolean,
+  segmentPattern: RegExp,
+): string | null {
   const filePattern = isComponent ? PASCAL_CASE_PATTERN : segmentPattern;
   if (fileName.length > 0 && !filePattern.test(fileName)) {
     return isComponent
@@ -67,6 +65,20 @@ function caseProblemFor(path: string, segments: ReadonlyArray<string>): string |
   }
   if (isComponent && DIALOG_NAME_PATTERN.test(fileName)) {
     return `${path} must not end its name with Dialog, name the operation`;
+  }
+  return null;
+}
+
+function caseProblemFor(path: string, segments: ReadonlyArray<string>): string | null {
+  const names = segments.map((segment) =>
+    segment.startsWith('.') ? '' : segment.replace(EXTENSIONS_PATTERN, ''),
+  );
+  const isComponent =
+    isAstroFile(path) && componentFolders.some((folder) => path.startsWith(folder));
+  const segmentPattern = path.startsWith(ROUTE_FOLDER) ? ROUTE_SEGMENT_PATTERN : KEBAB_CASE_PATTERN;
+  const fileProblem = fileNameProblem(path, names.at(-1) ?? '', isComponent, segmentPattern);
+  if (fileProblem != null) {
+    return fileProblem;
   }
   const isFolderValid = names
     .slice(1, -1)

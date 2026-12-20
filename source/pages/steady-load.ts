@@ -42,7 +42,7 @@ function watchFloatingParts(): void {
   const edgeInPixels = 4;
   const sideCount = 2;
   const floating = new Set<Element>();
-  const step = (): void => {
+  const collectFloating = (): void => {
     const points = [edgeInPixels, innerWidth / sideCount, innerWidth - edgeInPixels].flatMap(
       (left) =>
         [edgeInPixels, innerHeight / sideCount, innerHeight - edgeInPixels].map((top) => ({
@@ -59,7 +59,9 @@ function watchFloatingParts(): void {
         floating.add(element);
       }
     }
-    const leavingNames: string[] = [];
+  };
+  const leavingNames = (): ReadonlyArray<string> => {
+    const names: string[] = [];
     for (const element of floating) {
       const { bottom, height, top } = element.getBoundingClientRect();
       const isVisible = element.checkVisibility({
@@ -69,9 +71,13 @@ function watchFloatingParts(): void {
       if (isVisible && height > 0 && bottom > 0 && top < innerHeight) {
         continue;
       }
-      leavingNames.push(element.classList.item(0) ?? element.localName);
+      names.push(element.classList.item(0) ?? element.localName);
     }
-    document.documentElement.dataset.toolkitLeaving = leavingNames.join(' ');
+    return names;
+  };
+  const step = (): void => {
+    collectFloating();
+    document.documentElement.dataset.toolkitLeaving = leavingNames().join(' ');
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -80,18 +86,24 @@ function watchFloatingParts(): void {
 function watchShifts(): void {
   const movedNames = new Set<string>();
   let shiftScore = 0;
+  const addShift = (entry: PerformanceEntry): void => {
+    shiftScore += 'value' in entry && typeof entry.value === 'number' ? entry.value : 0;
+  };
+  const addMovedNames = (entry: PerformanceEntry): void => {
+    const sources: ReadonlyArray<unknown> =
+      'sources' in entry && Array.isArray(entry.sources) ? entry.sources : [];
+    for (const source of sources) {
+      const node =
+        typeof source === 'object' && source != null && 'node' in source ? source.node : null;
+      if (node instanceof Element) {
+        movedNames.add(node.classList.item(0) ?? node.localName);
+      }
+    }
+  };
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      shiftScore += 'value' in entry && typeof entry.value === 'number' ? entry.value : 0;
-      const sources: ReadonlyArray<unknown> =
-        'sources' in entry && Array.isArray(entry.sources) ? entry.sources : [];
-      for (const source of sources) {
-        const node =
-          typeof source === 'object' && source != null && 'node' in source ? source.node : null;
-        if (node instanceof Element) {
-          movedNames.add(node.classList.item(0) ?? node.localName);
-        }
-      }
+      addShift(entry);
+      addMovedNames(entry);
     }
     const { dataset } = document.documentElement;
     dataset.toolkitMoved = [...movedNames].join(' ');

@@ -36,10 +36,7 @@ function iconDistances(): ReadonlyArray<IconDistance> {
       (Math.hypot(matrix.b, matrix.d) * strokeSize) / sideCount
     );
   };
-  const found: IconDistance[] = [];
-  for (const element of document.querySelectorAll('[data-part="text-with-icon"]')) {
-    const icon = element.querySelector('svg');
-    const text = element.lastElementChild;
+  const bottomsOf = (icon: SVGSVGElement | null): ReadonlyArray<number> => {
     const bottoms: number[] = [];
     for (const shape of icon?.querySelectorAll<SVGGraphicsElement>(shapeSelector) ?? []) {
       if (shape.closest(hiddenSelector) != null) {
@@ -47,6 +44,12 @@ function iconDistances(): ReadonlyArray<IconDistance> {
       }
       bottoms.push(bottomOf(shape));
     }
+    return bottoms;
+  };
+  const found: IconDistance[] = [];
+  for (const element of document.querySelectorAll('[data-part="text-with-icon"]')) {
+    const bottoms = bottomsOf(element.querySelector('svg'));
+    const text = element.lastElementChild;
     if (text == null || bottoms.length === 0 || !element.checkVisibility()) {
       continue;
     }

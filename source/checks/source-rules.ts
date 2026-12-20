@@ -19,6 +19,7 @@ import { comparatorProblems } from '#source/checks/comparator-rules';
 import { componentDialogProblems } from '#source/checks/component-dialog-rules';
 import { componentLengthProblems } from '#source/checks/component-length-rules';
 import { componentPropProblems } from '#source/checks/component-prop-rules';
+import { conditionProblems } from '#source/checks/condition-rules';
 import { constantCaseProblems } from '#source/checks/constant-case-rules';
 import { controlFlowProblems } from '#source/checks/control-flow-rules';
 import { conventionProblems } from '#source/checks/convention-rules';
@@ -162,6 +163,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     aliasProblems(filePath, source),
     booleanPrefixProblems(filePath, source),
     comparatorProblems(filePath, source),
+    conditionProblems(filePath, source),
     constantCaseProblems(filePath, source),
     constGapProblems(filePath, text),
     controlFlowProblems(filePath, source),

@@ -10,12 +10,7 @@ export function inlineScriptProblems(filePath: string, markup: string): Readonly
   const problems: string[] = [];
   for (const { groups } of markup.matchAll(SCRIPT_PATTERN)) {
     const { attributes = '', code = '' } = groups ?? {};
-    const type = TYPE_ATTRIBUTE_PATTERN.exec(attributes)?.groups?.type ?? '';
-    if (
-      SOURCE_ATTRIBUTE_PATTERN.test(attributes) ||
-      !codeTypes.has(type.toLowerCase()) ||
-      !codeWithoutTemplates(code.trim()).includes('\n')
-    ) {
+    if (!isInlineCode(attributes) || !codeWithoutTemplates(code.trim()).includes('\n')) {
       continue;
     }
     const [firstLine = ''] = code.trim().split('\n');
@@ -24,6 +19,11 @@ export function inlineScriptProblems(filePath: string, markup: string): Readonly
     );
   }
   return problems;
+}
+
+function isInlineCode(attributes: string): boolean {
+  const type = TYPE_ATTRIBUTE_PATTERN.exec(attributes)?.groups?.type ?? '';
+  return !SOURCE_ATTRIBUTE_PATTERN.test(attributes) && codeTypes.has(type.toLowerCase());
 }
 
 function codeWithoutTemplates(code: string): string {

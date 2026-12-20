@@ -92,6 +92,18 @@ function readHead(selectors: Readonly<Record<string, string>>): PageHead {
 async function readIcon(address: string): Promise<IconPicture | null> {
   const opaqueAlpha = 255;
   const channelCount = 4;
+  const hasTransparencyOf = (bitmap: ImageBitmap): boolean => {
+    const { height, width } = bitmap;
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context?.drawImage(bitmap, 0, 0);
+    const { data = [] } = context?.getImageData(0, 0, width, height) ?? {};
+    for (let offset = channelCount - 1; offset < data.length; offset += channelCount) {
+      if (data[offset] !== opaqueAlpha) {
+        return true;
+      }
+    }
+    return false;
+  };
   const response = await fetch(address).catch(() => null);
   if (response?.ok !== true || response.headers.get('content-type') !== 'image/png') {
     return null;
@@ -104,14 +116,7 @@ async function readIcon(address: string): Promise<IconPicture | null> {
     return null;
   }
   const { height, width } = bitmap;
-  const context = new OffscreenCanvas(width, height).getContext('2d');
-  context?.drawImage(bitmap, 0, 0);
-  const { data = [] } = context?.getImageData(0, 0, width, height) ?? {};
-  let hasTransparency = false;
-  for (let offset = channelCount - 1; offset < data.length; offset += channelCount) {
-    hasTransparency ||= data[offset] !== opaqueAlpha;
-  }
-  return { hasTransparency, height, width };
+  return { hasTransparency: hasTransparencyOf(bitmap), height, width };
 }
 
 type IconPicture = { hasTransparency: boolean; height: number; width: number };
