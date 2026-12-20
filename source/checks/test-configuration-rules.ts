@@ -111,7 +111,9 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
 }
 
 function withoutWrapper(expression: typescript.Expression): typescript.Expression {
-  return typescript.isAsExpression(expression) || typescript.isParenthesizedExpression(expression)
+  return typescript.isAsExpression(expression) ||
+    typescript.isParenthesizedExpression(expression) ||
+    typescript.isSatisfiesExpression(expression)
     ? withoutWrapper(expression.expression)
     : expression;
 }

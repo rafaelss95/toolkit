@@ -47,7 +47,7 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
 test('a low threshold is read through a wrapper', () => {
   expect(
     problems('vitest.config.ts', [
-      'const LINE_COVERAGE = 80 as const;',
+      'const LINE_COVERAGE = 80 satisfies number;',
       'export default defineConfig({ test: {',
       '  coverage: { thresholds: { branches: (80), functions: 90 as const, lines: LINE_COVERAGE, statements: 90 } },',
       '  sequence: { shuffle: true },',
