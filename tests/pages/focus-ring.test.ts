@@ -30,3 +30,19 @@ test('a control that hides its ring is found once for each look', async () => {
     '<a> "Shop" looks the same with the keyboard focus, give it an outline',
   ]);
 });
+
+test('a box around a control never cuts its focus ring', async () => {
+  const page = await fixturePage(
+    [
+      '.notice { overflow: hidden; }',
+      '.roomy { overflow: hidden; padding: 8px; }',
+      '.strip { display: flex; overflow-x: auto; }',
+      'a:focus-visible, button:focus-visible { outline: 3px solid red; outline-offset: 2px; }',
+    ].join('\n'),
+    '<main><p class="notice"><a href="/privacy/">Read more</a></p><p class="roomy"><button>Close</button></p><div class="strip"><button aria-label="First" class="chip">1</button></div><a class="free" href="/grapes/">Grapes</a></main>',
+  );
+  await expect(focusRingProblems(page)).resolves.toEqual([
+    '<a> "Read more" has its focus ring cut by a box around it, give the box room or move the ring inside',
+    '<button> "First" has its focus ring cut by a box around it, give the box room or move the ring inside',
+  ]);
+});

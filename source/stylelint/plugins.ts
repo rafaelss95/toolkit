@@ -6,6 +6,7 @@ import { breakpointProblems } from '#source/checks/breakpoint-rules';
 import { componentClassProblems } from '#source/checks/component-class-rules';
 import { customPropertyOrderProblems, propertyOrderProblems } from '#source/checks/css-order-rules';
 import { overrideProblems } from '#source/checks/css-override-rules';
+import { cssQuoteProblems } from '#source/checks/css-quote-rules';
 import { cssProblems } from '#source/checks/css-rules';
 import { cssSpacingProblems } from '#source/checks/css-spacing-rules';
 import { cssDepthProblems } from '#source/checks/depth-rules';
@@ -54,6 +55,7 @@ const styleChecks = [
   { check: cssSpacingProblems, name: 'rule-spacing' },
   { check: selectedColorProblems, name: 'selected-color' },
   { check: spacingProblems, name: 'spacing-token' },
+  { check: cssQuoteProblems, name: 'string-quotes' },
   { check: tokenSizeProblems, name: 'token-size' },
   { check: overrideProblems, name: 'unique-declaration' },
   { check: userSelectProblems, name: 'user-select' },

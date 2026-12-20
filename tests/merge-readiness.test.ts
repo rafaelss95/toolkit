@@ -1,15 +1,19 @@
 import { expect, test } from 'vitest';
-import type { CheckContext, PullRequest, WorkflowState } from '#source/merge-readiness';
+import type { CheckContext, MainBranch, PullRequest } from '#source/merge-readiness';
 import { CheckState, checkState, waitingReasons, workflowStates } from '#source/merge-readiness';
 
-const mainRuns = [
-  { state: CheckState.PASSED, workflowName: 'CI' },
-] as const satisfies ReadonlyArray<WorkflowState>;
+const MAIN_COMMIT = 'f00dcafe';
+const mainRuns: MainBranch = {
+  commit: MAIN_COMMIT,
+  isSiteBroken: false,
+  runs: [{ state: CheckState.PASSED, workflowName: 'CI' }],
+};
 const allChecks = context({ name: 'all-checks', startedAt: '2026-12-18T10:00:00Z' });
 const ready: PullRequest = {
   contexts: [allChecks, context({ conclusion: 'NEUTRAL', name: 'Review bot' })],
   description: 'One sentence.',
   hasUnreadPage: false,
+  headBranch: 'fix/notice',
   headCommit: 'a1b2c3d',
   isCrossRepository: false,
   isDraft: false,
@@ -48,11 +52,40 @@ test('a pull request waits for each thing that is still open', () => {
 
 test('a pull request waits while main is broken or still runs', () => {
   expect(
-    waitingReasons(ready, [
-      { state: CheckState.RUNNING, workflowName: 'CI' },
-      { state: CheckState.FAILED, workflowName: 'Deploy' },
-    ]),
+    waitingReasons(ready, {
+      ...mainRuns,
+      runs: [
+        { state: CheckState.RUNNING, workflowName: 'CI' },
+        { state: CheckState.FAILED, workflowName: 'Deploy' },
+      ],
+    }),
   ).toEqual(['CI of main still runs', 'Deploy of main failed']);
+});
+
+test('the undo of the last merge goes in by itself while the site stays broken', () => {
+  const undo = {
+    ...ready,
+    headBranch: `revert/${MAIN_COMMIT}`,
+    openThreadCount: 1,
+    title: 'revert: lower the notice',
+  };
+  const brokenMain = {
+    ...mainRuns,
+    isSiteBroken: true,
+    runs: [{ state: CheckState.FAILED, workflowName: 'CI' }],
+  };
+  expect(waitingReasons(undo, brokenMain)).toEqual([]);
+  expect(waitingReasons(undo, { ...brokenMain, isSiteBroken: false })).toEqual([
+    'the live site works, so there is nothing to undo',
+  ]);
+  expect(waitingReasons({ ...undo, headBranch: 'revert/0ldc0mm1t' }, brokenMain)).toEqual([
+    'a person decides on a revert',
+    'CI of main failed',
+    'a review comment is open',
+  ]);
+  expect(waitingReasons({ ...undo, contexts: [] }, brokenMain)).toEqual([
+    'all-checks did not pass',
+  ]);
 });
 
 test('a workflow without a run on main counts as still running', () => {

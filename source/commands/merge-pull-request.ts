@@ -1,7 +1,10 @@
 import type { GitHubAnswer } from '#source/github';
 import type { PullRequest } from '#source/merge-readiness';
 import { reportProblems } from '#source/checks/report';
+import { configurationAt } from '#source/configuration';
 import { gitHubAnswer } from '#source/github';
+import { lastingProblems } from '#source/live-request';
+import { hasSiteProblem } from '#source/live-site';
 import {
   mainCommitOf,
   OPEN_PULL_REQUESTS_QUERY,
@@ -11,10 +14,12 @@ import {
 } from '#source/merge-candidates';
 import { mergeMessage } from '#source/merge-message';
 import { waitingReasons, workflowStates } from '#source/merge-readiness';
+import { undoBranchName } from '#source/undo-branch';
 
 const {
   GITHUB_REPOSITORY,
   GITHUB_TOKEN,
+  PROJECT_FOLDER = '.',
   TOOLKIT_TOKEN = '',
   REQUIRED_WORKFLOWS = '',
 } = process.env;
@@ -69,11 +74,17 @@ async function readListing(repository: string, token: string): Promise<Listing> 
     path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit}&per_page=100`,
     token,
   });
-  const mainRuns = workflowStates(listedNames(REQUIRED_WORKFLOWS), workflowRuns(runs.value));
+  const pullRequests = openPullRequests(value);
+  const hasUndo = pullRequests.some(({ headBranch }) => headBranch === undoBranchName(mainCommit));
+  const main = {
+    commit: mainCommit,
+    isSiteBroken: hasUndo && (await isSiteBroken()),
+    runs: workflowStates(listedNames(REQUIRED_WORKFLOWS), workflowRuns(runs.value)),
+  };
   return {
-    candidates: openPullRequests(value).map((pullRequest) => ({
+    candidates: pullRequests.map((pullRequest) => ({
       pullRequest,
-      reasons: waitingReasons(pullRequest, mainRuns),
+      reasons: waitingReasons(pullRequest, main),
     })),
     openCount: openPullRequestCount(value),
   };
@@ -88,6 +99,14 @@ async function hasMerged(repository: string, pullRequest: PullRequest): Promise<
   const { isSuccessful } = await squash(repository, pullRequest);
   print(`${name} ${isSuccessful ? 'is merged' : 'was refused by GitHub and waits for a person'}`);
   return isSuccessful;
+}
+
+async function isSiteBroken(): Promise<boolean> {
+  const { liveSite } = configurationAt(PROJECT_FOLDER);
+  if (liveSite == null) {
+    return false;
+  }
+  return hasSiteProblem(await lastingProblems(PROJECT_FOLDER, { ...liveSite, script: null }));
 }
 
 function print(line: string): void {

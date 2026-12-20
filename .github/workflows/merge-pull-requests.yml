@@ -31,6 +31,11 @@ jobs:
         with:
           ref: ${{ inputs.toolkit-ref }}
           repository: rafaelss95/toolkit
+      - uses: actions/checkout@v4
+        with:
+          path: project
+          sparse-checkout: toolkit.config.json
+          sparse-checkout-cone-mode: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -40,5 +45,6 @@ jobs:
       - run: node bin/toolkit.js merge
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PROJECT_FOLDER: project
           TOOLKIT_TOKEN: ${{ secrets.toolkit-token }}
           REQUIRED_WORKFLOWS: ${{ inputs.required-workflows }}

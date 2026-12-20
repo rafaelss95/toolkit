@@ -1,4 +1,5 @@
 import { isConventionalCommitSubject } from '#source/checks/commit-type';
+import { undoBranchName } from '#source/undo-branch';
 
 export enum CheckState {
   FAILED = 'failed',
@@ -33,14 +34,16 @@ export function waitingReasons(
   {
     contexts,
     hasUnreadPage,
+    headBranch,
     isCrossRepository,
     isDraft,
     mergeable,
     openThreadCount,
     title,
   }: PullRequest,
-  mainRuns: ReadonlyArray<WorkflowState>,
+  { commit, isSiteBroken, runs }: MainBranch,
 ): ReadonlyArray<string> {
+  const isUndo = headBranch === undoBranchName(commit);
   const hasPassedAllChecks = latestContexts(contexts).some(
     ({ conclusion, name }) => name === ALL_CHECKS_NAME && conclusion === SUCCESS_CONCLUSION_NAME,
   );
@@ -51,16 +54,23 @@ export function waitingReasons(
       isWaiting: !isConventionalCommitSubject(title),
       text: 'its title is not a Conventional Commit',
     },
-    { isWaiting: title.startsWith(REVERT_TITLE_PREFIX), text: 'a person decides on a revert' },
-    mainRuns.map(({ state, workflowName }) => ({
-      isWaiting: state !== CheckState.PASSED,
+    {
+      isWaiting: !isUndo && title.startsWith(REVERT_TITLE_PREFIX),
+      text: 'a person decides on a revert',
+    },
+    {
+      isWaiting: isUndo && !isSiteBroken,
+      text: 'the live site works, so there is nothing to undo',
+    },
+    runs.map(({ state, workflowName }) => ({
+      isWaiting: !isUndo && state !== CheckState.PASSED,
       text: `${workflowName} of main ${stateText(state)}`,
     })),
     { isWaiting: mergeable !== MERGEABLE_STATE_NAME, text: 'it conflicts with main' },
     { isWaiting: checkState(contexts) !== CheckState.PASSED, text: 'a check failed or still runs' },
     { isWaiting: !hasPassedAllChecks, text: `${ALL_CHECKS_NAME} did not pass` },
     { isWaiting: hasUnreadPage, text: 'it has more checks or comments than one page' },
-    { isWaiting: openThreadCount > 0, text: 'a review comment is open' },
+    { isWaiting: !isUndo && openThreadCount > 0, text: 'a review comment is open' },
   ].flat();
   return reasons.flatMap(({ isWaiting, text }) => (isWaiting ? [text] : []));
 }
@@ -121,10 +131,17 @@ export type CheckContext = {
   workflowName: string | null;
 };
 
+export type MainBranch = {
+  commit: string;
+  isSiteBroken: boolean;
+  runs: ReadonlyArray<WorkflowState>;
+};
+
 export type PullRequest = {
   contexts: ReadonlyArray<CheckContext>;
   description: string;
   hasUnreadPage: boolean;
+  headBranch: string;
   headCommit: string;
   isCrossRepository: boolean;
   isDraft: boolean;

@@ -1,4 +1,5 @@
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
+import { undoBranchName } from '#source/undo-branch';
 
 const ISSUE_TITLE = 'The live site needs attention';
 const MAXIMUM_ATTEMPT_COUNT = 60;
@@ -39,7 +40,7 @@ export function isDeployed(root: string, deployCheck: string): boolean {
 
 export function undoLastMerge(root: string, body: string): void {
   const commit = lastCommit(root);
-  const branch = `revert/${commit}`;
+  const branch = undoBranchName(commit);
   const [mainReference = ''] = commandLines({
     parameters: ['ls-remote', 'origin', 'refs/heads/main'],
     program: 'git',

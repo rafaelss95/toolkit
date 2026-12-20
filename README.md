@@ -190,7 +190,9 @@ It is off until a project sets `liveSite` and copies `templates/live-site.yml` t
 
 A problem that stays for three tries opens an issue, which closes by itself once everything is right.
 
-When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
+When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too.
+
+With the automatic merge on, the undo goes in by itself once its checks pass and the pages are still broken right before the merge, without waiting for review comments. It closes by itself when the pages work again first. Any other `revert` waits for a person. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
 
 Without `deployCheck` there is no undo, since nothing marks the moment of the deploy, and a problem of `script` never undoes a merge.
 

@@ -8,7 +8,7 @@ const rollupKeys = ['commit', 'statusCheckRollup', 'contexts'] as const;
 export const OPEN_PULL_REQUESTS_QUERY = `query($name: String!, $owner: String!) {
   repository(name: $name, owner: $owner) {
     pullRequests(baseRefName: "main", first: 100, orderBy: { direction: ASC, field: CREATED_AT }, states: OPEN) { totalCount nodes {
-      body headRefOid isCrossRepository isDraft mergeable number title
+      body headRefName headRefOid isCrossRepository isDraft mergeable number title
       commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { totalCount nodes {
         ... on CheckRun { checkSuite { workflowRun { workflow { name } } } conclusion name startedAt status }
         ... on StatusContext { context state }
@@ -38,6 +38,7 @@ export function openPullRequests(answer: unknown): ReadonlyArray<PullRequest> {
       hasUnreadPage:
         (numberAt(lastCommit, [...rollupKeys, 'totalCount']) ?? 0) > contexts.length ||
         numberAt(node, ['reviewThreads', 'totalCount']) !== threads.length,
+      headBranch: textAt(node, ['headRefName']) ?? '',
       headCommit: textAt(node, ['headRefOid']) ?? '',
       isCrossRepository: valueAt(node, ['isCrossRepository']) !== false,
       isDraft: valueAt(node, ['isDraft']) !== false,
