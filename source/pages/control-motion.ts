@@ -23,7 +23,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(page, control);
     await page.mouse.down();
-    const press = await changeOf(page, { ...control, look: hover.look });
+    const press = await changeOf(page, { ...control, look: hover.look, motions: hover.motions });
     await release(page);
     for (const [moment, { abruptProperties }] of [
       ['on hover', hover],
@@ -87,6 +87,7 @@ async function changeOf(page: Page, { index, look, motions }: Control): Promise<
       : changed.filter((property) => !transitioned.includes(property)),
     hasChanged: hasNewMotion || changed.length > 0,
     look: after,
+    motions: await element.evaluate(readMotions),
   };
 }
 
@@ -165,13 +166,18 @@ function readLook(control: Element, properties: ReadonlyArray<string>): Look {
 }
 
 function readMotions(control: Element): ReadonlyArray<string> {
-  return control
-    .getAnimations()
-    .flatMap((animation, index) =>
-      animation instanceof CSSTransition
-        ? []
-        : [animation instanceof CSSAnimation ? animation.animationName : `script ${String(index)}`],
-    );
+  const motions: string[] = [];
+  for (const animation of control.getAnimations()) {
+    if (animation instanceof CSSTransition) {
+      continue;
+    }
+    if (animation.id.length === 0) {
+      animation.id =
+        animation instanceof CSSAnimation ? animation.animationName : crypto.randomUUID();
+    }
+    motions.push(animation.id);
+  }
+  return motions;
 }
 
 async function release(page: Page): Promise<void> {
@@ -188,7 +194,12 @@ function takeTransitions(): ReadonlyArray<string> {
 
 type Control = ControlPoint & MeasuredLook;
 
-type ControlChange = { abruptProperties: ReadonlyArray<string>; hasChanged: boolean; look: Look };
+type ControlChange = {
+  abruptProperties: ReadonlyArray<string>;
+  hasChanged: boolean;
+  look: Look;
+  motions: ReadonlyArray<string>;
+};
 
 type ControlPoint = { label: string; leftInPixels: number; topInPixels: number };
 

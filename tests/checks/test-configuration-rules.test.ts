@@ -44,6 +44,21 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
   ]);
 });
 
+test('a low threshold is read through a wrapper', () => {
+  expect(
+    problems('vitest.config.ts', [
+      'const LINE_COVERAGE = 80 as const;',
+      'export default defineConfig({ test: {',
+      '  coverage: { thresholds: { branches: (80), functions: 90 as const, lines: LINE_COVERAGE, statements: 90 } },',
+      '  sequence: { shuffle: true },',
+      '} });',
+    ]),
+  ).toEqual([
+    'vitest.config.ts must fail under 90% coverage of branches',
+    'vitest.config.ts must fail under 90% coverage of lines',
+  ]);
+});
+
 test('another file is left alone', () => {
   expect(problems('astro.config.ts', ['export default {};'])).toEqual([]);
 });

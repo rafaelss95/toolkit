@@ -43,14 +43,11 @@ function constantNumbers(source: typescript.SourceFile): ReadonlyMap<string, num
       continue;
     }
     for (const { initializer, name } of statement.declarationList.declarations) {
-      if (
-        initializer == null ||
-        !typescript.isNumericLiteral(initializer) ||
-        !typescript.isIdentifier(name)
-      ) {
+      const value = initializer == null ? null : withoutWrapper(initializer);
+      if (value == null || !typescript.isNumericLiteral(value) || !typescript.isIdentifier(name)) {
         continue;
       }
-      numbers.set(name.text, Number(initializer.text));
+      numbers.set(name.text, Number(value.text));
     }
   }
   return numbers;
@@ -94,9 +91,10 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
   for (const kind of coverageKinds) {
     const values = thresholds.flatMap((threshold) => ownValues(threshold, kind));
     const isLow = values.some((value) => {
-      const number = typescript.isIdentifier(value)
-        ? constants.get(value.text)
-        : Number(value.getText(source));
+      const plainValue = withoutWrapper(value);
+      const number = typescript.isIdentifier(plainValue)
+        ? constants.get(plainValue.text)
+        : Number(plainValue.getText(source));
       return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
     });
     if (values.length > 0 && !isLow) {
@@ -110,4 +108,10 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
     problems.push(`${filePath} must shuffle the order of the tests`);
   }
   return problems;
+}
+
+function withoutWrapper(expression: typescript.Expression): typescript.Expression {
+  return typescript.isAsExpression(expression) || typescript.isParenthesizedExpression(expression)
+    ? withoutWrapper(expression.expression)
+    : expression;
 }

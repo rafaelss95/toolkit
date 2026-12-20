@@ -52,6 +52,17 @@ test('a decoration that never stops is not an answer to a press', async () => {
   ]);
 });
 
+test('the motion of a hover is not an answer to the press that follows', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } .buy:hover { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
+    `${BUTTON_BODY}<script>document.querySelector('button').animate([{ outlineOffset: '1px' }], { duration: 100, fill: 'forwards' });</script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+  ]);
+});
+
 test('one control stands for every other with the same look, and a covered one is left out', async () => {
   const page = await fixturePage(
     'main { padding: 40px; } .cover { inset: 0; position: fixed; }',
