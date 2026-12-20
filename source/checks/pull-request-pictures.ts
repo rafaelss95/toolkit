@@ -1,5 +1,5 @@
 const interfaceFilePattern = /^src\/.+\.(?:astro|css|svg|tsx)$/u;
-const nothingVisiblePattern = /^[\s*-]*no visible change\b/imu;
+const nothingVisiblePattern = /^[\t *_-]*no visible change[\t *._]*$/imu;
 const picturePattern = /!\[[^\]]*\]\(|<(?:img|video)\b|github\.com\/user-attachments\/assets\//iu;
 const undoTitlePattern = /^revert\b/iu;
 

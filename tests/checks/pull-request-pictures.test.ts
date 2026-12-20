@@ -5,7 +5,8 @@ const changedPaths = ['docs/guide.md', 'src/components/Card.astro', 'src/styles/
 const TITLE = 'feat: round the card';
 
 test('a pull request that changes the interface shows it', () => {
-  const template = 'Link the pictures. Write "No visible change" when nothing on screen changes.';
+  const template =
+    'Write "No visible change" when nothing changes.\n\nNo visible change is not true here.\n';
   expect(pullRequestPictureProblems({ changedPaths, description: template, title: TITLE })).toEqual(
     [
       'the pull request changes src/components/Card.astro and shows no picture, add one from before and one from after to the description, or write "No visible change" on a line of its own, and run this job again',

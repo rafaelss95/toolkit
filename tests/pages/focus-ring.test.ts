@@ -9,9 +9,13 @@ test('a ring of the browser, of the control, around it, or inside it passes', as
       '.card:has(:focus-visible) { box-shadow: 0 0 0 2px red; }',
       '.bare, .inner { outline: none; }',
       '.inner:focus-visible span { text-decoration: underline; }',
+      '.field, .line { outline: none; }',
+      '.field:focus-visible + label { text-decoration: underline; }',
+      '.line { border: 1px solid red; border-bottom-color: blue; }',
+      '.line:focus-visible { border-bottom-color: green; }',
       '.gone { display: none; outline: none; }',
     ].join('\n'),
-    '<main><a href="/grapes/">Grapes</a><button class="own">Buy</button><p class="card"><a class="bare" href="/pears/">Pears</a><a class="bare small" href="/plums/">Plums</a></p><button class="inner"><span>Open</span></button><button class="gone">Gone</button></main>',
+    '<main><a href="/grapes/">Grapes</a><button class="own">Buy</button><p class="card"><a class="bare" href="/pears/">Pears</a><a class="bare small" href="/plums/">Plums</a></p><button class="inner"><span>Open</span></button><input class="field" id="name"><label for="name">Name</label><button class="line">Send</button><button class="gone">Gone</button></main>',
   );
   await expect(focusRingProblems(page)).resolves.toEqual([]);
 });

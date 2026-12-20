@@ -1,4 +1,5 @@
 import { isMarkdownFile } from '#source/checks/file-kinds';
+import { countedThings } from '#source/checks/prose-counts';
 
 const codePattern = /^```.*?^```|`[^`]*`|<!--.*?-->/gmsu;
 const EM_DASH_CODE_POINT = 0x20_14;
@@ -30,6 +31,9 @@ export function proseProblems(filePath: string, text: string): ReadonlyArray<str
     }
     if (loudWordPattern.test(line)) {
       problems.push(`${place} shouts a word in capitals`);
+    }
+    for (const counted of countedThings(line)) {
+      problems.push(`${place} counts "${counted}", drop the number, because it gets old`);
     }
   }
   return [problems, longParagraphProblems(filePath, text)].flat();

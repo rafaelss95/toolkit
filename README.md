@@ -189,7 +189,7 @@ A problem that stays for three tries opens an issue, which closes by itself once
 
 When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
 
-Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
+Without `deployCheck` there is no undo, since nothing marks the moment of the deploy, and a problem of `script` never undoes a merge.
 
 ## Counted text
 

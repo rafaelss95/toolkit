@@ -7,7 +7,10 @@ async function linkProblems(links: string): Promise<ReadonlyArray<string>> {
   const address = await fixtureSite({
     '/': { body: fixtureDocument('', `<main id="content">${links}</main>`), type: 'text/html' },
     '/fruits/': {
-      body: fixtureDocument('', "<h2 id='grapes'>Grapes</h2><h2 id=pears>Pears</h2>"),
+      body: fixtureDocument(
+        '',
+        '<h2 id=\'grapes\'>Grapes</h2><h2 id=pears>Pears</h2><h2\n  id="a%b"\n>Half</h2>',
+      ),
       type: 'text/html',
     },
   });
@@ -19,7 +22,7 @@ async function linkProblems(links: string): Promise<ReadonlyArray<string>> {
 test('a link to a page, to a part of it, and to another site passes', async () => {
   await expect(
     linkProblems(
-      '<a href="/fruits/">Fruits</a><a href="/fruits/#grapes">Grapes</a><a href="/fruits/#pears">Pears</a><a href="#content">Content</a><a href="https://example.com/nothing">Example</a><a href="mailto:shop@example.com">Write</a>',
+      '<a href="/fruits/">Fruits</a><a href="/fruits/#grapes">Grapes</a><a href="/fruits/#pears">Pears</a><a href="/fruits/#a%b">Half</a><a href="#content">Content</a><a href="https://example.com/nothing">Example</a><a href="mailto:shop@example.com">Write</a>',
     ),
   ).resolves.toEqual([]);
 });

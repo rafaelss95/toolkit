@@ -3,14 +3,36 @@ import type { Page } from '@playwright/test';
 const CONTROL_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, textarea, [tabindex="0"]';
 const lookProperties = [
-  'background',
-  'border',
+  'background-color',
+  'background-image',
+  'background-position',
+  'background-size',
+  'border-bottom-color',
+  'border-bottom-style',
+  'border-bottom-width',
+  'border-left-color',
+  'border-left-style',
+  'border-left-width',
+  'border-right-color',
+  'border-right-style',
+  'border-right-width',
+  'border-top-color',
+  'border-top-style',
+  'border-top-width',
   'box-shadow',
   'color',
   'content',
+  'display',
+  'filter',
   'opacity',
-  'text-decoration',
+  'rotate',
+  'scale',
+  'text-decoration-color',
+  'text-decoration-line',
+  'text-decoration-style',
   'transform',
+  'translate',
+  'visibility',
 ] as const;
 
 export async function focusRingProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -38,8 +60,11 @@ function controlsWithoutRing({ properties, selector }: ControlSearch): ReadonlyA
     ].join('|');
   };
   const lookAround = (control: Element): string => {
-    const elements = [control, ...control.querySelectorAll('*')];
     let parent = control.parentElement;
+    const elements = [
+      [...control.querySelectorAll('*')],
+      [...(parent?.children ?? [control])],
+    ].flat();
     for (let level = 0; level < nearParentCount && parent != null; level += 1) {
       elements.push(parent);
       parent = parent.parentElement;

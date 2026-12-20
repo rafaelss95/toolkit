@@ -16,12 +16,15 @@ test('prose keeps short sentences and a calm voice', () => {
     'Pick the **ripe** grapes.',
     '',
     'You must NEVER pick green grapes.',
+    '',
+    'Fill the four baskets.',
   ];
   expect(proseProblems('docs/harvest.md', lines.join('\n'))).toEqual([
     'docs/harvest.md:3 uses an em dash, write two sentences or a comma',
     'docs/harvest.md:5 joins two sentences with a semicolon, write two sentences',
     'docs/harvest.md:7 puts bold in the middle of a sentence',
     'docs/harvest.md:9 shouts a word in capitals',
+    'docs/harvest.md:11 counts "four baskets", drop the number, because it gets old',
   ]);
 });
 

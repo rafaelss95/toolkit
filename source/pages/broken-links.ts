@@ -1,10 +1,14 @@
 import type { Page } from '@playwright/test';
 
+const identifierPattern =
+  /\sid\s*=\s*(?:"(?<quoted>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'=<>`]+))/giu;
+
 export async function brokenLinkProblems(page: Page): Promise<ReadonlyArray<string>> {
   const links = await page.evaluate(siteLinks);
   const texts = new Map<string, string | null>();
   const problems: string[] = [];
-  for (const { address, name, target } of links) {
+  for (const { address, name, target: encodedTarget } of links) {
+    const target = decodedText(encodedTarget);
     if (!texts.has(address)) {
       const response = await page.request.get(address);
       texts.set(address, response.ok() ? await response.text() : null);
@@ -20,13 +24,24 @@ export async function brokenLinkProblems(page: Page): Promise<ReadonlyArray<stri
   return problems;
 }
 
+function decodedText(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 function hasTarget(text: string, target: string): boolean {
-  return (
-    target.length === 0 ||
-    ['"', "'", ''].some((quote) =>
-      [' ', '>'].some((end) => text.includes(` id=${quote}${target}${quote}${end}`)),
-    )
-  );
+  if (target.length === 0) {
+    return true;
+  }
+  for (const { groups } of text.matchAll(identifierPattern)) {
+    if ((groups?.quoted ?? groups?.single ?? groups?.bare) === target) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function siteLinks(): ReadonlyArray<SiteLink> {
@@ -39,7 +54,7 @@ function siteLinks(): ReadonlyArray<SiteLink> {
     links.set(link.href, {
       address: `${link.origin}${link.pathname}${link.search}`,
       name,
-      target: decodeURIComponent(link.hash.slice(1)),
+      target: link.hash.slice(1),
     });
   }
   return [...links.values()];
