@@ -1,5 +1,7 @@
 import type { Node } from 'postcss';
-import { AtRule, Rule } from 'postcss';
+import { AtRule, list, Rule } from 'postcss';
+
+const alternativeQueryPattern = /\b(?:not|or)\b/iu;
 
 export function closestRule(node: Node): Rule | null {
   let parent = node.parent;
@@ -10,6 +12,12 @@ export function closestRule(node: Node): Rule | null {
     ({ parent } = parent);
   }
   return null;
+}
+
+export function everyQueryNeeds(condition: string, pattern: RegExp): boolean {
+  return list
+    .comma(condition)
+    .every((query) => pattern.test(query) && !alternativeQueryPattern.test(query));
 }
 
 export function keyframesName(node: Node): string | null {

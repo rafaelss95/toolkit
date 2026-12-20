@@ -1,6 +1,6 @@
 import type { SourceText } from '#source/checks/files';
 import { isCssFile, isMarkdownFile, relativePath } from '#source/checks/file-kinds';
-import { isRecord } from '#source/json-values';
+import { isRecord, jsonRecord } from '#source/json-values';
 
 const dependencyFields = ['dependencies', 'devDependencies'] as const;
 const lockFileNames = [
@@ -42,9 +42,9 @@ export function repositoryProblems(
 }
 
 function hasDependencies(text: string | undefined): boolean {
-  const manifest: unknown = text == null ? null : JSON.parse(text);
+  const manifest = text == null ? null : jsonRecord(text);
   return (
-    isRecord(manifest) &&
+    manifest != null &&
     dependencyFields.some((field) => {
       const dependencies = manifest[field];
       return isRecord(dependencies) && Object.keys(dependencies).length > 0;

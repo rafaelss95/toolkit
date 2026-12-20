@@ -12,11 +12,13 @@ test('a list of named items has a plural name', () => {
       "const grape = ['red', 'white'] as const;",
       "const FRUIT_GLASS = ['tall', 'short'] satisfies ReadonlyArray<string>;",
       "const basket = [{ name: 'red' }, { name: 'white' }];",
+      "const pageHeading = ['red', 'white'];",
     ]),
   ).toEqual([
     'fruit.ts names the list grape in the singular',
     'fruit.ts names the list FRUIT_GLASS in the singular',
     'fruit.ts names the list basket in the singular',
+    'fruit.ts names the list pageHeading in the singular',
   ]);
 });
 

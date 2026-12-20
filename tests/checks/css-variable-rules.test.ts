@@ -33,6 +33,7 @@ test('a custom property that nothing reads is found', () => {
     },
     { filePath: 'docs/colors.md', text: 'Use `var(--red)`.\n' },
     { filePath: 'tests/paint.test.ts', text: "expect(color).toBe('var(--teal)');\n" },
+    { filePath: 'tests/pages/shelf.css', text: '.shelf { --wood: brown; color: var(--wood); }\n' },
   ];
   expect(cssVariableProblems(sourceTexts)).toEqual([
     'base.css declares --red and nothing reads it',

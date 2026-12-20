@@ -6,30 +6,47 @@ export async function tooltipProblems(page: Page): Promise<ReadonlyArray<string>
 }
 
 function buttonsWithoutTooltip(): ReadonlyArray<string> {
+  const readerOnlyPattern = /^inset\((?:50|100)%/u;
   const tooltipSelector = '[role="tooltip"]';
+  const isDescribedByTooltip = (button: Element): boolean =>
+    (button.getAttribute('aria-describedby') ?? '')
+      .split(/\s+/u)
+      .some(
+        (name) =>
+          name.length > 0 &&
+          document.querySelector(`[id="${CSS.escape(name)}"]${tooltipSelector}`) != null,
+      );
+  const isOnlyRead = (text: Node, button: Element): boolean => {
+    let box = text.parentElement;
+    while (box != null && box !== button) {
+      const style = getComputedStyle(box);
+      const clip = style.getPropertyValue('clip');
+      if (box.clientWidth === 1 || clip !== 'auto' || readerOnlyPattern.test(style.clipPath)) {
+        return true;
+      }
+      box = box.parentElement;
+    }
+    return text.parentElement?.checkVisibility({ visibilityProperty: true }) === false;
+  };
   const names = new Set<string>();
-  for (const button of document.querySelectorAll<HTMLElement>('button, [role="button"]')) {
-    const description = button.getAttribute('aria-describedby') ?? '';
-    const hasTooltip =
-      button.title.length > 0 ||
-      button.dataset.tooltip != null ||
-      button.hasAttribute('interestfor') ||
-      button.querySelector(tooltipSelector) != null ||
-      (description.length > 0 &&
-        document.querySelector(`[id="${CSS.escape(description)}"]${tooltipSelector}`) != null);
+  for (const button of document.querySelectorAll('button, [role="button"]')) {
+    const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    let hasText = false;
+    while (!hasText && texts.nextNode() != null) {
+      const { currentNode: text } = texts;
+      hasText = (text.textContent?.trim().length ?? 0) > 0 && !isOnlyRead(text, button);
+    }
     if (
-      hasTooltip ||
-      !button.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
-      button.querySelector('img, svg') == null
+      hasText ||
+      (!button.matches('svg') && button.querySelector('img, svg') == null) ||
+      button.matches('[title], [data-tooltip], [interestfor]') ||
+      button.querySelector(`${tooltipSelector}, title`) != null ||
+      isDescribedByTooltip(button) ||
+      !button.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     ) {
       continue;
     }
-    const letters = document.createRange();
-    letters.selectNodeContents(button);
-    if (letters.toString().trim().length > 0) {
-      continue;
-    }
-    names.add(button.ariaLabel ?? button.className);
+    names.add(button.ariaLabel ?? button.getAttribute('class') ?? button.localName);
   }
   return [...names];
 }

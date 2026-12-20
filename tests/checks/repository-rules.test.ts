@@ -16,6 +16,7 @@ test('a project with dependencies commits its lockfile', () => {
   expect(repositoryProblems('/shop', [{ ...packageFile, text: '{ "dependencies": {} }' }])).toEqual(
     [],
   );
+  expect(repositoryProblems('/shop', [{ ...packageFile, text: '{ "name": ' }])).toEqual([]);
   expect(repositoryProblems('/shop', [])).toEqual([]);
 });
 

@@ -4,6 +4,28 @@ import { descendants } from '#source/checks/syntax-tree';
 const MINIMUM_ITEM_COUNT = 2;
 const measurePattern = /In[A-Z][a-z]+$/u;
 const participlePattern = /(?:ed|ing)$/u;
+const singularNouns = new Set<string>([
+  'building',
+  'drawing',
+  'evening',
+  'feed',
+  'greeting',
+  'heading',
+  'king',
+  'listing',
+  'morning',
+  'painting',
+  'rating',
+  'ring',
+  'seed',
+  'setting',
+  'speed',
+  'spring',
+  'string',
+  'thing',
+  'warning',
+  'wing',
+]);
 const collectiveWords = new Set<string>([
   'cast',
   'children',
@@ -72,7 +94,7 @@ function isPlural(name: string): boolean {
   const word = (lastWordPattern.exec(plainName)?.groups?.word ?? plainName).toLowerCase();
   return (
     collectiveWords.has(word) ||
-    participlePattern.test(word) ||
+    (participlePattern.test(word) && !singularNouns.has(word)) ||
     (word.endsWith('s') && !word.endsWith('ss'))
   );
 }

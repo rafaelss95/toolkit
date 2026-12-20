@@ -1,7 +1,7 @@
 import type { SourceText } from '#source/checks/files';
 import { relativePath } from '#source/checks/file-kinds';
 import { styleSources } from '#source/checks/style-sources';
-import { isRecord } from '#source/json-values';
+import { jsonRecord } from '#source/json-values';
 
 const commonWords = new Set<string>([
   'app',
@@ -52,8 +52,8 @@ function projectPrefixes(
   const file = sourceTexts.find(
     ({ filePath }) => relativePath(root, filePath) === PACKAGE_FILE_NAME,
   );
-  const manifest: unknown = file == null ? null : JSON.parse(file.text);
-  const fullName = isRecord(manifest) && typeof manifest.name === 'string' ? manifest.name : '';
+  const manifest = file == null ? null : jsonRecord(file.text);
+  const fullName = typeof manifest?.name === 'string' ? manifest.name : '';
   const name = fullName.replace(scopePattern, '');
   const [firstWord = ''] = name.split('-');
   const names = new Set([name, commonWords.has(firstWord) ? name : firstWord]);

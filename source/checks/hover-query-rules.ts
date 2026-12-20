@@ -1,5 +1,10 @@
 import { parse } from 'postcss';
-import { closestRule, mediaConditions, startLineNumber } from '#source/checks/css-tree';
+import {
+  closestRule,
+  everyQueryNeeds,
+  mediaConditions,
+  startLineNumber,
+} from '#source/checks/css-tree';
 
 const hoverPattern = /(?<!:not\()(?<!:not\([^)]*):hover\b/u;
 const desktopPartPattern = /::-webkit-scrollbar/u;
@@ -13,7 +18,9 @@ export function hoverQueryProblems(filePath: string, style: string): ReadonlyArr
       problems.has(selector) ||
       !hoverPattern.test(selector) ||
       desktopPartPattern.test(selector) ||
-      mediaConditions(declaration).some((condition) => hoverQueryPattern.test(condition))
+      mediaConditions(declaration).some((condition) =>
+        everyQueryNeeds(condition, hoverQueryPattern),
+      )
     ) {
       return;
     }

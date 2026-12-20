@@ -3,6 +3,7 @@ import { list, parse } from 'postcss';
 import { splitTopLevel } from '#source/checks/css-text';
 import {
   closestRule,
+  everyQueryNeeds,
   keyframesName,
   mediaConditions,
   startLineNumber,
@@ -16,7 +17,6 @@ const motionProperties = new Set<string>([
   'transition-property',
 ]);
 const negationPattern = /\bnot\b/iu;
-const alternativeQueryPattern = /\b(?:not|or)\b/iu;
 const movementAllowedPattern = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
 const reducedMotionPattern = /\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/iu;
 const stillTransitionProperties = new Set<string>([
@@ -65,7 +65,10 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
         stoppedSelectors.add(selectorKey(declaration.prop, selector));
       }
     }
-    if (!conditions.some((condition) => isMotionGuard(condition)) && isMotion(declaration)) {
+    if (
+      !conditions.some((condition) => everyQueryNeeds(condition, movementAllowedPattern)) &&
+      isMotion(declaration)
+    ) {
       moving.push(declaration);
     }
   });
@@ -101,12 +104,6 @@ function isMotion({ prop, value }: Declaration): boolean {
     const property = list.space(part).find((word) => !timingPattern.test(word)) ?? 'all';
     return !stillTransitionProperties.has(property);
   });
-}
-
-function isMotionGuard(condition: string): boolean {
-  return list
-    .comma(condition)
-    .every((query) => movementAllowedPattern.test(query) && !alternativeQueryPattern.test(query));
 }
 
 function isReducedMotion(condition: string): boolean {

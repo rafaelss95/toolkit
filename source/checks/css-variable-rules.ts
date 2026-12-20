@@ -55,6 +55,9 @@ function deadTokenProblems(
   const readPrefixes = [...read].filter((name) => name.endsWith('-'));
   const problems = new Set<string>();
   for (const { filePath, text } of styles) {
+    if (isTestFile(filePath)) {
+      continue;
+    }
     for (const [, declaredName = ''] of text.matchAll(styleDeclarationPattern)) {
       const name = declaredName.toLowerCase();
       if (read.has(name) || readPrefixes.some((prefix) => name.startsWith(prefix))) {

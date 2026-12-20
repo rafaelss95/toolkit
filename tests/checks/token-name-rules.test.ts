@@ -25,4 +25,5 @@ test('a project named after a common word only guards its whole name', () => {
   ]);
   expect(problemsOf(null, style)).toEqual([]);
   expect(problemsOf('', style)).toEqual([]);
+  expect(tokenNameProblems('/shop', [{ filePath: '/shop/package.json', text: '{ ' }])).toEqual([]);
 });

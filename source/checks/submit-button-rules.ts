@@ -1,9 +1,13 @@
 import { isMarkupFile, isTsxFile } from '#source/checks/file-kinds';
 
-const attributeValuePattern = /"[^"]*"|'[^']*'|\{[^{}]*\}/gu;
+const expressionText = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+const valueText = `"[^"]*"|'[^']*'|${expressionText}`;
+const attributeValuePattern = new RegExp(valueText, 'gu');
+const alwaysEnabledPattern =
+  /\s(?:aria-disabled=(?:"false"|'false')|(?:aria-)?disabled=\{\s*false\s*\})/gu;
 const disabledPattern = /\s(?:aria-)?disabled(?=[\s=/>])/u;
 const submitPattern = /\btype=(?:"submit"|'submit'|\{\s*["']submit["']\s*\})/u;
-const tagPattern = /<(?:button|[A-Z]\w*)\b(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^"'{}>])*>/gu;
+const tagPattern = new RegExp(`<(?:button|[A-Z]\\w*)\\b(?:${valueText}|[^"'{}>])*>`, 'gu');
 
 export function submitButtonProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath) && !isTsxFile(filePath)) {
@@ -11,10 +15,7 @@ export function submitButtonProblems(filePath: string, text: string): ReadonlyAr
   }
   const problems: string[] = [];
   for (const { 0: tag, index } of text.matchAll(tagPattern)) {
-    if (
-      !submitPattern.test(tag) ||
-      !disabledPattern.test(tag.replaceAll(attributeValuePattern, '""'))
-    ) {
+    if (!submitPattern.test(tag) || !isDisabled(tag)) {
       continue;
     }
     const lineNumber = text.slice(0, index).split('\n').length;
@@ -23,4 +24,9 @@ export function submitButtonProblems(filePath: string, text: string): ReadonlyAr
     );
   }
   return problems;
+}
+
+function isDisabled(tag: string): boolean {
+  const names = tag.replaceAll(alwaysEnabledPattern, '').replaceAll(attributeValuePattern, '""');
+  return disabledPattern.test(names);
 }

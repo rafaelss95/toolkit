@@ -4,8 +4,8 @@ import { isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const dialogPattern = /<dialog\b|role="(?:alert)?dialog"/iu;
-const headingPattern = /<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
+const headingPattern =
+  /(?:<\w*dialog\b|role="(?:alert)?dialog")(?:(?!<\/\w*dialog>).)*?<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gisu;
 const QUESTION_MARK = '?';
 const titleAttributePattern =
   /<\w*Dialog\b[^>]*?\b(?:heading|title)=\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
@@ -19,7 +19,7 @@ export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
   const questionKeys = new Set(questionTextKeys(copyFile));
   const titleKeys = new Set([...questionKeys].filter((key) => titleKeyPattern.test(key)));
   for (const { filePath, text } of sourceTexts) {
-    if (!isMarkupFile(filePath) || !dialogPattern.test(text)) {
+    if (!isMarkupFile(filePath)) {
       continue;
     }
     const titles = [

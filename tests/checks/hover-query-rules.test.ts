@@ -5,11 +5,15 @@ test('a hover that reaches touch screens is found once for each rule', () => {
   const style = [
     '.card:hover { color: red; opacity: 1; }',
     '@media (width >= 40rem) { .badge:hover .icon { color: red; } }',
+    '@media not (hover: hover) { .cover:hover { color: red; } }',
+    '@media (hover: hover), (width >= 40rem) { .drawer:hover { color: red; } }',
   ].join('\n');
   const hint = 'outside (hover: hover), so a tap leaves a touch screen in that state';
   expect(hoverQueryProblems('card.css', style)).toEqual([
     `card.css:1 styles .card:hover ${hint}`,
     `card.css:2 styles .badge:hover .icon ${hint}`,
+    `card.css:3 styles .cover:hover ${hint}`,
+    `card.css:4 styles .drawer:hover ${hint}`,
   ]);
 });
 

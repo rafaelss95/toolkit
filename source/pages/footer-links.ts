@@ -14,7 +14,10 @@ function footerLists(): ReadonlyArray<UnsortedList> {
   const { lang: language } = document.documentElement;
   const lists: UnsortedList[] = [];
   for (const list of document.querySelectorAll(listSelector)) {
-    const links = Array.from(list.querySelectorAll<HTMLAnchorElement>('a[href]'), (link) => ({
+    const ownLinks = [...list.querySelectorAll<HTMLAnchorElement>('a[href]')].filter(
+      (link) => link.closest(listSelector) === list,
+    );
+    const links = ownLinks.map((link) => ({
       isHome: link.origin === location.origin && link.pathname === '/' && link.hash.length === 0,
       name: (link.textContent ?? '').trim().replaceAll(/\s+/gu, ' '),
     }));

@@ -18,7 +18,7 @@ async function footerProblems(footer: string): Promise<ReadonlyArray<string>> {
 test('a footer starts with the home page and follows the alphabet', async () => {
   await expect(
     footerProblems(
-      '<ul><li><a href="/">Start</a></li><li><a href="/#answers">Answers</a></li><li><a href="/privacy/">Privacy</a></li></ul><nav><a href="/menu/">Menu</a></nav><nav><a href="https://example.com/">Example</a><a href="https://example.org/">Other</a></nav>',
+      '<ul><li><a href="/">Start</a></li><li><a href="/#answers">Answers</a></li><li><a href="/privacy/">Privacy</a></li></ul><nav><a href="/menu/">Menu</a></nav><ul><li><a href="/fruits/">Fruits</a><ul><li><a href="/grapes/">Grapes</a></li><li><a href="/pears/">Pears</a></li></ul></li><li><a href="/help/">Help</a></li></ul><nav><a href="https://example.com/">Example</a><a href="https://example.org/">Other</a></nav>',
     ),
   ).resolves.toEqual([]);
 });
