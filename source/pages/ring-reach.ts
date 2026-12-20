@@ -11,9 +11,11 @@ export function isRingCut({ box, clipBoxes, outlineReach, restingShadow, shadow 
   return clipBoxes.some(
     (clip) =>
       (clip.isClippedAcross &&
-        (box.left - reach.left < clip.left || box.right + reach.right > clip.right)) ||
+        ((reach.left > 0 && box.left - reach.left < clip.left) ||
+          (reach.right > 0 && box.right + reach.right > clip.right))) ||
       (clip.isClippedDown &&
-        (box.top - reach.top < clip.top || box.bottom + reach.bottom > clip.bottom)),
+        ((reach.top > 0 && box.top - reach.top < clip.top) ||
+          (reach.bottom > 0 && box.bottom + reach.bottom > clip.bottom))),
   );
 }
 

@@ -52,6 +52,7 @@ test('a box with hidden overflow cuts a ring that reaches past its side', () => 
     false,
   );
   expect(isRingCut({ ...ring, clipBoxes: [], outlineReach: 30 })).toBe(false);
+  expect(isRingCut({ ...ring, clipBoxes: [{ ...clip, right: 100 }], outlineReach: 0 })).toBe(false);
 });
 
 test('only the layers that the focus adds count as the ring', () => {
