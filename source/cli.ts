@@ -25,6 +25,7 @@ export enum Command {
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
   MERGE = 'merge',
+  PAGES = 'pages',
   PULL_REQUEST = 'pull-request',
   SECRETS = 'secrets',
   SORTED = 'sorted',
@@ -95,6 +96,8 @@ function run(current: Command): number | Promise<number> {
       return runLint();
     case Command.MERGE:
       return runModule('#source/commands/merge-pull-request');
+    case Command.PAGES:
+      return runModule('#source/commands/check-pages');
     case Command.PULL_REQUEST:
       return runModule('#source/commands/clean-pull-request');
     case Command.SECRETS:

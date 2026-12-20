@@ -1,0 +1,108 @@
+import type { Locator, Page } from '@playwright/test';
+import type { LetterBackground, TextInk } from '#source/pages/contrast-ratio';
+import { weakLetterShare } from '#source/pages/contrast-ratio';
+
+const HIDDEN_INK = 'transparent';
+const LARGE_TEXT_CONTRAST_RATIO = 3;
+const MARKER_INK = 'rgb(255 0 255)';
+const MAXIMUM_WEAK_SHARE_RATIO = 0.02;
+const MEASURED_ATTRIBUTE_NAME = 'data-toolkit-measured';
+const PERCENT_PER_SHARE = 100;
+const TEXT_CONTRAST_RATIO = 4.5;
+
+export async function contrastProblem(page: Page, selector: string): Promise<string | null> {
+  const text = page.locator(selector).first();
+  if (!(await text.isVisible())) {
+    return null;
+  }
+  await text.scrollIntoViewIfNeeded();
+  const { ink, isLarge } = await text.evaluate(readLook);
+  if (ink.alpha === 0) {
+    return null;
+  }
+  const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
+  const marked = await paintedLetters(text, MARKER_INK);
+  const hidden = await paintedLetters(text, HIDDEN_INK);
+  const backgrounds = await page.evaluate(letterBackgrounds, { hidden, marked });
+  const weakShare = weakLetterShare(backgrounds, ink, requiredRatio);
+  return weakShare > MAXIMUM_WEAK_SHARE_RATIO
+    ? `${selector} has ${String(Math.round(weakShare * PERCENT_PER_SHARE))}% of its letters under a contrast of ${String(requiredRatio)} with the picture behind them`
+    : null;
+}
+
+async function paintedLetters(text: Locator, letterInk: string): Promise<string> {
+  await text.evaluate((element, name) => {
+    element.setAttribute(name, '');
+  }, MEASURED_ATTRIBUTE_NAME);
+  const image = await text.screenshot({
+    animations: 'disabled',
+    style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; }`,
+  });
+  await text.evaluate((element, name) => {
+    element.removeAttribute(name);
+  }, MEASURED_ATTRIBUTE_NAME);
+  return `data:image/png;base64,${image.toString('base64')}`;
+}
+
+function readLook(element: Element): TextLook {
+  const boldWeight = 700;
+  const largeSizes = { bold: 18.66, regular: 24 };
+  const opaqueAlpha = 255;
+  const { color, fontSize, fontWeight } = getComputedStyle(element);
+  const context = new OffscreenCanvas(1, 1).getContext('2d');
+  if (context == null) {
+    throw new Error('Missing a canvas to read the color');
+  }
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(0, 0, 1, 1).data;
+  let opacity = alpha / opaqueAlpha;
+  let ancestor: Element | null = element;
+  while (ancestor != null) {
+    opacity *= Number(getComputedStyle(ancestor).opacity);
+    ancestor = ancestor.parentElement;
+  }
+  const isBold = Number(fontWeight) >= boldWeight;
+  return {
+    ink: { alpha: opacity, channels: [red, green, blue] },
+    isLarge: Number(fontSize.replace('px', '')) >= (isBold ? largeSizes.bold : largeSizes.regular),
+  };
+}
+
+async function letterBackgrounds({
+  hidden,
+  marked,
+}: LetterImages): Promise<ReadonlyArray<LetterBackground>> {
+  const channelCount = 4;
+  const visibleDifference = 24;
+  const [hiddenPixels = [], markedPixels = []] = await Promise.all(
+    [hidden, marked].map(async (address) => {
+      const response = await fetch(address);
+      const bitmap = await createImageBitmap(await response.blob());
+      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+      context?.drawImage(bitmap, 0, 0);
+      return context?.getImageData(0, 0, bitmap.width, bitmap.height).data ?? [];
+    }),
+  );
+  const pixelCounts = new Map<string, number>();
+  for (let offset = 0; offset < hiddenPixels.length; offset += channelCount) {
+    const [red = 0, green = 0, blue = 0] = hiddenPixels.slice(offset, offset + channelCount);
+    const channels = [red, green, blue];
+    const isLetter = channels.some(
+      (value, index) => Math.abs(value - (markedPixels[offset + index] ?? 0)) > visibleDifference,
+    );
+    if (!isLetter) {
+      continue;
+    }
+    const key = channels.join(',');
+    pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + 1);
+  }
+  return Array.from(pixelCounts, ([key, pixelCount]) => ({
+    channels: key.split(',').map(Number),
+    pixelCount,
+  }));
+}
+
+type LetterImages = { hidden: string; marked: string };
+
+type TextLook = { ink: TextInk; isLarge: boolean };

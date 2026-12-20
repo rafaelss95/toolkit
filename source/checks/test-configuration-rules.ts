@@ -1,0 +1,95 @@
+import { basename } from 'node:path';
+import typescript from 'typescript';
+
+const MINIMUM_COVERAGE_IN_PERCENT = 90;
+const PLAYWRIGHT_CONFIGURATION_NAME = 'playwright.config.ts';
+const VITEST_CONFIGURATION_NAME = 'vitest.config.ts';
+const coverageKinds = ['branches', 'functions', 'lines', 'statements'] as const;
+const playwrightOptions = ['failOnFlakyTests', 'forbidOnly'] as const;
+
+export function testConfigurationProblems(
+  filePath: string,
+  source: typescript.SourceFile,
+): ReadonlyArray<string> {
+  switch (basename(filePath)) {
+    case PLAYWRIGHT_CONFIGURATION_NAME:
+      return playwrightProblems(filePath, source);
+    case VITEST_CONFIGURATION_NAME:
+      return vitestProblems(filePath, source);
+  }
+  return [];
+}
+
+function assignedValues(node: typescript.Node, name: string): ReadonlyArray<typescript.Expression> {
+  const values: typescript.Expression[] = [];
+  const visit = (child: typescript.Node): void => {
+    if (
+      typescript.isPropertyAssignment(child) &&
+      typescript.isIdentifier(child.name) &&
+      child.name.text === name
+    ) {
+      values.push(child.initializer);
+    }
+    typescript.forEachChild(child, visit);
+  };
+  visit(node);
+  return values;
+}
+
+function constantNumbers(source: typescript.SourceFile): ReadonlyMap<string, number> {
+  const numbers = new Map<string, number>();
+  for (const statement of source.statements) {
+    if (!typescript.isVariableStatement(statement)) {
+      continue;
+    }
+    for (const { initializer, name } of statement.declarationList.declarations) {
+      if (
+        initializer == null ||
+        !typescript.isNumericLiteral(initializer) ||
+        !typescript.isIdentifier(name)
+      ) {
+        continue;
+      }
+      numbers.set(name.text, Number(initializer.text));
+    }
+  }
+  return numbers;
+}
+
+function isTrue(node: typescript.Node, name: string): boolean {
+  return assignedValues(node, name).some(({ kind }) => kind === typescript.SyntaxKind.TrueKeyword);
+}
+
+function playwrightProblems(
+  filePath: string,
+  source: typescript.SourceFile,
+): ReadonlyArray<string> {
+  return playwrightOptions.flatMap((option) =>
+    isTrue(source, option) ? [] : [`${filePath} must set ${option} to true`],
+  );
+}
+
+function vitestProblems(filePath: string, source: typescript.SourceFile): ReadonlyArray<string> {
+  const problems: string[] = [];
+  const constants = constantNumbers(source);
+  const thresholds = assignedValues(source, 'thresholds');
+  for (const kind of coverageKinds) {
+    const values = thresholds.flatMap((threshold) => assignedValues(threshold, kind));
+    const isHighEnough = values.some((value) => {
+      const number = typescript.isIdentifier(value)
+        ? (constants.get(value.text) ?? 0)
+        : Number(value.getText(source));
+      return number >= MINIMUM_COVERAGE_IN_PERCENT;
+    });
+    if (isHighEnough) {
+      continue;
+    }
+    problems.push(
+      `${filePath} must fail under ${String(MINIMUM_COVERAGE_IN_PERCENT)}% coverage of ${kind}`,
+    );
+  }
+  if (!assignedValues(source, 'sequence').some((sequence) => isTrue(sequence, 'shuffle'))) {
+    problems.push(`${filePath} must shuffle the order of the tests`);
+  }
+  return problems;
+}

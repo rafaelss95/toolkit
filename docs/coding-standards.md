@@ -22,7 +22,7 @@ The noun and every word that agrees with a count match it, and the caller never 
 
 The caller passes a number in a text, such as an age, a number of days, a weight, or a date, from the module that owns it, so the same number never drifts between two texts or between a text and the code.
 
-An icon is an SVG component.
+An icon is an SVG component. An icon beside a text is one shared component that carries `data-part="text-with-icon"`, with the text as its last element, so `toolkit pages` can measure that the icon ends on the line of the text.
 
 ## TypeScript
 
@@ -102,13 +102,13 @@ Hover motion lives in shared classes of one style sheet, so every card moves the
 
 Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press.
 
-The motion runs only where `hover: hover` matches. With reduced motion nothing moves, and a fade stays.
+The motion runs only where `hover: hover` matches.
 
 Give `:hover` a `(hover: none)` fallback, because a tap leaves touch screens in the hover state.
 
 A component that follows the state of an element outside it reads an inherited custom property that the state sets, as a child reads `--panel-opacity` that its parent sets from `[data-open]`. A parent that needs another look of a component gives it a prop.
 
-Cards placed side by side line up at the top and at the bottom. When one side holds a single card and the other a stack, the stack as a whole matches it. Let the shorter card stretch and center its content instead of leaving a gap. A decorative card that floats out of line on purpose sits inside an `aria-hidden` element.
+Cards placed side by side line up, so let the shorter card stretch and center its content instead of leaving a gap. A decorative card that floats out of line on purpose sits inside an `aria-hidden` element.
 
 ## Files
 
@@ -125,7 +125,7 @@ Pick the image format by what the image is:
 
 ## Tests
 
-Vitest files end in `.test.ts`, and each one tests one module. Vitest fails when coverage of `source` is under 90%. An enum that only lists its members needs no test of its own.
+Vitest files end in `.test.ts`, and each one tests one module. An enum that only lists its members needs no test of its own.
 
 Browser tests end in `.spec.ts`, one file per feature, named after the script in `src/scripts` it exercises where there is one, as in `tests/browser/faq.spec.ts`. They use `getByRole`, `getByLabel`, and `getByText`. Drive the page with clicks, keys, dragging, and hover.
 
@@ -155,5 +155,6 @@ Tools enforce every other rule. These files hold them.
 - [`configs/jscpd.json`](../configs/jscpd.json) sets the size of a duplicated block that `toolkit duplicates` fails on
 - [`docs/testing.md`](testing.md) lists every check and the rule it enforces
 - [`source/checks`](../source/checks) holds the checks for names, copy, markup, styles, files, sorting, tests, and commits
+- [`source/pages`](../source/pages) holds the checks that `toolkit pages` runs on the built site, for accessibility, contrast, alignment, text size, motion, and the weight of a page
 
 <!-- /sort:automatic-rules -->

@@ -53,6 +53,7 @@ import { renderProblems } from '#source/checks/render-rules';
 import { svgProblems } from '#source/checks/svg-rules';
 import { switchCaseBraceProblems } from '#source/checks/switch-case-rules';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
+import { testConfigurationProblems } from '#source/checks/test-configuration-rules';
 import { testFileProblems } from '#source/checks/test-file-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
 import { constGapProblems, valueProblems } from '#source/checks/value-rules';
@@ -131,6 +132,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     conventionProblems(filePath, source),
     polarityScriptProblems(filePath, source),
     quantityNameProblems(filePath, source),
+    testConfigurationProblems(filePath, source),
     typescriptProblems(filePath, source),
     valueProblems(filePath, source),
   ].flat();

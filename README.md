@@ -23,7 +23,15 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
   "browserStorageFile": "src/scripts/browser-storage.ts",
   "copyFile": "source/copy.ts",
   "copyObjects": ["copy"],
-  "hexColorIgnoredFolders": []
+  "hexColorIgnoredFolders": [],
+  "pages": [
+    {
+      "kilobyteBudgets": { "image": 400, "script": 100, "total": 600 },
+      "maximumRequestCount": 40,
+      "outsideOrigins": [],
+      "path": "/"
+    }
+  ]
 }
 ```
 
@@ -43,6 +51,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
+- `toolkit pages` opens the built site in Chromium and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
 - `toolkit secrets`, in CI, scans the Git history with gitleaks
 - `toolkit sorted` checks the sorted lists
@@ -50,6 +59,12 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 - `toolkit styles` runs Stylelint with the project plugins
 
 <!-- end sorted -->
+
+## Page checks
+
+`toolkit pages` runs after the build of an Astro project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test`, and CI runs `playwright install --with-deps chromium` before it.
+
+The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
 
 ## Tool attribution
 

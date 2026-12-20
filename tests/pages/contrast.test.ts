@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest';
+import { contrastProblem } from '#source/pages/contrast';
+import { fixturePage } from '#tests/pages/fixture-page';
+
+const GRAY_GRADIENT = 'linear-gradient(rgb(140 140 140), rgb(142 142 142))';
+
+test('a large text needs less contrast than a small one', async () => {
+  const page = await fixturePage(
+    `p { background: ${GRAY_GRADIENT}; color: white; } .large { font-size: 30px; }`,
+    '<main><p class="large">Grapes</p><p class="small">Ripe</p></main>',
+  );
+  await expect(contrastProblem(page, '.large')).resolves.toBeNull();
+  await expect(contrastProblem(page, '.small')).resolves.toBe(
+    '.small has 100% of its letters under a contrast of 4.5 with the picture behind them',
+  );
+});
+
+test('the opacity of a parent makes the letters fainter', async () => {
+  const page = await fixturePage(
+    'main { background: linear-gradient(white, white); } div { opacity: 0.3; } p { color: black; }',
+    '<main><div><p>Ripe</p></div></main>',
+  );
+  await expect(contrastProblem(page, 'p')).resolves.toContain('p has 100% of its letters');
+});
+
+test('only the part of the picture behind the letters counts', async () => {
+  const page = await fixturePage(
+    'p { background: linear-gradient(to right, black 50%, white 50%); color: white; width: 400px; }',
+    '<main><p>Ripe</p></main>',
+  );
+  await expect(contrastProblem(page, 'p')).resolves.toBeNull();
+});
+
+test('a text that does not show is not measured', async () => {
+  const page = await fixturePage(
+    '.hidden { display: none; } .clear { color: transparent; }',
+    '<main><p class="hidden">Ripe</p><p class="clear">Ripe</p></main>',
+  );
+  await expect(contrastProblem(page, '.hidden')).resolves.toBeNull();
+  await expect(contrastProblem(page, '.clear')).resolves.toBeNull();
+});
