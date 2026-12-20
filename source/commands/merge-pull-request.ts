@@ -18,11 +18,8 @@ function listedNames(text: string): ReadonlyArray<string> {
   return text.split(',').flatMap((name) => (name.trim().length === 0 ? [] : [name.trim()]));
 }
 
-async function mergeFirstReady(repository: string, token: string): Promise<ReadonlyArray<string>> {
+async function mergeFirstReady(repository: string, token: string): Promise<void> {
   const listing = await readListing(repository, token);
-  if (listing.mainCommit == null) {
-    return [`GitHub did not list the pull requests, it answered ${String(listing.statusNumber)}`];
-  }
   if (listing.openCount > listing.candidates.length) {
     print(`only the oldest ${String(listing.candidates.length)} open pull requests were read`);
   }
@@ -35,7 +32,6 @@ async function mergeFirstReady(repository: string, token: string): Promise<Reado
       break;
     }
   }
-  return [];
 }
 
 async function hasMergedNow(
@@ -61,8 +57,11 @@ async function readListing(repository: string, token: string): Promise<Listing> 
     token,
   });
   const mainCommit = mainCommitOf(value);
+  if (mainCommit == null) {
+    throw new Error(`GitHub did not list the pull requests, it answered ${String(statusNumber)}`);
+  }
   const runs = await gitHubAnswer({
-    path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit ?? ''}&per_page=100`,
+    path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit}&per_page=100`,
     token,
   });
   const mainRuns = workflowStates(listedNames(REQUIRED_WORKFLOWS), workflowRuns(runs.value));
@@ -71,9 +70,7 @@ async function readListing(repository: string, token: string): Promise<Listing> 
       pullRequest,
       reasons: waitingReasons(pullRequest, mainRuns),
     })),
-    mainCommit,
     openCount: openPullRequestCount(value),
-    statusNumber,
   };
 }
 
@@ -109,16 +106,12 @@ function squash(
   });
 }
 
-process.exitCode =
-  GITHUB_REPOSITORY == null || GITHUB_TOKEN == null
-    ? reportProblems(['toolkit merge needs GITHUB_REPOSITORY and GITHUB_TOKEN'])
-    : reportProblems(await mergeFirstReady(GITHUB_REPOSITORY, GITHUB_TOKEN));
+if (GITHUB_REPOSITORY == null || GITHUB_TOKEN == null) {
+  process.exitCode = reportProblems(['toolkit merge needs GITHUB_REPOSITORY and GITHUB_TOKEN']);
+} else {
+  await mergeFirstReady(GITHUB_REPOSITORY, GITHUB_TOKEN);
+}
 
 type Candidate = { pullRequest: PullRequest; reasons: ReadonlyArray<string> };
 
-type Listing = {
-  candidates: ReadonlyArray<Candidate>;
-  mainCommit: string | null;
-  openCount: number;
-  statusNumber: number;
-};
+type Listing = { candidates: ReadonlyArray<Candidate>; openCount: number };
