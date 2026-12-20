@@ -10,8 +10,16 @@ const CHECK_FOLDER = 'source/checks/';
 const globCallPattern = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
 const globWildcardPattern = /\*\*\/|\*+/gu;
 const regularExpressionCharacters = /[$()+.?[\\\]^{|}]/gu;
-const platformFilePaths = new Set<string>(['public/_headers']);
+const platformFilePaths = new Set<string>([
+  'public/_headers',
+  'public/_redirects',
+  'public/ads.txt',
+  'public/favicon.ico',
+  'public/robots.txt',
+  'public/sitemap.xml',
+]);
 const SITE_CONFIG_PATH = 'astro.config.ts';
+const WELL_KNOWN_FOLDER = 'public/.well-known/';
 
 export function isAssetUsageSource(filePath: string): boolean {
   if (filePath.startsWith(CHECK_FOLDER) || !isModuleImportFile(filePath)) {
@@ -43,7 +51,11 @@ export function assetUsageProblems(
 }
 
 function assetReference(filePath: string): string | null {
-  if (isModuleImportFile(filePath) || platformFilePaths.has(filePath)) {
+  if (
+    isModuleImportFile(filePath) ||
+    filePath.startsWith(WELL_KNOWN_FOLDER) ||
+    platformFilePaths.has(filePath)
+  ) {
     return null;
   }
   for (const { path, referencePrefix } of assetFolders) {

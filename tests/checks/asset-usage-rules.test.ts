@@ -36,6 +36,18 @@ test('an asset that no site code mentions is reported', () => {
   ]);
 });
 
+test('a file that a browser or a search engine asks for by its name is not reported', () => {
+  const filePaths = [
+    'public/.well-known/security.txt',
+    'public/_redirects',
+    'public/ads.txt',
+    'public/favicon.ico',
+    'public/robots.txt',
+    'public/sitemap.xml',
+  ];
+  expect(assetUsageProblems(filePaths, [])).toEqual([]);
+});
+
 test('an asset matched by an import glob counts as used', () => {
   const sourceTexts = [
     {

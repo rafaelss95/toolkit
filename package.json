@@ -61,10 +61,14 @@
   "name": "@rafaelss95/toolkit",
   "packageManager": "pnpm@10.28.0",
   "peerDependencies": {
+    "@astrojs/check": ">=0.9.12",
     "@playwright/test": ">=1.66.0",
     "lighthouse": ">=13.8.0"
   },
   "peerDependenciesMeta": {
+    "@astrojs/check": {
+      "optional": true
+    },
     "@playwright/test": {
       "optional": true
     },
