@@ -1,6 +1,6 @@
 const ROBOTS_PATH = '/robots.txt';
-const locationPattern = /<loc>\s*([^<]+?)\s*<\/loc>/gu;
-const sitemapLinePattern = /^sitemap:\s*(\S+)\s*$/imu;
+const LOCATION_PATTERN = /<loc>\s*([^<]+?)\s*<\/loc>/gu;
+const SITEMAP_LINE_PATTERN = /^sitemap:\s*(\S+)\s*$/imu;
 
 export async function searchFileProblems(
   siteAddress: string,
@@ -10,7 +10,7 @@ export async function searchFileProblems(
   if (robots == null) {
     return [`${ROBOTS_PATH} is missing`];
   }
-  const [, sitemapAddress = ''] = sitemapLinePattern.exec(robots) ?? [];
+  const [, sitemapAddress = ''] = SITEMAP_LINE_PATTERN.exec(robots) ?? [];
   if (!URL.canParse(sitemapAddress)) {
     return [`${ROBOTS_PATH} must name the whole address of the sitemap`];
   }
@@ -33,7 +33,7 @@ async function sitemapPaths(
     return null;
   }
   const paths: string[] = [];
-  for (const [, address = ''] of text.matchAll(locationPattern)) {
+  for (const [, address = ''] of text.matchAll(LOCATION_PATTERN)) {
     const { pathname } = new URL(address, siteAddress);
     if (!text.includes('<sitemapindex')) {
       paths.push(pathname);

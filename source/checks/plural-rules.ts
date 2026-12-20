@@ -3,8 +3,8 @@ import { measureWords } from '#source/checks/measure-words';
 import { descendants } from '#source/checks/syntax-tree';
 
 const MINIMUM_ITEM_COUNT = 2;
-const measurePattern = /In(?:[A-Z][a-z]+){1,2}$/u;
-const participlePattern = /(?:ed|ing)$/u;
+const MEASURE_PATTERN = /In(?:[A-Z][a-z]+){1,2}$/u;
+const PARTICIPLE_PATTERN = /(?:ed|ing)$/u;
 const singularNouns = new Set<string>([
   'building',
   'drawing',
@@ -52,7 +52,7 @@ const collectiveWords = new Set<string>([
   'teeth',
   'women',
 ]);
-const lastWordPattern = /(?:^|[a-z\d_])(?<word>[A-Z]?[a-z]+|[A-Z]+)\d*$/u;
+const LAST_WORD_PATTERN = /(?:^|[a-z\d_])(?<word>[A-Z]?[a-z]+|[A-Z]+)\d*$/u;
 
 export function pluralProblems(
   filePath: string,
@@ -95,16 +95,16 @@ function isNamedItem(element: typescript.Expression): boolean {
 }
 
 function isPlural(name: string): boolean {
-  const word = lastWord(name.replace(measurePattern, ''));
+  const word = lastWord(name.replace(MEASURE_PATTERN, ''));
   return (
     collectiveWords.has(word) ||
-    (participlePattern.test(word) && !singularNouns.has(word)) ||
+    (PARTICIPLE_PATTERN.test(word) && !singularNouns.has(word)) ||
     (word.endsWith('s') && !word.endsWith('ss'))
   );
 }
 
 function lastWord(name: string): string {
-  return (lastWordPattern.exec(name)?.groups?.word ?? name).toLowerCase();
+  return (LAST_WORD_PATTERN.exec(name)?.groups?.word ?? name).toLowerCase();
 }
 
 function numberNamedAsList(node: typescript.Node): string | null {
@@ -114,7 +114,7 @@ function numberNamedAsList(node: typescript.Node): string | null {
       !typescript.isVariableDeclaration(node)) ||
     node.type?.kind !== typescript.SyntaxKind.NumberKeyword ||
     !typescript.isIdentifier(node.name) ||
-    measurePattern.test(node.name.text)
+    MEASURE_PATTERN.test(node.name.text)
   ) {
     return null;
   }

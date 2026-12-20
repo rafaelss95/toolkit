@@ -6,9 +6,9 @@ import {
 import { isAstroFile } from '#source/checks/file-kinds';
 
 const MINIMUM_ENUM_COMPARISON_COUNT = 2;
-const booleanOperandPattern = /^!|^(?:[\w$]+\.)*(?:can|has|is|should)[A-Z\d]\w*$|[!=]==?|[<>]=?/u;
-const conditionPattern = /\{\s*([^{}]*?)\s*&&\s*[(<]/gu;
-const enumComparisonPattern = /([\w$.]+)\s*===\s*[A-Z]\w*\.[A-Z][A-Z\d_]*/gu;
+const BOOLEAN_OPERAND_PATTERN = /^!|^(?:[\w$]+\.)*(?:can|has|is|should)[A-Z\d]\w*$|[!=]==?|[<>]=?/u;
+const CONDITION_PATTERN = /\{\s*([^{}]*?)\s*&&\s*[(<]/gu;
+const ENUM_COMPARISON_PATTERN = /([\w$.]+)\s*===\s*[A-Z]\w*\.[A-Z][A-Z\d_]*/gu;
 
 export function renderProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isAstroFile(filePath) || hasUnclosedFrontmatter(text)) {
@@ -20,7 +20,7 @@ export function renderProblems(filePath: string, text: string): ReadonlyArray<st
 
 function enumChainProblems(filePath: string, markup: string): ReadonlyArray<string> {
   const comparisonCounts = new Map<string, number>();
-  for (const [, value = ''] of markup.matchAll(enumComparisonPattern)) {
+  for (const [, value = ''] of markup.matchAll(ENUM_COMPARISON_PATTERN)) {
     comparisonCounts.set(value, (comparisonCounts.get(value) ?? 0) + 1);
   }
   const problems: string[] = [];
@@ -37,10 +37,10 @@ function enumChainProblems(filePath: string, markup: string): ReadonlyArray<stri
 
 function leakedRenderProblems(filePath: string, markup: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const [, condition = ''] of markup.matchAll(conditionPattern)) {
+  for (const [, condition = ''] of markup.matchAll(CONDITION_PATTERN)) {
     for (const operand of condition.split('&&')) {
       const trimmedOperand = operand.trim();
-      if (booleanOperandPattern.test(trimmedOperand)) {
+      if (BOOLEAN_OPERAND_PATTERN.test(trimmedOperand)) {
         continue;
       }
       problems.push(

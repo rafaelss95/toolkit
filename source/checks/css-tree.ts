@@ -1,10 +1,11 @@
 import type { Node } from 'postcss';
 import { AtRule, list, Rule } from 'postcss';
 
-const alternativeQueryPattern = /\b(?:not|or)\b/iu;
-const groupPattern = /^\s*\((?<content>(?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)\s*$/u;
-const negatedQueryPattern = /^\s*not\b/iu;
-const queryMarkPattern = /[()]|\band\b/giu;
+const ALTERNATIVE_QUERY_PATTERN = /\b(?:not|or)\b/iu;
+const GROUP_PATTERN =
+  /^\s*\((?<content>(?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*)\)\s*$/u;
+const NEGATED_QUERY_PATTERN = /^\s*not\b/iu;
+const QUERY_MARK_PATTERN = /[()]|\band\b/giu;
 
 export function closestRule(node: Node): Rule | null {
   let parent = node.parent;
@@ -45,14 +46,14 @@ export function mediaConditions(node: Node): ReadonlyArray<string> {
 }
 
 function isNeeded(query: string, pattern: RegExp): boolean {
-  if (negatedQueryPattern.test(query)) {
+  if (NEGATED_QUERY_PATTERN.test(query)) {
     return false;
   }
   return queryParts(query).some((part) => {
-    const { content = '' } = groupPattern.exec(part)?.groups ?? {};
+    const { content = '' } = GROUP_PATTERN.exec(part)?.groups ?? {};
     return content.includes('(')
       ? isNeeded(content, pattern)
-      : pattern.test(part) && !alternativeQueryPattern.test(part);
+      : pattern.test(part) && !ALTERNATIVE_QUERY_PATTERN.test(part);
   });
 }
 
@@ -60,7 +61,7 @@ function queryParts(query: string): ReadonlyArray<string> {
   const parts: string[] = [];
   let depth = 0;
   let start = 0;
-  for (const { 0: mark, index } of query.matchAll(queryMarkPattern)) {
+  for (const { 0: mark, index } of query.matchAll(QUERY_MARK_PATTERN)) {
     if (mark === '(') {
       depth += 1;
     } else if (mark === ')') {

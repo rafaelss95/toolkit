@@ -43,9 +43,9 @@ const forbiddenWords = new Set<string>([
   'wa',
   'wpp',
 ]);
-const hexPiecePattern = /^(?=.*\d)[0-9a-f]{3,8}$/iu;
+const HEX_PIECE_PATTERN = /^(?=.*\d)[0-9a-f]{3,8}$/iu;
 const fixedNames = new Set<string>(['commit-msg', 'img', 'img-src', 'nav']);
-const wordPattern = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
+const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function abbreviationProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (
@@ -77,10 +77,10 @@ export function abbreviationProblems(filePath: string, text: string): ReadonlyAr
 function tokenWords(token: string): ReadonlyArray<string> {
   const words: string[] = [];
   for (const piece of token.split(/[_-]/u)) {
-    if (hexPiecePattern.test(piece)) {
+    if (HEX_PIECE_PATTERN.test(piece)) {
       continue;
     }
-    for (const [word] of piece.matchAll(wordPattern)) {
+    for (const [word] of piece.matchAll(WORD_PATTERN)) {
       words.push(word.toLowerCase());
     }
   }

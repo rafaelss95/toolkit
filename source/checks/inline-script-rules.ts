@@ -1,18 +1,18 @@
 import typescript from 'typescript';
 
 const codeTypes = new Set<string>(['', 'module', 'text/javascript']);
-const scriptPattern = /<script\b(?<attributes>[^>]*)>(?<code>.*?)<\/script>/gisu;
-const sourceAttributePattern = /\bsrc\s*=/iu;
+const SCRIPT_PATTERN = /<script\b(?<attributes>[^>]*)>(?<code>.*?)<\/script>/gisu;
+const SOURCE_ATTRIBUTE_PATTERN = /\bsrc\s*=/iu;
 const START_LENGTH_IN_CHARACTERS = 40;
-const typeAttributePattern = /\btype\s*=\s*["']?(?<type>[^"'\s>]*)/iu;
+const TYPE_ATTRIBUTE_PATTERN = /\btype\s*=\s*["']?(?<type>[^"'\s>]*)/iu;
 
 export function inlineScriptProblems(filePath: string, markup: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const { groups } of markup.matchAll(scriptPattern)) {
+  for (const { groups } of markup.matchAll(SCRIPT_PATTERN)) {
     const { attributes = '', code = '' } = groups ?? {};
-    const type = typeAttributePattern.exec(attributes)?.groups?.type ?? '';
+    const type = TYPE_ATTRIBUTE_PATTERN.exec(attributes)?.groups?.type ?? '';
     if (
-      sourceAttributePattern.test(attributes) ||
+      SOURCE_ATTRIBUTE_PATTERN.test(attributes) ||
       !codeTypes.has(type.toLowerCase()) ||
       !codeWithoutTemplates(code.trim()).includes('\n')
     ) {

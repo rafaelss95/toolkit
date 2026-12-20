@@ -45,7 +45,7 @@ const animationKeywords = new Set<string>([
   'step-end',
   'step-start',
 ]);
-const colorFunctionPattern = /\b(?:hsl|hsla|hwb|lab|lch|oklab|oklch|rgb|rgba)\(/iu;
+const COLOR_FUNCTION_PATTERN = /\b(?:hsl|hsla|hwb|lab|lch|oklab|oklch|rgb|rgba)\(/iu;
 const colorPropertyNames = new Set<string>([
   'accent-color',
   'background',
@@ -59,17 +59,17 @@ const colorPropertyNames = new Set<string>([
   'stroke',
   'text-decoration-color',
 ]);
-const declarationPattern = /([a-z-]+)\s*:\s*([^;{}]+)/giu;
+const DECLARATION_PATTERN = /([a-z-]+)\s*:\s*([^;{}]+)/giu;
 const gradientPrefixes = [
   'color-mix(',
   'conic-gradient(',
   'linear-gradient(',
   'radial-gradient(',
 ] as const;
-const hexColorPattern = /#[0-9a-f]{3,8}\b/iu;
-const pixelOrEmPattern = /\d(?:px|em)\b/iu;
-const pixelPattern = /\dpx\b/iu;
-const variablePattern = /var\([^)]*\)/gu;
+const HEX_COLOR_PATTERN = /#[0-9a-f]{3,8}\b/iu;
+const PIXEL_OR_EM_PATTERN = /\d(?:px|em)\b/iu;
+const PIXEL_PATTERN = /\dpx\b/iu;
+const VARIABLE_PATTERN = /var\([^)]*\)/gu;
 
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -134,7 +134,7 @@ function colorProblems(
 
 function declarationsIn(text: string): ReadonlyArray<CssDeclaration> {
   const declarations: CssDeclaration[] = [];
-  for (const [, property = '', value = ''] of text.matchAll(declarationPattern)) {
+  for (const [, property = '', value = ''] of text.matchAll(DECLARATION_PATTERN)) {
     declarations.push({ property: property.toLowerCase(), value: value.trim() });
   }
   return declarations;
@@ -152,7 +152,7 @@ function fontProblems(
 
 function hasForbiddenUnit(property: string, value: string): boolean {
   const isLetterSpacing = property === 'letter-spacing' || property.startsWith('--letter-spacing-');
-  const pattern = isLetterSpacing ? pixelPattern : pixelOrEmPattern;
+  const pattern = isLetterSpacing ? PIXEL_PATTERN : PIXEL_OR_EM_PATTERN;
   return pattern.test(value);
 }
 
@@ -171,8 +171,8 @@ function isBorderProperty(property: string): boolean {
 }
 
 function isInvalidBorderValue(value: string): boolean {
-  const remaining = value.replaceAll(variablePattern, ' ').replaceAll(/\d*\.?\d+rem\b/giu, ' ');
-  if (hexColorPattern.test(remaining) || colorFunctionPattern.test(remaining)) {
+  const remaining = value.replaceAll(VARIABLE_PATTERN, ' ').replaceAll(/\d*\.?\d+rem\b/giu, ' ');
+  if (HEX_COLOR_PATTERN.test(remaining) || COLOR_FUNCTION_PATTERN.test(remaining)) {
     return true;
   }
   const words = remaining.match(/[a-z]+/giu) ?? [];
@@ -190,8 +190,8 @@ function isVariableColor(property: string, value: string): boolean {
   if (!gradientPrefixes.some((prefix) => normalized.startsWith(prefix))) {
     return false;
   }
-  const remaining = value.replaceAll(variablePattern, ' ');
-  return !hexColorPattern.test(remaining) && !colorFunctionPattern.test(remaining);
+  const remaining = value.replaceAll(VARIABLE_PATTERN, ' ');
+  return !HEX_COLOR_PATTERN.test(remaining) && !COLOR_FUNCTION_PATTERN.test(remaining);
 }
 
 type CssDeclaration = { property: string; value: string };

@@ -6,12 +6,12 @@ import { join } from 'node:path';
 import { reportProblems } from '#source/checks/report';
 
 const GITLEAKS_VERSION = '8.30.1';
-const archiveName = `gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz`;
-const checksumsName = `gitleaks_${GITLEAKS_VERSION}_checksums.txt`;
-const releaseAddress = `https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}`;
+const ARCHIVE_NAME = `gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz`;
+const CHECKSUMS_NAME = `gitleaks_${GITLEAKS_VERSION}_checksums.txt`;
+const RELEASE_ADDRESS = `https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}`;
 
 async function download(name: string): Promise<Buffer> {
-  const response = await fetch(`${releaseAddress}/${name}`);
+  const response = await fetch(`${RELEASE_ADDRESS}/${name}`);
   if (!response.ok) {
     throw new Error(`${name} answers ${String(response.status)}`);
   }
@@ -25,10 +25,10 @@ function run(program: string, parameters: ReadonlyArray<string>, folder: string)
 
 function scan(archive: Buffer): number {
   const folder = mkdtempSync(join(tmpdir(), 'gitleaks-'));
-  writeFileSync(join(folder, archiveName), archive);
+  writeFileSync(join(folder, ARCHIVE_NAME), archive);
   const extractExitCode = run(
     'tar',
-    ['--extract', '--file', archiveName, '--gzip', 'gitleaks'],
+    ['--extract', '--file', ARCHIVE_NAME, '--gzip', 'gitleaks'],
     folder,
   );
   return extractExitCode === 0
@@ -36,9 +36,9 @@ function scan(archive: Buffer): number {
     : extractExitCode;
 }
 
-const checksums = await download(checksumsName);
-const archive = await download(archiveName);
+const checksums = await download(CHECKSUMS_NAME);
+const archive = await download(ARCHIVE_NAME);
 const digest = createHash('sha256').update(archive).digest('hex');
-process.exitCode = checksums.toString('utf8').split('\n').includes(`${digest}  ${archiveName}`)
+process.exitCode = checksums.toString('utf8').split('\n').includes(`${digest}  ${ARCHIVE_NAME}`)
   ? scan(archive)
-  : reportProblems([`${archiveName} does not match the checksums of its release`]);
+  : reportProblems([`${ARCHIVE_NAME} does not match the checksums of its release`]);

@@ -9,10 +9,10 @@ import { fixturePage } from '#tests/pages/fixture-page';
 const BUTTON_BODY = '<main><button class="buy" type="button">Buy</button></main>';
 const MOVING_STYLE =
   'main { padding: 40px; } .buy:hover { background: gold; translate: 0 -2px; } .buy:active { translate: 0 2px; }';
-const smoothStyle = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
+const SMOOTH_STYLE = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
 
 test('a control that eases into its hover and its press has no problem', async () => {
-  const page = await fixturePage(smoothStyle, BUTTON_BODY, { hasReducedMotion: false });
+  const page = await fixturePage(SMOOTH_STYLE, BUTTON_BODY, { hasReducedMotion: false });
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
@@ -79,7 +79,7 @@ test('one control stands for every other with the same look, and a covered one i
 });
 
 test('with reduced motion a control stays in place', async () => {
-  const moving = await fixturePage(smoothStyle, BUTTON_BODY);
+  const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
   await expect(reducedMotionProblems(moving)).resolves.toEqual([
     'the button "Buy" moves under the pointer with reduced motion',
   ]);

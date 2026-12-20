@@ -4,18 +4,18 @@ import { startLineNumber } from '#source/checks/css-tree';
 
 const MILLISECONDS_PER_SECOND = 1000;
 const PIXELS_PER_REM = 16;
-const tokenPattern = /^--(?<kind>duration|font-size|radius|space)-(?<size>\d+)$/u;
+const TOKEN_PATTERN = /^--(?<kind>duration|font-size|radius|space)-(?<size>\d+)$/u;
 const unitFactors = new Map<string, number>([
   ['ms', 1],
   ['px', 1],
   ['rem', PIXELS_PER_REM],
   ['s', MILLISECONDS_PER_SECOND],
 ]);
-const valuePattern = /^(?<amount>-?[\d.]+)(?<unit>[a-z]*)$/u;
+const VALUE_PATTERN = /^(?<amount>-?[\d.]+)(?<unit>[a-z]*)$/u;
 
 export function tokenSizeProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  parse(style).walkDecls(tokenPattern, (declaration) => {
+  parse(style).walkDecls(TOKEN_PATTERN, (declaration) => {
     const size = sizeOf(declaration);
     if (size == null || Math.abs(size.named - size.written) < 1) {
       return;
@@ -29,8 +29,8 @@ export function tokenSizeProblems(filePath: string, style: string): ReadonlyArra
 }
 
 function sizeOf({ prop, value }: Declaration): TokenSize | null {
-  const named = Number(tokenPattern.exec(prop)?.groups?.size);
-  const { amount, unit = '' } = valuePattern.exec(value.trim())?.groups ?? {};
+  const named = Number(TOKEN_PATTERN.exec(prop)?.groups?.size);
+  const { amount, unit = '' } = VALUE_PATTERN.exec(value.trim())?.groups ?? {};
   const factor = unitFactors.get(unit);
   return amount == null || factor == null ? null : { named, written: Number(amount) * factor };
 }

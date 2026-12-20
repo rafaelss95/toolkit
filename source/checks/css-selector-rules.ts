@@ -7,7 +7,7 @@ enum FrameKind {
 }
 
 const PSEUDO_ELEMENT_PREFIX_LENGTH = 2;
-const globalPseudoElementPattern = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
+const GLOBAL_PSEUDO_ELEMENT_PATTERN = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
 const logicalPseudoNames = new Set<string>(['has', 'is', 'not', 'where']);
 const statePseudoNames = new Set<string>([
   'active',
@@ -140,7 +140,7 @@ function isClassBasedCompound(compound: string): boolean {
 
 function isClassBasedSelector(selector: string): boolean {
   const normalized = selector.replaceAll(/\s+/gu, ' ').trim();
-  if (normalized === UNIVERSAL_RESET_SELECTOR || globalPseudoElementPattern.test(normalized)) {
+  if (normalized === UNIVERSAL_RESET_SELECTOR || GLOBAL_PSEUDO_ELEMENT_PATTERN.test(normalized)) {
     return true;
   }
   const complexes = splitTopLevel(selector);

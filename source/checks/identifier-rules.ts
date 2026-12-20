@@ -3,12 +3,12 @@ import { blankedStrings } from '#source/checks/css-text';
 import { isCssFile, isMarkupFile, isScriptWithCommonModuleFile } from '#source/checks/file-kinds';
 
 const elementLookup = ['getElement', 'ById('].join('');
-const hexColorPattern = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
-const pageAnchorReferencePattern = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
-const referencePattern =
+const HEX_COLOR_PATTERN = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
+const PAGE_ANCHOR_REFERENCE_PATTERN = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
+const REFERENCE_PATTERN =
   /\b(?:aria-controls|aria-describedby|aria-errormessage|aria-labelledby|for)="([^"]*)"/gu;
 const SKIP_LINK_TARGET = 'content';
-const svgReferencePattern = /(?:href="#|url\(#)([A-Za-z_][\w-]*)/gu;
+const SVG_REFERENCE_PATTERN = /(?:href="#|url\(#)([A-Za-z_][\w-]*)/gu;
 
 export function identifierProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const files = sourceTexts.filter(
@@ -57,15 +57,15 @@ function fileIdentifierProblems(
 function referencedIdentifiers(files: ReadonlyArray<SourceText>): ReadonlySet<string> {
   const allowed = new Set<string>([SKIP_LINK_TARGET]);
   for (const file of files) {
-    for (const [, value = ''] of file.text.matchAll(referencePattern)) {
+    for (const [, value = ''] of file.text.matchAll(REFERENCE_PATTERN)) {
       for (const name of value.split(/\s+/u)) {
         allowed.add(name);
       }
     }
-    for (const [, name = ''] of file.text.matchAll(svgReferencePattern)) {
+    for (const [, name = ''] of file.text.matchAll(SVG_REFERENCE_PATTERN)) {
       allowed.add(name);
     }
-    for (const [, name = ''] of file.text.matchAll(pageAnchorReferencePattern)) {
+    for (const [, name = ''] of file.text.matchAll(PAGE_ANCHOR_REFERENCE_PATTERN)) {
       allowed.add(name);
     }
   }
@@ -80,7 +80,7 @@ function styleIdentifierProblems(
   for (const [, name = ''] of blankedStrings(file.text).matchAll(
     /(?:^|[^-\w#])#([A-Za-z_][\w-]*)/gu,
   )) {
-    if (allowed.has(name) || hexColorPattern.test(name)) {
+    if (allowed.has(name) || HEX_COLOR_PATTERN.test(name)) {
       continue;
     }
     problems.push(`${file.filePath} selects #${name}`);

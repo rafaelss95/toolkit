@@ -8,7 +8,7 @@ import { configuration } from '#source/configuration';
 
 const COMMENT_MARK_LENGTH = 2;
 const ESCAPED_PAIR_LENGTH = 2;
-const accentPattern = /[áàâãéêíóôõúç]/iu;
+const ACCENT_PATTERN = /[áàâãéêíóôõúç]/iu;
 const britishSpellings = new Set<string>([
   'analyse',
   'apologise',
@@ -81,7 +81,7 @@ export function languageProblems(filePath: string, text: string): ReadonlyArray<
   const scanned = isMarkdownFile(filePath) ? markdownProse(text) : codeRegions(text);
   const problems: string[] = [];
   const portugueseWord = listedWord(scanned, portugueseWords);
-  if (accentPattern.test(scanned)) {
+  if (ACCENT_PATTERN.test(scanned)) {
     problems.push(`${filePath} uses Portuguese outside ${configuration().copyFile}`);
   } else if (portugueseWord != null) {
     problems.push(`${filePath} uses the Portuguese word ${portugueseWord}`);

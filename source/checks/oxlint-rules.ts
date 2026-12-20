@@ -23,7 +23,7 @@ const allowedMagicNumberIgnoreOptions = new Set<string>([
   'ignoreReadonlyClassProperties',
   'ignoreTypeIndexes',
 ]);
-const exceptionRowPattern = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
+const EXCEPTION_ROW_PATTERN = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
 const requiredMagicNumberOptions = new Map<string, boolean>([
@@ -137,7 +137,7 @@ function isSameNumberList(values: unknown, expected: ReadonlyArray<number>): boo
 function lintExceptionReasons(text: string): ReadonlyMap<string, string> {
   const reasons = new Map<string, string>();
   for (const line of text.split('\n')) {
-    const [, rule, reason = ''] = exceptionRowPattern.exec(line.trim()) ?? [];
+    const [, rule, reason = ''] = EXCEPTION_ROW_PATTERN.exec(line.trim()) ?? [];
     if (rule != null) {
       reasons.set(rule, reason);
     }

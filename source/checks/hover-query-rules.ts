@@ -6,9 +6,9 @@ import {
   startLineNumber,
 } from '#source/checks/css-tree';
 
-const hoverPattern = /(?<!:not\()(?<!:not\([^)]*):hover\b/u;
-const desktopPartPattern = /::-webkit-scrollbar/u;
-const hoverQueryPattern = /\(\s*hover\s*:/u;
+const HOVER_PATTERN = /(?<!:not\()(?<!:not\([^)]*):hover\b/u;
+const DESKTOP_PART_PATTERN = /::-webkit-scrollbar/u;
+const HOVER_QUERY_PATTERN = /\(\s*hover\s*:/u;
 
 export function hoverQueryProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems = new Map<string, string>();
@@ -16,10 +16,10 @@ export function hoverQueryProblems(filePath: string, style: string): ReadonlyArr
     const selector = closestRule(declaration)?.selector ?? '';
     if (
       problems.has(selector) ||
-      !hoverPattern.test(selector) ||
-      desktopPartPattern.test(selector) ||
+      !HOVER_PATTERN.test(selector) ||
+      DESKTOP_PART_PATTERN.test(selector) ||
       mediaConditions(declaration).some((condition) =>
-        everyQueryNeeds(condition, hoverQueryPattern),
+        everyQueryNeeds(condition, HOVER_QUERY_PATTERN),
       )
     ) {
       return;

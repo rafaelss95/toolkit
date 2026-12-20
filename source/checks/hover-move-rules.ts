@@ -3,9 +3,9 @@ import { parse } from 'postcss';
 import { closestRule, startLineNumber } from '#source/checks/css-tree';
 import { isAstroFile } from '#source/checks/file-kinds';
 
-const combinatorPattern = /\s+|>|\+|~/u;
-const hoveredPattern = /(?<!:not\():hover\b/u;
-const hoverDescendantPattern = /:hover\s+(.+)$/u;
+const COMBINATOR_PATTERN = /\s+|>|\+|~/u;
+const HOVERED_PATTERN = /(?<!:not\():hover\b/u;
+const HOVER_DESCENDANT_PATTERN = /:hover\s+(.+)$/u;
 const moveProperties = new Set<string>(['rotate', 'scale', 'transform', 'translate']);
 const STILL_VALUE = 'none';
 
@@ -42,8 +42,8 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
-      const [, inside = ''] = hoverDescendantPattern.exec(selector) ?? [];
-      const target = inside.split(combinatorPattern).at(-1) ?? '';
+      const [, inside = ''] = HOVER_DESCENDANT_PATTERN.exec(selector) ?? [];
+      const target = inside.split(COMBINATOR_PATTERN).at(-1) ?? '';
       if (target.length === 0 || passThroughSelectors.has(target)) {
         continue;
       }
@@ -58,7 +58,7 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
 function isHovered(declaration: Declaration): boolean {
   let rule = closestRule(declaration);
   while (rule != null) {
-    if (hoveredPattern.test(rule.selector)) {
+    if (HOVERED_PATTERN.test(rule.selector)) {
       return true;
     }
     rule = closestRule(rule);

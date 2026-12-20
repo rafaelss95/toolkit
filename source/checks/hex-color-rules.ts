@@ -5,7 +5,7 @@ import { configuration } from '#source/configuration';
 
 const allowedHexLinePatterns = [/name="theme-color"/u, /type="color"/u] as const;
 const checkedRootNames = new Set<string>(['source', 'src']);
-const hexColorPattern = /#[0-9a-f]{3,8}\b/iu;
+const HEX_COLOR_PATTERN = /#[0-9a-f]{3,8}\b/iu;
 
 export function hexColorProblems(
   root: string,
@@ -22,7 +22,7 @@ export function hexColorProblems(
       continue;
     }
     for (const [lineIndex, line] of text.split('\n').entries()) {
-      if (!hexColorPattern.test(line) || isAllowedHexLine(path, line)) {
+      if (!HEX_COLOR_PATTERN.test(line) || isAllowedHexLine(path, line)) {
         continue;
       }
       problems.push(

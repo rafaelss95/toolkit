@@ -9,10 +9,10 @@ import { isAstroFile, isCopyFile, isScriptFile, relativePath } from '#source/che
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const copyKeyPattern = /^[a-z][a-zA-Z0-9]*$/u;
-const countStringPattern = /\bString\((\w*[Cc]ount)\)/gu;
-const iconCharacterPattern = /(?![©®])[\p{Extended_Pictographic}★☆]/u;
-const placeholderPattern = /\{\w+\}/u;
+const COPY_KEY_PATTERN = /^[a-z][a-zA-Z0-9]*$/u;
+const COUNT_STRING_PATTERN = /\bString\((\w*[Cc]ount)\)/gu;
+const ICON_CHARACTER_PATTERN = /(?![©®])[\p{Extended_Pictographic}★☆]/u;
+const PLACEHOLDER_PATTERN = /\{\w+\}/u;
 const skippedConsumerFolders = ['source/checks/', 'tests/'] as const;
 
 export function copyProblems(
@@ -35,7 +35,7 @@ export function copyProblems(
   const keys = copyTextKeys(copyFile.text);
   const consumerText = consumers.map(({ text }) => text).join('\n');
   for (const key of keys) {
-    if (!copyKeyPattern.test(key)) {
+    if (!COPY_KEY_PATTERN.test(key)) {
       problems.push(`${copyPath} text key ${key} must be English camelCase`);
     }
     if (
@@ -144,13 +144,13 @@ function copyTextProblems(copyPath: string, text: string): ReadonlyArray<string>
       `${copyPath} text key ${key} has a placeholder, use a function that takes the value`,
     );
   }
-  for (const [, count = ''] of text.matchAll(countStringPattern)) {
+  for (const [, count = ''] of text.matchAll(COUNT_STRING_PATTERN)) {
     problems.push(
       `${copyPath} writes ${count} with String(), use countedText or countForm of @rafaelss95/toolkit/counted-text, so the words agree with the count`,
     );
   }
   for (const [lineIndex, line] of text.split('\n').entries()) {
-    if (!iconCharacterPattern.test(line)) {
+    if (!ICON_CHARACTER_PATTERN.test(line)) {
       continue;
     }
     problems.push(`${copyPath} contains an icon character on line ${String(lineIndex + 1)}`);
@@ -230,7 +230,7 @@ function placeholderKeys(text: string): ReadonlyArray<string> {
     if (
       !typescript.isPropertyAssignment(property) ||
       !typescript.isStringLiteralLike(property.initializer) ||
-      !placeholderPattern.test(property.initializer.text)
+      !PLACEHOLDER_PATTERN.test(property.initializer.text)
     ) {
       continue;
     }

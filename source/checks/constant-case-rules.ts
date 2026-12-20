@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { isNumericLiteralExpression } from '#source/checks/numeric-literals';
 
-const constantCasePattern = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
+const CONSTANT_CASE_PATTERN = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
 const frameworkExportNames = new Set<string>(['DELETE', 'GET', 'PATCH', 'POST', 'PUT']);
 const fixedNamespaceNames = new Set<string>(['Math', 'Number']);
 
@@ -22,7 +22,7 @@ export function constantCaseProblems(
         continue;
       }
       const isFixed = isFixedValue(initializer);
-      const isConstantCase = constantCasePattern.test(name.text);
+      const isConstantCase = CONSTANT_CASE_PATTERN.test(name.text);
       if (isFixed && !isConstantCase) {
         problems.push(`${filePath} names the fixed value ${name.text} in camelCase`);
       } else if (!isFixed && isConstantCase) {
@@ -62,7 +62,7 @@ function isFixedArithmetic(expression: typescript.Expression): boolean {
     );
   }
   if (typescript.isIdentifier(expression)) {
-    return constantCasePattern.test(expression.text);
+    return CONSTANT_CASE_PATTERN.test(expression.text);
   }
   if (typescript.isPropertyAccessExpression(expression)) {
     return isFixedNamespaceMember(expression);
@@ -87,8 +87,45 @@ function isFixedValue(expression: typescript.Expression | undefined): boolean {
       ? expression.expression
       : expression;
   return (
-    typescript.isStringLiteralLike(value) ||
+    isFixedText(value) ||
+    typescript.isRegularExpressionLiteral(value) ||
     isFixedDate(value) ||
+    isFixedPattern(value) ||
     (!typescript.isIdentifier(value) && isFixedArithmetic(value))
+  );
+}
+
+function isFixedPattern(expression: typescript.Expression): boolean {
+  return (
+    typescript.isNewExpression(expression) &&
+    typescript.isIdentifier(expression.expression) &&
+    expression.expression.text === 'RegExp' &&
+    (expression.arguments ?? []).every((argument) => isFixedPart(argument))
+  );
+}
+
+function isFixedPart(expression: typescript.Expression): boolean {
+  return (
+    isFixedText(expression) ||
+    (typescript.isIdentifier(expression) && CONSTANT_CASE_PATTERN.test(expression.text))
+  );
+}
+
+function isFixedText(expression: typescript.Expression): boolean {
+  if (typescript.isStringLiteralLike(expression)) {
+    return true;
+  }
+  if (
+    typescript.isTaggedTemplateExpression(expression) &&
+    typescript.isPropertyAccessExpression(expression.tag) &&
+    typescript.isIdentifier(expression.tag.expression) &&
+    expression.tag.expression.text === 'String' &&
+    expression.tag.name.text === 'raw'
+  ) {
+    return isFixedText(expression.template);
+  }
+  return (
+    typescript.isTemplateExpression(expression) &&
+    expression.templateSpans.every(({ expression: part }) => isFixedPart(part))
   );
 }

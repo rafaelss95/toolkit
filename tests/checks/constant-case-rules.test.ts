@@ -14,20 +14,26 @@ test('a fixed value written in the code is named in upper case', () => {
     "const LAUNCH_DATE = new Date('2026-12-01T00:00:00-03:00');",
     'const SHIFT = -Math.trunc((DELAY_IN_MILLISECONDS * 2) / Math.PI);',
     "const eventName = 'checkout_clicked';",
+    'const namePattern = /^[a-z]+$/u;',
+    ['const tagPattern = new RegExp(`<$', "{TAG_NAME}>`, 'gu');"].join(''),
+    'const rawText = String.raw`\\d+`;',
     'const pageCount = 48;',
     '',
   ].join('\n');
   expect(problems(text)).toEqual([
     'values.ts names the fixed value eventName in camelCase',
+    'values.ts names the fixed value namePattern in camelCase',
+    'values.ts names the fixed value tagPattern in camelCase',
+    'values.ts names the fixed value rawText in camelCase',
     'values.ts names the fixed value pageCount in camelCase',
   ]);
 });
 
-test('a boolean, a list, an object, a pattern, or a computed value is named in camelCase', () => {
+test('a boolean, a list, an object, or a computed value is named in camelCase', () => {
   const text = [
     'const isPreview = false;',
     "const levels = ['simple', 'detailed'] as const;",
-    'const namePattern = /^[a-z]+$/u;',
+    "const userPattern = new RegExp(userText, 'u');",
     "const rootFolder = join(process.cwd(), 'src');",
     'const SIZES = { large: 2, small: 1 };',
     'const VISIT_SEARCH = location.search;',

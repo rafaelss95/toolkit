@@ -6,14 +6,14 @@ import { listFiles } from '#source/checks/files';
 const LARGEST_SAMPLE_IN_REM = 1000;
 const REM_IN_PIXELS = 16;
 const SAMPLE_OFFSET_IN_REM = 0.001;
-const conditionPattern = /\(([^()]*)\)/gu;
-const customMediaNamePattern = /--[\w-]+/gu;
-const customMediaPattern = /@custom-media\s+(--[\w-]+)\s+([^;]+);/gu;
-const featurePattern = /^([a-z-]+)(?:\s*:\s*([\w-]+))?$/u;
-const limitPattern = /^(max|min)-(height|width)\s*:\s*([\d.]+)(em|px|rem)$/u;
-const negationPattern = /^not\s+/u;
-const onlyPattern = /^only\s+/u;
-const rangePattern = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
+const CONDITION_PATTERN = /\(([^()]*)\)/gu;
+const CUSTOM_MEDIA_NAME_PATTERN = /--[\w-]+/gu;
+const CUSTOM_MEDIA_PATTERN = /@custom-media\s+(--[\w-]+)\s+([^;]+);/gu;
+const FEATURE_PATTERN = /^([a-z-]+)(?:\s*:\s*([\w-]+))?$/u;
+const LIMIT_PATTERN = /^(max|min)-(height|width)\s*:\s*([\d.]+)(em|px|rem)$/u;
+const NEGATION_PATTERN = /^not\s+/u;
+const ONLY_PATTERN = /^only\s+/u;
+const RANGE_PATTERN = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
 const sizeFeatureNames = new Set<string>(['height', 'orientation', 'width']);
 const BOOLEAN_FEATURE_VALUE = 'true';
 const OTHER_FEATURE_VALUE = '';
@@ -21,7 +21,7 @@ let projectDefinitions: ReadonlyMap<string, string> | null = null;
 
 export function customMediaDefinitions(text: string): ReadonlyMap<string, string> {
   const definitions = new Map<string, string>();
-  for (const [, name = '', query = ''] of text.matchAll(customMediaPattern)) {
+  for (const [, name = '', query = ''] of text.matchAll(CUSTOM_MEDIA_PATTERN)) {
     definitions.set(name, query.trim());
   }
   return definitions;
@@ -67,7 +67,7 @@ function compared(value: number, operator: string, limit: number): boolean {
 }
 
 function conditionTexts(text: string): ReadonlyArray<string> {
-  return Array.from(text.matchAll(conditionPattern), ([, inner = '']) => inner.trim());
+  return Array.from(text.matchAll(CONDITION_PATTERN), ([, inner = '']) => inner.trim());
 }
 
 function expandedText(
@@ -77,7 +77,7 @@ function expandedText(
   const parts = [...conditions];
   const seen = new Set<string>();
   for (const part of parts) {
-    for (const [name] of part.matchAll(customMediaNamePattern)) {
+    for (const [name] of part.matchAll(CUSTOM_MEDIA_NAME_PATTERN)) {
       const definition = definitions.get(name);
       if (definition == null || seen.has(name)) {
         continue;
@@ -92,7 +92,7 @@ function expandedText(
 function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>> {
   const valuesByName = new Map<string, Set<string>>();
   for (const inner of conditionTexts(text)) {
-    const [, name = '', value = BOOLEAN_FEATURE_VALUE] = featurePattern.exec(inner) ?? [];
+    const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
     if (name.length === 0 || sizeFeatureNames.has(name)) {
       continue;
     }
@@ -145,7 +145,7 @@ function matchesCondition(
     const sampleLength = size.dimension === 'height' ? sample.height : sample.width;
     return compared(sampleLength, size.operator, size.limitInRem);
   }
-  const [, name = '', value = BOOLEAN_FEATURE_VALUE] = featurePattern.exec(inner) ?? [];
+  const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
   if (name === 'orientation') {
     return (value === 'portrait') === sample.height >= sample.width;
   }
@@ -158,10 +158,10 @@ function matchesList(
   definitions: ReadonlyMap<string, string>,
 ): boolean {
   return splitTopLevel(list).some((query) => {
-    const words = query.trim().replace(onlyPattern, '');
-    const isNegated = negationPattern.test(words);
+    const words = query.trim().replace(ONLY_PATTERN, '');
+    const isNegated = NEGATION_PATTERN.test(words);
     const isMatch = words
-      .replace(negationPattern, '')
+      .replace(NEGATION_PATTERN, '')
       .split(/\s+and\s+/u)
       .every((condition) => matchesCondition(condition.trim(), sample, definitions));
     return isNegated !== isMatch;
@@ -184,12 +184,12 @@ function samples(text: string): ReadonlyArray<MediaSample> {
 
 function sizeCondition(inner: string): SizeCondition | null {
   const [, rangeDimension, operator = '', rangeLength = '', rangeUnit = ''] =
-    rangePattern.exec(inner) ?? [];
+    RANGE_PATTERN.exec(inner) ?? [];
   if (rangeDimension != null) {
     return { dimension: rangeDimension, limitInRem: lengthInRem(rangeLength, rangeUnit), operator };
   }
   const [, bound, limitDimension = '', limitLength = '', limitUnit = ''] =
-    limitPattern.exec(inner) ?? [];
+    LIMIT_PATTERN.exec(inner) ?? [];
   if (bound == null) {
     return null;
   }

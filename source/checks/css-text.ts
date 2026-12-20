@@ -1,7 +1,7 @@
 const COMMENT_MARK_LENGTH = 2;
 const ESCAPED_PAIR_LENGTH = 2;
-const innermostGroupPattern = /\([^()]*\)/gu;
-export const lengthPattern = /(?<![\w.-])-?\d*\.?\d+(?:em|px|rem)\b/u;
+const INNERMOST_GROUP_PATTERN = /\([^()]*\)/gu;
+export const LENGTH_PATTERN = /(?<![\w.-])-?\d*\.?\d+(?:em|px|rem)\b/u;
 
 export function blankedStrings(text: string): string {
   let result = '';
@@ -148,8 +148,8 @@ function skippedQuoteOrComment(text: string, index: number, end: number): number
 
 function topLevelValue(value: string): string {
   let current = value;
-  while (innermostGroupPattern.test(current)) {
-    current = current.replaceAll(innermostGroupPattern, '');
+  while (INNERMOST_GROUP_PATTERN.test(current)) {
+    current = current.replaceAll(INNERMOST_GROUP_PATTERN, '');
   }
   return current;
 }

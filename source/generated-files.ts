@@ -14,8 +14,8 @@ import {
 import { importedFiles } from '#source/import-graph';
 
 const STATUS_PREFIX_LENGTH = 3;
-const testFilePattern = /\.(?:spec|test)\.ts$/u;
-const textInputPattern = /\.(?:astro|css|ts)$/u;
+const TEST_FILE_PATTERN = /\.(?:spec|test)\.ts$/u;
+const TEXT_INPUT_PATTERN = /\.(?:astro|css|ts)$/u;
 
 export function baseFingerprint(root: string, output: GeneratedSettings, baseRef: string): string {
   const baseFiles = baseFileIdentities(root, baseRef);
@@ -73,7 +73,7 @@ export function inputPaths(
   const imported = new Set(importedPaths);
   return paths.filter(
     (path) =>
-      !testFilePattern.test(path) &&
+      !TEST_FILE_PATTERN.test(path) &&
       !startsWithAny(path, ignoredInputs) &&
       (imported.has(path) || startsWithAny(path, inputs)),
   );
@@ -126,7 +126,7 @@ function usedCopyIdentity(
   const { copyFile, copyObjects } = configurationAt(root);
   const consumerTexts: string[] = [];
   for (const path of importedPaths) {
-    if (path === copyFile || !textInputPattern.test(path)) {
+    if (path === copyFile || !TEXT_INPUT_PATTERN.test(path)) {
       continue;
     }
     consumerTexts.push(readFileSync(join(root, path), 'utf8'));

@@ -2,8 +2,8 @@ import typescript from 'typescript';
 import { isExit } from '#source/checks/syntax-tree';
 
 const builtinNamespaces = new Set<string>(['Math', 'Node', 'Number', 'Symbol']);
-const enumMemberPattern = /^[A-Z][A-Z\d_]*$/u;
-const enumNamePattern = /^[A-Z][A-Za-z]*$/u;
+const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
+const ENUM_NAME_PATTERN = /^[A-Z][A-Za-z]*$/u;
 const equalityOperators = new Set([
   typescript.SyntaxKind.EqualsEqualsEqualsToken,
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -221,8 +221,8 @@ function isEnumMember(expression: typescript.Expression): boolean {
     typescript.isPropertyAccessExpression(expression) &&
     typescript.isIdentifier(expression.expression) &&
     !builtinNamespaces.has(expression.expression.text) &&
-    enumNamePattern.test(expression.expression.text) &&
-    enumMemberPattern.test(expression.name.text)
+    ENUM_NAME_PATTERN.test(expression.expression.text) &&
+    ENUM_MEMBER_PATTERN.test(expression.name.text)
   );
 }
 

@@ -1,9 +1,9 @@
 import { isMarkupFile } from '#source/checks/file-kinds';
 
-const fieldPattern = /<(?:input|select|textarea)\b[^>]*>/giu;
+const FIELD_PATTERN = /<(?:input|select|textarea)\b[^>]*>/giu;
 const labelFreeInputTypes = new Set<string>(['button', 'hidden', 'image', 'reset', 'submit']);
-const labelPattern = /<label\b([^>]*)>[\s\S]*?<\/label\s*>/giu;
-const spreadPattern = /\{\s*\.\.\./u;
+const LABEL_PATTERN = /<label\b([^>]*)>[\s\S]*?<\/label\s*>/giu;
+const SPREAD_PATTERN = /\{\s*\.\.\./u;
 
 export function labelProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath)) {
@@ -11,7 +11,7 @@ export function labelProblems(filePath: string, text: string): ReadonlyArray<str
   }
   const labeledIds = new Set<string>();
   const labelRanges: LabelRange[] = [];
-  for (const match of text.matchAll(labelPattern)) {
+  for (const match of text.matchAll(LABEL_PATTERN)) {
     const [label, attributes = ''] = match;
     const target = attributeValue(attributes, 'for');
     if (target != null) {
@@ -20,7 +20,7 @@ export function labelProblems(filePath: string, text: string): ReadonlyArray<str
     labelRanges.push({ end: match.index + label.length, start: match.index });
   }
   const problems: string[] = [];
-  for (const match of text.matchAll(fieldPattern)) {
+  for (const match of text.matchAll(FIELD_PATTERN)) {
     const [field] = match;
     const isInsideLabel = labelRanges.some(
       ({ end, start }) => start < match.index && match.index < end,
@@ -43,7 +43,7 @@ function isLabeled(field: string, labeledIds: ReadonlySet<string>): boolean {
   const type = attributeValue(field, 'type');
   const id = attributeValue(field, 'id');
   return (
-    spreadPattern.test(field) ||
+    SPREAD_PATTERN.test(field) ||
     (type != null && labelFreeInputTypes.has(type)) ||
     attributeValue(field, 'aria-label') != null ||
     attributeValue(field, 'aria-labelledby') != null ||

@@ -3,7 +3,7 @@ import { join, normalize, relative, sep } from 'node:path';
 import { isRecord } from '#source/json-values';
 
 const TYPE_SCRIPT_EXTENSION = '.ts';
-const hashImportPattern = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](#[^"']+)["']/gu;
+const HASH_IMPORT_PATTERN = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](#[^"']+)["']/gu;
 
 export function importedFiles(
   root: string,
@@ -30,7 +30,7 @@ export function importedFiles(
 }
 
 export function hashImports(text: string): ReadonlyArray<string> {
-  return Array.from(text.matchAll(hashImportPattern), ([, specifier = '']) => specifier);
+  return Array.from(text.matchAll(HASH_IMPORT_PATTERN), ([, specifier = '']) => specifier);
 }
 
 export function packageImportAliases(packageText: string): ReadonlyArray<ImportAlias> {

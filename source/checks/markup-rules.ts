@@ -10,15 +10,15 @@ import { isAstroFile, isCopyFile, isMarkupFile } from '#source/checks/file-kinds
 import { configuration } from '#source/configuration';
 
 const MINIMUM_ATTRIBUTE_COUNT = 2;
-const attributeNamePattern = /(?:^|\s)([@A-Za-z_:][\w:.@-]*)(?=\s|=|$)/gu;
-const ariaDisabledPattern = /\saria-disabled="true"/u;
-const attributeValuePattern = /"[^"]*"|'[^']*'|\{[^}]*\}/gu;
-const disabledPattern = /\sdisabled(?:[\s=>]|\/>|$)/u;
-const embeddedBlockLinePattern = /\n?<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>\n?/giu;
-const letterPattern = /\p{L}/u;
-const controlTagPattern = /<(?:a|button|input|select|textarea)\b[^>]*>/gu;
-const tagPattern = /<([A-Za-z][\w.-]*)\b([^<>]*?)\/?>/gu;
-const visibleAttributeSuffixPattern =
+const ATTRIBUTE_NAME_PATTERN = /(?:^|\s)([@A-Za-z_:][\w:.@-]*)(?=\s|=|$)/gu;
+const ARIA_DISABLED_PATTERN = /\saria-disabled="true"/u;
+const ATTRIBUTE_VALUE_PATTERN = /"[^"]*"|'[^']*'|\{[^}]*\}/gu;
+const DISABLED_PATTERN = /\sdisabled(?:[\s=>]|\/>|$)/u;
+const EMBEDDED_BLOCK_LINE_PATTERN = /\n?<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>\n?/giu;
+const LETTER_PATTERN = /\p{L}/u;
+const CONTROL_TAG_PATTERN = /<(?:a|button|input|select|textarea)\b[^>]*>/gu;
+const TAG_PATTERN = /<([A-Za-z][\w.-]*)\b([^<>]*?)\/?>/gu;
+const VISIBLE_ATTRIBUTE_SUFFIX_PATTERN =
   /(?:alt|caption|confirmation|description|error|heading|hint|label|message|placeholder|prompt|reason|roledescription|status|summary|text|title|tooltip|valuetext)$/u;
 
 export function markupProblems(filePath: string, text: string): ReadonlyArray<string> {
@@ -37,7 +37,7 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   if (hasVisibleCopyNode(parse(markup).ast.body)) {
     problems.push(`${filePath} has visible text outside ${configuration().copyFile}`);
   }
-  const lines = template.replaceAll(embeddedBlockLinePattern, '').split('\n');
+  const lines = template.replaceAll(EMBEDDED_BLOCK_LINE_PATTERN, '').split('\n');
   if (lines.some((line, index) => line.trim().length === 0 && index < lines.length - 1)) {
     problems.push(`${filePath} has a blank line inside html`);
   }
@@ -60,15 +60,15 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
 function attributeNames(attributes: string): ReadonlyArray<string> {
   const names: string[] = [];
   for (const [, name = ''] of attributes
-    .replaceAll(attributeValuePattern, '')
-    .matchAll(attributeNamePattern)) {
+    .replaceAll(ATTRIBUTE_VALUE_PATTERN, '')
+    .matchAll(ATTRIBUTE_NAME_PATTERN)) {
     names.push(name.toLowerCase());
   }
   return names;
 }
 
 function firstUnsortedTag(markup: string): string | null {
-  for (const [, tagName = '', attributes = ''] of markup.matchAll(tagPattern)) {
+  for (const [, tagName = '', attributes = ''] of markup.matchAll(TAG_PATTERN)) {
     if (attributes.includes('{...')) {
       continue;
     }
@@ -85,10 +85,10 @@ function firstUnsortedTag(markup: string): string | null {
 }
 
 function hasUndescribedDisabledControl(markup: string): boolean {
-  for (const [tag] of markup.matchAll(controlTagPattern)) {
+  for (const [tag] of markup.matchAll(CONTROL_TAG_PATTERN)) {
     const isDisabled =
-      disabledPattern.test(tag.replaceAll(attributeValuePattern, '')) ||
-      ariaDisabledPattern.test(tag);
+      DISABLED_PATTERN.test(tag.replaceAll(ATTRIBUTE_VALUE_PATTERN, '')) ||
+      ARIA_DISABLED_PATTERN.test(tag);
     if (isDisabled && !tag.includes('aria-describedby')) {
       return true;
     }
@@ -97,7 +97,7 @@ function hasUndescribedDisabledControl(markup: string): boolean {
 }
 
 function hasLetters(text: string | null): boolean {
-  return text != null && letterPattern.test(text);
+  return text != null && LETTER_PATTERN.test(text);
 }
 
 function hasVisibleAttribute(value: unknown): boolean {
@@ -110,7 +110,7 @@ function hasVisibleAttribute(value: unknown): boolean {
       return false;
     }
     const plainName = name.replaceAll('-', '');
-    if (plainName !== 'value' && !visibleAttributeSuffixPattern.test(plainName)) {
+    if (plainName !== 'value' && !VISIBLE_ATTRIBUTE_SUFFIX_PATTERN.test(plainName)) {
       return false;
     }
     return isVisibleStringExpression(nodeProperty(attribute, 'value'));

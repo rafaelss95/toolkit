@@ -10,7 +10,7 @@ const selectors = {
   open: 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
   trigger: '[aria-haspopup]:not([aria-haspopup="false"])',
 } as const;
-const trailingMarkPattern = /(?:\.{3}|…|:)$/u;
+const TRAILING_MARK_PATTERN = /(?:\.{3}|…|:)$/u;
 
 export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<string>> {
   const address = page.url();
@@ -46,7 +46,7 @@ export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<st
 }
 
 function comparable(title: string): string {
-  return title.toLowerCase().replace(trailingMarkPattern, '').trim();
+  return title.toLowerCase().replace(TRAILING_MARK_PATTERN, '').trim();
 }
 
 async function menuProblems(
