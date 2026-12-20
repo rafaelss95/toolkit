@@ -6,6 +6,7 @@ test('a count of things is found, in words or in digits', () => {
     'All 3 children paint.': ['3 children'],
     'It runs at seven widths and on each of the four screens.': ['seven widths', 'four screens'],
     'It writes 5 small files.': ['5 small files'],
+    'Open the menu, followed by three menus.': ['three menus'],
     'Read the two guides.': ['the two guides'],
     'Three ripe red grapes are left.': ['Three ripe red grapes'],
   };
@@ -25,6 +26,8 @@ test('a measure, a limit, a pair in general, a date, and a version are left alon
     'One of three is ripe.',
     'The file has three and shows them.',
     'The bus stops at four.',
+    'The head takes 4 bytes.',
+    'Five plus two.',
   ];
   expect(lines.flatMap((line) => countedThings(line))).toEqual([]);
 });
