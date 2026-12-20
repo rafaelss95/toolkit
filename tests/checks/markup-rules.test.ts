@@ -117,6 +117,7 @@ test('a disabled control explains itself', () => {
 });
 
 test('a line breaks in its own block', () => {
+  expect(markupProblems('field.astro', '<textarea>{a}<br>{b}</textarea>\n')).toEqual([]);
   expect(markupProblems('first.astro', '<p>{first}<br />{second}</p>\n')).toEqual([
     'first.astro breaks a line with <br>, put each line in a block of its own',
   ]);

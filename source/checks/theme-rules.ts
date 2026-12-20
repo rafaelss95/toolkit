@@ -1,7 +1,7 @@
 import { styleSections } from '#source/checks/astro-sections';
 import { isAstroFile } from '#source/checks/file-kinds';
 
-const themeSelectorPattern = /\[data-theme\b/u;
+const themeSelectorPattern = /\[data-theme(?![\w-])/u;
 
 export function themeProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (

@@ -31,4 +31,5 @@ test('a project names the folders of its styles, and an empty choice fails', () 
   expect(styleFolderProblems(named)).toEqual([]);
   expect(styleFilePaths(named)).toEqual([`${named}/client/card.css`]);
   expect(styleFolderProblems(writeTree({ 'README.md': '' }))).toEqual([]);
+  expect(styleFolderProblems(writeTree({ 'pages/Card.astro': '' }))).toEqual([hint]);
 });

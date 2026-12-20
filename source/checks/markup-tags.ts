@@ -1,6 +1,21 @@
 const expressionText = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
 const valueText = `"[^"]*"|'[^']*'|${expressionText}`;
 export const attributeValuePattern = new RegExp(valueText, 'gu');
+const voidNames = new Set<string>([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+]);
 const openingTagPattern = new RegExp(
   `<(?<name>[A-Za-z][\\w.-]*)\\b(?:${valueText}|[^"'{}>])*>`,
   'gu',
@@ -16,7 +31,7 @@ export function markupTags(text: string): ReadonlyArray<MarkupTag> {
 }
 
 export function tagContent(text: string, { end, name, text: tag }: MarkupTag): string | null {
-  if (tag.endsWith('/>')) {
+  if (tag.endsWith('/>') || voidNames.has(name.toLowerCase())) {
     return null;
   }
   const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'giu');
@@ -32,7 +47,7 @@ export function tagContent(text: string, { end, name, text: tag }: MarkupTag): s
       return text.slice(end, index);
     }
   }
-  return text.slice(end);
+  return null;
 }
 
 export type MarkupTag = { end: number; name: string; start: number; text: string };

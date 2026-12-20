@@ -33,6 +33,10 @@ test('the right order, buttons of other groups, and other files are left alone',
     '  <Button tone={ButtonTone.SECONDARY}>{copy.text.cancel}</Button>',
     '  <Button tone={ButtonTone.PRIMARY}>{copy.text.save}</Button>',
     '</div>',
+    '<hr><input>',
+    '<div><Button tone={ButtonTone.PRIMARY} /></div>',
+    '<div><p><Button tone={ButtonTone.SECONDARY} /></p></div>',
+    '<p><Badge tone={BadgeTone.PRIMARY} /><Button tone={ButtonTone.SECONDARY} /></p>',
   ].join('\n');
   expect(buttonOrderProblems('Form.astro', markup)).toEqual([]);
   const reversed = '<p><A tone={T.PRIMARY} /><A tone={T.SECONDARY} /></p>';

@@ -2,6 +2,7 @@ import type { MarkupTag } from '#source/checks/markup-tags';
 import { isMarkupFile, isTsxFile } from '#source/checks/file-kinds';
 import { markupTags, tagContent } from '#source/checks/markup-tags';
 
+const buttonNamePattern = /^(?:button|\w*Button)$/u;
 const mainPattern = /=\{\s*\w+\.(?:DANGER|PRIMARY)\s*\}/u;
 const MAXIMUM_WRAPPER_COUNT = 2;
 const secondaryPattern = /=\{\s*\w+\.SECONDARY\s*\}/u;
@@ -11,9 +12,10 @@ export function buttonOrderProblems(filePath: string, text: string): ReadonlyArr
     return [];
   }
   const tags = markupTags(text);
-  const mainTags = tags.filter((tag) => mainPattern.test(tag.text));
+  const buttons = tags.filter(({ name }) => buttonNamePattern.test(name));
+  const mainTags = buttons.filter((tag) => mainPattern.test(tag.text));
   const problems: string[] = [];
-  for (const secondary of tags) {
+  for (const secondary of buttons) {
     if (
       !secondaryPattern.test(secondary.text) ||
       !mainTags.some((main) => main.start < secondary.start && areNear(text, tags, main, secondary))

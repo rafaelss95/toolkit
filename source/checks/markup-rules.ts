@@ -41,7 +41,7 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   if (lines.some((line, index) => line.trim().length === 0 && index < lines.length - 1)) {
     problems.push(`${filePath} has a blank line inside html`);
   }
-  if (/<br\b/iu.test(markup)) {
+  if (/<br\b/iu.test(markup.replaceAll(/<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu, ''))) {
     problems.push(`${filePath} breaks a line with <br>, put each line in a block of its own`);
   }
   if (isAstroFile(filePath) && /<img\b/u.test(markup)) {

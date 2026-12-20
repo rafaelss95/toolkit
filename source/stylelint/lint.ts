@@ -26,7 +26,9 @@ export function styleFilePaths(root: string): ReadonlyArray<string> {
 }
 
 export function styleFolderProblems(root: string): ReadonlyArray<string> {
-  const hasStyles = listFiles(root).some((filePath) => isCssFile(filePath));
+  const hasStyles = listFiles(root).some(
+    (filePath) => isCssFile(filePath) || isAstroFile(filePath),
+  );
   return hasStyles && styleFilePaths(root).length === 0
     ? ['no style sheet is in the folders of styleFolders, name theirs in toolkit.config.json']
     : [];

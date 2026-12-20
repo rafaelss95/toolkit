@@ -14,4 +14,7 @@ test('a component reads a token instead of styling a theme', () => {
 test('the attribute in the markup and a global sheet pass', () => {
   expect(themeProblems('Layout.astro', '<body data-theme="light"></body>\n')).toEqual([]);
   expect(themeProblems('theme.css', THEME_STYLE)).toEqual([]);
+  expect(
+    themeProblems('Toggle.astro', '<style>\n  [data-theme-toggle] { color: red; }\n</style>\n'),
+  ).toEqual([]);
 });

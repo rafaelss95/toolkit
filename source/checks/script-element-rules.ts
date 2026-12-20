@@ -1,10 +1,10 @@
 import { isAstroFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
 import { scriptTexts } from '#source/checks/syntax-tree';
 
-const classTokenPattern = /(?:^|[\s(+,>~])[\w-]*\.[A-Za-z]/u;
+const classTokenPattern = /(?:^|[\s()+,>\]~])[\w-]*\.[A-Za-z]/u;
 const hiddenElementNames = new Set<string>(['a', 'canvas', 'link', 'script', 'style']);
 const madeElementPattern = /\bcreateElement\(\s*['"`](?<name>[\w-]+)/gu;
-const markupTextPattern = /\.(?:innerHTML|outerHTML)\s*=(?!=)|\.insertAdjacentHTML\(/u;
+const markupTextPattern = /\.(?:innerHTML|outerHTML)\s*\+?=(?!=)|\.insertAdjacentHTML\(/u;
 const otherLookupPattern = /\.(?<name>getElementsByClassName|getElementsByTagName)\(/gu;
 const PAGE_FOLDER = 'src/';
 const selectorPattern =

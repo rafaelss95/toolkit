@@ -12,13 +12,15 @@ test('a script finds its elements by data-part and clones new ones', () => {
     problemsOf(PAGE_SCRIPT, [
       "document.querySelector('.menu-item');",
       "button.closest('li.open > a');",
+      'list.querySelector(\'[data-part="item"].active\');',
       "document.getElementsByTagName('menu');",
       "document.createElement('li');",
-      "list.innerHTML = '<li>Grapes</li>';",
+      "list.innerHTML += '<li>Grapes</li>';",
     ]),
   ).toEqual([
     '/shop/src/scripts/menu.ts looks for .menu-item by its class, use a data-part',
     '/shop/src/scripts/menu.ts looks for li.open > a by its class, use a data-part',
+    '/shop/src/scripts/menu.ts looks for [data-part="item"].active by its class, use a data-part',
     '/shop/src/scripts/menu.ts uses getElementsByTagName, use querySelector with a data-part',
     '/shop/src/scripts/menu.ts makes a <li> in a script, clone it from a <template>',
     '/shop/src/scripts/menu.ts writes markup as text in a script, clone it from a <template>',
