@@ -12,7 +12,12 @@ import {
 import { mergeMessage } from '#source/merge-message';
 import { waitingReasons, workflowStates } from '#source/merge-readiness';
 
-const { GITHUB_REPOSITORY, GITHUB_TOKEN, MERGE_TOKEN = '', REQUIRED_WORKFLOWS = '' } = process.env;
+const {
+  GITHUB_REPOSITORY,
+  GITHUB_TOKEN,
+  TOOLKIT_TOKEN = '',
+  REQUIRED_WORKFLOWS = '',
+} = process.env;
 
 function listedNames(text: string): ReadonlyArray<string> {
   return text.split(',').flatMap((name) => (name.trim().length === 0 ? [] : [name.trim()]));
@@ -76,8 +81,8 @@ async function readListing(repository: string, token: string): Promise<Listing> 
 
 async function hasMerged(repository: string, pullRequest: PullRequest): Promise<boolean> {
   const name = `#${String(pullRequest.number)}`;
-  if (MERGE_TOKEN.length === 0) {
-    print(`${name} stays open, since MERGE_TOKEN is empty`);
+  if (TOOLKIT_TOKEN.length === 0) {
+    print(`${name} stays open, since TOOLKIT_TOKEN is empty`);
     return false;
   }
   const { isSuccessful } = await squash(repository, pullRequest);
@@ -102,7 +107,7 @@ function squash(
     },
     method: 'PUT',
     path: `repos/${repository}/pulls/${String(number)}/merge`,
-    token: MERGE_TOKEN,
+    token: TOOLKIT_TOKEN,
   });
 }
 

@@ -23,4 +23,4 @@ jobs:
     with:
       required-workflows: CI
     secrets:
-      merge-token: ${{ secrets.MERGE_TOKEN }}
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

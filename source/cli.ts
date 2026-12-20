@@ -204,12 +204,12 @@ function runLint(): number {
 }
 
 function hasMainBranch(): boolean {
-  const verification = ['rev-parse', '--quiet', '--verify', MAIN_REFERENCE];
-  if (spawnSync('git', verification, { stdio: 'ignore' }).status === 0) {
+  const verificationArguments = ['rev-parse', '--quiet', '--verify', MAIN_REFERENCE];
+  if (spawnSync('git', verificationArguments, { stdio: 'ignore' }).status === 0) {
     return true;
   }
-  const download = ['fetch', '--depth=1', '--quiet', 'origin', `main:${MAIN_REFERENCE}`];
-  return spawnSync('git', download, { stdio: 'inherit' }).status === 0;
+  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `main:${MAIN_REFERENCE}`];
+  return spawnSync('git', downloadArguments, { stdio: 'inherit' }).status === 0;
 }
 
 function runNewTests(): number {

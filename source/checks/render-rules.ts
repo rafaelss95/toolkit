@@ -14,7 +14,7 @@ export function renderProblems(filePath: string, text: string): ReadonlyArray<st
   if (!isAstroFile(filePath) || hasUnclosedFrontmatter(text)) {
     return [];
   }
-  const markup = withoutEmbeddedBlocks(templateText(text));
+  const markup = withoutEmbeddedBlocks(templateText(text) ?? '');
   return [leakedRenderProblems(filePath, markup), enumChainProblems(filePath, markup)].flat();
 }
 

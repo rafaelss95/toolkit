@@ -20,4 +20,4 @@ jobs:
       pull-requests: write
     uses: rafaelss95/toolkit/.github/workflows/live-site.yml@main
     secrets:
-      undo-token: ${{ secrets.UPDATE_TOKEN }}
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

@@ -13,6 +13,7 @@ import { durationProblems } from '#source/checks/duration-rules';
 import { fontSizeProblems } from '#source/checks/font-size-rules';
 import { globalProblems } from '#source/checks/global-rules';
 import { componentHoverProblems, hoverMoveProblems } from '#source/checks/hover-move-rules';
+import { hoverQueryProblems } from '#source/checks/hover-query-rules';
 import { layerProblems } from '#source/checks/layer-rules';
 import { letterSpacingProblems } from '#source/checks/letter-spacing-rules';
 import { lineHeightProblems } from '#source/checks/line-height-rules';
@@ -21,7 +22,10 @@ import { fadeProblems, reducedMotionProblems } from '#source/checks/motion-rules
 import { pressProblems } from '#source/checks/press-rules';
 import { radiusProblems } from '#source/checks/radius-rules';
 import { ruleOrderProblems } from '#source/checks/rule-order-rules';
+import { selectedColorProblems } from '#source/checks/selected-color-rules';
 import { spacingProblems } from '#source/checks/spacing-rules';
+import { tokenSizeProblems } from '#source/checks/token-size-rules';
+import { userSelectProblems } from '#source/checks/user-select-rules';
 
 const PLUGIN_NAMESPACE = 'toolkit';
 const RULE_DOCUMENTATION_URL =
@@ -37,6 +41,7 @@ const styleChecks = [
   { check: fontSizeProblems, name: 'font-size-token' },
   { check: globalProblems, name: 'global-escape' },
   { check: hoverMoveProblems, name: 'hover-move' },
+  { check: hoverQueryProblems, name: 'hover-query' },
   { check: layerProblems, name: 'layer-token' },
   { check: letterSpacingProblems, name: 'letter-spacing-token' },
   { check: lineHeightProblems, name: 'line-height-token' },
@@ -47,8 +52,11 @@ const styleChecks = [
   { check: reducedMotionProblems, name: 'reduced-motion' },
   { check: ruleOrderProblems, name: 'rule-order' },
   { check: cssSpacingProblems, name: 'rule-spacing' },
+  { check: selectedColorProblems, name: 'selected-color' },
   { check: spacingProblems, name: 'spacing-token' },
+  { check: tokenSizeProblems, name: 'token-size' },
   { check: overrideProblems, name: 'unique-declaration' },
+  { check: userSelectProblems, name: 'user-select' },
   { check: cssProblems, name: 'values' },
 ] as const satisfies ReadonlyArray<StyleCheck>;
 

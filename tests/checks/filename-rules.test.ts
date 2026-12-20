@@ -22,6 +22,8 @@ test('components are PascalCase and every other file is kebab-case', () => {
   const filePaths = [
     '/repository/src/components/GiftCard.astro',
     '/repository/src/components/grape-card.astro',
+    '/repository/src/components/ArchiveDialog.astro',
+    '/repository/src/components/Dialog.astro',
     '/repository/src/components/cards/GiftCard.astro',
     '/repository/src/components/Cards/GiftCard.astro',
     '/repository/src/layouts/Base.astro',
@@ -45,6 +47,7 @@ test('components are PascalCase and every other file is kebab-case', () => {
   ];
   expect(filenameProblems(root, filePaths)).toEqual([
     'src/components/grape-card.astro must name the component in PascalCase',
+    'src/components/ArchiveDialog.astro must not end its name with Dialog, name the operation',
     'src/components/Cards/GiftCard.astro must use kebab-case folder names',
     'src/sections/final-call.astro must name the component in PascalCase',
     'src/pages/Uvas.astro must use kebab-case',

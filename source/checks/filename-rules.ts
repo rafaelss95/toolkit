@@ -9,6 +9,7 @@ const caseCheckedRootNames = new Set<string>([
   'tests',
 ]);
 const componentFolders = ['src/components/', 'src/layouts/', 'src/sections/'] as const;
+const dialogNamePattern = /^.+Dialog$/u;
 const extensionsPattern = /(?:\.[A-Za-z0-9]+)+$/u;
 const englishCheckedRootNames = new Set<string>(['public', 'src']);
 const kebabCasePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -63,6 +64,9 @@ function caseProblemFor(path: string, segments: ReadonlyArray<string>): string |
     return isComponent
       ? `${path} must name the component in PascalCase`
       : `${path} must use kebab-case`;
+  }
+  if (isComponent && dialogNamePattern.test(fileName)) {
+    return `${path} must not end its name with Dialog, name the operation`;
   }
   const isFolderValid = names
     .slice(1, -1)

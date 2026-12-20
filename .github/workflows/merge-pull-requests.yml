@@ -12,7 +12,7 @@ on:
         required: false
         type: string
     secrets:
-      merge-token:
+      toolkit-token:
         required: false
 
 jobs:
@@ -40,5 +40,5 @@ jobs:
       - run: node bin/toolkit.js merge
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          MERGE_TOKEN: ${{ secrets.merge-token }}
+          TOOLKIT_TOKEN: ${{ secrets.toolkit-token }}
           REQUIRED_WORKFLOWS: ${{ inputs.required-workflows }}

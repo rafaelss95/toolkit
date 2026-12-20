@@ -198,7 +198,7 @@ function templateUses(text: string): ReadonlyArray<KeyedUse> {
       visit(child, childField, [...ancestors, value]);
     }
   };
-  const markup = withoutEmbeddedBlocks(templateText(text));
+  const markup = withoutEmbeddedBlocks(templateText(text) ?? '');
   visit(parse(markup).ast.body, 'body', []);
   return uses;
 }

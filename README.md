@@ -158,7 +158,7 @@ It is off until a project copies `templates/update-branch.yml` and `templates/up
 - On each push to a pull request, it brings `main` into the branch, makes the generated files and the screenshots again, and pushes them. A conflict in a generated file takes the one of `main` and makes it again. A conflict in a file written by hand stops it, for a person to solve
 - A comment on the pull request shows each section that changed, before and after. The pictures come from the repository, so they only show in a public one
 - When `main` moves, the second workflow starts that update on every pull request that now conflicts
-- `UPDATE_TOKEN` is a fine-grained token of the repository owner that can write contents. Without it the push comes from the workflow itself, and GitHub starts no check on it
+- With the [token](#token), the push starts the checks. Without it the push comes from the workflow itself, and GitHub starts no check on it
 - `system-packages` and `artifact-paths`, both optional, install packages with `apt-get` and attach files to the run
 
 ## Live site
@@ -185,7 +185,11 @@ It is off until a project sets `liveSite` and copies `templates/live-site.yml` t
 
 <!-- end sorted -->
 
-A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
+A problem that stays for three tries opens an issue, which closes by itself once everything is right.
+
+When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
+
+Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
 
 ## Counted text
 
@@ -231,11 +235,15 @@ The automatic merge below writes the message itself and has neither problem.
 
 It is off until a project copies `templates/merge-pull-requests.yml` to `.github/workflows`. It runs when the CI ends and once an hour, and merges one pull request at a time.
 
-- `merge-token`, which the template reads from the secret `MERGE_TOKEN`, is a fine-grained token of the repository owner that can write contents and pull requests. Without it the workflow only lists what is ready. The token of the workflow does not work, because its push to `main` starts no other workflow
+- It merges with the [token](#token). Without it the workflow only lists what is ready, because a push to `main` with the token of the workflow starts no other workflow
 - `required-workflows` lists, with commas, the workflows that must have passed on the current commit of `main`
 - The CI of the project needs a job named `all-checks` that waits for every other job
 
 [docs/testing.md](docs/testing.md#automatic-merge) lists what makes a pull request ready. The commit keeps the title and the description, without the lines that credit a tool and without the summary of a review bot. To hold a pull request, convert it to a draft.
+
+## Token
+
+One token serves the automatic merge, the update of a branch, and the undo of the live site. It is a fine-grained token of the repository owner, only for that repository, with permission to write contents. The templates read it from the secret `TOOLKIT_TOKEN`. A project that keeps it under another name changes that line in its copy of the template.
 
 ## Secrets
 

@@ -24,6 +24,8 @@ import { missingKeyframeNames } from '#source/checks/css-rules';
 import { formatterCssProblems } from '#source/checks/css-spacing-rules';
 import { cssVariableProblems } from '#source/checks/css-variable-rules';
 import { folderDepthProblems } from '#source/checks/depth-rules';
+import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
+import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
 import {
   isAstroFile,
@@ -44,20 +46,27 @@ import { importCycleProblems, relativeImportProblems } from '#source/checks/impo
 import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
+import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { packageProblems } from '#source/checks/package-rules';
+import { pluralProblems } from '#source/checks/plural-rules';
 import { polarityScriptProblems, polarityStyleProblems } from '#source/checks/polarity-rules';
+import { proseProblems } from '#source/checks/prose-rules';
 import { pullRequestTemplateProblems } from '#source/checks/pull-request-template-rules';
 import { quantityNameProblems } from '#source/checks/quantity-rules';
 import { quoteProblems } from '#source/checks/quote-rules';
 import { referenceProblems } from '#source/checks/reference-rules';
 import { renderProblems } from '#source/checks/render-rules';
+import { repositoryProblems } from '#source/checks/repository-rules';
+import { submitButtonProblems } from '#source/checks/submit-button-rules';
 import { svgProblems } from '#source/checks/svg-rules';
 import { switchCaseBraceProblems } from '#source/checks/switch-case-rules';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { testConfigurationProblems } from '#source/checks/test-configuration-rules';
+import { testCopyProblems } from '#source/checks/test-copy-rules';
 import { testFileProblems } from '#source/checks/test-file-rules';
+import { tokenNameProblems } from '#source/checks/token-name-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
 import { constGapProblems, valueProblems } from '#source/checks/value-rules';
 import { vocabularyProblems } from '#source/checks/vocabulary-rules';
@@ -75,12 +84,16 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     copyProblems(root, sourceTexts),
     identifierProblems(sourceTexts),
     cssVariableProblems(sourceTexts),
+    dialogTitleProblems(sourceTexts),
     generatedAttributeProblems(root),
     hexColorProblems(root, sourceTexts),
     folderDepthProblems(root, filePaths),
     filenameProblems(root, filePaths),
     pullRequestTemplateProblems(root, filePaths),
+    repositoryProblems(root, sourceTexts),
+    testCopyProblems(sourceTexts),
     testFileProblems(root, filePaths),
+    tokenNameProblems(root, sourceTexts),
   ].flat();
   for (const file of sourceTexts) {
     problems.push(...fileProblems(root, file));
@@ -114,9 +127,11 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     languageProblems(filePath, text),
     markupProblems(filePath, text),
     packageProblems(filePath, text),
+    proseProblems(filePath, text),
     quoteProblems(filePath, text),
     referenceProblems(filePath, text),
     renderProblems(filePath, text),
+    submitButtonProblems(filePath, text),
     svgProblems(root, filePath, text),
     switchCaseBraceProblems(filePath, text),
     vocabularyProblems(filePath, text),
@@ -136,6 +151,9 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     controlFlowProblems(filePath, source),
     copyNumberProblems(filePath, source),
     conventionProblems(filePath, source),
+    emptyResultProblems(filePath, source),
+    listParameterProblems(filePath, source),
+    pluralProblems(filePath, source),
     polarityScriptProblems(filePath, source),
     quantityNameProblems(filePath, source),
     testConfigurationProblems(filePath, source),

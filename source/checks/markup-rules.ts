@@ -25,7 +25,7 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   if (!isMarkupFile(filePath) || isCopyFile(filePath) || hasUnclosedFrontmatter(text)) {
     return [];
   }
-  const template = templateText(text);
+  const template = templateText(text) ?? '';
   const markup = withoutEmbeddedBlocks(template);
   const problems: string[] = [];
   if (markup.includes('<!--')) {
@@ -49,7 +49,7 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   }
   const unsortedTag = firstUnsortedTag(markup);
   if (unsortedTag != null) {
-    problems.push(`${filePath} must sort html attributes alphabetically on <${unsortedTag}>`);
+    problems.push(`${filePath} must sort the attributes alphabetically on <${unsortedTag}>`);
   }
   return problems;
 }
@@ -66,7 +66,7 @@ function attributeNames(attributes: string): ReadonlyArray<string> {
 
 function firstUnsortedTag(markup: string): string | null {
   for (const [, tagName = '', attributes = ''] of markup.matchAll(tagPattern)) {
-    if (/^[A-Z]/u.test(tagName) || attributes.includes('{...')) {
+    if (attributes.includes('{...')) {
       continue;
     }
     const names = attributeNames(attributes);

@@ -10,7 +10,7 @@ Text shown to people lives in the copy file, `source/copy.ts` unless `toolkit.co
 
 Do not abbreviate names. Write `configuration`, not `config`. The allowed abbreviations are `alt`, `css`, `faq`, `href`, `html`, `id`, `json`, `og`, `src`, and `url`.
 
-Do not use an em dash in prose. Do not use a semicolon in prose. Do not use bold or capitals for emphasis in the middle of a sentence. Use a period or a comma and start a new sentence when you need a break.
+Start a new sentence when you need a break, also in a pull request and in a commit.
 
 ## Copy
 
@@ -28,19 +28,13 @@ An icon is an SVG component. An icon beside a text is one shared component that 
 
 Use an `enum` for a fixed set of values.
 
-A parameter is `ReadonlyArray<T>` unless the function changes it.
-
 Fuse a chain of array methods into one pass when the intermediate array is thrown away. Use a `for` loop with `push` when the fused callback would be hard to read.
 
 Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `is`, `has`, `can`, or `should`. A comparator takes `(one, other)`, including one declared as its own function.
 
 A numeric constant is named for what it measures. A duration names its time unit, such as `IN_MILLISECONDS` or `IN_SECONDS`. A size names its unit, such as `IN_REM`, `IN_PIXELS`, or `IN_PERCENT`. Two concepts that share a value still get two constants.
 
-A function returns `null` for an absent value.
-
 ## Markup
-
-Sort the props passed to a component alphabetically.
 
 A script finds an element through its `data-part` with `querySelector`.
 
@@ -68,15 +62,13 @@ A component keeps its own rules in its `<style>` block and imports its own behav
 
 ## Style sheets
 
-`user-select` carries `-webkit-user-select` beside it for Safari.
-
 A global style sheet in `src/styles` holds one concern. A global rule that would override a rule in another sheet belongs in that sheet instead.
 
 A global class never sets a property that a component sets on the same element. `scopedStyleStrategy: 'where'` gives a global class and a scoped class the same weight, so the CSS order would pick the winner, and that order changes when scripts or components change. So `.tooltip` leaves `position` to the element that carries it.
 
 A color or another value that changes with the theme is a token with its light value under `[data-theme="light"]` and its dark value under `[data-theme="dark"]`, on the element that carries the theme. A token that is the same in both themes sits on that element without the attribute. Components use the token and do not add a dark theme rule.
 
-Name a token by its role or by the color it holds, as in `--background`, `--text-soft`, or `--accent-ink`. Do not prefix tokens with the project name. Delete a token nothing reads.
+Name a token by its role or by the color it holds, as in `--background`, `--text-soft`, or `--accent-ink`.
 
 Where the space changes between siblings, group them in a wrapper with its own `gap`. An optical nudge uses `translate` or padding, and an overlap uses relative positioning.
 
@@ -104,7 +96,7 @@ Buttons, links, tabs, and thumbnails are controls, not cards. They keep their ow
 
 The motion runs only where `hover: hover` matches.
 
-Give `:hover` a `(hover: none)` fallback, because a tap leaves touch screens in the hover state.
+Give `:hover` a `(hover: none)` look where the touch screen would miss something without it.
 
 A component that follows the state of an element outside it reads an inherited custom property that the state sets, as a child reads `--panel-opacity` that its parent sets from `[data-open]`. A parent that needs another look of a component gives it a prop.
 
@@ -113,8 +105,6 @@ Cards placed side by side line up, so let the shorter card stretch and center it
 ## Files
 
 Name files and folders in English, except the Portuguese route files in `src/pages`.
-
-A style sheet or a doc stays under 1000 lines.
 
 Pick the image format by what the image is:
 
@@ -136,8 +126,6 @@ Run the project check, which includes `toolkit check`, before handing off a chan
 After changing visible layout or interaction, inspect the affected page in a browser at the relevant viewport and theme. Check both themes when the changed styles are shared. Review the browser console and the final diff. If a browser check cannot run, report the blocker and do not claim visual verification.
 
 ## Dependencies and commits
-
-Commit the lockfile.
 
 Pull requests are squash merged, and the squash commit takes the pull request title. Commits inside a branch can say anything.
 

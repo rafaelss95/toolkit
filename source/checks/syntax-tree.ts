@@ -3,6 +3,16 @@ import type { ScriptSection } from '#source/checks/astro-sections';
 import { frontmatterSection, scriptSections } from '#source/checks/astro-sections';
 import { isAstroFile, isScriptFile, isTsxFile } from '#source/checks/file-kinds';
 
+export function descendants(source: typescript.Node): ReadonlyArray<typescript.Node> {
+  const nodes: typescript.Node[] = [];
+  const visit = (node: typescript.Node): void => {
+    nodes.push(node);
+    typescript.forEachChild(node, visit);
+  };
+  visit(source);
+  return nodes;
+}
+
 export function isExit(statement: typescript.Statement): boolean {
   if (typescript.isBlock(statement)) {
     return statement.statements.length > 0 && statement.statements.every((entry) => isExit(entry));

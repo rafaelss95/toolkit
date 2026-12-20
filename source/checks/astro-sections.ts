@@ -48,13 +48,13 @@ export function styleSections(text: string): ReadonlyArray<string> {
   return sections;
 }
 
-export function templateText(text: string): string {
+export function templateText(text: string): string | null {
   if (!text.startsWith(FRONTMATTER_FENCE)) {
     return text;
   }
   const frontmatter = frontmatterSection(text);
   if (frontmatter == null) {
-    return '';
+    return null;
   }
   const body = text.slice(frontmatter.end + FRONTMATTER_CLOSING_FENCE.length);
   return body.startsWith('\n') ? body.slice(1) : body;

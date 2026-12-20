@@ -20,3 +20,22 @@ test('every custom property in use is declared', () => {
     'spin.css:3 uses undefined CSS custom property --color-red',
   ]);
 });
+
+test('a custom property that nothing reads is found', () => {
+  const sourceTexts = [
+    {
+      filePath: 'base.css',
+      text: ':root {\n  --gold: gold;\n  --paint-blue: blue;\n  --red: red;\n  --shine: 1;\n  --teal: teal;\n}\n.card { color: var(--gold); }\n',
+    },
+    {
+      filePath: 'paint.ts',
+      text: "element.style.color = 'var(--paint-' + name + ')';\nstyles.getPropertyValue('--shine');\n",
+    },
+    { filePath: 'docs/colors.md', text: 'Use `var(--red)`.\n' },
+    { filePath: 'tests/paint.test.ts', text: "expect(color).toBe('var(--teal)');\n" },
+  ];
+  expect(cssVariableProblems(sourceTexts)).toEqual([
+    'base.css declares --red and nothing reads it',
+    'base.css declares --teal and nothing reads it',
+  ]);
+});

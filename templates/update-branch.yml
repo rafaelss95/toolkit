@@ -29,4 +29,4 @@ jobs:
     with:
       branch: ${{ inputs.branch || github.head_ref }}
     secrets:
-      update-token: ${{ secrets.UPDATE_TOKEN }}
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

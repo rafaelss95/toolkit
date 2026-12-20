@@ -59,7 +59,7 @@ function astroCompositionLineNumbers(
   text: string,
   textPrefixes: ReadonlyArray<string>,
 ): ReadonlyArray<number> {
-  const template = templateText(text);
+  const template = templateText(text) ?? '';
   const templateOffset = text.length - template.length;
   const lineNumbers: number[] = [];
   const visit = (value: unknown, isInsidePlus: boolean): void => {

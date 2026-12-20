@@ -74,17 +74,17 @@ test('visible copy is found in attributes, expressions, and fragments', () => {
 
 test('html attributes are alphabetical', () => {
   expect(markupProblems('a.html', '<a href="/" class="link">{x}</a>\n')).toEqual([
-    'a.html must sort html attributes alphabetically on <a>',
+    'a.html must sort the attributes alphabetically on <a>',
   ]);
   expect(markupProblems('b.html', '<a class="link one" hidden href="/">{x}</a>\n')).toEqual([]);
   expect(
     markupProblems(
       'c.astro',
-      '<Card title={x} class="a" />\n<a {...rest} href="/" class="b"></a>\n',
+      '<Card class="a" title={x} />\n<a {...rest} href="/" class="b"></a>\n',
     ),
   ).toEqual([]);
   expect(markupProblems('d.astro', '<input type="checkbox" checked>\n')).toEqual([
-    'd.astro must sort html attributes alphabetically on <input>',
+    'd.astro must sort the attributes alphabetically on <input>',
   ]);
 });
 

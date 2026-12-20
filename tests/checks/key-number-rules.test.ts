@@ -6,7 +6,7 @@ function problems(path: string, lines: ReadonlyArray<string>): ReadonlyArray<str
 }
 
 test('a numeric constant that only fills one object property is written on the key', () => {
-  const text = [
+  const lines = [
     'const PAGE_WIDTH_IN_PIXELS = 720;',
     'const SCROLL_OFFSET_IN_PIXELS = -50;',
     "const SETTINGS_KEY = 'settings';",
@@ -15,14 +15,14 @@ test('a numeric constant that only fills one object property is written on the k
     'scroll({ [SETTINGS_KEY]: true, top: SCROLL_OFFSET_IN_PIXELS });',
     'resize({ width: changingWidth });',
   ];
-  expect(problems('tests/browser/viewport.spec.ts', text)).toEqual([
+  expect(problems('tests/browser/viewport.spec.ts', lines)).toEqual([
     'tests/browser/viewport.spec.ts names PAGE_WIDTH_IN_PIXELS only for the width key, write 720 on the key instead',
     'tests/browser/viewport.spec.ts names SCROLL_OFFSET_IN_PIXELS only for the top key, write -50 on the key instead',
   ]);
 });
 
 test('a numeric constant used in arithmetic, passed, compared, as a default, in a template string, twice, or exported stays', () => {
-  const text = [
+  const lines = [
     'const BORDER_IN_PIXELS = 2;',
     'const COLUMN_INDEX = 3;',
     'const DELAY_IN_MILLISECONDS = 300;',
@@ -45,24 +45,24 @@ test('a numeric constant used in arithmetic, passed, compared, as a default, in 
     'const box = { height: HEIGHT_IN_PIXELS, width: WIDTH_IN_PIXELS };',
     "const columns = { [COLUMN_INDEX]: 'name', TOTAL_IN_PIXELS };",
   ];
-  expect(problems('source/sizes.ts', text)).toEqual([]);
+  expect(problems('source/sizes.ts', lines)).toEqual([]);
 });
 
 test('an enum member, a property name, or a member read with the same name is not a use', () => {
-  const text = [
+  const lines = [
     'const HEIGHT_IN_PIXELS = 40;',
     'enum Size {',
     '  HEIGHT_IN_PIXELS = 1,',
     '}',
     'const sizes = { HEIGHT_IN_PIXELS: Size.HEIGHT_IN_PIXELS, tall: HEIGHT_IN_PIXELS };',
   ];
-  expect(problems('source/sizes.ts', text)).toEqual([
+  expect(problems('source/sizes.ts', lines)).toEqual([
     'source/sizes.ts names HEIGHT_IN_PIXELS only for the tall key, write 40 on the key instead',
   ]);
 });
 
 test('a frontmatter constant that only fills one attribute or one property is written on the key', () => {
-  const text = [
+  const lines = [
     '---',
     "import Chart from '#components/Chart.astro';",
     'const CHECK_STROKE_WIDTH_IN_PIXELS = 3;',
@@ -75,7 +75,7 @@ test('a frontmatter constant that only fills one attribute or one property is wr
     "<Chart options={{ 'aria-level': HEADING_LEVEL_NUMBER, gap: CHART_GAP_IN_PIXELS }} />",
     '<p>{labels.CHECK_STROKE_WIDTH_IN_PIXELS}</p>',
   ];
-  expect(problems('src/components/Check.astro', text)).toEqual([
+  expect(problems('src/components/Check.astro', lines)).toEqual([
     'src/components/Check.astro names CHECK_STROKE_WIDTH_IN_PIXELS only for the stroke-width key, write 3 on the key instead',
     'src/components/Check.astro names CHART_GAP_IN_PIXELS only for the gap key, write 8 on the key instead',
     'src/components/Check.astro names HEADING_LEVEL_NUMBER only for the aria-level key, write 2 on the key instead',
@@ -84,7 +84,7 @@ test('a frontmatter constant that only fills one attribute or one property is wr
 });
 
 test('a frontmatter constant used anywhere else in the template stays', () => {
-  const text = [
+  const lines = [
     '---',
     'const COLUMN_COUNT = 3;',
     'const GAP_IN_PIXELS = 8;',
@@ -103,45 +103,45 @@ test('a frontmatter constant used anywhere else in the template stays', () => {
     '<Chart options={{ GAP_IN_PIXELS, [OFFSET_IN_PIXELS]: true, 1: ROW_COUNT }} />',
     '<p>{sizes.SIZE_IN_PIXELS}</p>',
   ];
-  expect(problems('src/components/Grid.astro', text)).toEqual([]);
+  expect(problems('src/components/Grid.astro', lines)).toEqual([]);
 });
 
 test('a numeric constant that only fills one JSX attribute is written on the attribute', () => {
-  const text = [
+  const lines = [
     'const ICON_WIDTH_IN_PIXELS = 24;',
     'const ROW_COUNT = 3;',
     'export const icon = <Icon width={ICON_WIDTH_IN_PIXELS}>{ROW_COUNT}</Icon>;',
   ];
-  expect(problems('src/components/Icon.tsx', text)).toEqual([
+  expect(problems('src/components/Icon.tsx', lines)).toEqual([
     'src/components/Icon.tsx names ICON_WIDTH_IN_PIXELS only for the width key, write 24 on the key instead',
   ]);
 });
 
 test('a constant of a client script is read without the template', () => {
-  const text = [
+  const lines = [
     '<div data-part="card"></div>',
     '<script>',
     '  const DURATION_IN_MILLISECONDS = 300;',
     '  card.animate([], { duration: DURATION_IN_MILLISECONDS });',
     '</script>',
   ];
-  expect(problems('src/components/Card.astro', text)).toEqual([
+  expect(problems('src/components/Card.astro', lines)).toEqual([
     'src/components/Card.astro names DURATION_IN_MILLISECONDS only for the duration key, write 300 on the key instead',
   ]);
 });
 
 test('only scripts and components in the project folders are read', () => {
-  const script = ['const WIDTH_IN_PIXELS = 720;', 'resize({ width: WIDTH_IN_PIXELS });'];
-  const component = [
+  const scriptLines = ['const WIDTH_IN_PIXELS = 720;', 'resize({ width: WIDTH_IN_PIXELS });'];
+  const componentLines = [
     '---',
     'const WIDTH_IN_PIXELS = 720;',
     '---',
     '<rect width={WIDTH_IN_PIXELS} />',
   ];
-  expect(problems('brochure/build/cover.ts', script)).toEqual([]);
-  expect(problems('playwright.config.ts', script)).toEqual([]);
-  expect(problems('src/styles/theme.css', script)).toEqual([]);
-  expect(problems('src/sections/Hero.astro', component)).toEqual([
+  expect(problems('brochure/build/cover.ts', scriptLines)).toEqual([]);
+  expect(problems('playwright.config.ts', scriptLines)).toEqual([]);
+  expect(problems('src/styles/theme.css', scriptLines)).toEqual([]);
+  expect(problems('src/sections/Hero.astro', componentLines)).toEqual([
     'src/sections/Hero.astro names WIDTH_IN_PIXELS only for the width key, write 720 on the key instead',
   ]);
   expect(
