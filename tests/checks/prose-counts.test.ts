@@ -28,6 +28,7 @@ test('a measure, a limit, a pair in general, a date, and a version are left alon
     'The bus stops at four.',
     'The head takes 4 bytes.',
     'Five plus two.',
+    'It waits three continuous seconds.',
   ];
   expect(lines.flatMap((line) => countedThings(line))).toEqual([]);
 });

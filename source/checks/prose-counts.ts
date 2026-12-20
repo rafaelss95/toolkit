@@ -59,19 +59,9 @@ const measureWords = new Set<string>([
   'words',
   'years',
 ]);
-const singularWords = [
-  'bonus',
-  'bus',
-  'campus',
-  'focus',
-  'minus',
-  'plus',
-  'status',
-  'virus',
-] as const;
 const describingText = String.raw`(?:(?!(?:${linkWords.join('|')})\b)[a-z-]+\s+){0,2}?`;
 const countedPattern = new RegExp(
-  String.raw`(?<![\w.,-])(?:${knownSetText}|\b${COUNT_TEXT})\s+${describingText}(?<thing>(?!(?:${singularWords.join('|')})\b)[a-z-]*[a-z](?<![is])s|children|people)\b`,
+  String.raw`(?<![\w.,-])(?:${knownSetText}|\b${COUNT_TEXT})\s+${describingText}(?<thing>[a-z-]*[a-z](?<![isu])s|children|menus|people)\b`,
   'giu',
 );
 
