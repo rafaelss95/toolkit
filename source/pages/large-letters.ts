@@ -12,13 +12,10 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
     await page.setViewportSize({ height: 740, width });
     await page.reload();
     await settle(page);
-    const parkedNames = new Set(await page.evaluate(partsOffTheScreen, TOLERANCE_IN_PIXELS));
+    await page.evaluate(partsThatLeave, TOLERANCE_IN_PIXELS);
     await enlargeLetters(page, LARGE_LETTERS_RATIO);
     await settle(page);
-    for (const name of await page.evaluate(partsOffTheScreen, TOLERANCE_IN_PIXELS)) {
-      if (parkedNames.has(name)) {
-        continue;
-      }
+    for (const name of await page.evaluate(partsThatLeave, TOLERANCE_IN_PIXELS)) {
       problems.push(
         `"${name}" leaves the screen with letters twice as large at ${String(width)} pixels`,
       );
@@ -27,9 +24,10 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
   return problems;
 }
 
-function partsOffTheScreen(toleranceInPixels: number): ReadonlyArray<string> {
+function partsThatLeave(toleranceInPixels: number): ReadonlyArray<string> {
   const controlSelector = 'a, button, input, select, summary, textarea';
   const nameLengthInCharacters = 40;
+  const seenAttribute = 'data-toolkit-off-screen';
   const main = document.querySelector('main');
   const names = new Set<string>();
   for (const element of document.querySelectorAll<HTMLElement>('body *')) {
@@ -56,7 +54,12 @@ function partsOffTheScreen(toleranceInPixels: number): ReadonlyArray<string> {
     const isOutside =
       left < -toleranceInPixels || right > globalThis.innerWidth + toleranceInPixels;
     const isTooFull = isFixed && element.scrollWidth > element.clientWidth + toleranceInPixels;
-    if (scroller != null || width === 0 || (!isOutside && !isTooFull)) {
+    if (
+      scroller != null ||
+      width === 0 ||
+      (!isOutside && !isTooFull) ||
+      !element.toggleAttribute(seenAttribute)
+    ) {
       continue;
     }
     const text = element.textContent?.trim().replaceAll(/\s+/gu, ' ') ?? '';
