@@ -65,6 +65,14 @@ test('a notice whose shape only covers the last lines of a text does not count',
   await expect(contrastProblem(page, 'p')).resolves.toBeNull();
 });
 
+test('the letters of a field are measured against a fixed background', async () => {
+  const page = await fixturePage(
+    'main { position: relative; } input { background: none; border: 0; color: white; font-size: 16px; } .fixed { background: linear-gradient(black, black); inset: 0; position: fixed; }',
+    '<div class="fixed"></div><main><input aria-label="Fruit" value="Ripe grapes" /></main>',
+  );
+  await expect(contrastProblem(page, 'input')).resolves.toBeNull();
+});
+
 test('a text that does not show is not measured', async () => {
   const page = await fixturePage(
     '.hidden { display: none; } .clear { color: transparent; }',

@@ -53,7 +53,7 @@ function markOverlays(text: Element, name: string): void {
   document.head.append(pointerStyle);
   const letters = document.createRange();
   letters.selectNodeContents(text);
-  const lines = [...letters.getClientRects()];
+  const lines = [[...letters.getClientRects()], [...text.getClientRects()]].flat();
   for (const element of document.querySelectorAll('body *')) {
     element.removeAttribute(name);
     if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
