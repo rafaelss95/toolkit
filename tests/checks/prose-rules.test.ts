@@ -39,6 +39,8 @@ test('code, links, entities, labels, and other files are left alone', () => {
     '',
     'Fruit&nbsp;and wine use the NATO alphabet.',
     '',
+    '<!-- `pear`, `grape`, and `fig` -->',
+    '',
     '```sh',
     `pick; store ${emDash} **now**`,
     '```',

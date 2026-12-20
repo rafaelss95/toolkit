@@ -2,9 +2,12 @@ import type { Page, Route } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
 const MAXIMUM_TRIGGER_COUNT = 100;
+const menuPopups = new Set<string>(['menu', 'true']);
 const selectors = {
   dialog: 'dialog[open], [role="dialog"], [role="alertdialog"]',
+  menu: '[role="menu"]',
   menuItem: '[role="menuitem"]',
+  open: 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
   trigger: '[aria-haspopup]:not([aria-haspopup="false"])',
 } as const;
 const trailingMarkPattern = /(?:\.{3}|…|:)$/u;
@@ -15,40 +18,31 @@ export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<st
     void popup.close();
   });
   const stayOnPage = (route: Route): Promise<void> =>
-    route.request().isNavigationRequest() && route.request().url() !== address
+    route.request().isNavigationRequest() &&
+    withoutHash(route.request().url()) !== withoutHash(address)
       ? route.abort('aborted')
       : route.fallback();
   await page.route('**/*', stayOnPage);
   const problems: string[] = [];
   for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
-    await page.evaluate(markOpenDialogs, selectors.dialog);
-    const trigger = await page.evaluate(pressTrigger, { index, selectors });
-    if (trigger == null) {
+    const popup = await page.evaluate(targetTrigger, { index, selectors });
+    if (popup == null) {
       break;
     }
+    if (popup !== 'dialog' && !menuPopups.has(popup)) {
+      continue;
+    }
+    const name = await page.evaluate(pressTarget, selectors.open);
     await settle(page);
     problems.push(
-      ...(trigger.popup === 'dialog'
-        ? await titleProblems(page, trigger.name, address)
+      ...(popup === 'dialog'
+        ? titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog))
         : await menuProblems(page, index, address)),
     );
+    await reload(page, address);
   }
   await page.unroute('**/*', stayOnPage);
   return [...new Set(problems)];
-}
-
-function closeDialogs(selector: string): boolean {
-  for (const dialog of document.querySelectorAll('dialog[open]')) {
-    if (!(dialog instanceof HTMLDialogElement)) {
-      continue;
-    }
-    dialog.close();
-  }
-  return ![...document.querySelectorAll<HTMLElement>(selector)].some(
-    (dialog) =>
-      dialog.dataset.toolkitBefore == null &&
-      dialog.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-  );
 }
 
 function comparable(title: string): string {
@@ -60,19 +54,19 @@ async function menuProblems(
   index: number,
   address: string,
 ): Promise<ReadonlyArray<string>> {
-  const itemCount = await page.evaluate(visibleCount, selectors.menuItem);
-  await restore(page, address);
+  const itemCount = await page.evaluate(targetMenuItem, { index: -1, selectors });
   const problems: string[] = [];
   for (let itemIndex = 0; itemIndex < itemCount; itemIndex += 1) {
-    await page.evaluate(pressTrigger, { index, selectors });
+    await reload(page, address);
+    await page.evaluate(targetTrigger, { index, selectors });
+    await page.evaluate(pressTarget, selectors.open);
     await settle(page);
-    await page.evaluate(markOpenDialogs, selectors.dialog);
-    const name = await page.evaluate(pressMenuItem, { index: itemIndex, selectors });
-    if (name == null) {
+    if (itemIndex >= (await page.evaluate(targetMenuItem, { index: itemIndex, selectors }))) {
       continue;
     }
+    const name = await page.evaluate(pressTarget, selectors.open);
     await settle(page);
-    problems.push(...(await titleProblems(page, name, address)));
+    problems.push(...titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog)));
   }
   return problems;
 }
@@ -100,74 +94,78 @@ function openedDialogTitle(selector: string): string | null {
   return null;
 }
 
-function markOpenDialogs(selector: string): void {
-  for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+function pressTarget(openSelector: string): string | null {
+  for (const element of document.querySelectorAll<HTMLElement>(openSelector)) {
     delete element.dataset.toolkitBefore;
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
       continue;
     }
     element.dataset.toolkitBefore = '';
   }
-}
-
-function pressMenuItem({ index, selectors: { menuItem } }: Press): string | null {
-  const items = [...document.querySelectorAll<HTMLElement>(menuItem)].filter((item) =>
-    item.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-  );
-  const item = items[index];
-  if (item == null) {
+  const target = document.querySelector<HTMLElement>('[data-toolkit-target]');
+  if (target == null) {
     return null;
   }
-  item.click();
-  return (item.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
+  delete target.dataset.toolkitTarget;
+  const name = (target.ariaLabel ?? target.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
+  target.click();
+  return name;
 }
 
-function pressTrigger({ index, selectors: { trigger } }: Press): PressedTrigger | null {
-  const triggers = document.querySelectorAll<HTMLElement>(trigger);
-  if (index >= triggers.length) {
-    return null;
-  }
-  const control = triggers[index];
-  const isPressable =
-    control?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) === true &&
-    !control.matches(':disabled, [aria-disabled="true"]');
-  if (isPressable) {
-    control.click();
-  }
-  return {
-    name: (control?.textContent ?? '').replaceAll(/\s+/gu, ' ').trim(),
-    popup: isPressable ? (control.getAttribute('aria-haspopup') ?? '') : 'none',
-  };
-}
-
-async function restore(page: Page, address: string): Promise<void> {
-  await page.keyboard.press('Escape');
-  if (await page.evaluate(closeDialogs, selectors.dialog)) {
-    return;
-  }
+async function reload(page: Page, address: string): Promise<void> {
   await page.goto(address, { waitUntil: 'load' });
   await settle(page);
 }
 
-async function titleProblems(
-  page: Page,
-  name: string,
-  address: string,
-): Promise<ReadonlyArray<string>> {
-  const title = await page.evaluate(openedDialogTitle, selectors.dialog);
-  await restore(page, address);
-  if (title == null || name.length === 0 || comparable(title) === comparable(name)) {
+function targetMenuItem({ index, selectors: { menu, menuItem } }: Target): number {
+  const items: HTMLElement[] = [];
+  for (const list of document.querySelectorAll<HTMLElement>(menu)) {
+    if (
+      list.dataset.toolkitBefore != null ||
+      !list.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    ) {
+      continue;
+    }
+    items.push(...list.querySelectorAll<HTMLElement>(menuItem));
+  }
+  const item = items[index];
+  if (item != null) {
+    item.dataset.toolkitTarget = '';
+  }
+  return items.length;
+}
+
+function targetTrigger({ index, selectors: { trigger } }: Target): string | null {
+  const control = document.querySelectorAll<HTMLElement>(trigger)[index];
+  if (control == null) {
+    return null;
+  }
+  const isPressable =
+    control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    !control.matches(':disabled, [aria-disabled="true"]');
+  if (!isPressable) {
+    return 'none';
+  }
+  control.dataset.toolkitTarget = '';
+  return control.getAttribute('aria-haspopup') ?? 'none';
+}
+
+function titleProblems(name: string | null, title: string | null): ReadonlyArray<string> {
+  if (
+    title == null ||
+    name == null ||
+    name.length === 0 ||
+    comparable(title) === comparable(name)
+  ) {
     return [];
   }
   return [`"${name}" opens the dialog "${title}", give both the same title`];
 }
 
-function visibleCount(selector: string): number {
-  return [...document.querySelectorAll(selector)].filter((element) =>
-    element.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-  ).length;
+function withoutHash(address: string): string {
+  const url = new URL(address);
+  url.hash = '';
+  return url.href;
 }
 
-type Press = { index: number; selectors: typeof selectors };
-
-type PressedTrigger = { name: string; popup: string };
+type Target = { index: number; selectors: typeof selectors };
