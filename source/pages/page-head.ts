@@ -92,11 +92,14 @@ function readHead(selectors: Readonly<Record<string, string>>): PageHead {
 async function readIcon(address: string): Promise<IconPicture | null> {
   const opaqueAlpha = 255;
   const channelCount = 4;
-  const response = await fetch(address);
-  if (!response.ok || response.headers.get('content-type') !== 'image/png') {
+  const response = await fetch(address).catch(() => null);
+  if (response?.ok !== true || response.headers.get('content-type') !== 'image/png') {
     return null;
   }
-  const bitmap = await createImageBitmap(await response.blob());
+  const bitmap = await createImageBitmap(await response.blob()).catch(() => null);
+  if (bitmap == null) {
+    return null;
+  }
   const { height, width } = bitmap;
   const context = new OffscreenCanvas(width, height).getContext('2d');
   context?.drawImage(bitmap, 0, 0);

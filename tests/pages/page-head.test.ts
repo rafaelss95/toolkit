@@ -4,6 +4,7 @@ import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { emptyPage, fixturePage } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
+const BROKEN_ICON_PATH = '/broken.png';
 const COMPLETE_HEAD =
   '<title>Grapes</title><meta name="description" content="Ripe"><meta property="og:title" content="Grapes"><meta property="og:description" content="Ripe"><meta property="og:image" content="https://grapes.example/share.jpg"><link rel="canonical" href="https://grapes.example/ripe/"><link rel="apple-touch-icon" href="/icon.png">';
 const ICON_PATH = '/icon.png';
@@ -14,6 +15,7 @@ const SMALL_ICON_SIDE_IN_PIXELS = 120;
 
 async function openHead(head: string, icon: Uint8Array): Promise<Page> {
   const siteAddress = await fixtureSite({
+    [BROKEN_ICON_PATH]: { body: 'not a picture', type: 'image/png' },
     [ICON_PATH]: { body: icon, type: 'image/png' },
     [PAGE_PATH]: {
       body: `<!doctype html><html lang="en"><head>${head}</head><body></body></html>`,
@@ -57,7 +59,7 @@ test('one right icon among others is enough', async () => {
   const page = await openHead(
     COMPLETE_HEAD.replace(
       '<link rel="apple-touch-icon"',
-      '<link rel="apple-touch-icon" href="/missing.png"><link rel="icon apple-touch-icon"',
+      '<link rel="apple-touch-icon" href="/missing.png"><link rel="apple-touch-icon" href="/broken.png"><link rel="apple-touch-icon" href="https://grapes.example/icon.png"><link rel="icon apple-touch-icon"',
     ),
     await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
   );

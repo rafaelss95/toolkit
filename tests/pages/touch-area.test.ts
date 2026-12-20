@@ -39,6 +39,15 @@ test('a control whose center is covered is measured where it still answers', asy
   ]);
 });
 
+test('a round control with a covered center is measured along its longest free line', async () => {
+  const page = await fixturePage(
+    `${STYLE} .holder { position: relative; } .round { border-radius: 50%; height: 100px; width: 100px; } .cover { background: gold; height: 100px; left: 40px; position: absolute; top: 0; width: 20px; }`,
+    '<main><div class="holder"><button class="round" type="button">Round</button><span class="cover"></span></div></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([]);
+});
+
 test('a link inside a sentence and a hidden control are left out', async () => {
   const page = await fixturePage(
     `${STYLE} .hidden { height: 10px; opacity: 0; }`,

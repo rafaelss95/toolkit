@@ -55,15 +55,23 @@ function touchArea(control: Element, { limitInPixels, starts }: AreaSearch): Tou
     const hit = document.elementFromPoint(leftInPixels, topInPixels);
     return hit != null && control.contains(hit);
   };
-  const start = starts
-    .flatMap(({ share }) =>
-      starts.map((other) => new DOMPoint(left + width * other.share, top + height * share)),
-    )
-    .find((point) => isHit(point.x, point.y));
-  if (start == null) {
+  const hits: DOMPoint[] = [];
+  for (const { share: topShare } of starts) {
+    for (const { share: leftShare } of starts) {
+      const point = new DOMPoint(
+        Math.floor(left + width * leftShare),
+        Math.floor(top + height * topShare),
+      );
+      if (!isHit(point.x, point.y)) {
+        continue;
+      }
+      hits.push(point);
+    }
+  }
+  if (hits.length === 0) {
     return null;
   }
-  const reach = (horizontalStep: number, verticalStep: number): number => {
+  const reach = (start: DOMPoint, horizontalStep: number, verticalStep: number): number => {
     let pointCount = 0;
     while (
       pointCount < limitInPixels &&
@@ -75,9 +83,9 @@ function touchArea(control: Element, { limitInPixels, starts }: AreaSearch): Tou
   };
   const name = control.getAttribute('aria-label') ?? control.textContent ?? '';
   return {
-    heightInPixels: reach(0, 1) + reach(0, -1) - 1,
+    heightInPixels: Math.max(...hits.map((hit) => reach(hit, 0, 1) + reach(hit, 0, -1) - 1)),
     name: name.replaceAll(/\s+/gu, ' ').trim(),
-    widthInPixels: reach(1, 0) + reach(-1, 0) - 1,
+    widthInPixels: Math.max(...hits.map((hit) => reach(hit, 1, 0) + reach(hit, -1, 0) - 1)),
   };
 }
 
