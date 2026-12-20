@@ -18,13 +18,13 @@ export async function isListedInSearch(page: Page): Promise<boolean> {
 export async function pageHeadProblems(page: Page): Promise<ReadonlyArray<string>> {
   const head = await page.evaluate(readHead, metaSelectors);
   if (!(await isListedInSearch(page))) {
-    return homeScreenIconProblems(page, head.homeScreenIcon);
+    return homeScreenIconProblems(page, head.homeScreenIcons);
   }
   return [
     textProblems(head),
     addressProblems(head, new URL(page.url()).pathname),
     await shareImageProblems(page, head.texts['og:image'] ?? ''),
-    await homeScreenIconProblems(page, head.homeScreenIcon),
+    await homeScreenIconProblems(page, head.homeScreenIcons),
   ].flat();
 }
 
@@ -34,17 +34,22 @@ function addressProblems({ canonicalAddress }: PageHead, path: string): Readonly
     : [`must name its production address with a canonical link that ends in ${path}`];
 }
 
-async function homeScreenIconProblems(page: Page, address: string): Promise<ReadonlyArray<string>> {
-  if (address.length === 0) {
+async function homeScreenIconProblems(
+  page: Page,
+  addresses: ReadonlyArray<string>,
+): Promise<ReadonlyArray<string>> {
+  if (addresses.length === 0) {
     return ['has no apple-touch-icon, the picture a phone shows for a saved page'];
   }
-  const icon = await page.evaluate(readIcon, address);
-  const isRight =
-    icon?.hasTransparency === false &&
-    icon.height === HOME_SCREEN_ICON_SIDE_IN_PIXELS &&
-    icon.width === HOME_SCREEN_ICON_SIDE_IN_PIXELS;
+  const icons = await Promise.all(addresses.map((address) => page.evaluate(readIcon, address)));
+  const hasRightIcon = icons.some(
+    (icon) =>
+      icon?.hasTransparency === false &&
+      icon.height === HOME_SCREEN_ICON_SIDE_IN_PIXELS &&
+      icon.width === HOME_SCREEN_ICON_SIDE_IN_PIXELS,
+  );
   const side = String(HOME_SCREEN_ICON_SIDE_IN_PIXELS);
-  return isRight
+  return hasRightIcon
     ? []
     : [`needs an apple-touch-icon of ${side} by ${side} pixels without transparency`];
 }
@@ -76,8 +81,10 @@ function readHead(selectors: Readonly<Record<string, string>>): PageHead {
   }
   return {
     canonicalAddress: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '',
-    homeScreenIcon:
-      document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')?.href ?? '',
+    homeScreenIcons: Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel~="apple-touch-icon"]'),
+      ({ href }) => href,
+    ),
     texts: Object.fromEntries(texts),
   };
 }
@@ -105,6 +112,6 @@ type IconPicture = { hasTransparency: boolean; height: number; width: number };
 
 type PageHead = {
   canonicalAddress: string;
-  homeScreenIcon: string;
+  homeScreenIcons: ReadonlyArray<string>;
   texts: Readonly<Record<string, string>>;
 };

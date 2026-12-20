@@ -17,12 +17,12 @@ test('every page that search engines may read is in the sitemap', async () => {
   ]);
 });
 
-test('a sitemap that only lists other sitemaps is followed', async () => {
+test('a sitemap that only lists other sitemaps is followed, also when it lists itself', async () => {
   const siteAddress = await fixtureSite({
     '/pages.xml': textFile('<urlset><url><loc>https://grapes.example/</loc></url></urlset>'),
     '/robots.txt': textFile(ROBOTS_TEXT),
     '/sitemap.xml': textFile(
-      '<sitemapindex><sitemap><loc>https://grapes.example/pages.xml</loc></sitemap><sitemap><loc>https://grapes.example/missing.xml</loc></sitemap></sitemapindex>',
+      '<sitemapindex><sitemap><loc>https://grapes.example/pages.xml</loc></sitemap><sitemap><loc>https://grapes.example/missing.xml</loc></sitemap><sitemap><loc>https://grapes.example/sitemap.xml</loc></sitemap></sitemapindex>',
     ),
   });
   await expect(searchFileProblems(siteAddress, ['/'])).resolves.toEqual([]);

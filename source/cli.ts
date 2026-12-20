@@ -11,6 +11,7 @@ const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
+const MAIN_REFERENCE = 'refs/remotes/origin/main';
 const newTestArguments = [
   'test',
   '--only-changed=origin/main',
@@ -167,7 +168,19 @@ function runLint(): number {
   );
 }
 
+function hasMainBranch(): boolean {
+  const verification = ['rev-parse', '--quiet', '--verify', MAIN_REFERENCE];
+  if (spawnSync('git', verification, { stdio: 'ignore' }).status === 0) {
+    return true;
+  }
+  const download = ['fetch', '--depth=1', '--quiet', 'origin', `main:${MAIN_REFERENCE}`];
+  return spawnSync('git', download, { stdio: 'inherit' }).status === 0;
+}
+
 function runNewTests(): number {
+  if (!hasMainBranch()) {
+    return reportProblems(['toolkit new-tests needs the main branch of origin to compare with']);
+  }
   return existsSync(PLAYWRIGHT_PATH)
     ? runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat())
     : reportProblems(['toolkit new-tests needs @playwright/test in the project']);

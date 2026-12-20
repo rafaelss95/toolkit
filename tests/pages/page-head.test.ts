@@ -53,6 +53,17 @@ test('an empty head lists everything a visitor and a search engine miss', async 
   ]);
 });
 
+test('one right icon among others is enough', async () => {
+  const page = await openHead(
+    COMPLETE_HEAD.replace(
+      '<link rel="apple-touch-icon"',
+      '<link rel="apple-touch-icon" href="/missing.png"><link rel="icon apple-touch-icon"',
+    ),
+    await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
+  );
+  await expect(pageHeadProblems(page)).resolves.toEqual([]);
+});
+
 test('a page out of the search only needs its icon', async () => {
   const page = await openHead(
     '<meta name="robots" content="noindex"><link rel="apple-touch-icon" href="/missing.png">',

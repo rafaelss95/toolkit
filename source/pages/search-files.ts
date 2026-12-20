@@ -26,19 +26,21 @@ export async function searchFileProblems(
 async function sitemapPaths(
   siteAddress: string,
   path: string,
+  openedPaths: ReadonlyArray<string> = [],
 ): Promise<ReadonlyArray<string> | null> {
-  const text = await siteText(siteAddress, path);
+  const text = openedPaths.includes(path) ? null : await siteText(siteAddress, path);
   if (text == null) {
     return null;
   }
   const paths: string[] = [];
   for (const [, address = ''] of text.matchAll(locationPattern)) {
     const { pathname } = new URL(address, siteAddress);
-    paths.push(
-      ...(text.includes('<sitemapindex')
-        ? ((await sitemapPaths(siteAddress, pathname)) ?? [])
-        : [pathname]),
-    );
+    if (!text.includes('<sitemapindex')) {
+      paths.push(pathname);
+      continue;
+    }
+    const innerPaths = await sitemapPaths(siteAddress, pathname, [openedPaths, path].flat());
+    paths.push(...(innerPaths ?? []));
   }
   return paths;
 }

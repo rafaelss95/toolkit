@@ -76,7 +76,7 @@ async function listedPaths(browser: Browser, siteAddress: string): Promise<Reado
   for (const { path } of configuration().pages) {
     const page = await openPage(browser, new URL(path, siteAddress).href);
     if (await isListedInSearch(page)) {
-      paths.push(path);
+      paths.push(new URL(page.url()).pathname);
     }
     await page.context().close();
   }

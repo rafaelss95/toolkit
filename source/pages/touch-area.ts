@@ -1,17 +1,29 @@
 import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
+const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
 const minimumArea = { heightInPixels: 44, widthInPixels: 24 } as const;
+const startShares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
 
 export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
   await settle(page);
-  const areas = await page.evaluate(smallTouchAreas, minimumArea);
-  return areas.flatMap(({ name, size: { heightInPixels, widthInPixels } }) =>
-    [
-      sideProblems(name, 'tall', heightInPixels, minimumArea.heightInPixels),
-      sideProblems(name, 'wide', widthInPixels, minimumArea.widthInPixels),
-    ].flat(),
-  );
+  const problems: string[] = [];
+  for (const control of await page.locator(CONTROL_SELECTOR).all()) {
+    const area = await control.evaluate(touchArea, {
+      limitInPixels: minimumArea.heightInPixels,
+      starts: startShares,
+    });
+    if (area == null) {
+      continue;
+    }
+    problems.push(
+      ...[
+        sideProblems(area.name, 'tall', area.heightInPixels, minimumArea.heightInPixels),
+        sideProblems(area.name, 'wide', area.widthInPixels, minimumArea.widthInPixels),
+      ].flat(),
+    );
+  }
+  return problems;
 }
 
 function sideProblems(
@@ -27,52 +39,50 @@ function sideProblems(
       ];
 }
 
-function smallTouchAreas(minimum: AreaSize): ReadonlyArray<TouchArea> {
-  const selector = 'a[href], button, summary, [role="button"], [role="tab"]';
-  const sideCount = 2;
-  const reachOf = (control: Element, horizontalStep: number, verticalStep: number): number => {
-    const { height, left, top, width } = control.getBoundingClientRect();
+function touchArea(control: Element, { limitInPixels, starts }: AreaSearch): TouchArea | null {
+  const isInSentence =
+    getComputedStyle(control).display === 'inline' &&
+    (control.parentElement?.textContent ?? '').trim() !== (control.textContent ?? '').trim();
+  if (
+    isInSentence ||
+    !control.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  ) {
+    return null;
+  }
+  control.scrollIntoView({ behavior: 'instant', block: 'center' });
+  const { height, left, top, width } = control.getBoundingClientRect();
+  const isHit = (leftInPixels: number, topInPixels: number): boolean => {
+    const hit = document.elementFromPoint(leftInPixels, topInPixels);
+    return hit != null && control.contains(hit);
+  };
+  const start = starts
+    .flatMap(({ share }) =>
+      starts.map((other) => new DOMPoint(left + width * other.share, top + height * share)),
+    )
+    .find((point) => isHit(point.x, point.y));
+  if (start == null) {
+    return null;
+  }
+  const reach = (horizontalStep: number, verticalStep: number): number => {
     let pointCount = 0;
-    while (pointCount < minimum.heightInPixels) {
-      const hit = document.elementFromPoint(
-        left + width / sideCount + pointCount * horizontalStep,
-        top + height / sideCount + pointCount * verticalStep,
-      );
-      if (!control.contains(hit) || hit == null) {
-        break;
-      }
+    while (
+      pointCount < limitInPixels &&
+      isHit(start.x + pointCount * horizontalStep, start.y + pointCount * verticalStep)
+    ) {
       pointCount += 1;
     }
     return pointCount;
   };
-  const areas: TouchArea[] = [];
-  for (const control of document.querySelectorAll(selector)) {
-    const isInSentence =
-      getComputedStyle(control).display === 'inline' &&
-      (control.parentElement?.textContent ?? '').trim() !== (control.textContent ?? '').trim();
-    if (
-      isInSentence ||
-      !control.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-    ) {
-      continue;
-    }
-    control.scrollIntoView({ behavior: 'instant', block: 'center' });
-    const widthInPixels = reachOf(control, 1, 0) + reachOf(control, -1, 0) - 1;
-    const heightInPixels = reachOf(control, 0, 1) + reachOf(control, 0, -1) - 1;
-    const isLarge =
-      heightInPixels >= minimum.heightInPixels - 1 && widthInPixels >= minimum.widthInPixels - 1;
-    if (isLarge || widthInPixels <= 0) {
-      continue;
-    }
-    const name = control.getAttribute('aria-label') ?? control.textContent ?? '';
-    areas.push({
-      name: name.replaceAll(/\s+/gu, ' ').trim(),
-      size: { heightInPixels, widthInPixels },
-    });
-  }
-  return areas;
+  const name = control.getAttribute('aria-label') ?? control.textContent ?? '';
+  return {
+    heightInPixels: reach(0, 1) + reach(0, -1) - 1,
+    name: name.replaceAll(/\s+/gu, ' ').trim(),
+    widthInPixels: reach(1, 0) + reach(-1, 0) - 1,
+  };
 }
 
-type AreaSize = { heightInPixels: number; widthInPixels: number };
+type AreaSearch = { limitInPixels: number; starts: ReadonlyArray<StartShare> };
 
-type TouchArea = { name: string; size: AreaSize };
+type StartShare = { share: number };
+
+type TouchArea = { heightInPixels: number; name: string; widthInPixels: number };

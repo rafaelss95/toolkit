@@ -28,6 +28,17 @@ test('what covers a control makes its area smaller, and what it adds makes it la
   ]);
 });
 
+test('a control whose center is covered is measured where it still answers', async () => {
+  const page = await fixturePage(
+    `${STYLE} .holder { position: relative; } .cover { background: gold; bottom: 0; height: 30px; left: 0; position: absolute; width: 80px; }`,
+    '<main><div class="holder"><button type="button">Covered</button><span class="cover"></span></div></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([
+    '"Covered" answers a finger on an area 14 pixels tall, and it needs 44',
+  ]);
+});
+
 test('a link inside a sentence and a hidden control are left out', async () => {
   const page = await fixturePage(
     `${STYLE} .hidden { height: 10px; opacity: 0; }`,
