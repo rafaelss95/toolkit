@@ -51,28 +51,29 @@ function markOverlays(text: Element, name: string): void {
   const pointerStyle = document.createElement('style');
   pointerStyle.textContent = '* { pointer-events: auto !important; }';
   document.head.append(pointerStyle);
-  const lines = [...text.getClientRects()];
+  const letters = document.createRange();
+  letters.selectNodeContents(text);
+  const lines = [...letters.getClientRects()];
   for (const element of document.querySelectorAll('body *')) {
     element.removeAttribute(name);
     if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
       continue;
     }
     const layer = element.getBoundingClientRect();
-    const covered = lines.find(
+    const coveredLines = lines.filter(
       ({ bottom, left, right, top }) =>
         left < layer.right && right > layer.left && top < layer.bottom && bottom > layer.top,
     );
-    if (covered == null) {
-      element.toggleAttribute(name, true);
-      continue;
-    }
-    const stack = document.elementsFromPoint(
-      (Math.max(covered.left, layer.left) + Math.min(covered.right, layer.right)) / sideCount,
-      (Math.max(covered.top, layer.top) + Math.min(covered.bottom, layer.bottom)) / sideCount,
-    );
-    const layerIndex = stack.findIndex((item) => element.contains(item));
-    const textIndex = stack.findIndex((item) => item.contains(text) || text.contains(item));
-    element.toggleAttribute(name, layerIndex !== -1 && layerIndex < textIndex);
+    const isOnTop = coveredLines.some(({ bottom, left, right, top }) => {
+      const stack = document.elementsFromPoint(
+        (Math.max(left, layer.left) + Math.min(right, layer.right)) / sideCount,
+        (Math.max(top, layer.top) + Math.min(bottom, layer.bottom)) / sideCount,
+      );
+      const layerIndex = stack.findIndex((item) => element.contains(item));
+      const textIndex = stack.findIndex((item) => item.contains(text) || text.contains(item));
+      return layerIndex !== -1 && layerIndex < textIndex;
+    });
+    element.toggleAttribute(name, coveredLines.length === 0 || isOnTop);
   }
   pointerStyle.remove();
 }

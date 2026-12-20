@@ -57,6 +57,14 @@ test('the shadow of a floating notice does not count, and a fixed background doe
   await expect(contrastProblem(behind, 'p')).resolves.toContain('p has 100% of its letters');
 });
 
+test('a notice whose shape only covers the last lines of a text does not count', async () => {
+  const page = await fixturePage(
+    'main { background: linear-gradient(white, white); } p { color: rgb(100 100 100); line-height: 40px; width: 120px; } .fixed { background: rgb(0 0 0 / 60%); clip-path: polygon(0 60%, 100% 60%, 100% 100%, 0 100%); height: 120px; left: 8px; position: fixed; top: 16px; width: 120px; }',
+    '<div class="fixed"></div><main><p>Ripe grapes fill the whole basket</p></main>',
+  );
+  await expect(contrastProblem(page, 'p')).resolves.toBeNull();
+});
+
 test('a text that does not show is not measured', async () => {
   const page = await fixturePage(
     '.hidden { display: none; } .clear { color: transparent; }',
