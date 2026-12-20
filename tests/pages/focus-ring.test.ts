@@ -38,11 +38,13 @@ test('a box around a control never cuts its focus ring', async () => {
       '.roomy { overflow: hidden; padding: 8px; }',
       '.strip { display: flex; overflow-x: auto; }',
       'a:focus-visible, button:focus-visible { outline: 3px solid red; outline-offset: 2px; }',
+      '.glow { box-shadow: 0 1px 2px gray; } .glow:focus-visible { box-shadow: 0 0 0 4px red; outline: none; }',
     ].join('\n'),
-    '<main><p class="notice"><a href="/privacy/">Read more</a></p><p class="roomy"><button>Close</button></p><div class="strip"><button aria-label="First" class="chip">1</button></div><a class="free" href="/grapes/">Grapes</a></main>',
+    '<main><p class="roomy"><a class="note" href="/terms/">Terms</a></p><p class="notice"><a class="note" href="/privacy/">Read more</a></p><p class="notice"><button class="glow">Glow</button></p><p class="roomy"><button>Close</button></p><div class="strip"><button aria-label="First" class="chip">1</button></div><a class="free" href="/grapes/">Grapes</a></main>',
   );
   await expect(focusRingProblems(page)).resolves.toEqual([
     '<a> "Read more" has its focus ring cut by a box around it, give the box room or move the ring inside',
+    '<button> "Glow" has its focus ring cut by a box around it, give the box room or move the ring inside',
     '<button> "First" has its focus ring cut by a box around it, give the box room or move the ring inside',
   ]);
 });

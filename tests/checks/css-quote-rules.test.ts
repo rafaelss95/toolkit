@@ -19,6 +19,7 @@ test('single quotes, a text with an apostrophe, and the charset pass', () => {
   const style = [
     '@charset "UTF-8";',
     ".card[data-tone='red'] { color: var(--red); }",
+    '.card::after { content: \'say "hi"\'; }',
     '.card::before { content: "it\'s"; }',
   ].join('\n');
   expect(cssQuoteProblems('card.css', style)).toEqual([]);
