@@ -18,6 +18,10 @@ export function listFiles(root: string): ReadonlyArray<string> {
   return (gitFilePaths(root) ?? collectFilePaths(root)).toSorted();
 }
 
+export function listFolderFiles(folder: string): ReadonlyArray<string> {
+  return collectFilePaths(folder).toSorted();
+}
+
 export function readSourceTexts(root: string): ReadonlyArray<SourceText> {
   return listFiles(root).map((filePath) => ({ filePath, text: readFileSync(filePath, 'utf8') }));
 }

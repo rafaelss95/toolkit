@@ -78,7 +78,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 <!-- sorted -->
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
-- `toolkit built-assets` fails on an image that no built page shows
+- `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
 - `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, and asset-usage
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
@@ -101,7 +101,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
-- `toolkit types` runs the TypeScript compiler, and `astro check` in an Astro project
+- `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 

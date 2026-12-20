@@ -8,6 +8,7 @@ import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
+import { largeLettersProblems } from '#source/pages/large-letters';
 import {
   launchBrowser,
   newPage,
@@ -25,6 +26,7 @@ import { skipLinkProblems } from '#source/pages/skip-link';
 import { textFitProblems } from '#source/pages/text-fit';
 import { themeProblems } from '#source/pages/theme';
 import { touchAreaProblems } from '#source/pages/touch-area';
+import { earlyVideoProblems, videoMotionProblems } from '#source/pages/videos';
 import { startPreviewServer } from '#source/preview-server';
 
 const PREVIEW_PORT_NUMBER = 4330;
@@ -37,12 +39,15 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
+  { check: earlyVideoProblems, options: { hasReducedMotion: false } },
+  { check: earlyVideoProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: hiddenImageProblems, options: {} },
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.TABLET } },
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
+  { check: largeLettersProblems, options: {} },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },
@@ -51,6 +56,7 @@ const pageChecks = [
   { check: textFitProblems, options: {} },
   { check: themeProblems, options: {} },
   { check: touchAreaProblems, options: { screen: PageScreen.PHONE } },
+  { check: videoMotionProblems, options: {} },
 ] as const satisfies ReadonlyArray<PageCheck>;
 const safariChecks = [
   { check: cardAlignmentProblems, options: { screen: PageScreen.PHONE } },

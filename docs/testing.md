@@ -7,7 +7,7 @@
 <!-- sorted -->
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
-- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads
+- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip on the project and fails on an unused file, export, or dependency
@@ -28,7 +28,7 @@
 - `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
-- `toolkit types` runs the TypeScript compiler, and in an Astro project also `astro check`, which reads the types in the components and fails on a hint
+- `toolkit types` runs `astro check` in an Astro project, which generates the types of the project, reads the ones in the components, and fails on a hint. Then it runs the TypeScript compiler
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
@@ -58,6 +58,7 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `control-motion.ts` hovers and presses one control of each look. A change without a transition fails, a press that shows nothing fails, and so does a control that moves with reduced motion
 - `icon-alignment.ts` checks that the drawing of an icon ends on the line of the text beside it, in every `data-part="text-with-icon"`
 - `images.ts` fails on an image that the first load downloads and hides, on each of the four screens, and on one that looks blurry on a phone with three screen pixels for each pixel of the page. A photo needs at least two of its own pixels for each pixel it fills, and an SVG always passes
+- `large-letters.ts` makes every letter twice as large, at 360, 700, and 1440 pixels. No link, button, or field may leave the screen, and what is fixed to the screen has to fit in it. A row that scrolls sideways is left out
 - `page-head.ts` checks the title, the description, the picture of a shared link, the canonical address, and the icon of a page saved on a phone. A page with `noindex` only needs the icon
 - `page-load.ts` fails on an error in the console, on a file from an origin the page does not list, and on a first load over its budget
 - `script-order.ts` checks that no script comes before what the first screen shows. A classic script has `defer` or `async`, and a module has `fetchpriority="low"`, which an Astro project adds to the built page with a middleware
@@ -67,6 +68,7 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `text-fit.ts` checks at 320, 360, and 390 pixels that every text stays in its box, also with letters 30% larger
 - `theme.ts` runs on a page with a `data-part="theme-toggle"`. A first visit follows the theme of the device, the button switches it, and the choice stays when the page loads again
 - `touch-area.ts` measures on the phone what answers a finger around the center of each link and button. It needs 44 pixels from top to bottom and 24 from side to side, so a text that covers the edge of a link counts against it. A link inside a sentence is left out
+- `videos.ts` fails on a video that downloads before the visitor reaches it, on the desktop and the phone, and on one that plays by itself with reduced motion
 
 In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, and touch checks, and looks for errors in the console.
 
@@ -166,6 +168,7 @@ The workflow runs the code of this repository and never the code of the pull req
 | `source/checks/identifier-rules.ts`            | An `id` is the skip target or the target of a reference, and a markup file gives it once                                                                                                                                                                                                                                                                                                                                       |
 | `source/checks/import-path-rules.ts`           | A name in `imports` of `package.json` leads to the same place in `paths` of `tsconfig.json`                                                                                                                                                                                                                                                                                                                                    |
 | `source/checks/import-rules.ts`                | Imports use `#` subpaths and do not form a cycle                                                                                                                                                                                                                                                                                                                                                                               |
+| `source/checks/inline-script-rules.ts`         | An inline script of a built page has no line break outside a template literal, run by `toolkit built-assets` after the build                                                                                                                                                                                                                                                                                                   |
 | `source/checks/key-number-rules.ts`            | A numeric constant never only fills one key or one attribute, since the key already says what the number is                                                                                                                                                                                                                                                                                                                    |
 | `source/checks/label-rules.ts`                 | Every form field has a label                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `source/checks/language-rules.ts`              | Code and docs are American English outside `source/copy.ts` and the route names                                                                                                                                                                                                                                                                                                                                                |

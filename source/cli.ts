@@ -170,6 +170,15 @@ function runChecks(): number {
   return exitCode;
 }
 
+function runAstroTypes(): number {
+  if (!existsSync(ASTRO_PATH)) {
+    return 0;
+  }
+  return existsSync(ASTRO_CHECK_FOLDER)
+    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
+    : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
+}
+
 function runFormatters(): number {
   const checkOption = isCheckMode ? ['--check'] : [];
   const oxfmtExitCode = runTool(
@@ -217,14 +226,8 @@ function runTypes(): number {
   const compilerPath = existsSync(COMPILER_PATH)
     ? COMPILER_PATH
     : packageFile('typescript/package.json', 'bin/tsc');
-  const compilerExitCode = runTool(compilerPath, ['--noEmit']);
-  if (!existsSync(ASTRO_PATH)) {
-    return compilerExitCode;
-  }
-  const astroExitCode = existsSync(ASTRO_CHECK_FOLDER)
-    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
-    : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
-  return Math.max(compilerExitCode, astroExitCode);
+  const astroExitCode = runAstroTypes();
+  return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
 }
 
 async function runModule(path: string): Promise<number> {

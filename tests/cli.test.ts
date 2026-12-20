@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { ASTRO_PATH } from '#source/preview-server';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
@@ -39,6 +40,22 @@ test('a command says which package the project has to install', () => {
     '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit pages needs @playwright/test in the project, installed as a development dependency',
   ]);
+});
+
+test('the compiler reads the types that Astro generates first', () => {
+  const generateTypes =
+    "import { writeFileSync } from 'node:fs';\nwriteFileSync('types.txt', 'generated');\n";
+  const readTypes =
+    "import { existsSync } from 'node:fs';\nprocess.exitCode = existsSync('types.txt') ? 0 : 1;\n";
+  const root = writeTree({
+    [ASTRO_PATH]: generateTypes,
+    'node_modules/@astrojs/check/package.json': '{}\n',
+    'node_modules/typescript/bin/tsc': readTypes,
+    'node_modules/typescript/package.json': '{ "type": "module" }\n',
+    'tsconfig.json': '{}\n',
+  });
+  const { status } = spawnSync(process.execPath, [cliPath, 'types'], { cwd: root });
+  expect(status).toBe(0);
 });
 
 test('an unknown command lists the ones that exist', () => {

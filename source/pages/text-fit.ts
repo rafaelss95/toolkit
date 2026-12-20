@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { enlargeLetters } from '#source/pages/letter-size';
 import { settle } from '#source/pages/page-scroll';
 
 const TOLERANCE_IN_PIXELS = 1;
@@ -14,7 +15,7 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
     await page.setViewportSize({ height: 740, width });
     for (const { name, ratio } of letterSizes) {
       await page.reload();
-      await page.evaluate(enlargeLetters, ratio);
+      await enlargeLetters(page, ratio);
       await settle(page);
       for (const text of await page.evaluate(textsOutOfTheirBox, TOLERANCE_IN_PIXELS)) {
         problems.push(`"${text}" leaves its box with ${name} at ${String(width)} pixels`);
@@ -22,18 +23,6 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
     }
   }
   return problems;
-}
-
-function enlargeLetters(ratio: number): void {
-  if (ratio === 1) {
-    return;
-  }
-  const elements = document.querySelectorAll<HTMLElement>('body, body :not(svg, svg *)');
-  const sizes = Array.from(elements, (element) => getComputedStyle(element).fontSize);
-  for (const [index, element] of elements.entries()) {
-    const size = `calc(${sizes[index] ?? '1rem'} * ${String(ratio)})`;
-    element.style.setProperty('font-size', size, 'important');
-  }
 }
 
 function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
