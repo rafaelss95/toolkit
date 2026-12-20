@@ -1,0 +1,62 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "overrides": [
+    { "customSyntax": "postcss-html", "files": ["**/*.astro"] },
+    { "files": ["**/reset.css"], "rules": { "declaration-no-important": null } }
+  ],
+  "plugins": ["stylelint-plugin-use-baseline"],
+  "reportDescriptionlessDisables": true,
+  "reportInvalidScopeDisables": true,
+  "reportNeedlessDisables": true,
+  "rules": {
+    "color-named": "never",
+    "custom-property-empty-line-before": "never",
+    "declaration-empty-line-before": "never",
+    "declaration-no-important": true,
+    "declaration-property-value-disallowed-list": [
+      { "flex-direction": ["/-reverse$/"], "flex-flow": ["/-reverse/"] },
+      { "message": "Write the markup in the order the page shows it" }
+    ],
+    "declaration-property-value-no-unknown": true,
+    "font-weight-notation": "numeric",
+    "import-notation": "string",
+    "max-nesting-depth": [3, { "ignore": ["blockless-at-rules"] }],
+    "no-descending-specificity": null,
+    "number-max-precision": 5,
+    "plugin/use-baseline": [
+      true,
+      {
+        "available": "widely",
+        "ignoreAtRules": ["custom-media"],
+        "ignoreProperties": {
+          "overscroll-behavior": ["/^.+$/"],
+          "scrollbar-width": ["/^.+$/"],
+          "user-select": ["none"]
+        },
+        "ignoreSelectors": ["fullscreen", "selection"]
+      }
+    ],
+    "property-no-vendor-prefix": [
+      true,
+      { "ignoreProperties": ["-webkit-text-size-adjust", "-webkit-user-select"] }
+    ],
+    "selector-max-compound-selectors": 3,
+    "selector-max-id": 0,
+    "selector-no-qualifying-type": [true, { "ignore": ["attribute"] }],
+    "unit-allowed-list": [
+      "%",
+      "cqh",
+      "cqw",
+      "deg",
+      "dvh",
+      "em",
+      "fr",
+      "lh",
+      "ms",
+      "rem",
+      "s",
+      "vw"
+    ],
+    "value-keyword-case": ["lower", { "ignoreProperties": ["/^--font-/"] }]
+  }
+}

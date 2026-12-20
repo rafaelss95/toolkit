@@ -1,0 +1,101 @@
+import { expect, test } from 'vitest';
+import {
+  changedProperties,
+  controlMotionProblems,
+  reducedMotionProblems,
+} from '#source/pages/control-motion';
+import { fixturePage } from '#tests/pages/fixture-page';
+
+const BUTTON_BODY = '<main><button class="buy" type="button">Buy</button></main>';
+const MOVING_STYLE =
+  'main { padding: 40px; } .buy:hover { background: gold; translate: 0 -2px; } .buy:active { translate: 0 2px; }';
+const SMOOTH_STYLE = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
+
+test('a control that eases into its hover and its press has no problem', async () => {
+  const page = await fixturePage(SMOOTH_STYLE, BUTTON_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
+test('a hover and a press without a transition are found', async () => {
+  const page = await fixturePage(MOVING_STYLE, BUTTON_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" changes background-color, translate at once on hover, give it a transition',
+    'the button "Buy" changes translate at once when pressed, give it a transition',
+  ]);
+});
+
+test('a control that ignores a press is found, and one that moves by script is not', async () => {
+  const still = await fixturePage(
+    'main { padding: 40px; } a { color: black; }',
+    '<main><a href="/">Home</a></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(still)).resolves.toEqual([
+    'the link "Home" does not answer a press',
+  ]);
+  const scripted = await fixturePage(
+    'main { padding: 40px; }',
+    `${BUTTON_BODY}<script>document.querySelector('button').addEventListener('pointerdown', ({ currentTarget }) => currentTarget.animate([{ scale: 1 }, { scale: 0.9 }], 100));</script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(scripted)).resolves.toEqual([]);
+});
+
+test('a decoration that never stops is not an answer to a press', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } .buy { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
+    BUTTON_BODY,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+  ]);
+});
+
+test('the motion of a hover is not an answer to the press that follows', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } .buy:hover { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
+    `${BUTTON_BODY}<script>document.querySelector('button').animate([{ outlineOffset: '1px' }], { duration: 100, fill: 'forwards' });</script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+  ]);
+});
+
+test('one control stands for every other with the same look, and a covered one is left out', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } .cover { inset: 0; position: fixed; }',
+    '<main><button type="button">One</button><button type="button">Two</button></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "One" does not answer a press',
+  ]);
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="cover"></div>');
+  });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
+test('with reduced motion a control stays in place', async () => {
+  const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
+  await expect(reducedMotionProblems(moving)).resolves.toEqual([
+    'the button "Buy" moves under the pointer with reduced motion',
+  ]);
+  const still = await fixturePage(
+    'main { padding: 40px; } .buy:hover { background: gold; }',
+    BUTTON_BODY,
+  );
+  await expect(reducedMotionProblems(still)).resolves.toEqual([]);
+});
+
+test('a border that follows the color of the text is not a change of its own', () => {
+  const before = { 'border-top-color': 'black', color: 'black', scale: 'none' };
+  expect(
+    changedProperties(before, { 'border-top-color': 'red', color: 'red', scale: 'none' }),
+  ).toEqual(['color']);
+  expect(changedProperties(before, { ...before, 'border-top-color': 'red' })).toEqual([
+    'border-top-color',
+  ]);
+});

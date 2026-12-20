@@ -1,0 +1,171 @@
+name: Project checks
+
+on:
+  workflow_call:
+    inputs:
+      has-generated-files:
+        default: false
+        required: false
+        type: boolean
+      has-site:
+        default: false
+        required: false
+        type: boolean
+      playwright-projects:
+        default: '[]'
+        required: false
+        type: string
+      system-packages:
+        default: ''
+        required: false
+        type: string
+      toolkit-ref:
+        default: main
+        required: false
+        type: string
+
+jobs:
+  browser:
+    if: inputs.playwright-projects != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(inputs.playwright-projects) }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - uses: actions/cache@v4
+        with:
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
+          path: ~/.cache/ms-playwright
+      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - run: npm run build --if-present
+      - if: github.event_name == 'pull_request'
+        run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }}
+      - run: node_modules/.bin/playwright test --project=${{ matrix.project }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 7
+
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - run: node_modules/.bin/toolkit check
+      - run: npm run test --if-present
+
+  generated:
+    if: inputs.has-generated-files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - if: hashFiles('node_modules/@playwright/test/package.json') != ''
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - if: inputs.system-packages != ''
+        run: sudo apt-get update
+      - if: inputs.system-packages != ''
+        run: sudo apt-get install --yes ${{ inputs.system-packages }}
+        timeout-minutes: 3
+      - run: node_modules/.bin/toolkit generated --check
+        env:
+          GENERATED_BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
+
+  pull-request-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.toolkit-ref }}
+          repository: rafaelss95/toolkit
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: node bin/toolkit.js commit-title
+        env:
+          COMMIT_TITLE: ${{ github.event.pull_request.title }}
+
+  secrets:
+    uses: ./.github/workflows/secrets.yml
+    with:
+      toolkit-ref: ${{ inputs.toolkit-ref }}
+
+  site:
+    if: inputs.has-site
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - uses: actions/cache@v4
+        with:
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
+          path: ~/.cache/ms-playwright
+      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - run: npm run build --if-present
+      - run: node_modules/.bin/toolkit built-assets
+      - run: node_modules/.bin/toolkit lighthouse
+      - run: node_modules/.bin/toolkit pages
+      - run: node_modules/.bin/toolkit screenshots
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: ignore
+          name: screenshots
+          path: test-results/screenshots/
+          retention-days: 7
+
+  tool-attribution:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/tool-attribution.yml
+    with:
+      toolkit-ref: ${{ inputs.toolkit-ref }}

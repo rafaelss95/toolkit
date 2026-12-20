@@ -1,1 +1,265 @@
-# guardrails
+# Toolkit
+
+Shared lint rules, formatters, and source checks for every project of rafaelss95. A project installs the package from GitHub, extends the shared configurations, and runs the `toolkit` command.
+
+## Install
+
+```sh
+pnpm add --save-dev --save-exact github:rafaelss95/toolkit#<commit>
+```
+
+npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/toolkit#<commit>`. The whole commit pins the package, as `toolkit source` asks of every dependency.
+
+## Configure
+
+- `.oxlintrc.json`: `{ "extends": ["./node_modules/@rafaelss95/toolkit/.oxlintrc.json"] }`
+- `.stylelintrc.json`: `{ "extends": ["@rafaelss95/toolkit/stylelint.json"] }`
+- `tsconfig.json`: `{ "extends": "@rafaelss95/toolkit/tsconfig.json" }`
+- `package.json`: a script that runs `toolkit check`, and `"prepare": "toolkit hooks"` for the commit hooks
+- `.node-version`: the version of Node the CI installs, such as `22.23.5`
+- `.github/pull_request_template.md`: a copy of `node_modules/@rafaelss95/toolkit/templates/pull_request_template.md`, which a project with an interface needs
+- `toolkit.config.json`, optional, changes the defaults of the project rules:
+
+```json
+{
+  "browserStorageFile": "src/scripts/browser-storage.ts",
+  "copyFile": "source/copy.ts",
+  "copyObjects": ["copy"],
+  "generatedFiles": [],
+  "hexColorIgnoredFolders": [],
+  "liveSite": null,
+  "pages": [
+    {
+      "kilobyteBudgets": { "image": 400, "script": 100, "total": 600 },
+      "maximumRequestCount": 40,
+      "outsideOrigins": [],
+      "path": "/"
+    }
+  ],
+  "screenshotTime": "2026-01-15T12:00:00Z",
+  "styleFolders": ["src"]
+}
+```
+
+[Generated files](#generated-files) and [Live site](#live-site) say what goes in `generatedFiles` and `liveSite`.
+
+`styleFolders` names the folders whose style sheets and `<style>` blocks Stylelint checks. `toolkit styles` fails when a project has style sheets and none of them is there.
+
+## Continuous integration
+
+Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/ci.yml`. It calls one reusable workflow that runs everything the toolkit checks, with npm or pnpm, whichever lockfile the project has:
+
+<!-- sorted -->
+
+- `browser` runs the Playwright tests of the project, one job for each name in `playwright-projects`, after the ones that changed ran three times each
+- `check` runs `toolkit check` and the `test` script
+- `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
+- `pull-request-title` checks that the title is a Conventional Commit
+- `secrets` scans the Git history with gitleaks
+- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, `toolkit pages`, and `toolkit screenshots`
+- `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
+
+<!-- end sorted -->
+
+What the jobs need from the project:
+
+<!-- sorted -->
+
+- `@astrojs/check`, in an Astro project, for `check`
+- `@playwright/test`, for `browser` and `site`
+- `lighthouse`, for `site`
+- `.node-version`, for every job
+
+<!-- end sorted -->
+
+A command that misses one of these packages says which one to install. A project without a site leaves `has-site` out, and one without browser tests leaves `playwright-projects` out.
+
+A job of the project itself goes in the same file and in the list of `all-checks`, the only check a branch rule has to ask for.
+
+## Commands
+
+<!-- sorted -->
+
+- `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
+- `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
+- `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, and asset-usage
+- `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
+- `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
+- `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
+- `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and `--check` only reports
+- `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
+- `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
+- `toolkit lighthouse` runs Lighthouse on the built site
+- `toolkit line-endings` checks that text files use LF and end with a newline
+- `toolkit lint` runs oxlint with type information
+- `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
+- `toolkit merge`, in CI, squash merges the oldest pull request that is ready
+- `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
+- `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
+- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
+- `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
+- `toolkit screenshots` compares each section of the pages with its saved picture, and `--update` saves the new ones
+- `toolkit secrets`, in CI, scans the Git history with gitleaks
+- `toolkit sorted` checks the sorted lists
+- `toolkit source` runs the source rules
+- `toolkit styles` runs Stylelint with the project plugins
+- `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
+- `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
+- `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
+
+<!-- end sorted -->
+
+## Page checks
+
+`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
+
+The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
+
+## Screenshots
+
+`toolkit screenshots --update` saves a picture of each `main > section` in `tests/screenshots`, on the desktop in both themes, and on the phone, the phone on its side, and the tablet. After that, `toolkit screenshots` fails when a section changes, is new, or is gone, and leaves the new picture and the marked difference in `test-results/screenshots`.
+
+- A section takes its name from `data-part`, its `id`, or its first class, and a tall one has more than one picture. A page without sections has a picture of each screen
+- The page sees the clock stopped at `screenshotTime`, so a countdown or an offer that ends does not change it
+- It runs on Linux only, as CI does, since each system draws the letters in its own way. On another system, the [update of a branch](#update-of-a-branch) takes the pictures
+
+## Generated files
+
+A file that a script makes, such as a PDF or a drawing in another size, goes stale when someone changes what it reads. `generatedFiles` lists those scripts in the order they run:
+
+```json
+{
+  "generatedFiles": [
+    {
+      "entries": ["scripts/build-menu.ts"],
+      "files": ["public/menu.pdf", "src/assets/pages/"],
+      "ignoredInputs": ["source/worker.ts"],
+      "inputs": ["art/"],
+      "script": "menu:build"
+    }
+  ]
+}
+```
+
+<!-- sorted -->
+
+- `entries` are the scripts whose imports count as inputs, followed file by file. Of the copy file, only the texts they use count
+- `files` are the files or folders it makes. `toolkit source` asks for their line in `.gitattributes`, so Git never mixes two versions of one
+- `ignoredInputs` are inputs that never change the result
+- `inputs` are the other files or folders it reads
+- `script` is the script in `package.json` that makes them
+
+<!-- end sorted -->
+
+A picture or a video made again that looks the same keeps the committed file, when the machine has `ffmpeg`.
+
+## Update of a branch
+
+It is off until a project copies `templates/update-branch.yml` and `templates/update-pull-requests.yml` to `.github/workflows`.
+
+- On each push to a pull request, it brings `main` into the branch, makes the generated files and the screenshots again, and pushes them. A conflict in a generated file takes the one of `main` and makes it again. A conflict in a file written by hand stops it, for a person to solve
+- A comment on the pull request shows each section that changed, before and after. The pictures come from the repository, so they only show in a public one
+- When `main` moves, the second workflow starts that update on every pull request that now conflicts
+- With the [token](#token), the push starts the checks. Without it the push comes from the workflow itself, and GitHub starts no check on it
+- `system-packages` and `artifact-paths`, both optional, install packages with `apt-get` and attach files to the run
+
+## Live site
+
+It is off until a project sets `liveSite` and copies `templates/live-site.yml` to `.github/workflows`. It opens the published pages after each merge and once an hour:
+
+```json
+{
+  "liveSite": {
+    "address": "https://example.com",
+    "deployCheck": "Workers Builds",
+    "pages": [{ "path": "/", "texts": ["data-part=\"buy-button\""] }],
+    "script": "check:price"
+  }
+}
+```
+
+<!-- sorted -->
+
+- `address` is where the site is published
+- `deployCheck` is how the name of the check that publishes a commit starts. The workflow waits up to 10 minutes for it
+- `pages` are the pages that have to answer, by their final address, since a redirect counts as broken, each with the texts it has to contain
+- `script`, optional, is a script of the project with a check of its own, such as the price another service charges. Each line it prints when it fails is a problem
+
+<!-- end sorted -->
+
+A problem that stays for three tries opens an issue, which closes by itself once everything is right.
+
+When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too.
+
+With the automatic merge on, the undo goes in by itself once its checks pass and the pages are still broken right before the merge, without waiting for review comments. It closes by itself when the pages work again first. Any other `revert` waits for a person. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
+
+Without `deployCheck` there is no undo, since nothing marks the moment of the deploy, and a problem of `script` never undoes a merge.
+
+## Counted text
+
+A text with a count picks the singular or the plural by itself:
+
+```ts
+import { countedText, countForm } from '@rafaelss95/toolkit/counted-text';
+
+countedText(1, 'uva', 'uvas'); // 1 uva
+countedText(1500, 'uva', 'uvas'); // 1.500 uvas
+countForm(2, 'madura', 'maduras'); // maduras
+```
+
+The number is written the way Brazilian Portuguese does, unless a fourth argument names another language.
+
+## Tool attribution
+
+Coding tools sign their work: `Co-authored-by: Claude …`, `🤖 Generated with …`, `Claude-Session: …`, and the like. With squash merges, the pull request description becomes the commit on `main`, and GitHub adds the co-authors of the squashed commits. The toolkit keeps those lines out of the history in two places:
+
+- A `commit-msg` hook, which `toolkit hooks` writes, removes them as the commit is written. With [Husky](https://typicode.github.io/husky/), its own hook runs `toolkit commit-message "$1"`.
+- The `tool-attribution` job of the CI above removes them from the pull request description and fails while a commit of the pull request still has one. A project with a CI of its own can call that workflow alone:
+
+```yaml
+jobs:
+  tool-attribution:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: rafaelss95/toolkit/.github/workflows/tool-attribution.yml@main
+```
+
+Co-authors who are people, `Signed-off-by`, and issue references such as `Closes #12` stay.
+
+Two lines can still reach `main` when a person presses the merge button, so check the message in that box:
+
+- The workflow runs when a commit arrives, so a line that comes back with a later edit of the description stays until the next commit
+- GitHub adds `Co-authored-by` for every author of the squashed commits, also when the author is a tool
+
+The automatic merge below writes the message itself and has neither problem.
+
+## Automatic merge
+
+It is off until a project copies `templates/merge-pull-requests.yml` to `.github/workflows`. It runs when the CI ends and once an hour, and merges one pull request at a time.
+
+- It merges with the [token](#token). Without it the workflow only lists what is ready, because a push to `main` with the token of the workflow starts no other workflow
+- `required-workflows` lists, with commas, the workflows that must have passed on the current commit of `main`
+- The CI of the project needs a job named `all-checks` that waits for every other job
+
+[docs/testing.md](docs/testing.md#automatic-merge) lists what makes a pull request ready. The commit keeps the title and the description, without the lines that credit a tool and without the summary of a review bot. To hold a pull request, convert it to a draft.
+
+## Token
+
+One token serves the automatic merge, the update of a branch, and the undo of the live site. It is a fine-grained token of the repository owner, only for that repository, with permission to write contents. The templates read it from the secret `TOOLKIT_TOKEN`. A project that keeps it under another name changes that line in its copy of the template.
+
+## Secrets
+
+The CI above scans the Git history with gitleaks. A project with a CI of its own can call that workflow alone:
+
+```yaml
+jobs:
+  secrets:
+    uses: rafaelss95/toolkit/.github/workflows/secrets.yml@main
+```
+
+## Rules
+
+[docs/coding-standards.md](docs/coding-standards.md) lists the rules, and [docs/testing.md](docs/testing.md) lists the checks.

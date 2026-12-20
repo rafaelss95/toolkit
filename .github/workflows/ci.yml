@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  all-checks:
+    if: always() && (github.event_name == 'push' || github.event.pull_request.draft == false)
+    needs:
+      - check
+      - pull-request-title
+      - secrets
+      - tool-attribution
+    runs-on: ubuntu-24.04
+    steps:
+      - if: contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
+        run: exit 1
+
+  check:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - run: pnpm run check
+
+  pull-request-title:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: node bin/toolkit.js commit-title
+        env:
+          COMMIT_TITLE: ${{ github.event.pull_request.title }}
+
+  secrets:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    uses: ./.github/workflows/secrets.yml
+    with:
+      toolkit-ref: ${{ github.head_ref || github.ref_name }}
+
+  tool-attribution:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/tool-attribution.yml
+    with:
+      toolkit-ref: ${{ github.head_ref }}

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+book/art/** -merge linguist-generated
+generated-files.json -merge linguist-generated
+public/jogo/ks58zsgarhndfkrw/pinte-por-numero.pdf -merge linguist-generated
+public/videos/game-preview.mp4 -merge linguist-generated
+src/assets/game/** -merge linguist-generated
+src/assets/pages/** -merge linguist-generated
+src/assets/samples/** -merge linguist-generated
+src/assets/videos/game-preview-poster.jpg -merge linguist-generated
+tests/browser/screenshots/** -merge linguist-generated

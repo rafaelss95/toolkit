@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest';
+import { cssProblems, missingKeyframeNames } from '#source/checks/css-rules';
+
+const commentOpening = ['/', '*'].join('');
+
+test('a style sheet uses rem and variables', () => {
+  const style = [
+    `.card { margin: 0.5rem; }`,
+    `${commentOpening} note */`,
+    '.title { padding: 4px; font-size: 1em; }',
+    '.stone { color: red; background: var(--color-gold); fill: currentColor; }',
+    ".tower { background: url('tower.svg'); border-color: rgb(0 0 0); }",
+    '.glow { background: linear-gradient(var(--color-gold), var(--color-red)); }',
+    '.shine { background: radial-gradient(#fff, var(--color-red)); }',
+    '.ribbon { font-family: var(--font-body); }',
+    '.label { font-family: serif; }',
+    '.frame { border: 0.1rem solid var(--color-gold); border-radius: 1rem; }',
+    '.edge { border: thin solid #000; }',
+    '',
+  ].join('\n');
+  expect(cssProblems('style.css', style)).toEqual([
+    'style.css has a comment',
+    'style.css uses px or em instead of rem',
+    'style.css color must use a CSS variable',
+    'style.css border-color must use a CSS variable',
+    'style.css background must use a CSS variable',
+    'style.css font-family must use a CSS variable',
+    'style.css border must use rem and a CSS variable',
+  ]);
+  expect(cssProblems('type.css', '.kicker { letter-spacing: 0.16em; }\n')).toEqual([]);
+  expect(cssProblems('tokens.css', ':root { --letter-spacing-wide: 0.05em; }\n')).toEqual([]);
+  expect(cssProblems('tokens.css', ':root { --space-wide: 0.05em; }\n')).toEqual([
+    'tokens.css uses px or em instead of rem',
+  ]);
+  expect(cssProblems('type.css', '.kicker { letter-spacing: 1px; }\n')).toEqual([
+    'type.css uses px or em instead of rem',
+  ]);
+  expect(cssProblems('type.css', '@media (min-width: 40em) { .a { gap: 1rem; } }\n')).toEqual([
+    'type.css uses px or em instead of rem',
+  ]);
+});
+
+test('a selector is a class, an element, or document state', () => {
+  const style = [
+    '*, *::before, *::after { box-sizing: border-box; }',
+    ':root { --color-gold: gold; }',
+    '#hero { gap: 1rem; }',
+    '* { margin: 0; }',
+    '.card:hover, .card > .title, a[href] { gap: 1rem; }',
+    ':hover { gap: 1rem; }',
+    '.list :is(.item, li):not(#first) { gap: 1rem; }',
+    '.button::before:focus-visible { gap: 1rem; }',
+    '::view-transition-old(root) { gap: 1rem; }',
+    ':global(.runtime) { gap: 1rem; }',
+    '.broken:has( { gap: 1rem; }',
+    '@media (prefers-reduced-motion: reduce) { .sand { animation: none; } }',
+    '@keyframes fall { from { opacity: 0; } to { opacity: 1; } }',
+    '@font-face { font-display: swap; }',
+    "@import 'base.css';",
+    '.parent { & .child { gap: 1rem; } }',
+    '.span { gap: 1rem }',
+    '::selection { gap: 1rem; }',
+    '::-webkit-scrollbar-thumb:hover { gap: 1rem; }',
+    '::-webkit-scrollbar-thumb:not(:hover) { gap: 1rem; }',
+    '.card ::selection { gap: 1rem; }',
+    '.list > :not(:last-child), .row:nth-child(2) { gap: 1rem; }',
+    '',
+  ].join('\n');
+  expect(cssProblems('selectors.css', style)).toEqual([
+    'selectors.css selector is not a class: #hero',
+    'selectors.css selector is not a class: *',
+    'selectors.css selector is not a class: .list :is(.item, li):not(#first)',
+    'selectors.css selector is not a class: .broken:has(',
+    'selectors.css selector is not a class: .card ::selection',
+  ]);
+});
+
+test('every animation name has keyframes', () => {
+  const style = [
+    '@keyframes fall { to { opacity: 1; } }',
+    '.sand { animation: fall 2s ease-in infinite, sparkle 1s; }',
+    '.stone { animation-name: twinkle; animation: none; }',
+    '.badge { animation: var(--ring) 1s; }',
+    '.tower { animation: sparkle 1s; }',
+    '',
+  ].join('\n');
+  expect(missingKeyframeNames(style)).toEqual(['sparkle', 'twinkle']);
+});

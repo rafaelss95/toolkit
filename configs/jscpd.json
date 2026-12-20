@@ -1,0 +1,10 @@
+{
+  "absolute": false,
+  "format": ["css", "javascript", "tsx", "typescript"],
+  "gitignore": true,
+  "ignorePattern": ["import \\{[^}]*\\} from '[^']+';"],
+  "minLines": 5,
+  "minTokens": 50,
+  "reporters": ["console"],
+  "threshold": 0
+}

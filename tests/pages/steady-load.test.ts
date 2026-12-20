@@ -1,0 +1,43 @@
+import { expect, test } from 'vitest';
+import { PageScreen } from '#source/pages/page-browser';
+import { steadyLoadProblems } from '#source/pages/steady-load';
+import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
+import { fixtureSite } from '#tests/pages/fixture-site';
+
+const WORD_COUNT = 400;
+const STYLE =
+  '.bar { background: red; bottom: 0; height: 60px; left: 0; position: fixed; right: 0; } .note { height: 300px; }';
+
+async function loadProblems(body: string): Promise<ReadonlyArray<string>> {
+  const address = await fixtureSite({
+    '/': { body: fixtureDocument(STYLE, body), type: 'text/html' },
+  });
+  const page = await emptyPage({ hasReducedMotion: false, screen: PageScreen.PHONE });
+  return steadyLoadProblems(page, address);
+}
+
+function afterFrames(action: string): string {
+  return `<script>let frameCount = 0; const step = () => { frameCount += 1; if (frameCount === 4) { ${action} } else { requestAnimationFrame(step); } }; requestAnimationFrame(step);</script>`;
+}
+
+test('a page that keeps its place and its fixed parts passes', async () => {
+  const body = '<main><p>Grapes</p></main><div class="bar">Buy</div>';
+  await expect(loadProblems(body)).resolves.toEqual([]);
+  const late = `<main><p>Grapes</p></main><div class="bar" hidden>Buy</div>${afterFrames("document.querySelector('.bar').hidden = false;")}`;
+  await expect(loadProblems(late)).resolves.toEqual([]);
+});
+
+test('a fixed part that shows and leaves by itself is found', async () => {
+  const body = `<main><p>Grapes</p></main><div class="bar">Buy</div>${afterFrames("document.querySelector('.bar').remove();")}`;
+  await expect(loadProblems(body)).resolves.toEqual([
+    'shows bar while it loads and then takes it away, decide from the place where things end',
+  ]);
+});
+
+test('a page that jumps is found with what moved', async () => {
+  const body = `<main><p class="price">Grapes</p><p>${'Pears '.repeat(WORD_COUNT)}</p></main>${afterFrames("const note = document.createElement('div'); note.className = 'note'; document.body.prepend(note);")}`;
+  const [problem = ''] = await loadProblems(body);
+  expect(problem).toMatch(
+    /^jumps while it loads, by 0\.\d\d of the screen, and moves body, keep the room of what comes late$/u,
+  );
+});

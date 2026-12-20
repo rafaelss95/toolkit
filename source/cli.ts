@@ -1,0 +1,270 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { reportProblems } from '#source/checks/report';
+import { isRecord } from '#source/json-values';
+import { ASTRO_PATH } from '#source/preview-server';
+
+const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
+const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
+const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
+const FIRST_ARGUMENT_INDEX = 2;
+const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
+const MAIN_REFERENCE = 'refs/remotes/origin/main';
+const newTestArguments = [
+  'test',
+  '--only-changed=origin/main',
+  '--pass-with-no-tests',
+  '--repeat-each=3',
+] as const;
+const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
+const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
+const [, cliPath = ''] = process.argv;
+const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
+const isCheckMode = commandArguments.includes('--check');
+
+export enum Command {
+  ASSET_USAGE = 'asset-usage',
+  BUILT_ASSETS = 'built-assets',
+  CHECK = 'check',
+  COMMIT_MESSAGE = 'commit-message',
+  COMMIT_TITLE = 'commit-title',
+  DEAD_CODE = 'dead-code',
+  DUPLICATES = 'duplicates',
+  FORMAT = 'format',
+  GENERATED = 'generated',
+  HOOKS = 'hooks',
+  LIGHTHOUSE = 'lighthouse',
+  LINE_ENDINGS = 'line-endings',
+  LINT = 'lint',
+  LIVE_SITE = 'live-site',
+  MERGE = 'merge',
+  NEW_TESTS = 'new-tests',
+  PAGES = 'pages',
+  PULL_REQUEST = 'pull-request',
+  PUSH_BRANCH = 'push-branch',
+  SCREENSHOTS = 'screenshots',
+  SECRETS = 'secrets',
+  SORTED = 'sorted',
+  SOURCE = 'source',
+  STYLES = 'styles',
+  TYPES = 'types',
+  UPDATE_BRANCH = 'update-branch',
+  UPDATE_PULL_REQUESTS = 'update-pull-requests',
+}
+
+const checkCommands = [
+  [Command.TYPES],
+  [Command.LINT],
+  [Command.STYLES],
+  [Command.FORMAT, '--check'],
+  [Command.SORTED],
+  [Command.LINE_ENDINGS],
+  [Command.SOURCE],
+  [Command.DUPLICATES],
+  [Command.DEAD_CODE],
+  [Command.ASSET_USAGE],
+] as const;
+const moduleCommands = {
+  [Command.ASSET_USAGE]: '#source/commands/check-unused-assets',
+  [Command.BUILT_ASSETS]: '#source/commands/check-built-assets',
+  [Command.COMMIT_MESSAGE]: '#source/commands/clean-commit-message',
+  [Command.COMMIT_TITLE]: '#source/commands/check-commit-message',
+  [Command.GENERATED]: '#source/commands/check-generated',
+  [Command.HOOKS]: '#source/commands/install-hooks',
+  [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
+  [Command.LINE_ENDINGS]: '#source/commands/check-line-endings',
+  [Command.LIVE_SITE]: '#source/commands/check-live-site',
+  [Command.MERGE]: '#source/commands/merge-pull-request',
+  [Command.PAGES]: '#source/commands/check-pages',
+  [Command.PULL_REQUEST]: '#source/commands/clean-pull-request',
+  [Command.PUSH_BRANCH]: '#source/commands/push-branch',
+  [Command.SCREENSHOTS]: '#source/commands/check-screenshots',
+  [Command.SECRETS]: '#source/commands/check-secrets',
+  [Command.SORTED]: '#source/commands/check-sorted',
+  [Command.SOURCE]: '#source/commands/check-source-rules',
+  [Command.STYLES]: '#source/commands/check-styles',
+  [Command.UPDATE_BRANCH]: '#source/commands/update-branch',
+  [Command.UPDATE_PULL_REQUESTS]: '#source/commands/update-pull-requests',
+} as const satisfies Readonly<Partial<Record<Command, string>>>;
+const neededPackages: NeededPackages = {
+  [Command.LIGHTHOUSE]: ['@playwright/test', 'lighthouse'],
+  [Command.NEW_TESTS]: ['@playwright/test'],
+  [Command.PAGES]: ['@playwright/test'],
+  [Command.SCREENSHOTS]: ['@playwright/test'],
+};
+
+function commandFrom(text: string): Command | null {
+  return isCommand(text) ? text : null;
+}
+
+function duplicateArguments(): ReadonlyArray<string> {
+  if (existsSync(DUPLICATE_CONFIGURATION_FILE_NAME)) {
+    return commandArguments;
+  }
+  const configurationPath = join(import.meta.dirname, '..', 'configs', 'jscpd.json');
+  return [['--config', configurationPath, '.'], commandArguments].flat();
+}
+
+function isCommand(text: string): text is Command {
+  return Object.values<string>(Command).includes(text);
+}
+
+function isModuleCommand(current: Command): current is ModuleCommand {
+  return Object.hasOwn(moduleCommands, current);
+}
+
+function missingPackages(current: Command): ReadonlyArray<string> {
+  return (neededPackages[current] ?? []).filter((name) => !existsSync(join('node_modules', name)));
+}
+
+function packageFile(specifier: string, relativePath: string): string {
+  const resolvedPath = fileURLToPath(import.meta.resolve(specifier));
+  return join(dirname(resolvedPath), relativePath);
+}
+
+function run(current: Command): number | Promise<number> {
+  process.argv.splice(FIRST_ARGUMENT_INDEX, 1);
+  if (isModuleCommand(current)) {
+    return runModule(moduleCommands[current]);
+  }
+  switch (current) {
+    case Command.CHECK:
+      return runChecks();
+    case Command.DEAD_CODE:
+      return runTool(
+        packageFile('knip', '../bin/knip.js'),
+        [['--reporter', 'compact'], commandArguments].flat(),
+      );
+    case Command.DUPLICATES:
+      return runTool(packageFile('jscpd/package.json', 'run-jscpd.js'), duplicateArguments());
+    case Command.FORMAT:
+      return runFormatters();
+    case Command.LINT:
+      return runLint();
+    case Command.NEW_TESTS:
+      return runNewTests();
+    case Command.TYPES:
+      return runTypes();
+  }
+}
+
+function runWithPackages(current: Command): number | Promise<number> {
+  const missing = missingPackages(current);
+  return missing.length === 0
+    ? run(current)
+    : reportProblems([
+        `toolkit ${current} needs ${missing.join(' and ')} in the project, installed as a development dependency`,
+      ]);
+}
+
+function runChecks(): number {
+  let exitCode = 0;
+  for (const [current, ...options] of checkCommands) {
+    const result = spawnSync(process.execPath, [[cliPath, current], options].flat(), {
+      stdio: 'inherit',
+    });
+    exitCode = Math.max(exitCode, result.status ?? 1);
+  }
+  return exitCode;
+}
+
+function runAstroTypes(): number {
+  if (!existsSync(ASTRO_PATH)) {
+    return 0;
+  }
+  return existsSync(ASTRO_CHECK_FOLDER)
+    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
+    : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
+}
+
+function runFormatters(): number {
+  const checkOption = isCheckMode ? ['--check'] : [];
+  const oxfmtExitCode = runTool(
+    packageFile('oxfmt/package.json', 'bin/oxfmt'),
+    [checkOption, sharedFormatArguments()].flat(),
+  );
+  const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
+    runTool(join(import.meta.dirname, 'commands', script), checkOption, [
+      '--import',
+      import.meta.resolve('#bin/loader.js'),
+    ]),
+  );
+  return Math.max(oxfmtExitCode, ...scriptExitCodes);
+}
+
+function runLint(): number {
+  return runTool(
+    packageFile('oxlint/package.json', 'bin/oxlint'),
+    [['--type-aware'], commandArguments].flat(),
+    [],
+    { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
+  );
+}
+
+function hasMainBranch(): boolean {
+  const verificationArguments = ['rev-parse', '--quiet', '--verify', MAIN_REFERENCE];
+  if (spawnSync('git', verificationArguments, { stdio: 'ignore' }).status === 0) {
+    return true;
+  }
+  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `main:${MAIN_REFERENCE}`];
+  return spawnSync('git', downloadArguments, { stdio: 'inherit' }).status === 0;
+}
+
+function runNewTests(): number {
+  if (!hasMainBranch()) {
+    return reportProblems(['toolkit new-tests needs the main branch of origin to compare with']);
+  }
+  return runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat());
+}
+
+function runTypes(): number {
+  if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
+    return 0;
+  }
+  const compilerPath = existsSync(COMPILER_PATH)
+    ? COMPILER_PATH
+    : packageFile('typescript/package.json', 'bin/tsc');
+  const astroExitCode = runAstroTypes();
+  return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
+}
+
+async function runModule(path: string): Promise<number> {
+  await import(path);
+  return Number(process.exitCode ?? 0);
+}
+
+function runTool(
+  path: string,
+  toolArguments: ReadonlyArray<string>,
+  nodeOptions: ReadonlyArray<string> = [],
+  environment: Readonly<Record<string, string>> = {},
+): number {
+  const result = spawnSync(process.execPath, [nodeOptions, [path], toolArguments].flat(), {
+    env: { ...process.env, ...environment },
+    stdio: 'inherit',
+  });
+  return result.status ?? 1;
+}
+
+function sharedFormatArguments(): ReadonlyArray<string> {
+  if (existsSync(FORMAT_CONFIGURATION_FILE_NAME)) {
+    return [];
+  }
+  const configurationPath = join(import.meta.dirname, '..', FORMAT_CONFIGURATION_FILE_NAME);
+  const shared: unknown = JSON.parse(readFileSync(configurationPath, 'utf8'));
+  const patterns = isRecord(shared) ? shared.ignorePatterns : null;
+  const ignored = Array.isArray(patterns) ? patterns.map((name) => `!**/${String(name)}`) : [];
+  return [['--config', configurationPath, '.'], ignored].flat();
+}
+
+const current = commandFrom(command);
+process.exitCode =
+  current == null
+    ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
+    : await runWithPackages(current);
+
+type ModuleCommand = keyof typeof moduleCommands;
+
+type NeededPackages = Readonly<Partial<Record<Command, ReadonlyArray<string>>>>;

@@ -1,0 +1,45 @@
+import type { Browser, Page } from '@playwright/test';
+import { afterAll, beforeAll } from 'vitest';
+import { launchBrowser, newPage } from '#source/pages/page-browser';
+import { settle } from '#source/pages/page-scroll';
+
+export const FIXTURE_ADDRESS = 'http://localhost/';
+const browsers: Browser[] = [];
+
+beforeAll(async () => {
+  browsers.push(await launchBrowser());
+});
+
+afterAll(async () => {
+  await Promise.all(browsers.splice(0).map((browser) => browser.close()));
+});
+
+export async function fixturePage(
+  style: string,
+  body: string,
+  options: Parameters<typeof newPage>[1] = {},
+): Promise<Page> {
+  const page = await emptyPage(options);
+  await page.route(FIXTURE_ADDRESS, (route) =>
+    route.fulfill({ body: fixtureDocument(style, body), contentType: 'text/html' }),
+  );
+  await page.goto(FIXTURE_ADDRESS);
+  await settle(page);
+  return page;
+}
+
+export function emptyPage(options: Parameters<typeof newPage>[1] = {}): Promise<Page> {
+  return newPage(fixtureBrowser(), options);
+}
+
+export function fixtureBrowser(): Browser {
+  const [browser] = browsers;
+  if (browser == null) {
+    throw new Error('Missing the browser of the fixtures');
+  }
+  return browser;
+}
+
+export function fixtureDocument(style: string, body: string): string {
+  return `<!doctype html><html lang="en"><head><title>Fixture</title><meta name="viewport" content="width=device-width"><style>body { margin: 0; font: 16px/1.5 sans-serif; } ${style}</style></head><body>${body}</body></html>`;
+}

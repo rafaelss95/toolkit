@@ -1,0 +1,143 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "error",
+    "suspicious": "error"
+  },
+  "ignorePatterns": ["**/.astro/**", "**/coverage/**", "**/dist/**", "**/node_modules/**"],
+  "overrides": [
+    {
+      "files": ["**/*.tsx"],
+      "plugins": ["jsx-a11y", "react"],
+      "rules": {
+        "react/jsx-max-depth": ["error", { "max": 12 }],
+        "react/react-in-jsx-scope": "off"
+      }
+    },
+    { "files": ["source/stylelint/lint.ts"], "rules": { "id-denylist": "off" } },
+    {
+      "files": ["bin/**", "scripts/**", "src/**"],
+      "rules": { "jest/require-hook": "off", "vitest/require-hook": "off" }
+    }
+  ],
+  "plugins": ["eslint", "import", "jest", "oxc", "typescript", "unicorn", "vitest"],
+  "rules": {
+    "complexity": ["error", { "max": 10 }],
+    "curly": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "func-style": ["error", "declaration", { "allowArrowFunctions": true }],
+    "id-denylist": [
+      "error",
+      "attrs",
+      "btn",
+      "cfg",
+      "config",
+      "cta",
+      "desc",
+      "evt",
+      "max",
+      "min",
+      "msg",
+      "nav",
+      "num",
+      "prev",
+      "qty",
+      "wa",
+      "wpp"
+    ],
+    "id-length": ["error", { "exceptions": ["T"] }],
+    "import/exports-last": "off",
+    "import/group-exports": "off",
+    "import/max-dependencies": "off",
+    "import/no-cycle": "error",
+    "import/no-named-export": "off",
+    "import/no-nodejs-modules": [
+      "error",
+      {
+        "allow": [
+          "node:child_process",
+          "node:crypto",
+          "node:fs",
+          "node:http",
+          "node:os",
+          "node:path",
+          "node:url",
+          "node:zlib"
+        ]
+      }
+    ],
+    "import/no-unassigned-import": ["error", { "allow": ["#scripts/*", "**/*.css"] }],
+    "import/prefer-default-export": "off",
+    "jest/consistent-test-it": ["error", { "fn": "test", "withinDescribe": "test" }],
+    "jest/max-expects": "off",
+    "jest/no-hooks": "off",
+    "jest/padding-around-all": "off",
+    "jest/padding-around-expect-groups": "off",
+    "jest/prefer-ending-with-an-expect": "off",
+    "jest/prefer-expect-assertions": "off",
+    "jest/prefer-strict-equal": "off",
+    "jest/require-top-level-describe": "off",
+    "max-depth": ["error", 3],
+    "max-lines": ["error", { "max": 400 }],
+    "max-nested-callbacks": ["error", 3],
+    "max-params": ["error", { "max": 4 }],
+    "max-statements": "off",
+    "no-await-in-loop": "off",
+    "no-continue": "off",
+    "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "no-magic-numbers": [
+      "error",
+      {
+        "detectObjects": false,
+        "ignore": [-1, 0, 1],
+        "ignoreArrayIndexes": true,
+        "ignoreClassFieldInitialValues": true,
+        "ignoreDefaultValues": true,
+        "ignoreEnums": true,
+        "ignoreNumericLiteralTypes": true,
+        "ignoreReadonlyClassProperties": true,
+        "ignoreTypeIndexes": true
+      }
+    ],
+    "no-nested-ternary": "error",
+    "no-param-reassign": ["error", { "props": true }],
+    "no-ternary": "off",
+    "no-use-before-define": ["error", { "classes": false, "functions": false, "variables": true }],
+    "one-var": "off",
+    "prefer-destructuring": ["error", { "array": true, "object": false }],
+    "prefer-named-capture-group": "off",
+    "sort-imports": "off",
+    "sort-keys": "error",
+    "typescript/array-type": ["error", { "default": "array", "readonly": "generic" }],
+    "typescript/consistent-return": "off",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "allowDefaultCaseForExhaustiveSwitch": false,
+        "considerDefaultExhaustiveForUnions": false,
+        "requireDefaultForNonUnion": false
+      }
+    ],
+    "unicorn/filename-case": ["error", { "cases": { "kebabCase": true, "pascalCase": true } }],
+    "unicorn/no-nested-ternary": "error",
+    "unicorn/no-null": "off",
+    "unicorn/switch-case-braces": ["error", "avoid"],
+    "vitest/consistent-test-filename": "off",
+    "vitest/consistent-test-it": ["error", { "fn": "test", "withinDescribe": "test" }],
+    "vitest/max-expects": "off",
+    "vitest/no-hooks": "off",
+    "vitest/no-importing-vitest-globals": "off",
+    "vitest/padding-around-all": "off",
+    "vitest/padding-around-expect-groups": "off",
+    "vitest/prefer-expect-assertions": "off",
+    "vitest/prefer-strict-equal": "off",
+    "vitest/prefer-to-be-falsy": "off",
+    "vitest/prefer-to-be-truthy": "off",
+    "vitest/require-top-level-describe": "off"
+  }
+}
