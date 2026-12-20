@@ -4,8 +4,8 @@ import { chromium } from '@playwright/test';
 const CLOSED_PROXY_ADDRESS = 'http://127.0.0.1:9';
 const LOCAL_HOSTS = 'localhost,127.0.0.1';
 const NAME_HELPER_SCRIPT = 'globalThis.__name ??= (value) => value;';
-export const desktopViewport = { height: 900, width: 1440 } as const;
-export const phoneViewport = { height: 844, width: 390 } as const;
+const desktopViewport = { height: 900, width: 1440 } as const;
+const phoneViewport = { height: 844, width: 390 } as const;
 
 export enum PageTheme {
   DARK = 'dark',
@@ -20,16 +20,18 @@ export async function newPage(
   browser: Browser,
   {
     hasReducedMotion = true,
+    isPhone = false,
     isPolicyOn = false,
     theme = PageTheme.LIGHT,
-    viewport = desktopViewport,
   }: PageOptions = {},
 ): Promise<Page> {
   const context = await browser.newContext({
     bypassCSP: !isPolicyOn,
     colorScheme: theme,
+    hasTouch: isPhone,
+    isMobile: isPhone,
     reducedMotion: hasReducedMotion ? 'reduce' : 'no-preference',
-    viewport,
+    viewport: isPhone ? phoneViewport : desktopViewport,
   });
   await context.addInitScript({ content: NAME_HELPER_SCRIPT });
   return context.newPage();
@@ -37,9 +39,7 @@ export async function newPage(
 
 type PageOptions = {
   hasReducedMotion?: boolean;
+  isPhone?: boolean;
   isPolicyOn?: boolean;
   theme?: PageTheme;
-  viewport?: Viewport;
 };
-
-type Viewport = { height: number; width: number };

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const skippedDirectoryNames = new Set<string>([
@@ -32,7 +32,7 @@ function gitFilePaths(root: string): string[] | null {
     const filePaths: string[] = [];
     for (const path of output.split('\0')) {
       const filePath = join(root, path);
-      if (path.length === 0 || !existsSync(filePath)) {
+      if (path.length === 0 || !existsSync(filePath) || !statSync(filePath).isFile()) {
         continue;
       }
       filePaths.push(filePath);

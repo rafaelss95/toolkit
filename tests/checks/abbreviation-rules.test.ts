@@ -14,6 +14,7 @@ test('names are written in full', () => {
     'const policy = "img-src \'self\'";',
     "const link = 'https://example.com/msg';",
     "const color = '#c0ffee1a';",
+    "const hook = 'commit-msg';",
     'const { default: posthog } = await import("posthog-js");',
     'posthog.init(projectKey);',
     '',

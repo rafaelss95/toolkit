@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 
-const ASTRO_PATH = 'node_modules/astro/bin/astro.mjs';
+export const ASTRO_PATH = 'node_modules/astro/bin/astro.mjs';
 const SERVER_ATTEMPT_COUNT = 60;
 const SERVER_ATTEMPT_DELAY_IN_MILLISECONDS = 500;
 

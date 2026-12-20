@@ -6,29 +6,32 @@ import { accessibilityProblems } from '#source/pages/accessibility';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
-import {
-  desktopViewport,
-  launchBrowser,
-  newPage,
-  PageTheme,
-  phoneViewport,
-} from '#source/pages/page-browser';
+import { launchBrowser, newPage, PageTheme } from '#source/pages/page-browser';
+import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageLoadProblems } from '#source/pages/page-load';
 import { settle } from '#source/pages/page-scroll';
+import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
+import { skipLinkProblems } from '#source/pages/skip-link';
 import { textFitProblems } from '#source/pages/text-fit';
+import { touchAreaProblems } from '#source/pages/touch-area';
 import { startPreviewServer } from '#source/preview-server';
 
 const PREVIEW_PORT_NUMBER = 4330;
-const layoutChecks = [
-  cardAlignmentProblems,
-  iconAlignmentProblems,
-  sidewaysScrollProblems,
-  textFitProblems,
+const pageChecks = [
+  { check: cardAlignmentProblems, options: {} },
+  { check: controlMotionProblems, options: { hasReducedMotion: false } },
+  { check: iconAlignmentProblems, options: {} },
+  { check: pageHeadProblems, options: {} },
+  { check: reducedMotionProblems, options: {} },
+  { check: sidewaysScrollProblems, options: {} },
+  { check: skipLinkProblems, options: {} },
+  { check: textFitProblems, options: {} },
+  { check: touchAreaProblems, options: { isPhone: true } },
 ] as const;
 const screens = [
-  { name: 'desktop', viewport: desktopViewport },
-  { name: 'phone', viewport: phoneViewport },
+  { isPhone: false, name: 'desktop' },
+  { isPhone: true, name: 'phone' },
 ] as const;
 
 async function pageProblems(
@@ -40,25 +43,18 @@ async function pageProblems(
   const load = await newPage(browser, { isPolicyOn: true });
   problems.push(...(await pageLoadProblems(load, address, settings)));
   await load.context().close();
-  for (const { name, viewport } of screens) {
+  for (const { isPhone, name } of screens) {
     for (const theme of Object.values(PageTheme)) {
-      const page = await openPage(browser, address, { theme, viewport });
+      const page = await openPage(browser, address, { isPhone, theme });
       for (const problem of await accessibilityProblems(page)) {
         problems.push(`${problem}, on the ${name} in the ${theme} theme`);
       }
       await page.context().close();
     }
   }
-  for (const check of layoutChecks) {
-    const page = await openPage(browser, address);
+  for (const { check, options } of pageChecks) {
+    const page = await openPage(browser, address, options);
     problems.push(...(await check(page)));
-    await page.context().close();
-  }
-  for (const hasReducedMotion of [false, true]) {
-    const page = await openPage(browser, address, { hasReducedMotion });
-    problems.push(
-      ...(await (hasReducedMotion ? reducedMotionProblems(page) : controlMotionProblems(page))),
-    );
     await page.context().close();
   }
   return problems;
@@ -75,9 +71,22 @@ async function openPage(
   return page;
 }
 
+async function listedPaths(browser: Browser, siteAddress: string): Promise<ReadonlyArray<string>> {
+  const paths: string[] = [];
+  for (const { path } of configuration().pages) {
+    const page = await openPage(browser, new URL(path, siteAddress).href);
+    if (await isListedInSearch(page)) {
+      paths.push(path);
+    }
+    await page.context().close();
+  }
+  return paths;
+}
+
 async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>> {
   const browser = await launchBrowser();
-  const problems: string[] = [];
+  const paths = await listedPaths(browser, siteAddress);
+  const problems = [...(await searchFileProblems(siteAddress, paths))];
   for (const settings of configuration().pages) {
     const address = new URL(settings.path, siteAddress).href;
     const found = await pageProblems(browser, address, settings);

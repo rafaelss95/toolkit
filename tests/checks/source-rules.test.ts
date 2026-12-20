@@ -45,6 +45,7 @@ test('a site file is checked by every rule that applies to it', () => {
   });
   expect(checkSourceRules(root)).toEqual([
     '.oxlintrc.json is missing',
+    '.github/pull_request_template.md must ask for pictures before and after, copy it from templates of @rafaelss95/toolkit',
     `${join(root, 'package.json')} does not check blank lines inside functions`,
     `${join(root, 'package.json')} does not check Astro formatting`,
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,

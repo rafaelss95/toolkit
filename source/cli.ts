@@ -4,10 +4,21 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
 import { isRecord } from '#source/json-values';
+import { ASTRO_PATH } from '#source/preview-server';
 
+const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
+const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
+const newTestArguments = [
+  'test',
+  '--only-changed=origin/main',
+  '--pass-with-no-tests',
+  '--repeat-each=3',
+] as const;
+const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
+const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
 const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
 const isCheckMode = commandArguments.includes('--check');
@@ -21,19 +32,23 @@ export enum Command {
   DEAD_CODE = 'dead-code',
   DUPLICATES = 'duplicates',
   FORMAT = 'format',
+  HOOKS = 'hooks',
   LIGHTHOUSE = 'lighthouse',
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
   MERGE = 'merge',
+  NEW_TESTS = 'new-tests',
   PAGES = 'pages',
   PULL_REQUEST = 'pull-request',
   SECRETS = 'secrets',
   SORTED = 'sorted',
   SOURCE = 'source',
   STYLES = 'styles',
+  TYPES = 'types',
 }
 
 const checkCommands = [
+  [Command.TYPES],
   [Command.LINT],
   [Command.STYLES],
   [Command.FORMAT, '--check'],
@@ -88,6 +103,8 @@ function run(current: Command): number | Promise<number> {
       return runTool(packageFile('jscpd/package.json', 'run-jscpd.js'), duplicateArguments());
     case Command.FORMAT:
       return runFormatters();
+    case Command.HOOKS:
+      return runModule('#source/commands/install-hooks');
     case Command.LIGHTHOUSE:
       return runModule('#source/commands/check-lighthouse');
     case Command.LINE_ENDINGS:
@@ -96,6 +113,8 @@ function run(current: Command): number | Promise<number> {
       return runLint();
     case Command.MERGE:
       return runModule('#source/commands/merge-pull-request');
+    case Command.NEW_TESTS:
+      return runNewTests();
     case Command.PAGES:
       return runModule('#source/commands/check-pages');
     case Command.PULL_REQUEST:
@@ -108,6 +127,8 @@ function run(current: Command): number | Promise<number> {
       return runModule('#source/commands/check-source-rules');
     case Command.STYLES:
       return runModule('#source/commands/check-styles');
+    case Command.TYPES:
+      return runTypes();
   }
 }
 
@@ -131,7 +152,7 @@ function runFormatters(): number {
   const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
     runTool(join(import.meta.dirname, 'commands', script), checkOption, [
       '--import',
-      import.meta.resolve('tsx'),
+      import.meta.resolve('#bin/loader.js'),
     ]),
   );
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
@@ -144,6 +165,29 @@ function runLint(): number {
     [],
     { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
   );
+}
+
+function runNewTests(): number {
+  return existsSync(PLAYWRIGHT_PATH)
+    ? runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat())
+    : reportProblems(['toolkit new-tests needs @playwright/test in the project']);
+}
+
+function runTypes(): number {
+  if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
+    return 0;
+  }
+  const compilerPath = existsSync(COMPILER_PATH)
+    ? COMPILER_PATH
+    : packageFile('typescript/package.json', 'bin/tsc');
+  const compilerExitCode = runTool(compilerPath, ['--noEmit']);
+  if (!existsSync(ASTRO_PATH)) {
+    return compilerExitCode;
+  }
+  const astroExitCode = existsSync(ASTRO_CHECK_FOLDER)
+    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
+    : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
+  return Math.max(compilerExitCode, astroExitCode);
 }
 
 async function runModule(path: string): Promise<number> {

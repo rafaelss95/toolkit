@@ -146,7 +146,7 @@ function copyTextProblems(copyPath: string, text: string): ReadonlyArray<string>
   }
   for (const [, count = ''] of text.matchAll(countStringPattern)) {
     problems.push(
-      `${copyPath} writes ${count} with String(), use a helper that picks the singular or the plural, so the words agree with the count`,
+      `${copyPath} writes ${count} with String(), use countedText or countForm of @rafaelss95/toolkit/counted-text, so the words agree with the count`,
     );
   }
   for (const [lineIndex, line] of text.split('\n').entries()) {

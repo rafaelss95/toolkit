@@ -46,6 +46,7 @@ import { markupProblems } from '#source/checks/markup-rules';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { packageProblems } from '#source/checks/package-rules';
 import { polarityScriptProblems, polarityStyleProblems } from '#source/checks/polarity-rules';
+import { pullRequestTemplateProblems } from '#source/checks/pull-request-template-rules';
 import { quantityNameProblems } from '#source/checks/quantity-rules';
 import { quoteProblems } from '#source/checks/quote-rules';
 import { referenceProblems } from '#source/checks/reference-rules';
@@ -74,6 +75,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     hexColorProblems(root, sourceTexts),
     folderDepthProblems(root, filePaths),
     filenameProblems(root, filePaths),
+    pullRequestTemplateProblems(root, filePaths),
     testFileProblems(root, filePaths),
   ].flat();
   for (const file of sourceTexts) {

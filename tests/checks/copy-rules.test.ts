@@ -133,7 +133,7 @@ test('a count in the copy agrees with its words', () => {
     file('src/scripts/grape.ts', 'show(grapeCountText(2));\n'),
   ];
   expect(copyProblems(ROOT, sourceTexts)).toEqual([
-    'source/copy.ts writes grapeCount with String(), use a helper that picks the singular or the plural, so the words agree with the count',
+    'source/copy.ts writes grapeCount with String(), use countedText or countForm of @rafaelss95/toolkit/counted-text, so the words agree with the count',
   ]);
 });
 

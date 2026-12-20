@@ -1,0 +1,38 @@
+import { expect, test } from 'vitest';
+import { touchAreaProblems } from '#source/pages/touch-area';
+import { fixturePage } from '#tests/pages/fixture-page';
+
+const STYLE =
+  'main { padding: 60px 20px; } button { border: 0; display: block; height: 44px; padding: 0; width: 80px; }';
+
+test('a control as tall as a finger passes, and a short or narrow one is found', async () => {
+  const page = await fixturePage(
+    `${STYLE} .short { height: 30px; } .narrow { width: 16px; }`,
+    '<main><button type="button">Buy</button><button class="short" type="button">Share</button><button class="narrow" type="button">i</button></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([
+    '"Share" answers a finger on an area 30 pixels tall, and it needs 44',
+    '"i" answers a finger on an area 16 pixels wide, and it needs 24',
+  ]);
+});
+
+test('what covers a control makes its area smaller, and what it adds makes it larger', async () => {
+  const page = await fixturePage(
+    `${STYLE} p { margin: -10px 0 0; position: relative; } .small { height: 20px; position: relative; } .small::after { content: ""; inset: -12px 0; position: absolute; }`,
+    '<main><button type="button">Covered</button><p>Grapes</p><br><button class="small" type="button">Stretched</button></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([
+    '"Covered" answers a finger on an area 34 pixels tall, and it needs 44',
+  ]);
+});
+
+test('a link inside a sentence and a hidden control are left out', async () => {
+  const page = await fixturePage(
+    `${STYLE} .hidden { height: 10px; opacity: 0; }`,
+    '<main><p>Read about <a href="/grapes">grapes</a> first.</p><button class="hidden" type="button">Hidden</button></main>',
+    { isPhone: true },
+  );
+  await expect(touchAreaProblems(page)).resolves.toEqual([]);
+});

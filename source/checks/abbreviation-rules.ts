@@ -44,7 +44,7 @@ const forbiddenWords = new Set<string>([
   'wpp',
 ]);
 const hexPiecePattern = /^(?=.*\d)[0-9a-f]{3,8}$/iu;
-const webStandardNames = new Set<string>(['img', 'img-src', 'nav']);
+const fixedNames = new Set<string>(['commit-msg', 'img', 'img-src', 'nav']);
 const wordPattern = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function abbreviationProblems(filePath: string, text: string): ReadonlyArray<string> {
@@ -61,7 +61,7 @@ export function abbreviationProblems(filePath: string, text: string): ReadonlyAr
     scanned = scanned.replaceAll(pattern, ' ');
   }
   for (const [token] of scanned.matchAll(/[A-Za-z][\w-]*/gu)) {
-    if (webStandardNames.has(token)) {
+    if (fixedNames.has(token)) {
       continue;
     }
     for (const word of tokenWords(token)) {

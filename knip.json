@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["bin/toolkit.js", "source/commands/*.ts"],
+  "entry": ["bin/toolkit.js", "helpers/*.d.ts", "source/commands/*.ts"],
   "ignoreDependencies": ["jscpd", "oxfmt", "oxlint", "oxlint-tsgolint"]
 }
