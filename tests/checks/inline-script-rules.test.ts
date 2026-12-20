@@ -5,10 +5,12 @@ test('an inline script that keeps its line breaks is found', () => {
   const markup = [
     '<script type="module">\nconst fruit = "grapes";\nconsole.log(fruit);\n</script>',
     '<SCRIPT>\n// the season\nstart()</SCRIPT>',
+    '<script>start(\n  `ripe`)</script>',
   ].join('\n');
   expect(inlineScriptProblems('dist/index.html', markup)).toEqual([
     'dist/index.html has an inline script that the build did not compact, "const fruit = "grapes";"',
     'dist/index.html has an inline script that the build did not compact, "// the season"',
+    'dist/index.html has an inline script that the build did not compact, "start("',
   ]);
 });
 

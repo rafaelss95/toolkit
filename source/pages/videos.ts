@@ -43,7 +43,21 @@ function earlyVideos(): ReadonlyArray<string> {
   return [...paths];
 }
 
-function playingVideos(): ReadonlyArray<string> {
+async function playingVideos(): Promise<ReadonlyArray<string>> {
+  const limitInMilliseconds = 2000;
+  const starts: Promise<unknown>[] = [];
+  for (const video of document.querySelectorAll('video')) {
+    if (!video.autoplay || video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      continue;
+    }
+    starts.push(
+      new Promise((resolve) => {
+        video.addEventListener('playing', resolve, { once: true });
+        globalThis.setTimeout(resolve, limitInMilliseconds);
+      }),
+    );
+  }
+  await Promise.all(starts);
   const paths: string[] = [];
   for (const video of document.querySelectorAll('video')) {
     const isStarting = video.autoplay && video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;

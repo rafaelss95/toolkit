@@ -11,9 +11,14 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
   for (const { width } of screens) {
     await page.setViewportSize({ height: 740, width });
     await page.reload();
+    await settle(page);
+    const parkedNames = new Set(await page.evaluate(partsOffTheScreen, TOLERANCE_IN_PIXELS));
     await enlargeLetters(page, LARGE_LETTERS_RATIO);
     await settle(page);
     for (const name of await page.evaluate(partsOffTheScreen, TOLERANCE_IN_PIXELS)) {
+      if (parkedNames.has(name)) {
+        continue;
+      }
       problems.push(
         `"${name}" leaves the screen with letters twice as large at ${String(width)} pixels`,
       );
@@ -55,7 +60,10 @@ function partsOffTheScreen(toleranceInPixels: number): ReadonlyArray<string> {
       continue;
     }
     const text = element.textContent?.trim().replaceAll(/\s+/gu, ' ') ?? '';
-    const name = text.length === 0 ? (element.ariaLabel ?? element.className) : text;
+    const name =
+      text.length === 0
+        ? (element.ariaLabel ?? element.getAttribute('class') ?? element.localName)
+        : text;
     names.add(name.slice(0, nameLengthInCharacters));
   }
   return [...names];

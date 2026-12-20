@@ -15,11 +15,11 @@ const skippedDirectoryNames = new Set<string>([
 ]);
 
 export function listFiles(root: string): ReadonlyArray<string> {
-  return (gitFilePaths(root) ?? collectFilePaths(root)).toSorted();
+  return (gitFilePaths(root) ?? collectFilePaths(root, skippedDirectoryNames)).toSorted();
 }
 
 export function listFolderFiles(folder: string): ReadonlyArray<string> {
-  return collectFilePaths(folder).toSorted();
+  return collectFilePaths(folder, new Set()).toSorted();
 }
 
 export function readSourceTexts(root: string): ReadonlyArray<SourceText> {
@@ -47,12 +47,12 @@ function gitFilePaths(root: string): string[] | null {
   }
 }
 
-function collectFilePaths(directory: string): string[] {
+function collectFilePaths(directory: string, skippedNames: ReadonlySet<string>): string[] {
   const filePaths: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = join(directory, entry.name);
-    if (entry.isDirectory() && !skippedDirectoryNames.has(entry.name)) {
-      filePaths.push(...collectFilePaths(entryPath));
+    if (entry.isDirectory() && !skippedNames.has(entry.name)) {
+      filePaths.push(...collectFilePaths(entryPath, skippedNames));
       continue;
     }
     if (entry.isFile()) {

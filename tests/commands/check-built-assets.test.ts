@@ -33,11 +33,11 @@ test('the build is read although Git ignores its folder', () => {
   expect(
     builtAssets({
       'dist/_astro/index.css': styleText,
-      'dist/menu/index.html': '<script>\nprepare();\nstart();\n</script>',
+      'dist/out/index.html': '<script>\nprepare();\nstart();\n</script>',
     }),
   ).toBe(
     [
-      '1 dist/menu/index.html has an inline script that the build did not compact, "prepare();"',
+      '1 dist/out/index.html has an inline script that the build did not compact, "prepare();"',
       'src/assets/grapes.webp is imported but no built page shows it',
     ].join('\n'),
   );
