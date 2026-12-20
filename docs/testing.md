@@ -106,7 +106,7 @@ A workflow only calls commands. The logic lives in TypeScript files, where it ha
 
 ### Automatic merge
 
-`.github/workflows/merge-pull-requests.yml` runs `toolkit merge`. It is off until a project calls it with a token, as the README shows. `source/merge-readiness.ts` decides. A pull request is ready when all of these hold.
+`.github/workflows/merge-pull-requests.yml` runs `toolkit merge`. It is off until a project copies `templates/merge-pull-requests.yml`, as the README shows. `source/merge-readiness.ts` decides. A pull request is ready when all of these hold.
 
 - It is not a draft and comes from a branch of the same repository
 - It does not conflict with `main`

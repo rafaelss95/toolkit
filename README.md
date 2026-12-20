@@ -185,7 +185,7 @@ It is off until a project sets `liveSite` and copies `templates/live-site.yml` t
 
 <!-- end sorted -->
 
-A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
+A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge, or no issue was open, and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
 
 ## Counted text
 
@@ -229,38 +229,9 @@ The automatic merge below writes the message itself and has neither problem.
 
 ## Automatic merge
 
-It is off until a project adds a workflow that calls it:
+It is off until a project copies `templates/merge-pull-requests.yml` to `.github/workflows`. It runs when the CI ends and once an hour, and merges one pull request at a time.
 
-```yaml
-name: Merge pull requests
-
-on:
-  schedule:
-    - cron: 37 * * * *
-  workflow_dispatch:
-  workflow_run:
-    types:
-      - completed
-    workflows:
-      - CI
-
-jobs:
-  merge:
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    permissions:
-      actions: read
-      checks: read
-      contents: read
-      pull-requests: read
-      statuses: read
-    uses: rafaelss95/toolkit/.github/workflows/merge-pull-requests.yml@main
-    with:
-      required-workflows: CI
-    secrets:
-      merge-token: ${{ secrets.MERGE_TOKEN }}
-```
-
-- `merge-token` is a fine-grained token of the repository owner that can write contents and pull requests. Without it the workflow only lists what is ready. The token of the workflow does not work, because its push to `main` starts no other workflow
+- `merge-token`, which the template reads from the secret `MERGE_TOKEN`, is a fine-grained token of the repository owner that can write contents and pull requests. Without it the workflow only lists what is ready. The token of the workflow does not work, because its push to `main` starts no other workflow
 - `required-workflows` lists, with commas, the workflows that must have passed on the current commit of `main`
 - The CI of the project needs a job named `all-checks` that waits for every other job
 
