@@ -19,7 +19,7 @@ export function tagContent(text: string, { end, name, text: tag }: MarkupTag): s
   if (tag.endsWith('/>')) {
     return null;
   }
-  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'gu');
+  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'giu');
   samePattern.lastIndex = end;
   let depth = 1;
   for (const { 0: other, 1: slash = '', index } of text.matchAll(samePattern)) {
