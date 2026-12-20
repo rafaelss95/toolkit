@@ -30,7 +30,7 @@ Use an `enum` for a fixed set of values.
 
 Fuse a chain of array methods into one pass when the intermediate array is thrown away. Use a `for` loop with `push` when the fused callback would be hard to read.
 
-Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `is`, `has`, `can`, or `should`.
+Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `can`, `has`, `is`, or `should`.
 
 A numeric constant is named for what it measures. Two concepts that share a value still get two constants.
 
@@ -52,7 +52,7 @@ A boolean prop only turns a state on or off, such as `isOpen`. A parent that nee
 
 Repeated UI has one component, and a page or section uses it instead of styling its own copy.
 
-Name the tones of a button `PRIMARY`, `SECONDARY`, and `DANGER`, so the check of their order can read them. The markup keeps that order, so a screen reader and the Tab key follow what the eye sees.
+Name the tones of a button `DANGER`, `PRIMARY`, and `SECONDARY`, so the check of their order can read them. The secondary one comes first in the markup, so a screen reader and the Tab key follow what the eye sees.
 
 A component keeps its own rules in its `<style>` block and imports its own behavior from `src/scripts` in a `<script>` block. Each script handles one feature.
 
@@ -64,7 +64,7 @@ A global class never sets a property that a component sets on the same element. 
 
 A color or another value that changes with the theme is a token with its light value under `[data-theme="light"]` and its dark value under `[data-theme="dark"]`, on the element that carries the theme. A token that is the same in both themes sits on that element without the attribute.
 
-Name a token by its role or by the color it holds, as in `--background`, `--text-soft`, or `--accent-ink`.
+Name a token by its role or by the color it holds, as in `--accent-ink`, `--background`, or `--text-soft`.
 
 Where the space changes between siblings, group them in a wrapper with its own `gap`. An optical nudge uses `translate` or padding, and an overlap uses relative positioning.
 
@@ -80,7 +80,7 @@ Layers take one token for each thing they lift, named after it, such as `--layer
 
 A letter spacing token is named by how tight or wide it is, such as `--letter-spacing-tight` or `--letter-spacing-wide`, and is in `em`, so the spacing follows the font size.
 
-A line height token is unitless and named by how tight or loose it is, such as `--line-height-tight`, `--line-height-normal`, or `--line-height-loose`.
+A line height token is unitless and named by how tight or loose it is, such as `--line-height-loose`, `--line-height-normal`, or `--line-height-tight`.
 
 The override check reads the `@custom-media` definitions, so it knows which breakpoints exclude each other. Pair a breakpoint that starts at a width with one that ends there, so two queries split the widths into bands that never overlap.
 
@@ -111,7 +111,7 @@ Pick the image format by what the image is:
 
 An enum that only lists its members needs no test of its own.
 
-Browser tests have one file per feature, named after the script in `src/scripts` it exercises where there is one, as in `tests/browser/faq.spec.ts`. They use `getByRole`, `getByLabel`, and `getByText`. Drive the page with clicks, keys, dragging, and hover.
+Browser tests have one file per feature, named after the script in `src/scripts` it exercises where there is one, as in `tests/browser/faq.spec.ts`. They use `getByLabel`, `getByRole`, and `getByText`. Drive the page with clicks, keys, dragging, and hover.
 
 ## Verification
 

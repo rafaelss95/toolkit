@@ -18,6 +18,8 @@ test('prose keeps short sentences and a calm voice', () => {
     'You must NEVER pick green grapes.',
     '',
     'Fill the four baskets.',
+    '',
+    'Pick `pear`, `grape`, and `fig`.',
   ];
   expect(proseProblems('docs/harvest.md', lines.join('\n'))).toEqual([
     'docs/harvest.md:3 uses an em dash, write two sentences or a comma',
@@ -25,6 +27,7 @@ test('prose keeps short sentences and a calm voice', () => {
     'docs/harvest.md:7 puts bold in the middle of a sentence',
     'docs/harvest.md:9 shouts a word in capitals',
     'docs/harvest.md:11 counts "four baskets", drop the number, because it gets old',
+    'docs/harvest.md:13 lists pear, grape, fig out of order, write fig, grape, pear',
   ]);
 });
 
