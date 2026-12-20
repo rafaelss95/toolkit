@@ -1,0 +1,49 @@
+import { isAstroFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
+import { scriptTexts } from '#source/checks/syntax-tree';
+
+const classTokenPattern = /(?:^|[\s(+,>~])[\w-]*\.[A-Za-z]/u;
+const hiddenElementNames = new Set<string>(['a', 'canvas', 'link', 'script', 'style']);
+const madeElementPattern = /\bcreateElement\(\s*['"`](?<name>[\w-]+)/gu;
+const markupTextPattern = /\.(?:innerHTML|outerHTML)\s*=(?!=)|\.insertAdjacentHTML\(/u;
+const otherLookupPattern = /\.(?<name>getElementsByClassName|getElementsByTagName)\(/gu;
+const PAGE_FOLDER = 'src/';
+const selectorPattern =
+  /\.(?:closest|matches|querySelector(?:All)?)\(\s*(?<quote>['"`])(?<selector>.*?)\k<quote>/gsu;
+
+export function scriptElementProblems(
+  root: string,
+  filePath: string,
+  text: string,
+): ReadonlyArray<string> {
+  if (
+    !relativePath(root, filePath).startsWith(PAGE_FOLDER) ||
+    (!isAstroFile(filePath) && !isScriptFile(filePath))
+  ) {
+    return [];
+  }
+  const script = scriptTexts(filePath, text)
+    .map((section) => section.text)
+    .join('\n');
+  const problems: string[] = [];
+  for (const { groups } of script.matchAll(selectorPattern)) {
+    const selector = groups?.selector ?? '';
+    if (!classTokenPattern.test(selector)) {
+      continue;
+    }
+    problems.push(`${filePath} looks for ${selector} by its class, use a data-part`);
+  }
+  for (const { groups } of script.matchAll(otherLookupPattern)) {
+    problems.push(`${filePath} uses ${groups?.name ?? ''}, use querySelector with a data-part`);
+  }
+  for (const { groups } of script.matchAll(madeElementPattern)) {
+    const name = groups?.name ?? '';
+    if (hiddenElementNames.has(name)) {
+      continue;
+    }
+    problems.push(`${filePath} makes a <${name}> in a script, clone it from a <template>`);
+  }
+  if (markupTextPattern.test(script)) {
+    problems.push(`${filePath} writes markup as text in a script, clone it from a <template>`);
+  }
+  return problems;
+}

@@ -1,14 +1,17 @@
 import type { Config } from 'stylelint';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isRecord } from '#source/json-values';
 import { stylelintPluginRules, stylelintPlugins } from '#source/stylelint/plugins';
 
 const RULES_FILE_NAME = '.stylelintrc.json';
-export const styleFilePatterns = ['src/**/*.astro', 'src/**/*.css'] as const;
+const sharedRulesPath = join(import.meta.dirname, '..', '..', RULES_FILE_NAME);
 
 export function stylelintConfiguration(root: string): Config {
-  const parsed: unknown = JSON.parse(readFileSync(join(root, RULES_FILE_NAME), 'utf8'));
+  const ownPath = join(root, RULES_FILE_NAME);
+  const parsed: unknown = existsSync(ownPath)
+    ? JSON.parse(readFileSync(ownPath, 'utf8'))
+    : { extends: [sharedRulesPath] };
   const rulesConfiguration: Config = isStylelintConfiguration(parsed) ? parsed : {};
   return {
     ...rulesConfiguration,

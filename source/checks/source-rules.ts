@@ -10,9 +10,13 @@ import {
   formatterBlankLineProblems,
 } from '#source/checks/blank-line-rules';
 import { booleanPrefixProblems } from '#source/checks/boolean-prefix-rules';
+import { breakpointFileProblems } from '#source/checks/breakpoint-rules';
 import { browserStorageProblems } from '#source/checks/browser-storage-rules';
 import { browserTestProblems } from '#source/checks/browser-test-rules';
+import { buttonOrderProblems } from '#source/checks/button-order-rules';
 import { classProblems } from '#source/checks/class-rules';
+import { comparatorProblems } from '#source/checks/comparator-rules';
+import { componentDialogProblems } from '#source/checks/component-dialog-rules';
 import { componentLengthProblems } from '#source/checks/component-length-rules';
 import { componentPropProblems } from '#source/checks/component-prop-rules';
 import { constantCaseProblems } from '#source/checks/constant-case-rules';
@@ -26,6 +30,7 @@ import { cssVariableProblems } from '#source/checks/css-variable-rules';
 import { folderDepthProblems } from '#source/checks/depth-rules';
 import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
 import { emptyResultProblems } from '#source/checks/empty-result-rules';
+import { enumMapProblems } from '#source/checks/enum-map-rules';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
 import {
   isAstroFile,
@@ -48,6 +53,7 @@ import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
 import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
+import { nativeControlProblems } from '#source/checks/native-control-rules';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { packageProblems } from '#source/checks/package-rules';
 import { pluralProblems } from '#source/checks/plural-rules';
@@ -59,13 +65,15 @@ import { quoteProblems } from '#source/checks/quote-rules';
 import { referenceProblems } from '#source/checks/reference-rules';
 import { renderProblems } from '#source/checks/render-rules';
 import { repositoryProblems } from '#source/checks/repository-rules';
+import { scriptElementProblems } from '#source/checks/script-element-rules';
 import { submitButtonProblems } from '#source/checks/submit-button-rules';
 import { svgProblems } from '#source/checks/svg-rules';
 import { switchCaseBraceProblems } from '#source/checks/switch-case-rules';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { testConfigurationProblems } from '#source/checks/test-configuration-rules';
 import { testCopyProblems } from '#source/checks/test-copy-rules';
-import { testFileProblems } from '#source/checks/test-file-rules';
+import { testFileProblems, testRunnerProblems } from '#source/checks/test-file-rules';
+import { themeProblems } from '#source/checks/theme-rules';
 import { tokenNameProblems } from '#source/checks/token-name-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
 import { constGapProblems, valueProblems } from '#source/checks/value-rules';
@@ -78,6 +86,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
   const styles: string[] = [];
   const problems = [
     oxlintConfigurationProblems(root),
+    breakpointFileProblems(sourceTexts),
     componentLengthProblems(root, sourceTexts),
     importCycleProblems(root, sourceTexts),
     importPathProblems(root),
@@ -117,7 +126,9 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     formatterOptionProblems(filePath, text),
     browserStorageProblems(root, filePath, text),
     browserTestProblems(filePath, text),
+    buttonOrderProblems(filePath, text),
     classProblems(filePath, text),
+    componentDialogProblems(filePath, text),
     componentPropProblems(filePath, text),
     fileExtensionProblems(filePath, text),
     flakyTestProblems(filePath, text),
@@ -126,14 +137,18 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     labelProblems(filePath, text),
     languageProblems(filePath, text),
     markupProblems(filePath, text),
+    nativeControlProblems(root, filePath, text),
     packageProblems(filePath, text),
     proseProblems(filePath, text),
     quoteProblems(filePath, text),
     referenceProblems(filePath, text),
     renderProblems(filePath, text),
+    scriptElementProblems(root, filePath, text),
     submitButtonProblems(filePath, text),
     svgProblems(root, filePath, text),
     switchCaseBraceProblems(filePath, text),
+    testRunnerProblems(filePath, text),
+    themeProblems(filePath, text),
     vocabularyProblems(filePath, text),
     workflowProblems(filePath, text),
     isCssFile(filePath) || isMarkupFile(filePath) ? polarityStyleProblems(filePath, text) : [],
@@ -146,12 +161,14 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
   return [
     aliasProblems(filePath, source),
     booleanPrefixProblems(filePath, source),
+    comparatorProblems(filePath, source),
     constantCaseProblems(filePath, source),
     constGapProblems(filePath, text),
     controlFlowProblems(filePath, source),
     copyNumberProblems(filePath, source),
     conventionProblems(filePath, source),
     emptyResultProblems(filePath, source),
+    enumMapProblems(filePath, source),
     listParameterProblems(filePath, source),
     pluralProblems(filePath, source),
     polarityScriptProblems(filePath, source),

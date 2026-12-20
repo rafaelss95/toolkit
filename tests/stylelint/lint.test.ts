@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { styleReportExitCode } from '#source/stylelint/lint';
+import { styleFilePaths, styleFolderProblems, styleReportExitCode } from '#source/stylelint/lint';
 import { lintedProject } from '#tests/stylelint/style-project';
+import { writeTree } from '#tests/temporary-files';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -19,4 +20,15 @@ test('a style without a problem and a project without styles pass', async () => 
   const style = '.card {\n  color: var(--text);\n}\n';
   expect(styleReportExitCode(await lintedProject({ 'src/styles/card.css': style }))).toBe(0);
   expect(styleReportExitCode(await lintedProject({ 'README.md': '# Grapes\n' }))).toBe(0);
+});
+
+test('a project names the folders of its styles, and an empty choice fails', () => {
+  const files = { 'client/card.css': '', 'print/book.css': '' };
+  const hint =
+    'no style sheet is in the folders of styleFolders, name theirs in toolkit.config.json';
+  expect(styleFolderProblems(writeTree(files))).toEqual([hint]);
+  const named = writeTree({ ...files, 'toolkit.config.json': '{ "styleFolders": ["client"] }' });
+  expect(styleFolderProblems(named)).toEqual([]);
+  expect(styleFilePaths(named)).toEqual([`${named}/client/card.css`]);
+  expect(styleFolderProblems(writeTree({ 'README.md': '' }))).toEqual([]);
 });

@@ -16,7 +16,7 @@ const attributeValuePattern = /"[^"]*"|'[^']*'|\{[^}]*\}/gu;
 const disabledPattern = /\sdisabled(?:[\s=>]|\/>|$)/u;
 const embeddedBlockLinePattern = /\n?<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>\n?/giu;
 const letterPattern = /\p{L}/u;
-const controlTagPattern = /<(?:a|button)\b[^>]*>/gu;
+const controlTagPattern = /<(?:a|button|input|select|textarea)\b[^>]*>/gu;
 const tagPattern = /<([A-Za-z][\w.-]*)\b([^<>]*?)\/?>/gu;
 const visibleAttributeSuffixPattern =
   /(?:alt|caption|confirmation|description|error|heading|hint|label|message|placeholder|prompt|reason|roledescription|status|summary|text|title|tooltip|valuetext)$/u;
@@ -40,6 +40,9 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   const lines = template.replaceAll(embeddedBlockLinePattern, '').split('\n');
   if (lines.some((line, index) => line.trim().length === 0 && index < lines.length - 1)) {
     problems.push(`${filePath} has a blank line inside html`);
+  }
+  if (/<br\b/iu.test(markup)) {
+    problems.push(`${filePath} breaks a line with <br>, put each line in a block of its own`);
   }
   if (isAstroFile(filePath) && /<img\b/u.test(markup)) {
     problems.push(`${filePath} uses img instead of the Astro Image component`);

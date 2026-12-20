@@ -35,4 +35,4 @@ export function tagContent(text: string, { end, name, text: tag }: MarkupTag): s
   return text.slice(end);
 }
 
-type MarkupTag = { end: number; name: string; start: number; text: string };
+export type MarkupTag = { end: number; name: string; start: number; text: string };

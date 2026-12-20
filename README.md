@@ -36,11 +36,14 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
       "path": "/"
     }
   ],
-  "screenshotTime": "2026-01-15T12:00:00Z"
+  "screenshotTime": "2026-01-15T12:00:00Z",
+  "styleFolders": ["src"]
 }
 ```
 
 [Generated files](#generated-files) and [Live site](#live-site) say what goes in `generatedFiles` and `liveSite`.
+
+`styleFolders` names the folders whose style sheets and `<style>` blocks Stylelint checks. `toolkit styles` fails when a project has style sheets and none of them is there.
 
 ## Continuous integration
 
@@ -109,7 +112,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 
 ## Page checks
 
-`toolkit pages` runs after the build of an Astro project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
+`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
 
 The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
 

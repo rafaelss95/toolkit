@@ -1,8 +1,9 @@
 import typescript from 'typescript';
+import { measureWords } from '#source/checks/measure-words';
 import { descendants } from '#source/checks/syntax-tree';
 
 const MINIMUM_ITEM_COUNT = 2;
-const measurePattern = /In[A-Z][a-z]+$/u;
+const measurePattern = /In(?:[A-Z][a-z]+){1,2}$/u;
 const participlePattern = /(?:ed|ing)$/u;
 const singularNouns = new Set<string>([
   'building',
@@ -59,6 +60,10 @@ export function pluralProblems(
 ): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
+    const numberName = numberNamedAsList(node);
+    if (numberName != null) {
+      problems.push(`${filePath} names the number ${numberName} as a list, end it in Count`);
+    }
     if (
       !typescript.isVariableDeclaration(node) ||
       !typescript.isIdentifier(node.name) ||
@@ -90,11 +95,30 @@ function isNamedItem(element: typescript.Expression): boolean {
 }
 
 function isPlural(name: string): boolean {
-  const plainName = name.replace(measurePattern, '');
-  const word = (lastWordPattern.exec(plainName)?.groups?.word ?? plainName).toLowerCase();
+  const word = lastWord(name.replace(measurePattern, ''));
   return (
     collectiveWords.has(word) ||
     (participlePattern.test(word) && !singularNouns.has(word)) ||
     (word.endsWith('s') && !word.endsWith('ss'))
   );
+}
+
+function lastWord(name: string): string {
+  return (lastWordPattern.exec(name)?.groups?.word ?? name).toLowerCase();
+}
+
+function numberNamedAsList(node: typescript.Node): string | null {
+  if (
+    (!typescript.isParameter(node) &&
+      !typescript.isPropertySignature(node) &&
+      !typescript.isVariableDeclaration(node)) ||
+    node.type?.kind !== typescript.SyntaxKind.NumberKeyword ||
+    !typescript.isIdentifier(node.name) ||
+    measurePattern.test(node.name.text)
+  ) {
+    return null;
+  }
+  const word = lastWord(node.name.text);
+  const isList = word.endsWith('s') && !/(?:is|ss|us)$/u.test(word) && !measureWords.has(word);
+  return isList ? node.name.text : null;
 }

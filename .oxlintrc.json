@@ -9,6 +9,14 @@
   },
   "ignorePatterns": ["**/.astro/**", "**/coverage/**", "**/dist/**", "**/node_modules/**"],
   "overrides": [
+    {
+      "files": ["**/*.tsx"],
+      "plugins": ["jsx-a11y", "react"],
+      "rules": {
+        "react/jsx-max-depth": ["error", { "max": 12 }],
+        "react/react-in-jsx-scope": "off"
+      }
+    },
     { "files": ["source/stylelint/lint.ts"], "rules": { "id-denylist": "off" } },
     {
       "files": ["bin/**", "scripts/**", "src/**"],

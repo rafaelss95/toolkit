@@ -105,10 +105,19 @@ test('a disabled control explains itself', () => {
   expect(markupProblems('third.astro', '<button disabled={isClosed}>{label}</button>\n')).toEqual([
     'third.astro has a disabled control without aria-describedby',
   ]);
+  expect(markupProblems('field.astro', '<input disabled name="fruit" />\n')).toEqual([
+    'field.astro has a disabled control without aria-describedby',
+  ]);
   const described = [
     '<button aria-describedby="reason" disabled>{label}</button>',
     '<button data-part="disabled-reason" title={hint}>{label}</button>',
     '',
   ].join('\n');
   expect(markupProblems('fourth.astro', described)).toEqual([]);
+});
+
+test('a line breaks in its own block', () => {
+  expect(markupProblems('first.astro', '<p>{first}<br />{second}</p>\n')).toEqual([
+    'first.astro breaks a line with <br>, put each line in a block of its own',
+  ]);
 });

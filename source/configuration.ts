@@ -12,6 +12,7 @@ const defaults: Configuration = {
   liveSite: null,
   pages: [pageSettings({ path: '/' })],
   screenshotTime: '2026-01-15T12:00:00Z',
+  styleFolders: ['src'],
 };
 let loadedConfiguration: Configuration | null = null;
 
@@ -39,6 +40,7 @@ export function configurationAt(root: string): Configuration {
     liveSite: liveSiteSettings(own.liveSite),
     pages: pageList(own.pages) ?? defaults.pages,
     screenshotTime: text(own.screenshotTime) ?? defaults.screenshotTime,
+    styleFolders: stringList(own.styleFolders) ?? defaults.styleFolders,
   };
 }
 
@@ -145,6 +147,7 @@ export type Configuration = {
   liveSite: LiveSiteSettings | null;
   pages: ReadonlyArray<PageSettings>;
   screenshotTime: string;
+  styleFolders: ReadonlyArray<string>;
 };
 
 export type GeneratedSettings = {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { styleFilePatterns, stylelintConfiguration } from '#source/stylelint/configuration';
+import { stylelintConfiguration } from '#source/stylelint/configuration';
 import { repositoryRoot } from '#tests/repository-root';
 import { projectWarnings } from '#tests/stylelint/style-project';
 import { writeTree } from '#tests/temporary-files';
@@ -14,12 +14,16 @@ test('the configuration adds the rules of the toolkit to the shared file', () =>
   expect(plugins).toHaveLength(Object.keys(rules).filter((name) => name.includes('/')).length);
   expect(rules['declaration-no-important']).toBe(true);
   expect(rules['toolkit/margin']).toBe(true);
-  expect(styleFilePatterns).toEqual(['src/**/*.astro', 'src/**/*.css']);
 });
 
 test('a file without an object gets only the rules of the toolkit', () => {
   const { rules = {} } = stylelintConfiguration(writeTree({ '.stylelintrc.json': '[]' }));
   expect(Object.keys(rules).every((name) => name.startsWith('toolkit/'))).toBe(true);
+});
+
+test('a project without a file of its own gets the shared rules', () => {
+  const { extends: shared } = stylelintConfiguration(writeTree({}));
+  expect(shared).toEqual([`${repositoryRoot()}/.stylelintrc.json`]);
 });
 
 test('the shared rules reject ids, important, named colors, and pixels', async () => {

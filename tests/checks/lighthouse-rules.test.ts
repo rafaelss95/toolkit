@@ -10,7 +10,7 @@ const perfectScores = {
   [LighthouseCategory.BEST_PRACTICES]: 1,
   [LighthouseCategory.PERFORMANCE]: 0.97,
   [LighthouseCategory.SEO]: 1,
-} as const;
+} as const satisfies Record<LighthouseCategory, number>;
 
 test('accessibility, best practices, and SEO need 100 and performance needs 90', () => {
   expect(lighthouseProblems('phone', perfectScores)).toEqual([]);

@@ -16,7 +16,7 @@ export async function themeProblems(page: Page): Promise<ReadonlyArray<string>> 
   const looks = {
     [PageTheme.DARK]: await firstVisit(page, PageTheme.DARK),
     [PageTheme.LIGHT]: await firstVisit(page, PageTheme.LIGHT),
-  };
+  } satisfies Record<PageTheme, string>;
   if (looks[PageTheme.DARK] === looks[PageTheme.LIGHT]) {
     return ['shows the same colors on a first visit, whatever the theme of the device'];
   }

@@ -30,35 +30,31 @@ Use an `enum` for a fixed set of values.
 
 Fuse a chain of array methods into one pass when the intermediate array is thrown away. Use a `for` loop with `push` when the fused callback would be hard to read.
 
-Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `is`, `has`, `can`, or `should`. A comparator takes `(one, other)`, including one declared as its own function.
+Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `is`, `has`, `can`, or `should`.
 
-A numeric constant is named for what it measures. A duration names its time unit, such as `IN_MILLISECONDS` or `IN_SECONDS`. A size names its unit, such as `IN_REM`, `IN_PIXELS`, or `IN_PERCENT`. Two concepts that share a value still get two constants.
+A numeric constant is named for what it measures. Two concepts that share a value still get two constants.
 
 ## Markup
-
-A script finds an element through its `data-part` with `querySelector`.
 
 Represent interactive state with data attributes, such as `data-open` or `data-tone`, not with a class.
 
 A section that the navigation links to uses the navigation label as its eyebrow, through the same copy key, and its `id` is that label written as a lowercase slug without accents or a leading article. The menu item, the section title, and the address always say the same thing.
 
-A disabled control uses `cursor: not-allowed`. A disabled `input`, `select`, or `textarea` explains why through `aria-describedby`.
-
 ## Components
 
 A component takes props that name the choice, such as `width={ButtonWidth.FULL}`, and sets its own classes from them.
 
-It maps each enum member to its class by name, as in `const widthClasses = { [ButtonWidth.FULL]: 'button-width-full' } satisfies Record<ButtonWidth, string>`, so a search for the class finds where it is set and a new member fails the type check until it has a class. A member that keeps the base look maps to `null`, so the page carries no class without a style.
+It maps each enum member to its class by name, as in `const widthClasses = { [ButtonWidth.FULL]: 'button-width-full' } satisfies Record<ButtonWidth, string>`, so a search for the class finds where it is set. A member that keeps the base look maps to `null`, so the page carries no class without a style.
 
 A prop that picks a look is an enum, so two choices can never contradict each other. `variant` picks the whole look, and a prop that picks one part of it takes the name of that part: `shape`, `size`, `tone`, or `width`. A member says how the component looks, such as `LARGE` or `ON_DARK`, and never where it appears.
 
 A boolean prop only turns a state on or off, such as `isOpen`. A parent that needs to place a component wraps it in its own element. The Astro `Image` component is the exception, because it renders a single `img`.
 
-Repeated UI has one component, and a page or section uses it instead of styling its own copy. A button or a link that shows only an icon is one of them, so it always has a tooltip and the same hover and press as the others.
+Repeated UI has one component, and a page or section uses it instead of styling its own copy.
 
-A primary button comes after the secondary one: on the right when they sit side by side, and below when they stack on a phone. The markup keeps that order, so the order a screen reader and the Tab key follow is the order the eye sees.
+Name the tones of a button `PRIMARY`, `SECONDARY`, and `DANGER`, so the check of their order can read them. The markup keeps that order, so a screen reader and the Tab key follow what the eye sees.
 
-A component keeps its own rules in its `<style>` block and imports its own behavior from `src/scripts` in a `<script>` block. Each script handles one feature. An element made at runtime is cloned from a `<template>` in the component, so the scoped styles reach it.
+A component keeps its own rules in its `<style>` block and imports its own behavior from `src/scripts` in a `<script>` block. Each script handles one feature.
 
 ## Style sheets
 
@@ -66,7 +62,7 @@ A global style sheet in `src/styles` holds one concern. A global rule that would
 
 A global class never sets a property that a component sets on the same element. `scopedStyleStrategy: 'where'` gives a global class and a scoped class the same weight, so the CSS order would pick the winner, and that order changes when scripts or components change. So `.tooltip` leaves `position` to the element that carries it.
 
-A color or another value that changes with the theme is a token with its light value under `[data-theme="light"]` and its dark value under `[data-theme="dark"]`, on the element that carries the theme. A token that is the same in both themes sits on that element without the attribute. Components use the token and do not add a dark theme rule.
+A color or another value that changes with the theme is a token with its light value under `[data-theme="light"]` and its dark value under `[data-theme="dark"]`, on the element that carries the theme. A token that is the same in both themes sits on that element without the attribute.
 
 Name a token by its role or by the color it holds, as in `--background`, `--text-soft`, or `--accent-ink`.
 
@@ -86,15 +82,13 @@ A letter spacing token is named by how tight or wide it is, such as `--letter-sp
 
 A line height token is unitless and named by how tight or loose it is, such as `--line-height-tight`, `--line-height-normal`, or `--line-height-loose`.
 
-Define breakpoints with `@custom-media` in one style sheet. The override check reads those definitions, so it knows which breakpoints exclude each other. Pair a breakpoint that starts at a width with one that ends there, so two queries split the widths into bands that never overlap.
+The override check reads the `@custom-media` definitions, so it knows which breakpoints exclude each other. Pair a breakpoint that starts at a width with one that ends there, so two queries split the widths into bands that never overlap.
 
 Choose animation behavior by interaction.
 
 Hover motion lives in shared classes of one style sheet, so every card moves the same way. A surface inside a card moves with its card and does not move on its own.
 
 Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press.
-
-The motion runs only where `hover: hover` matches.
 
 Give `:hover` a `(hover: none)` look where the touch screen would miss something without it.
 
@@ -115,9 +109,9 @@ Pick the image format by what the image is:
 
 ## Tests
 
-Vitest files end in `.test.ts`, and each one tests one module. An enum that only lists its members needs no test of its own.
+An enum that only lists its members needs no test of its own.
 
-Browser tests end in `.spec.ts`, one file per feature, named after the script in `src/scripts` it exercises where there is one, as in `tests/browser/faq.spec.ts`. They use `getByRole`, `getByLabel`, and `getByText`. Drive the page with clicks, keys, dragging, and hover.
+Browser tests have one file per feature, named after the script in `src/scripts` it exercises where there is one, as in `tests/browser/faq.spec.ts`. They use `getByRole`, `getByLabel`, and `getByText`. Drive the page with clicks, keys, dragging, and hover.
 
 ## Verification
 
