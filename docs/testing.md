@@ -17,19 +17,24 @@
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit line-endings` checks that tracked text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information and the correctness, suspicious, perf, pedantic, and style categories
+- `toolkit live-site` opens the published pages, and in CI reports what is broken
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the browser tests that changed since `origin/main` three times each
 - `toolkit pages`, after the build, opens the site in Chromium and checks how its pages look and move
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
+- `toolkit push-branch`, in CI, pushes the update of a branch and comments the sections that changed
+- `toolkit screenshots`, after the build, compares each section of the pages with its saved picture
 - `toolkit secrets`, in CI, downloads gitleaks, compares it with the checksum of its release, and scans every commit of the Git history
 - `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit types` runs the TypeScript compiler, and in an Astro project also `astro check`, which reads the types in the components and fails on a hint
+- `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
+- `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
 <!-- end sorted -->
 
-This repository runs `pnpm run check`: `toolkit check` and Vitest, which fails under 90% coverage of `source`. Vitest shuffles the order of files and tests on every run.
+This repository runs `pnpm run check`: `toolkit check` and Vitest, which fails under 90% coverage of `source`, without `source/commands` and `source/pages`, whose code runs in another process or in the browser. Vitest shuffles the order of files and tests on every run.
 
 ## Tools
 
@@ -67,6 +72,18 @@ In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, a
 
 The tests of this repository open small pages of their own in the same browser, so `pnpm run check` needs `pnpm exec playwright install chromium webkit` once.
 
+## Screenshots
+
+`toolkit screenshots` opens the pages of `toolkit.config.json` in Chromium with reduced motion, in UTC, and with the clock stopped at `screenshotTime`. `source/pages/page-pictures.ts` scrolls to each `main > section`, waits for its pictures and fonts, and cuts the picture at the edges of the section, so a change in one section never touches the picture of the next. A section taller than the screen gets one picture for each 70% of a screen.
+
+`source/pages/picture-comparison.ts` counts the pixels that changed by more than 8 of 255 in any color. Up to 100 of them pass. A dark picture equal to the light one is not saved.
+
+## Generated files
+
+`toolkit generated` compares what each script of `generatedFiles` reads with the same files on `origin/main`, through the identity Git gives each file. Only a script with a difference runs. Its own files count too, so a generated file edited by hand is made again. The scripts run in order, up to three passes, since one can read what another makes.
+
+`source/generated-looks.ts` keeps the committed picture or video when less than 0.1% of each frame changes.
+
 ## Flaky tests
 
 A test proves a condition, never a delay. `source/checks/flaky-test-rules.ts` fails any test that waits a fixed time with `waitForTimeout` or `setTimeout`. `source/checks/test-configuration-rules.ts` asks Playwright for `forbidOnly` and for `failOnFlakyTests`, so a test that passes only on a retry fails the run. Playwright should retry a failed test only in CI.
@@ -82,6 +99,8 @@ A workflow only calls commands. The logic lives in TypeScript files, where it ha
 `.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the two workflows below. `templates/ci.yml` calls it.
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
+
+`.github/workflows/update-branch.yml`, `.github/workflows/update-pull-requests.yml`, and `.github/workflows/live-site.yml` are off until a project copies the file of the same name from `templates`. The README says what each one does.
 
 ### Automatic merge
 
@@ -139,6 +158,7 @@ The workflow runs the code of this repository and never the code of the pull req
 | `source/checks/flaky-test-rules.ts`            | Tests wait for a condition, never a fixed time, the network going quiet, chance, a focused test, or a retry                                                                                                                                                                                                                                                                                                                    |
 | `source/checks/font-size-rules.ts`             | A font size uses a token of the font size scale, run by Stylelint                                                                                                                                                                                                                                                                                                                                                              |
 | `source/checks/formatter-rules.ts`             | Oxfmt and Prettier write single quotes and collapse objects that fit on one line                                                                                                                                                                                                                                                                                                                                               |
+| `source/checks/generated-attribute-rules.ts`   | `.gitattributes` marks every file of `generatedFiles`, and `tests/screenshots` when it exists, with `-merge linguist-generated`, so Git never mixes two versions and GitHub folds them in a pull request                                                                                                                                                                                                                       |
 | `source/checks/global-rules.ts`                | No style uses an Astro `:global` escape, run by Stylelint                                                                                                                                                                                                                                                                                                                                                                      |
 | `source/checks/hex-color-rules.ts`             | A hex color lives only in a style sheet or in a folder that `toolkit.config.json` frees                                                                                                                                                                                                                                                                                                                                        |
 | `source/checks/hover-move-rules.ts`            | A part that moves while its card or row is hovered lets the pointer through with `pointer-events: none`, and a component never writes its own hover movement, run by Stylelint                                                                                                                                                                                                                                                 |

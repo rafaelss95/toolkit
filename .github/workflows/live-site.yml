@@ -1,0 +1,38 @@
+name: Live site
+
+on:
+  workflow_call:
+    secrets:
+      undo-token:
+        required: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GIT_AUTHOR_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          token: ${{ secrets.undo-token || github.token }}
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - run: node_modules/.bin/toolkit live-site --report

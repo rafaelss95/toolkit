@@ -6,7 +6,8 @@ const LIMIT_IN_MILLISECONDS = 60_000;
 export default defineConfig({
   test: {
     coverage: {
-      include: ['source/checks/**/*.ts', 'source/stylelint/**/*.ts'],
+      exclude: ['source/cli.ts'],
+      include: ['source/*.ts', 'source/checks/**/*.ts', 'source/stylelint/**/*.ts'],
       provider: 'v8',
       reporter: ['text'],
       thresholds: {

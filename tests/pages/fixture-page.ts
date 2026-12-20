@@ -29,11 +29,15 @@ export async function fixturePage(
 }
 
 export function emptyPage(options: Parameters<typeof newPage>[1] = {}): Promise<Page> {
+  return newPage(fixtureBrowser(), options);
+}
+
+export function fixtureBrowser(): Browser {
   const [browser] = browsers;
   if (browser == null) {
     throw new Error('Missing the browser of the fixtures');
   }
-  return newPage(browser, options);
+  return browser;
 }
 
 export function fixtureDocument(style: string, body: string): string {

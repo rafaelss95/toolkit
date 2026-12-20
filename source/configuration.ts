@@ -7,7 +7,9 @@ const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
   copyObjects: ['copy'],
+  generatedFiles: [],
   hexColorIgnoredFolders: [],
+  liveSite: null,
   pages: [pageSettings({ path: '/' })],
   screenshotTime: '2026-01-15T12:00:00Z',
 };
@@ -28,22 +30,63 @@ export function configurationAt(root: string): Configuration {
     return defaults;
   }
   return {
-    browserStorageFile:
-      typeof own.browserStorageFile === 'string'
-        ? own.browserStorageFile
-        : defaults.browserStorageFile,
-    copyFile: typeof own.copyFile === 'string' ? own.copyFile : defaults.copyFile,
+    browserStorageFile: text(own.browserStorageFile) ?? defaults.browserStorageFile,
+    copyFile: text(own.copyFile) ?? defaults.copyFile,
     copyObjects: stringList(own.copyObjects) ?? defaults.copyObjects,
+    generatedFiles: generatedList(own.generatedFiles),
     hexColorIgnoredFolders:
       stringList(own.hexColorIgnoredFolders) ?? defaults.hexColorIgnoredFolders,
+    liveSite: liveSiteSettings(own.liveSite),
     pages: pageList(own.pages) ?? defaults.pages,
-    screenshotTime:
-      typeof own.screenshotTime === 'string' ? own.screenshotTime : defaults.screenshotTime,
+    screenshotTime: text(own.screenshotTime) ?? defaults.screenshotTime,
   };
 }
 
 export function defaultConfiguration(): Configuration {
   return defaults;
+}
+
+function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
+  const outputs: GeneratedSettings[] = [];
+  for (const output of Array.isArray(value) ? value : []) {
+    const script = isRecord(output) ? text(output.script) : null;
+    if (!isRecord(output) || script == null) {
+      throw new Error(`${CONFIGURATION_FILE_NAME} has an item of generatedFiles without a script`);
+    }
+    outputs.push({
+      entries: stringList(output.entries) ?? [],
+      files: stringList(output.files) ?? [],
+      ignoredInputs: stringList(output.ignoredInputs) ?? [],
+      inputs: stringList(output.inputs) ?? [],
+      script,
+    });
+  }
+  return outputs;
+}
+
+function livePageList(value: unknown): ReadonlyArray<LivePageSettings> {
+  const pages: LivePageSettings[] = [];
+  for (const page of Array.isArray(value) ? value : []) {
+    const settings = isRecord(page) ? page : {};
+    pages.push({ path: text(settings.path) ?? '/', texts: stringList(settings.texts) ?? [] });
+  }
+  return pages.length === 0 ? [{ path: '/', texts: [] }] : pages;
+}
+
+function liveSiteSettings(value: unknown): LiveSiteSettings | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const address = text(value.address);
+  if (address == null) {
+    throw new Error(`${CONFIGURATION_FILE_NAME} has a liveSite without an address`);
+  }
+  return {
+    address,
+    deployCheck: text(value.deployCheck),
+    pages: livePageList(value.pages),
+    script: text(value.script),
+  };
 }
 
 function numbersByName(value: unknown): Readonly<Record<string, number>> | null {
@@ -71,7 +114,7 @@ function pageSettings(value: unknown): PageSettings {
     maximumRequestCount:
       typeof page.maximumRequestCount === 'number' ? page.maximumRequestCount : null,
     outsideOrigins: stringList(page.outsideOrigins) ?? [],
-    path: typeof page.path === 'string' ? page.path : '/',
+    path: text(page.path) ?? '/',
   };
 }
 
@@ -89,13 +132,36 @@ function stringList(value: unknown): ReadonlyArray<string> | null {
   return strings;
 }
 
+function text(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
 export type Configuration = {
   browserStorageFile: string;
   copyFile: string;
   copyObjects: ReadonlyArray<string>;
+  generatedFiles: ReadonlyArray<GeneratedSettings>;
   hexColorIgnoredFolders: ReadonlyArray<string>;
+  liveSite: LiveSiteSettings | null;
   pages: ReadonlyArray<PageSettings>;
   screenshotTime: string;
+};
+
+export type GeneratedSettings = {
+  entries: ReadonlyArray<string>;
+  files: ReadonlyArray<string>;
+  ignoredInputs: ReadonlyArray<string>;
+  inputs: ReadonlyArray<string>;
+  script: string;
+};
+
+export type LivePageSettings = { path: string; texts: ReadonlyArray<string> };
+
+export type LiveSiteSettings = {
+  address: string;
+  deployCheck: string | null;
+  pages: ReadonlyArray<LivePageSettings>;
+  script: string | null;
 };
 
 export type PageSettings = {

@@ -1,0 +1,32 @@
+name: Update branch
+
+on:
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch to update
+        required: true
+
+concurrency:
+  group: update-branch-${{ inputs.branch || github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository)
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: rafaelss95/toolkit/.github/workflows/update-branch.yml@main
+    with:
+      branch: ${{ inputs.branch || github.head_ref }}
+    secrets:
+      update-token: ${{ secrets.UPDATE_TOKEN }}

@@ -25,7 +25,9 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
   "browserStorageFile": "src/scripts/browser-storage.ts",
   "copyFile": "source/copy.ts",
   "copyObjects": ["copy"],
+  "generatedFiles": [],
   "hexColorIgnoredFolders": [],
+  "liveSite": null,
   "pages": [
     {
       "kilobyteBudgets": { "image": 400, "script": 100, "total": 600 },
@@ -33,9 +35,12 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
       "outsideOrigins": [],
       "path": "/"
     }
-  ]
+  ],
+  "screenshotTime": "2026-01-15T12:00:00Z"
 }
 ```
+
+[Generated files](#generated-files) and [Live site](#live-site) say what goes in `generatedFiles` and `liveSite`.
 
 ## Continuous integration
 
@@ -45,9 +50,10 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 
 - `browser` runs the Playwright tests of the project, one job for each name in `playwright-projects`, after the ones that changed ran three times each
 - `check` runs `toolkit check` and the `test` script
+- `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
-- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, and `toolkit pages`
+- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, `toolkit pages`, and `toolkit screenshots`
 - `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
 
 <!-- end sorted -->
@@ -79,19 +85,25 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
 - `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and `--check` only reports
+- `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
 - `toolkit lighthouse` runs Lighthouse on the built site
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information
+- `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them
+- `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
+- `toolkit screenshots` compares each section of the pages with its saved picture, and `--update` saves the new ones
 - `toolkit secrets`, in CI, scans the Git history with gitleaks
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit types` runs the TypeScript compiler, and `astro check` in an Astro project
+- `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
+- `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
 <!-- end sorted -->
 
@@ -100,6 +112,80 @@ A job of the project itself goes in the same file and in the list of `all-checks
 `toolkit pages` runs after the build of an Astro project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
 
 The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
+
+## Screenshots
+
+`toolkit screenshots --update` saves a picture of each `main > section` in `tests/screenshots`, on the desktop in both themes, and on the phone, the phone on its side, and the tablet. After that, `toolkit screenshots` fails when a section changes, is new, or is gone, and leaves the new picture and the marked difference in `test-results/screenshots`.
+
+- A section takes its name from `data-part`, its `id`, or its first class, and a tall one has more than one picture. A page without sections has a picture of each screen
+- The page sees the clock stopped at `screenshotTime`, so a countdown or an offer that ends does not change it
+- It runs on Linux only, as CI does, since each system draws the letters in its own way. On another system, the [update of a branch](#update-of-a-branch) takes the pictures
+
+## Generated files
+
+A file that a script makes, such as a PDF or a drawing in another size, goes stale when someone changes what it reads. `generatedFiles` lists those scripts in the order they run:
+
+```json
+{
+  "generatedFiles": [
+    {
+      "entries": ["scripts/build-menu.ts"],
+      "files": ["public/menu.pdf", "src/assets/pages/"],
+      "ignoredInputs": ["source/worker.ts"],
+      "inputs": ["art/"],
+      "script": "menu:build"
+    }
+  ]
+}
+```
+
+<!-- sorted -->
+
+- `entries` are the scripts whose imports count as inputs, followed file by file. Of the copy file, only the texts they use count
+- `files` are the files or folders it makes. `toolkit source` asks for their line in `.gitattributes`, so Git never mixes two versions of one
+- `ignoredInputs` are inputs that never change the result
+- `inputs` are the other files or folders it reads
+- `script` is the script in `package.json` that makes them
+
+<!-- end sorted -->
+
+A picture or a video made again that looks the same keeps the committed file, when the machine has `ffmpeg`.
+
+## Update of a branch
+
+It is off until a project copies `templates/update-branch.yml` and `templates/update-pull-requests.yml` to `.github/workflows`.
+
+- On each push to a pull request, it brings `main` into the branch, makes the generated files and the screenshots again, and pushes them. A conflict in a generated file takes the one of `main` and makes it again. A conflict in a file written by hand stops it, for a person to solve
+- A comment on the pull request shows each section that changed, before and after. The pictures come from the repository, so they only show in a public one
+- When `main` moves, the second workflow starts that update on every pull request that now conflicts
+- `UPDATE_TOKEN` is a fine-grained token of the repository owner that can write contents. Without it the push comes from the workflow itself, and GitHub starts no check on it
+- `system-packages` and `artifact-paths`, both optional, install packages with `apt-get` and attach files to the run
+
+## Live site
+
+It is off until a project sets `liveSite` and copies `templates/live-site.yml` to `.github/workflows`. It opens the published pages after each merge and once an hour:
+
+```json
+{
+  "liveSite": {
+    "address": "https://example.com",
+    "deployCheck": "Workers Builds",
+    "pages": [{ "path": "/", "texts": ["data-part=\"buy-button\""] }],
+    "script": "check:price"
+  }
+}
+```
+
+<!-- sorted -->
+
+- `address` is where the site is published
+- `deployCheck` is how the name of the check that publishes a commit starts. The workflow waits up to 10 minutes for it
+- `pages` are the pages that have to answer, each with the texts it has to contain
+- `script`, optional, is a script of the project with a check of its own, such as the price another service charges. Each line it prints when it fails is a problem
+
+<!-- end sorted -->
+
+A problem that stays for three tries opens an issue, which closes by itself once everything is right. When the pages worked before the deploy of a merge and broke after it, a pull request that undoes the merge opens too. It waits for a person, also with the automatic merge on. Without `deployCheck` there is no undo, since nothing tells the two moments apart, and a problem of `script` never undoes a merge.
 
 ## Counted text
 

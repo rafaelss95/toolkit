@@ -35,6 +35,7 @@ import { filenameProblems } from '#source/checks/filename-rules';
 import { readSourceTexts } from '#source/checks/files';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
 import { formatterOptionProblems } from '#source/checks/formatter-rules';
+import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
 import { hexColorProblems } from '#source/checks/hex-color-rules';
 import { hrefProblems } from '#source/checks/href-rules';
 import { identifierProblems } from '#source/checks/identifier-rules';
@@ -74,6 +75,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     copyProblems(root, sourceTexts),
     identifierProblems(sourceTexts),
     cssVariableProblems(sourceTexts),
+    generatedAttributeProblems(root),
     hexColorProblems(root, sourceTexts),
     folderDepthProblems(root, filePaths),
     filenameProblems(root, filePaths),

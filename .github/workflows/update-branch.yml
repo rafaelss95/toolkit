@@ -1,0 +1,61 @@
+name: Update branch
+
+on:
+  workflow_call:
+    inputs:
+      artifact-paths:
+        default: ''
+        required: false
+        type: string
+      branch:
+        required: true
+        type: string
+      system-packages:
+        default: ''
+        required: false
+        type: string
+    secrets:
+      update-token:
+        required: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: ${{ inputs.branch }}
+      GH_TOKEN: ${{ github.token }}
+      GIT_AUTHOR_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.update-token || github.token }}
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+          node-version-file: .node-version
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci
+      - if: inputs.system-packages != ''
+        run: sudo apt-get update
+      - if: inputs.system-packages != ''
+        run: sudo apt-get install --yes ${{ inputs.system-packages }}
+        timeout-minutes: 3
+      - run: node_modules/.bin/toolkit update-branch
+      - if: inputs.artifact-paths != ''
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: ignore
+          name: generated-files
+          path: ${{ inputs.artifact-paths }}
+      - run: node_modules/.bin/toolkit push-branch

@@ -133,7 +133,12 @@ test('a workflow calls a command or a script instead of carrying code', () => {
   ]);
 });
 
-test('the CI that a project copies from the package follows the rules', () => {
-  const template = readFileSync(join(repositoryRoot(), 'templates/ci.yml'), 'utf8');
-  expect(workflowProblems('.github/workflows/ci.yml', template)).toEqual([]);
+test('every workflow that a project copies from the package follows the rules', () => {
+  const templates = ['ci.yml', 'live-site.yml', 'update-branch.yml', 'update-pull-requests.yml'];
+  const folder = join(repositoryRoot(), 'templates');
+  const problems = templates.flatMap((name) => {
+    const text = readFileSync(join(folder, name), 'utf8');
+    return workflowProblems(`.github/workflows/${name}`, text);
+  });
+  expect(problems).toEqual([]);
 });

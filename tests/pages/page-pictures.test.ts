@@ -2,11 +2,10 @@ import { expect, test } from 'vitest';
 import { pagePictures } from '#source/pages/page-pictures';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const WIDTH_OFFSET_IN_BYTES = 16;
-const HEIGHT_OFFSET_IN_BYTES = 20;
+const sizeStart = { height: 20, width: 16 } as const;
 
 function pictureSize(image: Buffer): string {
-  return `${String(image.readUInt32BE(WIDTH_OFFSET_IN_BYTES))}x${String(image.readUInt32BE(HEIGHT_OFFSET_IN_BYTES))}`;
+  return `${String(image.readUInt32BE(sizeStart.width))}x${String(image.readUInt32BE(sizeStart.height))}`;
 }
 
 test('every section of a page has a picture of its own, and a tall one has more', async () => {
