@@ -204,8 +204,7 @@ function runFormatters(): number {
 }
 
 function runLint(): number {
-  const isWholeProject = commandArguments.every((argument) => argument.startsWith('-'));
-  const projectArguments = isWholeProject ? ['--no-error-on-unmatched-pattern'] : [];
+  const projectArguments = commandArguments.length === 0 ? ['--no-error-on-unmatched-pattern'] : [];
   return runTool(
     packageFile('oxlint/package.json', 'bin/oxlint'),
     [projectArguments, ['--type-aware'], commandArguments].flat(),
