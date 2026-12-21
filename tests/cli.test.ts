@@ -42,10 +42,13 @@ test('a command says which package the project has to install', () => {
   ]);
 });
 
-test('a project without scripts passes the lint', () => {
+test('a project without scripts passes the lint, and a path that matches nothing does not', () => {
   const root = writeTree({ '.oxlintrc.json': '{}\n', 'package.json': '{ "name": "grapes" }\n' });
-  const { status } = spawnSync(process.execPath, [cliPath, 'lint'], { cwd: root });
-  expect(status).toBe(0);
+  const statuses = [['lint'], ['lint', 'missing.ts']].map(
+    (commandArguments) =>
+      spawnSync(process.execPath, [cliPath, ...commandArguments], { cwd: root }).status,
+  );
+  expect(statuses).toEqual([0, 1]);
 });
 
 test('the compiler reads the types that Astro generates first', () => {

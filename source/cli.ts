@@ -204,9 +204,11 @@ function runFormatters(): number {
 }
 
 function runLint(): number {
+  const isWholeProject = commandArguments.every((argument) => argument.startsWith('-'));
+  const projectArguments = isWholeProject ? ['--no-error-on-unmatched-pattern'] : [];
   return runTool(
     packageFile('oxlint/package.json', 'bin/oxlint'),
-    [['--no-error-on-unmatched-pattern', '--type-aware'], commandArguments].flat(),
+    [projectArguments, ['--type-aware'], commandArguments].flat(),
     [],
     { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
   );
