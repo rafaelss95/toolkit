@@ -181,7 +181,9 @@ function withSecret(base: Configuration, secret: JsonRecord): Configuration {
   const { liveSite, pages } = base;
   const secretLivePages = livePageItems(secret.liveSitePages);
   const secretPages = pageList(secret.pages) ?? [];
-  const secretPaths = [secretLivePages, secretPages].flat().map(({ path }) => path);
+  const secretPaths = [secretLivePages, secretPages]
+    .flat()
+    .flatMap(({ path }) => (path.replaceAll('/', '').length > 0 ? [path] : []));
   return {
     ...base,
     liveSite:

@@ -71,7 +71,7 @@ test('an open secret file adds its pages and the texts to hide in the logs', () 
   const root = writeTree({
     [CONFIGURATION_PATH]: JSON.stringify({ liveSite }),
     [SECRET_PATH]: JSON.stringify({
-      liveSitePages: [{ path: '/grapes/hidden/', texts: ['grapes'] }],
+      liveSitePages: [{ path: '/grapes/hidden/', texts: ['grapes'] }, {}],
       maskedTexts: ['hidden'],
       pages: [{ path: '/grapes/hidden/' }],
     }),
@@ -80,6 +80,7 @@ test('an open secret file adds its pages and the texts to hide in the logs', () 
   expect(settings?.pages).toEqual([
     { path: '/', texts: [] },
     { path: '/grapes/hidden/', texts: ['grapes'] },
+    { path: '/', texts: [] },
   ]);
   expect(maskedTexts).toEqual(['hidden', '/grapes/hidden/']);
   expect(pages.map(({ path }) => path)).toEqual(['/', '/grapes/hidden/']);

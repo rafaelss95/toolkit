@@ -63,7 +63,7 @@ jobs:
           if-no-files-found: ignore
           name: generated-files
           path: ${{ inputs.artifact-paths }}
-      - run: node_modules/.bin/toolkit push-branch
       - run: node_modules/.bin/toolkit deliver
         env:
           TOOLKIT_TOKEN: ${{ secrets.toolkit-token }}
+      - run: node_modules/.bin/toolkit push-branch
