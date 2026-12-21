@@ -7,12 +7,12 @@ const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 const SECTION_SELECTOR = 'main > section';
 
 export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
-  const names = await page.evaluate(sectionNames, SECTION_SELECTOR);
-  if (names.length === 0) {
+  const sections = await page.evaluate(shownSections, SECTION_SELECTOR);
+  if (sections.length === 0) {
     return screenPictures(page);
   }
   const pictures: PagePicture[] = [];
-  for (const [sectionIndex, name] of names.entries()) {
+  for (const { name, sectionIndex } of sections) {
     for (let partNumber = FIRST_PART_NUMBER; partNumber <= MAXIMUM_PART_COUNT; partNumber += 1) {
       const part = { partNumber, sectionIndex, selector: SECTION_SELECTOR };
       await page.evaluate(showSectionPart, part);
@@ -46,17 +46,25 @@ function pictureOf(page: Page, clip: DOMRect | null = null): Promise<Buffer> {
   return page.screenshot(clip == null ? options : { ...options, clip });
 }
 
-function sectionNames(selector: string): ReadonlyArray<string> {
+function shownSections(selector: string): ReadonlyArray<ShownSection> {
   const counts = new Map<string, number>();
-  return Array.from(document.querySelectorAll<HTMLElement>(selector), (section, index) => {
+  const sections: ShownSection[] = [];
+  for (const [sectionIndex, section] of document
+    .querySelectorAll<HTMLElement>(selector)
+    .entries()) {
     const [firstClass = ''] = section.classList;
     const ownNames = [section.dataset.part ?? '', section.id, firstClass];
-    const ownName = ownNames.find((text) => text.length > 0) ?? `section-${String(index + 1)}`;
+    const fallbackName = `section-${String(sectionIndex + 1)}`;
+    const ownName = ownNames.find((text) => text.length > 0) ?? fallbackName;
     const name = ownName.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-');
     const count = (counts.get(name) ?? 0) + 1;
     counts.set(name, count);
-    return count === 1 ? name : `${name}-copy-${String(count)}`;
-  });
+    if (!section.checkVisibility()) {
+      continue;
+    }
+    sections.push({ name: count === 1 ? name : `${name}-copy-${String(count)}`, sectionIndex });
+  }
+  return sections;
 }
 
 async function showEveryPicture(limitInMilliseconds: number): Promise<void> {
@@ -105,3 +113,5 @@ export type PagePicture = { image: Buffer; name: string };
 type SectionPart = { partNumber: number; sectionIndex: number; selector: string };
 
 type ShownPart = { clip: DOMRect | null; isLast: boolean };
+
+type ShownSection = { name: string; sectionIndex: number };

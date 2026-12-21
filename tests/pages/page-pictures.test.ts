@@ -29,3 +29,12 @@ test('a page without sections has a picture of each screen', async () => {
   const pictures = await pagePictures(page);
   expect(pictures.map(({ name }) => name)).toEqual(['screen-1', 'screen-2']);
 });
+
+test('a page whose sections are all hidden has a picture of each screen', async () => {
+  const page = await fixturePage(
+    'p { margin: 0; height: 1500px; } section { height: 300px; }',
+    '<main><div><p>Grapes</p></div><section hidden></section></main>',
+  );
+  const pictures = await pagePictures(page);
+  expect(pictures.map(({ name }) => name)).toEqual(['screen-1', 'screen-2']);
+});
