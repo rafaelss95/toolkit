@@ -124,8 +124,8 @@ function groupCallbacks(
     return [];
   }
   let callee = node.expression;
-  while (typescript.isCallExpression(callee)) {
-    callee = callee.expression;
+  while (typescript.isCallExpression(callee) || typescript.isTaggedTemplateExpression(callee)) {
+    callee = typescript.isCallExpression(callee) ? callee.expression : callee.tag;
   }
   if (!TEST_GROUP_PATTERN.test(callee.getText(source))) {
     return [];
