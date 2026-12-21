@@ -33,6 +33,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
     {
       "kilobyteBudgets": { "image": 400, "script": 100, "total": 600 },
       "maximumRequestCount": 40,
+      "name": "home",
       "outsideOrigins": [],
       "path": "/"
     }
@@ -125,6 +126,7 @@ The first run of a page without a budget prints the requests and the kilobytes o
 
 `toolkit screenshots --update` saves a picture of each `main > section` in `tests/screenshots`, on the desktop in both themes, and on the phone, the phone on its side, and the tablet. After that, `toolkit screenshots` fails when a section changes, is new, or is gone, and leaves the new picture and the marked difference in `test-results/screenshots`.
 
+- A page takes its name from `name` in its settings, or else from its address. A page whose address is secret needs a `name`, so the file names do not show it
 - A section takes its name from `data-part`, its `id`, or its first class, and a tall one has more than one picture. A page without sections has a picture of each screen
 - The page sees the clock stopped at `screenshotTime`, so a countdown or an offer that ends does not change it
 - It runs on Linux only, as CI does, since each system draws the letters in its own way. On another system, the [update of a branch](#update-of-a-branch) takes the pictures

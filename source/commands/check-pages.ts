@@ -157,8 +157,9 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   for (const settings of configuration().pages) {
     const address = new URL(settings.path, siteAddress).href;
     const found = await pageProblems(browsers, address, settings);
-    problems.push(...found.map((problem) => `${settings.path} ${problem}`));
-    process.stdout.write(`${settings.path} checked, ${String(found.length)} problems\n`);
+    const label = settings.name ?? settings.path;
+    problems.push(...found.map((problem) => `${label} ${problem}`));
+    process.stdout.write(`${label} checked, ${String(found.length)} problems\n`);
   }
   await Promise.all([browsers.chromium.close(), browsers.safari.close()]);
   return problems;

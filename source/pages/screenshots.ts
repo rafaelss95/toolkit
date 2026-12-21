@@ -99,13 +99,13 @@ async function lookPictures(
 ): Promise<ReadonlyMap<string, Buffer>> {
   const folder = join(SCREENSHOT_FOLDER, screen.replaceAll(' ', '-'));
   const pictures = new Map<string, Buffer>();
-  for (const { path } of pages) {
+  for (const { name: pageLabel, path } of pages) {
     const page = await newPage(browser, { screen, theme });
     await page.clock.setFixedTime(new Date(time));
     await page.goto(new URL(path, siteAddress).href, { waitUntil: 'load' });
     await settle(page);
     for (const { image, name } of await pagePictures(page)) {
-      pictures.set(join(folder, `${theme}-${pageName(path)}-${name}.png`), image);
+      pictures.set(join(folder, `${theme}-${pageName(pageLabel ?? path)}-${name}.png`), image);
     }
     await page.context().close();
   }

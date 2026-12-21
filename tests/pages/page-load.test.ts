@@ -8,6 +8,7 @@ const TOTAL_KILOBYTE_COUNT = 19;
 const settings: PageSettings = {
   kilobyteBudgets: { image: 10, total: 20 },
   maximumRequestCount: 3,
+  name: null,
   outsideOrigins: ['https://allowed.example'],
   path: '/',
 };

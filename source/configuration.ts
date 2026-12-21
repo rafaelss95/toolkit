@@ -134,6 +134,7 @@ function pageSettings(value: unknown): PageSettings {
     kilobyteBudgets: numbersByName(page.kilobyteBudgets),
     maximumRequestCount:
       typeof page.maximumRequestCount === 'number' ? page.maximumRequestCount : null,
+    name: text(page.name),
     outsideOrigins: stringList(page.outsideOrigins) ?? [],
     path: text(page.path) ?? '/',
   };
@@ -218,6 +219,7 @@ export type LiveSiteSettings = {
 export type PageSettings = {
   kilobyteBudgets: Readonly<Record<string, number>> | null;
   maximumRequestCount: number | null;
+  name: string | null;
   outsideOrigins: ReadonlyArray<string>;
   path: string;
 };

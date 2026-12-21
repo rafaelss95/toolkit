@@ -7,6 +7,7 @@ const SECRET_PATH = 'toolkit.secret.json';
 const homePage = {
   kilobyteBudgets: null,
   maximumRequestCount: null,
+  name: null,
   outsideOrigins: [],
   path: '/',
 };
@@ -28,6 +29,7 @@ test('a project sets only what changes, page by page', () => {
         {
           kilobyteBudgets: { image: 400, total: 600 },
           maximumRequestCount: 40,
+          name: 'privacy',
           outsideOrigins: ['https://example.com'],
           path: '/privacy/',
         },
@@ -43,6 +45,7 @@ test('a project sets only what changes, page by page', () => {
       {
         kilobyteBudgets: { image: 400, total: 600 },
         maximumRequestCount: 40,
+        name: 'privacy',
         outsideOrigins: ['https://example.com'],
         path: '/privacy/',
       },

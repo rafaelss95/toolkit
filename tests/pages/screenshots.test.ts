@@ -72,3 +72,18 @@ test('a section that changes, one that is new, and one that is gone are found', 
   await updateScreenshots(fixtureBrowser(), changed);
   await expect(screenshotProblems(fixtureBrowser(), changed)).resolves.toEqual([]);
 });
+
+test('a page with a name gives that name to its pictures instead of its address', async () => {
+  const root = writeTree({});
+  const site = await picturedSite(root, 'section { height: 200px; }');
+  const namedPage = {
+    kilobyteBudgets: null,
+    maximumRequestCount: null,
+    name: 'Secret Grapes',
+    outsideOrigins: [],
+    path: '/',
+  };
+  const named = { ...site, pages: [namedPage] };
+  const saved = await updateScreenshots(fixtureBrowser(), named);
+  expect(saved).toContain('tests/screenshots/desktop/light-secret-grapes-fruit.png');
+});
