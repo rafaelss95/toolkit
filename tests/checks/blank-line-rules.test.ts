@@ -102,7 +102,7 @@ test('a group of tests keeps the blank lines between its tests and strips the on
     '  });',
     '}',
     '',
-    "describe.each`grape\n  ${1}`('tagged $grape', () => {",
+    "describe.each`grape\n  ripe`('tagged $grape', () => {",
     "  test.skip(isPhone, 'only on the desktop');",
     '',
     "  test('tagged', () => {});",
