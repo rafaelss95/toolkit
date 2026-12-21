@@ -74,6 +74,9 @@ export function screenshotChangesOf(root: string, ref: string): ScreenshotChange
   ]);
   for (const line of lines) {
     const [letter = '', path = ''] = line.split('\t');
+    if (isEncryptedPath(root, path)) {
+      continue;
+    }
     changes.push({ path, status: screenshotStatuses.get(letter) ?? ScreenshotStatus.CHANGED });
   }
   return { beforeRef, changes };
@@ -92,6 +95,11 @@ function git(root: string, parameters: ReadonlyArray<string>): void {
 
 function gitLines(root: string, parameters: ReadonlyArray<string>): ReadonlyArray<string> {
   return commandLines({ parameters, program: 'git', root });
+}
+
+function isEncryptedPath(root: string, path: string): boolean {
+  const [line = ''] = gitLines(root, ['check-attr', 'filter', '--', path]);
+  return line.endsWith(': git-crypt');
 }
 
 function isGeneratedPath(root: string, path: string): boolean {

@@ -34,3 +34,5 @@ jobs:
     with:
       has-site: true
       playwright-projects: '["desktop", "phone"]'
+    secrets:
+      git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

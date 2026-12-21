@@ -3,6 +3,7 @@ import { configurationAt, defaultConfiguration } from '#source/configuration';
 import { writeTree } from '#tests/temporary-files';
 
 const CONFIGURATION_PATH = 'toolkit.config.json';
+const SECRET_PATH = 'toolkit.secret.json';
 const homePage = {
   kilobyteBudgets: null,
   maximumRequestCount: null,
@@ -48,4 +49,42 @@ test('a project sets only what changes, page by page', () => {
       homePage,
     ],
   });
+});
+
+test('the files to deliver go to the repository that the project names', () => {
+  const delivery = { files: ['out/menu.pdf'], repository: 'shop/private' };
+  const withRepository = JSON.stringify({ delivery });
+  expect(configurationAt(writeTree({ [CONFIGURATION_PATH]: withRepository })).delivery).toEqual(
+    delivery,
+  );
+  const withoutRepository = JSON.stringify({ delivery: { files: ['out/menu.pdf'] } });
+  expect(
+    configurationAt(writeTree({ [CONFIGURATION_PATH]: withoutRepository })).delivery,
+  ).toBeNull();
+});
+
+test('an open secret file adds its pages and the texts to hide in the logs', () => {
+  const liveSite = { address: 'https://example.com', pages: [{ path: '/' }] };
+  const root = writeTree({
+    [CONFIGURATION_PATH]: JSON.stringify({ liveSite }),
+    [SECRET_PATH]: JSON.stringify({
+      liveSitePages: [{ path: '/grapes/hidden/', texts: ['grapes'] }],
+      maskedTexts: ['hidden'],
+      pages: [{ path: '/grapes/hidden/' }],
+    }),
+  });
+  const { liveSite: settings, maskedTexts, pages } = configurationAt(root);
+  expect(settings?.pages).toEqual([
+    { path: '/', texts: [] },
+    { path: '/grapes/hidden/', texts: ['grapes'] },
+  ]);
+  expect(maskedTexts).toEqual(['hidden']);
+  expect(pages.map(({ path }) => path)).toEqual(['/', '/grapes/hidden/']);
+});
+
+test('a secret file still encrypted, or without a live site to join, changes nothing', () => {
+  const encrypted = writeTree({ [SECRET_PATH]: '\0GITCRYPT\0pears' });
+  expect(configurationAt(encrypted)).toEqual(defaultConfiguration());
+  const pagesOnly = writeTree({ [SECRET_PATH]: JSON.stringify({ liveSitePages: [{}] }) });
+  expect(configurationAt(pagesOnly).liveSite).toBeNull();
 });

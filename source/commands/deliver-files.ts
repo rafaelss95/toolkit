@@ -1,0 +1,60 @@
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import type { DeliverySettings } from '#source/configuration';
+import { reportProblems } from '#source/checks/report';
+import { configurationAt } from '#source/configuration';
+import { isCommandSuccessful, runCommand } from '#source/shell';
+
+const DELIVERY_FOLDER = 'delivered';
+const root = process.cwd();
+const { BRANCH, TOOLKIT_TOKEN } = process.env;
+
+function deliver({ files, repository }: DeliverySettings, token: string): void {
+  const presentFiles = files.filter((file) => existsSync(join(root, file)));
+  if (presentFiles.length === 0) {
+    process.stdout.write('no file to deliver was made in this run\n');
+    return;
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'delivery-'));
+  try {
+    const clone = join(folder, 'repository');
+    const address = `https://x-access-token:${token}@github.com/${repository}.git`;
+    runCommand({ parameters: ['clone', '--depth=1', address, clone], program: 'git', root });
+    mkdirSync(join(clone, DELIVERY_FOLDER), { recursive: true });
+    for (const file of presentFiles) {
+      copyFileSync(join(root, file), join(clone, DELIVERY_FOLDER, basename(file)));
+    }
+    pushDelivery(clone, repository);
+  } finally {
+    rmSync(folder, { force: true, recursive: true });
+  }
+}
+
+function pushDelivery(clone: string, repository: string): void {
+  runCommand({ parameters: ['add', DELIVERY_FOLDER], program: 'git', root: clone });
+  if (
+    isCommandSuccessful({
+      parameters: ['diff', '--cached', '--quiet'],
+      program: 'git',
+      root: clone,
+    })
+  ) {
+    process.stdout.write(`${repository} already has these files\n`);
+    return;
+  }
+  const message = `feat: deliver the files of ${BRANCH ?? 'main'}`;
+  runCommand({ parameters: ['commit', '--message', message], program: 'git', root: clone });
+  runCommand({ parameters: ['push', 'origin', 'HEAD'], program: 'git', root: clone });
+}
+
+const { delivery } = configurationAt(root);
+if (delivery == null) {
+  process.stdout.write('toolkit.config.json sets no delivery\n');
+} else if (TOOLKIT_TOKEN == null || TOOLKIT_TOKEN.length === 0) {
+  process.exitCode = reportProblems([
+    `toolkit deliver needs TOOLKIT_TOKEN, a token that writes to ${delivery.repository}`,
+  ]);
+} else {
+  deliver(delivery, TOOLKIT_TOKEN);
+}

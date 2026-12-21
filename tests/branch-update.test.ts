@@ -106,6 +106,21 @@ test('a commit of the update follows the types of the project', () => {
   );
 });
 
+test('the report leaves out the encrypted screenshots', () => {
+  const secretPath = 'tests/screenshots/phone/secret-light-drawing.png';
+  const root = repository(
+    { 'notes.txt': 'main\n' },
+    {
+      '.gitattributes': 'tests/screenshots/*/secret-*.png filter=git-crypt\n',
+      [HERO_PATH]: 'branch',
+      [secretPath]: 'drawing',
+    },
+  );
+  expect(screenshotChangesOf(root, BRANCH_REF).changes).toEqual([
+    { path: HERO_PATH, status: ScreenshotStatus.CHANGED },
+  ]);
+});
+
 test('the report lists only what the branch changed, and how', () => {
   const addedPath = 'tests/screenshots/phone/light-home-new.png';
   const root = repository(

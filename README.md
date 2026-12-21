@@ -25,6 +25,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
   "browserStorageFile": "src/scripts/browser-storage.ts",
   "copyFile": "source/copy.ts",
   "copyObjects": ["copy"],
+  "delivery": null,
   "generatedFiles": [],
   "hexColorIgnoredFolders": [],
   "liveSite": null,
@@ -41,7 +42,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 }
 ```
 
-[Generated files](#generated-files) and [Live site](#live-site) say what goes in `generatedFiles` and `liveSite`.
+[Generated files](#generated-files), [Live site](#live-site), and [Encrypted files](#encrypted-files) say what goes in `delivery`, `generatedFiles`, and `liveSite`.
 
 `styleFolders` names the folders whose style sheets and `<style>` blocks Stylelint checks. `toolkit styles` fails when a project has style sheets and none of them is there.
 
@@ -82,11 +83,13 @@ A job of the project itself goes in the same file and in the list of `all-checks
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
 - `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
-- `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, and asset-usage
+- `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, asset-usage, and encrypted
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
+- `toolkit deliver`, in CI, sends the files of `delivery` that the run made to a private repository
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
+- `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
 - `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
@@ -96,6 +99,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
+- `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
 - `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
@@ -105,6 +109,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
+- `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
@@ -195,6 +200,23 @@ When the pages worked before the deploy of a merge, or no issue was open, and br
 With the automatic merge on, the undo goes in by itself once its checks pass and the pages are still broken right before the merge, without waiting for review comments. It closes by itself when the pages work again first. Any other `revert` waits for a person. The repository has to let GitHub Actions create pull requests, in Settings, Actions, General. Without that, an issue asks for the undo by hand.
 
 Without `deployCheck` there is no undo, since nothing marks the moment of the deploy, and a problem of `script` never undoes a merge.
+
+## Encrypted files
+
+A public repository gets its CI for free, but everyone can read it. Files that are sold or secret, such as the art of a product, stay in it encrypted with [git-crypt](https://github.com/AGWA/git-crypt), and only CI and the build open them with the key.
+
+- `.gitattributes` marks them with `filter=git-crypt diff=git-crypt`, and `toolkit encrypted`, part of `toolkit check`, fails on one committed in plain text
+- No file or folder name carries a secret. A route with a secret in its address is a dynamic route that reads it from an encrypted module
+- The key, in base64, is the secret `GIT_CRYPT_KEY` of the repository, which the templates pass to the workflows. With it, each job runs `toolkit unlock` after the install and attaches no file to the run, since anyone can download what a run of a public repository attaches
+- A build outside GitHub Actions, such as Workers Builds, has no git-crypt. A `prebuild` script that runs `toolkit open` opens the files with the same key, read from the build variables. Inside GitHub Actions it refuses, since a file opened without git-crypt would go into the next commit in plain text
+- `toolkit.secret.json`, encrypted, holds what the configuration cannot show: `pages` and `liveSitePages`, joined to `pages` and to the pages of `liveSite`, and `maskedTexts`, the texts that `toolkit unlock` hides in the logs. While it is still encrypted, the toolkit reads only `toolkit.config.json`
+- `delivery` names the files that the update of a branch makes for another place, such as the PDFs for a store, and the private repository that gets them in its `delivered` folder. The update sends them with the [token](#token), which then needs to write to that repository too:
+
+```json
+{ "delivery": { "files": ["book/out/book.pdf"], "repository": "owner/private-repository" } }
+```
+
+A repository that was public with the files open still shows them in its history, also after a rewrite, since GitHub keeps the commits of every pull request. That one turns private, and a new public one starts with the files already encrypted.
 
 ## Counted text
 

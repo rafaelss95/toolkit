@@ -11,7 +11,9 @@
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip on the project and fails on an unused file, export, or dependency
+- `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
 - `toolkit duplicates` runs jscpd on the scripts and style sheets and fails on any block of at least 5 lines and 50 tokens that appears twice
+- `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
 - `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies
 - `toolkit hooks` writes the `commit-msg` and `pre-commit` hooks of Git
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
@@ -20,6 +22,7 @@
 - `toolkit live-site` opens the published pages, and in CI reports what is broken
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the browser tests that changed since `origin/main` three times each
+- `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
 - `toolkit pages`, after the build, opens the site in Chromium and checks how its pages look and move
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
 - `toolkit push-branch`, in CI, pushes the update of a branch and comments the sections that changed
@@ -29,6 +32,7 @@
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit types` runs `astro check` in an Astro project, which generates the types of the project, reads the ones in the components, and fails on a hint. Then it runs the TypeScript compiler
+- `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
