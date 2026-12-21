@@ -11,6 +11,13 @@ const root = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
 function deliver({ files, repository }: DeliverySettings, token: string): void {
+  const sharedNames = sharedFileNames(files);
+  if (sharedNames.length > 0) {
+    process.exitCode = reportProblems([
+      `delivery names ${sharedNames.join(', ')} more than once, give each file its own name`,
+    ]);
+    return;
+  }
   const presentFiles = files.filter((file) => existsSync(join(root, file)));
   if (presentFiles.length === 0) {
     process.stdout.write('no file to deliver was made in this run\n');
@@ -46,6 +53,19 @@ function pushDelivery(clone: string, repository: string): void {
   const message = `feat: deliver the files of ${BRANCH ?? 'main'}`;
   runCommand({ parameters: ['commit', '--message', message], program: 'git', root: clone });
   runCommand({ parameters: ['push', 'origin', 'HEAD'], program: 'git', root: clone });
+}
+
+function sharedFileNames(files: ReadonlyArray<string>): ReadonlyArray<string> {
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const file of files) {
+    const name = basename(file);
+    if (seen.has(name)) {
+      shared.add(name);
+    }
+    seen.add(name);
+  }
+  return [...shared];
 }
 
 const { delivery } = configurationAt(root);

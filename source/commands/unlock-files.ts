@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
+import { maskCommand } from '#source/masked-texts';
 
 const root = process.cwd();
 const { GIT_CRYPT_KEY } = process.env;
@@ -39,7 +40,7 @@ function unlock(key: string): void {
     rmSync(folder, { force: true, recursive: true });
   }
   for (const text of configurationAt(root).maskedTexts) {
-    process.stdout.write(`::add-mask::${text}\n`);
+    process.stdout.write(maskCommand(text));
   }
 }
 

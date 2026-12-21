@@ -32,4 +32,13 @@ test('a delivery needs the token, and skips files that the run did not make', ()
   });
 });
 
+test('two files to deliver with the same name stop the delivery', () => {
+  const delivery = { files: ['a/menu.pdf', 'b/menu.pdf'], repository: 'shop/private' };
+  const root = writeTree({ 'toolkit.config.json': JSON.stringify({ delivery }) });
+  expect(deliver(root, 'token')).toEqual({
+    output: 'delivery names menu.pdf more than once, give each file its own name\n',
+    status: 1,
+  });
+});
+
 type Delivery = { output: string; status: number | null };

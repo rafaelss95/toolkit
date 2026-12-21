@@ -12,9 +12,11 @@ import {
 } from '#source/live-report';
 import { lastingProblems } from '#source/live-request';
 import { hasSiteProblem, problemList, slowDeployProblem } from '#source/live-site';
+import { redactedText } from '#source/masked-texts';
 
 const isReporting = process.argv.includes('--report');
 const root = process.cwd();
+const { liveSite, maskedTexts } = configuration();
 
 async function reportLiveSite(settings: LiveSiteSettings): Promise<ReadonlyArray<string>> {
   const { deployCheck } = settings;
@@ -28,12 +30,12 @@ async function reportLiveSite(settings: LiveSiteSettings): Promise<ReadonlyArray
   if (problems.length === 0) {
     closeLiveIssue(root);
   } else {
-    openLiveIssue(root, problemList(problems));
+    openLiveIssue(root, redactedText(problemList(problems), maskedTexts));
   }
   if (!hasSiteProblem(problems)) {
     closeUndo(root);
   } else if (isWorkingBeforeDeploy) {
-    undoLastMerge(root, problemList(problems));
+    undoLastMerge(root, redactedText(problemList(problems), maskedTexts));
   }
   return problems.map(({ text }) => text);
 }
@@ -44,7 +46,6 @@ async function wasWorking(settings: LiveSiteSettings, deployCheck: string): Prom
     : !hasSiteProblem(await lastingProblems(root, settings, { pauseInSeconds: 5 }));
 }
 
-const { liveSite } = configuration();
 if (liveSite == null) {
   process.exitCode = reportProblems([
     'toolkit live-site needs liveSite with an address in toolkit.config.json',
