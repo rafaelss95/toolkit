@@ -42,6 +42,12 @@ test('a command says which package the project has to install', () => {
   ]);
 });
 
+test('a project without scripts passes the lint', () => {
+  const root = writeTree({ '.oxlintrc.json': '{}\n', 'package.json': '{ "name": "grapes" }\n' });
+  const { status } = spawnSync(process.execPath, [cliPath, 'lint'], { cwd: root });
+  expect(status).toBe(0);
+});
+
 test('the compiler reads the types that Astro generates first', () => {
   const generateTypes =
     "import { writeFileSync } from 'node:fs';\nwriteFileSync('types.txt', 'generated');\n";

@@ -206,7 +206,7 @@ function runFormatters(): number {
 function runLint(): number {
   return runTool(
     packageFile('oxlint/package.json', 'bin/oxlint'),
-    [['--type-aware'], commandArguments].flat(),
+    [['--no-error-on-unmatched-pattern', '--type-aware'], commandArguments].flat(),
     [],
     { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
   );
