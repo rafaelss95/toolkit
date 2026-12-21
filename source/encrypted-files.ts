@@ -9,13 +9,18 @@ const ENCRYPTED_FILTER = 'git-crypt';
 const NEW_LINE = 10;
 
 export function encryptedPaths(root: string): ReadonlyArray<string> {
-  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  const paths = execFileSync('git', ['ls-files', '-z'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 1_073_741_824,
+  })
     .split('\0')
     .filter((path) => path.length > 0);
   const parts = execFileSync('git', ['check-attr', '-z', '--stdin', 'filter'], {
     cwd: root,
     encoding: 'utf8',
     input: paths.join('\0'),
+    maxBuffer: 1_073_741_824,
   }).split('\0');
   const encrypted: string[] = [];
   for (let index = 0; index + ATTRIBUTE_PART_COUNT <= parts.length; index += ATTRIBUTE_PART_COUNT) {

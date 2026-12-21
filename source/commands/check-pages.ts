@@ -2,7 +2,7 @@ import type { Browser, Page } from '@playwright/test';
 import type { PageSettings } from '#source/configuration';
 import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
-import { configuration } from '#source/configuration';
+import { configuration, lockedSecretProblems } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
@@ -165,13 +165,18 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   return problems;
 }
 
-const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
-try {
-  process.exitCode = server.isReady
-    ? reportProblems(await siteProblems(server.address))
-    : reportProblems([`the preview server did not answer at ${server.address}`]);
-} finally {
-  server.stop();
+const lockedProblems = lockedSecretProblems(process.cwd());
+if (lockedProblems.length > 0) {
+  process.exitCode = reportProblems(lockedProblems);
+} else {
+  const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
+  try {
+    process.exitCode = server.isReady
+      ? reportProblems(await siteProblems(server.address))
+      : reportProblems([`the preview server did not answer at ${server.address}`]);
+  } finally {
+    server.stop();
+  }
 }
 
 type PageBrowsers = { chromium: Browser; safari: Browser };

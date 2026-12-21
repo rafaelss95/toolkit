@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { configurationAt, defaultConfiguration } from '#source/configuration';
+import { configurationAt, defaultConfiguration, lockedSecretProblems } from '#source/configuration';
 import { writeTree } from '#tests/temporary-files';
 
 const CONFIGURATION_PATH = 'toolkit.config.json';
@@ -81,7 +81,7 @@ test('an open secret file adds its pages and the texts to hide in the logs', () 
     { path: '/', texts: [] },
     { path: '/grapes/hidden/', texts: ['grapes'] },
   ]);
-  expect(maskedTexts).toEqual(['hidden']);
+  expect(maskedTexts).toEqual(['hidden', '/grapes/hidden/']);
   expect(pages.map(({ path }) => path)).toEqual(['/', '/grapes/hidden/']);
 });
 
@@ -90,4 +90,12 @@ test('a secret file still encrypted, or without a live site to join, changes not
   expect(configurationAt(encrypted)).toEqual(defaultConfiguration());
   const pagesOnly = writeTree({ [SECRET_PATH]: JSON.stringify({ liveSitePages: [{}] }) });
   expect(configurationAt(pagesOnly).liveSite).toBeNull();
+});
+
+test('a secret file that is still encrypted stops the checks that need it', () => {
+  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '\0GITCRYPT\0pears' }))).toEqual([
+    'toolkit.secret.json is still encrypted, give the workflow the git-crypt-key secret',
+  ]);
+  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '{}' }))).toEqual([]);
+  expect(lockedSecretProblems(writeTree({}))).toEqual([]);
 });

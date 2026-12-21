@@ -1,6 +1,6 @@
 import type { LiveSiteSettings } from '#source/configuration';
 import { reportProblems } from '#source/checks/report';
-import { configuration } from '#source/configuration';
+import { configuration, lockedSecretProblems } from '#source/configuration';
 import {
   closeLiveIssue,
   closeUndo,
@@ -46,7 +46,10 @@ async function wasWorking(settings: LiveSiteSettings, deployCheck: string): Prom
     : !hasSiteProblem(await lastingProblems(root, settings, { pauseInSeconds: 5 }));
 }
 
-if (liveSite == null) {
+const lockedProblems = lockedSecretProblems(root);
+if (lockedProblems.length > 0) {
+  process.exitCode = reportProblems(lockedProblems);
+} else if (liveSite == null) {
   process.exitCode = reportProblems([
     'toolkit live-site needs liveSite with an address in toolkit.config.json',
   ]);

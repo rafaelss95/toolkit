@@ -33,6 +33,13 @@ export function configurationAt(root: string): Configuration {
   return secret == null ? base : withSecret(base, secret);
 }
 
+export function lockedSecretProblems(root: string): ReadonlyArray<string> {
+  const path = join(root, SECRET_FILE_NAME);
+  return existsSync(path) && isEncryptedFile(readFileSync(path))
+    ? [`${SECRET_FILE_NAME} is still encrypted, give the workflow the git-crypt-key secret`]
+    : [];
+}
+
 export function defaultConfiguration(): Configuration {
   return defaults;
 }
@@ -172,14 +179,15 @@ function text(value: unknown): string | null {
 
 function withSecret(base: Configuration, secret: JsonRecord): Configuration {
   const { liveSite, pages } = base;
+  const secretLivePages = livePageItems(secret.liveSitePages);
+  const secretPages = pageList(secret.pages) ?? [];
+  const secretPaths = [secretLivePages, secretPages].flat().map(({ path }) => path);
   return {
     ...base,
     liveSite:
-      liveSite == null
-        ? null
-        : { ...liveSite, pages: [liveSite.pages, livePageItems(secret.liveSitePages)].flat() },
-    maskedTexts: stringList(secret.maskedTexts) ?? [],
-    pages: [pages, pageList(secret.pages) ?? []].flat(),
+      liveSite == null ? null : { ...liveSite, pages: [liveSite.pages, secretLivePages].flat() },
+    maskedTexts: [...new Set([stringList(secret.maskedTexts) ?? [], secretPaths].flat())],
+    pages: [pages, secretPages].flat(),
   };
 }
 

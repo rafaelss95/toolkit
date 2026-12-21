@@ -99,6 +99,10 @@ async function lookPictures(
 ): Promise<ReadonlyMap<string, Buffer>> {
   const folder = join(SCREENSHOT_FOLDER, screen.replaceAll(' ', '-'));
   const pictures = new Map<string, Buffer>();
+  const [sharedName] = sharedPageNames(pages);
+  if (sharedName != null) {
+    throw new Error(`two pages take the screenshot name ${sharedName}, give each its own name`);
+  }
   for (const { name: pageLabel, path } of pages) {
     const page = await newPage(browser, { screen, theme });
     await page.clock.setFixedTime(new Date(time));
@@ -128,6 +132,19 @@ function savedPaths(root: string): ReadonlyArray<string> {
   return hasSavedScreenshots(root)
     ? listFiles(join(root, SCREENSHOT_FOLDER)).map((path) => relative(root, path))
     : [];
+}
+
+function sharedPageNames(pages: ReadonlyArray<PageSettings>): ReadonlyArray<string> {
+  const seen = new Set<string>();
+  const shared: string[] = [];
+  for (const { name, path } of pages) {
+    const label = pageName(name ?? path);
+    if (seen.has(label)) {
+      shared.push(label);
+    }
+    seen.add(label);
+  }
+  return shared;
 }
 
 async function sitePictures(

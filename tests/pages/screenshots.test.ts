@@ -87,3 +87,18 @@ test('a page with a name gives that name to its pictures instead of its address'
   const saved = await updateScreenshots(fixtureBrowser(), named);
   expect(saved).toContain('tests/screenshots/desktop/light-secret-grapes-fruit.png');
 });
+
+test('two pages that take the same name stop the pictures', async () => {
+  const root = writeTree({});
+  const site = await picturedSite(root, 'section { height: 200px; }');
+  const page = {
+    kilobyteBudgets: null,
+    maximumRequestCount: null,
+    name: 'grapes',
+    outsideOrigins: [],
+    path: '/',
+  };
+  await expect(
+    updateScreenshots(fixtureBrowser(), { ...site, pages: [page, { ...page, path: '/pears/' }] }),
+  ).rejects.toThrow('two pages take the screenshot name grapes, give each its own name');
+});
