@@ -204,9 +204,10 @@ function runFormatters(): number {
 }
 
 function runLint(): number {
+  const projectArguments = commandArguments.length === 0 ? ['--no-error-on-unmatched-pattern'] : [];
   return runTool(
     packageFile('oxlint/package.json', 'bin/oxlint'),
-    [['--type-aware'], commandArguments].flat(),
+    [projectArguments, ['--type-aware'], commandArguments].flat(),
     [],
     { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
   );
