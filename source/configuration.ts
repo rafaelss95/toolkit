@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
+import { GeneratedScriptError } from '#source/errors/generated-script-error';
+import { LiveSiteAddressError } from '#source/errors/live-site-address-error';
 import { isEncryptedFile } from '#source/git-crypt';
 import { isRecord } from '#source/json-values';
 
@@ -57,7 +59,7 @@ function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
   for (const output of Array.isArray(value) ? value : []) {
     const script = isRecord(output) ? text(output.script) : null;
     if (!isRecord(output) || script == null) {
-      throw new Error(`${CONFIGURATION_FILE_NAME} has an item of generatedFiles without a script`);
+      throw new GeneratedScriptError(CONFIGURATION_FILE_NAME);
     }
     outputs.push({
       entries: stringList(output.entries) ?? [],
@@ -81,7 +83,7 @@ function liveSiteSettings(value: unknown): LiveSiteSettings | null {
   }
   const address = text(value.address);
   if (address == null) {
-    throw new Error(`${CONFIGURATION_FILE_NAME} has a liveSite without an address`);
+    throw new LiveSiteAddressError(CONFIGURATION_FILE_NAME);
   }
   return {
     address,

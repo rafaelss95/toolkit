@@ -66,12 +66,12 @@ async function showEveryPicture(limitInMilliseconds: number): Promise<void> {
     if (height === 0 || bottom <= 0 || top >= globalThis.innerHeight) {
       continue;
     }
-    decodes.push(image.decode().catch(() => null));
+    decodes.push(image.decode());
   }
   const limit = new Promise((resolve) => {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
-  await Promise.race([Promise.all(decodes), limit]);
+  await Promise.race([Promise.allSettled(decodes), limit]);
 }
 
 function showSectionPart({ partNumber, sectionIndex, selector }: SectionPart): ShownPart {

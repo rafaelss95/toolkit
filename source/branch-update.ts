@@ -1,5 +1,7 @@
 import type { ScreenshotChange } from '#source/screenshot-report';
 import { isConventionalCommitSubject } from '#source/checks/commit-type';
+import { CommitSubjectError } from '#source/errors/commit-subject-error';
+import { MainConflictError } from '#source/errors/main-conflict-error';
 import { ScreenshotStatus } from '#source/screenshot-report';
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 
@@ -20,7 +22,7 @@ export function bringMainIn(root: string): void {
   const conflictPaths = gitLines(root, ['diff', '--name-only', '--diff-filter=U']);
   const manualPaths = conflictPaths.filter((path) => !isGeneratedPath(root, path));
   if (manualPaths.length > 0 || conflictPaths.length === 0) {
-    throw new Error(`These files conflict with main: ${manualPaths.join(', ')}`);
+    throw new MainConflictError(manualPaths);
   }
   for (const path of conflictPaths) {
     if (isGitSuccessful(root, ['cat-file', '-e', `${MAIN_REF}:${path}`])) {
@@ -84,7 +86,7 @@ export function screenshotChangesOf(root: string, ref: string): ScreenshotChange
 
 function commit(root: string, message: string): void {
   if (!isConventionalCommitSubject(message)) {
-    throw new Error(`${message} is not a Conventional Commit`);
+    throw new CommitSubjectError(message);
   }
   git(root, ['commit', '--message', message]);
 }

@@ -34,6 +34,8 @@ Name things in full. A collection is plural. A number ends in `Count` or `Number
 
 A numeric constant is named for what it measures. Two concepts that share a value still get two constants.
 
+A failure has an error class of its own, named for what went wrong and kept in its own file in `source/errors`, so a test expects that failure and no other. A failure that runs in a page script returns `null` to Node, which throws the class there, since a class does not cross into the page.
+
 ## Markup
 
 Represent interactive state with data attributes, such as `data-open` or `data-tone`, not with a class.

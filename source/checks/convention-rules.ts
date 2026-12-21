@@ -121,12 +121,12 @@ function chainProblems(
   return [];
 }
 
-function callbackParameterNames(callback: typescript.Expression): ReadonlyArray<string> {
-  if (!typescript.isArrowFunction(callback) && !typescript.isFunctionExpression(callback)) {
+function callbackParameterNames(passed: typescript.Expression): ReadonlyArray<string> {
+  if (!typescript.isArrowFunction(passed) && !typescript.isFunctionExpression(passed)) {
     return [];
   }
   const names: string[] = [];
-  for (const parameter of callback.parameters) {
+  for (const parameter of passed.parameters) {
     names.push(parameter.name.getText());
   }
   return names;

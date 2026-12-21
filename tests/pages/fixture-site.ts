@@ -1,6 +1,8 @@
 import type { Server } from 'node:http';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { afterEach } from 'vitest';
+import { MissingFixtureError } from '#tests/pages/missing-fixture-error';
 
 const FOUND_STATUS_NUMBER = 200;
 const NOT_FOUND_STATUS_NUMBER = 404;
@@ -21,12 +23,11 @@ export async function fixtureSite(files: Readonly<Record<string, SiteFile>>): Pr
     response.end(file?.body ?? 'Not found');
   });
   servers.push(server);
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', resolve);
-  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const address = server.address();
   if (address == null || typeof address === 'string') {
-    throw new Error('Missing the port of the fixture site');
+    throw new MissingFixtureError('port for the site');
   }
   return `http://127.0.0.1:${String(address.port)}/`;
 }

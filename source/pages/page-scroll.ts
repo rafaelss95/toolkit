@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { EndlessPageError } from '#source/errors/endless-page-error';
 
 const MAXIMUM_ROUND_COUNT = 100;
 const MAXIMUM_SCREEN_COUNT = 100;
@@ -17,7 +18,7 @@ export async function visitEveryScreen(page: Page, visit: () => Promise<void>): 
       return;
     }
   }
-  throw new Error(`The page is longer than ${String(MAXIMUM_SCREEN_COUNT)} screens`);
+  throw new EndlessPageError(MAXIMUM_SCREEN_COUNT);
 }
 
 export async function settle(page: Page): Promise<void> {
@@ -49,12 +50,12 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
     ) {
       continue;
     }
-    endings.push(animation.finished.catch(() => null));
+    endings.push(animation.finished);
   }
   const limit = new Promise((resolve) => {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
-  await Promise.race([Promise.all(endings), limit]);
+  await Promise.race([Promise.allSettled(endings), limit]);
   return endings.length > 0;
 }
 

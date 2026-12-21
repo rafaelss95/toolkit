@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, relative } from 'node:path';
 import type { PageSettings } from '#source/configuration';
 import { listFiles } from '#source/checks/files';
+import { SharedScreenshotNameError } from '#source/errors/shared-screenshot-name-error';
 import { newPage, PageScreen, PageTheme } from '#source/pages/page-browser';
 import { pagePictures } from '#source/pages/page-pictures';
 import { settle } from '#source/pages/page-scroll';
@@ -101,7 +102,7 @@ async function lookPictures(
   const pictures = new Map<string, Buffer>();
   const [sharedName] = sharedPageNames(pages);
   if (sharedName != null) {
-    throw new Error(`two pages take the screenshot name ${sharedName}, give each its own name`);
+    throw new SharedScreenshotNameError(sharedName);
   }
   for (const { name: pageLabel, path } of pages) {
     const page = await newPage(browser, { screen, theme });

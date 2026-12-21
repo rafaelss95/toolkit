@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { IncompleteKeyError } from '#source/errors/incomplete-key-error';
+import { KeyFormatError } from '#source/errors/key-format-error';
+import { KeyHeaderError } from '#source/errors/key-header-error';
+import { PlainFileError } from '#source/errors/plain-file-error';
+import { WrongKeyError } from '#source/errors/wrong-key-error';
 import { decryptedFile, encryptedFile, gitCryptKey, isEncryptedFile } from '#source/git-crypt';
 
 const KEY_VERSION_INDEX = 12;
@@ -23,16 +28,16 @@ test('tells an encrypted file from a plain one', () => {
 });
 
 test('refuses a plain file and a file of another key', () => {
-  expect(() => decryptedFile(Buffer.from('Grapes'), key)).toThrow('git-crypt header');
+  expect(() => decryptedFile(Buffer.from('Grapes'), key)).toThrow(PlainFileError);
   const otherKey = { aesKey: key.aesKey, hmacKey: Buffer.alloc(key.hmacKey.length) };
-  expect(() => decryptedFile(encrypted, otherKey)).toThrow('does not open');
+  expect(() => decryptedFile(encrypted, otherKey)).toThrow(WrongKeyError);
 });
 
 test('refuses a key file of another format', () => {
-  expect(() => gitCryptKey(Buffer.from('pears'))).toThrow('key header');
+  expect(() => gitCryptKey(Buffer.from('pears'))).toThrow(KeyHeaderError);
   const otherVersion = Buffer.from(readFileSync(join(fixtureFolder, 'test.key')));
   otherVersion.writeUInt32BE(1, KEY_VERSION_INDEX);
-  expect(() => gitCryptKey(otherVersion)).toThrow('format 2');
+  expect(() => gitCryptKey(otherVersion)).toThrow(KeyFormatError);
   const truncated = readFileSync(join(fixtureFolder, 'test.key')).subarray(0, TRUNCATED_KEY_LENGTH);
-  expect(() => gitCryptKey(truncated)).toThrow('no AES key');
+  expect(() => gitCryptKey(truncated)).toThrow(IncompleteKeyError);
 });

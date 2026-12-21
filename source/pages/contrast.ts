@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { LetterBackground, TextInk } from '#source/pages/contrast-ratio';
+import { MissingCanvasError } from '#source/errors/missing-canvas-error';
 import { weakLetterShare } from '#source/pages/contrast-ratio';
 
 const HIDDEN_INK = 'transparent';
@@ -17,7 +18,11 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
     return null;
   }
   await text.scrollIntoViewIfNeeded();
-  const { ink, isLarge } = await text.evaluate(readLook);
+  const look = await text.evaluate(readLook);
+  if (look == null) {
+    throw new MissingCanvasError();
+  }
+  const { ink, isLarge } = look;
   if (ink.alpha === 0) {
     return null;
   }
@@ -78,14 +83,14 @@ function markOverlays(text: Element, name: string): void {
   pointerStyle.remove();
 }
 
-function readLook(element: Element): TextLook {
+function readLook(element: Element): TextLook | null {
   const boldWeight = 700;
   const largeSizes = { bold: 18.66, regular: 24 };
   const opaqueAlpha = 255;
   const { color, fontSize, fontWeight } = getComputedStyle(element);
   const context = new OffscreenCanvas(1, 1).getContext('2d');
   if (context == null) {
-    throw new Error('Missing a canvas to read the color');
+    return null;
   }
   context.fillStyle = color;
   context.fillRect(0, 0, 1, 1);
