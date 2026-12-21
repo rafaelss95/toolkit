@@ -4,10 +4,12 @@ import { isAssetUsageSource, assetUsageProblems } from '#source/checks/asset-usa
 test('site code counts as a place that uses assets', () => {
   expect(isAssetUsageSource('astro.config.ts')).toBe(true);
   expect(isAssetUsageSource('source/catalog.ts')).toBe(true);
+  expect(isAssetUsageSource('migrations/0002_create_products.sql')).toBe(true);
   expect(isAssetUsageSource('src/components/Card.astro')).toBe(true);
   expect(isAssetUsageSource('src/styles/theme.css')).toBe(true);
   expect(isAssetUsageSource('source/checks/asset-usage-rules.ts')).toBe(false);
   expect(isAssetUsageSource('tests/catalog.test.ts')).toBe(false);
+  expect(isAssetUsageSource('docs/migrations/notes.sql')).toBe(false);
   expect(isAssetUsageSource('README.md')).toBe(false);
   expect(isAssetUsageSource('src/assets/stone.svg')).toBe(false);
 });
@@ -34,6 +36,21 @@ test('an asset that no site code mentions is reported', () => {
     'public/old-banner.png is not used by the site',
     'src/assets/shapes/moon.svg is not used by the site',
   ]);
+});
+
+test('an asset that a database migration stores counts as used', () => {
+  const sourceTexts = [
+    {
+      filePath: 'migrations/0002_create_products.sql',
+      text: "INSERT INTO products (image) VALUES ('/assets/products/box.svg');",
+    },
+  ];
+  expect(
+    assetUsageProblems(
+      ['public/assets/products/bag.svg', 'public/assets/products/box.svg'],
+      sourceTexts,
+    ),
+  ).toEqual(['public/assets/products/bag.svg is not used by the site']);
 });
 
 test('a file that a browser or a search engine asks for by its name is not reported', () => {
