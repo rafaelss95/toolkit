@@ -51,6 +51,7 @@ test('an error message starts with a capital letter and ends with a period', () 
       "throw new TypeError('The bag tore');",
       `throw new RangeError(\`\${name} tore.\`);`,
       'throw new TypeError(message);',
+      "throw new AggregateError(['a failure'], 'the batch failed');",
       "throw new TornBagError('bag');",
     ]),
   ).toEqual([
@@ -58,6 +59,8 @@ test('an error message starts with a capital letter and ends with a period', () 
     'fruit.ts:3 ends an error message without a period, end it with one',
     'fruit.ts:11 ends an error message without a period, end it with one',
     'fruit.ts:12 starts an error message without a capital letter, start it with one',
+    'fruit.ts:14 starts an error message without a capital letter, start it with one',
+    'fruit.ts:14 ends an error message without a period, end it with one',
   ]);
 });
 

@@ -2,12 +2,13 @@ import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
 import { descendants } from '#source/checks/syntax-tree';
 
+const AGGREGATE_ERROR_NAME = 'AggregateError';
 const BASE_ERROR_NAME = 'Error';
 const ERROR_SUFFIX = 'Error';
 const MESSAGE_END_TEXT = '.';
 const MESSAGE_START_PATTERN = /^\p{Lu}/u;
 const builtInErrorNames = new Set<string>([
-  'AggregateError',
+  AGGREGATE_ERROR_NAME,
   'EvalError',
   'RangeError',
   'ReferenceError',
@@ -51,7 +52,7 @@ function classProblems(
   if (isErrorName !== (parentName?.endsWith(ERROR_SUFFIX) ?? false)) {
     return [namingProblem(placeOf(filePath, source, node), name, parentName)];
   }
-  return isErrorName ? superMessageProblems(filePath, node, source) : [];
+  return isErrorName ? superMessageProblems(filePath, { node, parentName }, source) : [];
 }
 
 function createdErrorProblems(
@@ -65,7 +66,7 @@ function createdErrorProblems(
   if (text === BASE_ERROR_NAME) {
     return [`${at} creates Error itself, throw a subclass of Error named for the failure`];
   }
-  const [message] = node.arguments ?? [];
+  const message = messageArgument(text, node.arguments ?? []);
   return builtInErrorNames.has(text) && message != null ? messageProblems(at, message) : [];
 }
 
@@ -94,6 +95,14 @@ function matcherProblems(at: string, node: typescript.CallExpression): ReadonlyA
     expected != null &&
     (typescript.isIdentifier(expected) || typescript.isPropertyAccessExpression(expected));
   return isClass ? [] : [`${at} expects a thrown error by its message, pass its class to toThrow`];
+}
+
+function messageArgument(
+  errorName: string,
+  parameters: ReadonlyArray<typescript.Expression>,
+): typescript.Expression | null {
+  const [first = null, second = null] = parameters;
+  return errorName === AGGREGATE_ERROR_NAME ? second : first;
 }
 
 function messageProblems(at: string, message: typescript.Expression): ReadonlyArray<string> {
@@ -148,7 +157,7 @@ function parentClassName(
 
 function superMessageProblems(
   filePath: string,
-  node: typescript.ClassLikeDeclaration,
+  { node, parentName }: ErrorClass,
   source: typescript.SourceFile,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -159,11 +168,13 @@ function superMessageProblems(
     ) {
       continue;
     }
-    const [message] = child.arguments;
+    const message = messageArgument(parentName ?? BASE_ERROR_NAME, child.arguments);
     const at = placeOf(filePath, source, child);
     problems.push(...(message == null ? [] : messageProblems(at, message)));
   }
   return problems;
 }
+
+type ErrorClass = { node: typescript.ClassLikeDeclaration; parentName: string | null };
 
 type MessageTexts = { end: string; start: string };
