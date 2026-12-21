@@ -1,5 +1,5 @@
 import { reportProblems } from '#source/checks/report';
-import { configuration } from '#source/configuration';
+import { configuration, lockedSecretProblems } from '#source/configuration';
 import { launchBrowser } from '#source/pages/page-browser';
 import {
   hasSavedScreenshots,
@@ -41,7 +41,10 @@ async function runOnPreview(): Promise<ReadonlyArray<string>> {
   }
 }
 
-if (!isUpdate && !hasSavedScreenshots(root)) {
+const lockedProblems = lockedSecretProblems(root);
+if (lockedProblems.length > 0) {
+  process.exitCode = reportProblems(lockedProblems);
+} else if (!isUpdate && !hasSavedScreenshots(root)) {
   process.stdout.write(
     `there is no picture in ${SCREENSHOT_FOLDER} yet, toolkit screenshots --update takes the first ones\n`,
   );

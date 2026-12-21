@@ -3,6 +3,8 @@ name: Live site
 on:
   workflow_call:
     secrets:
+      git-crypt-key:
+        required: false
       toolkit-token:
         required: false
 
@@ -16,6 +18,7 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
       GIT_AUTHOR_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
       GIT_AUTHOR_NAME: github-actions[bot]
       GIT_COMMITTER_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
@@ -35,4 +38,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: hashFiles('pnpm-lock.yaml') == ''
         run: npm ci
+      - if: env.GIT_CRYPT_KEY != ''
+        run: node_modules/.bin/toolkit unlock
       - run: node_modules/.bin/toolkit live-site --report

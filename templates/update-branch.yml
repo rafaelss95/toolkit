@@ -29,4 +29,5 @@ jobs:
     with:
       branch: ${{ inputs.branch || github.head_ref }}
     secrets:
+      git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
       toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

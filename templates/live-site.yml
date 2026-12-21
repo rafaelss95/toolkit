@@ -20,4 +20,5 @@ jobs:
       pull-requests: write
     uses: rafaelss95/toolkit/.github/workflows/live-site.yml@main
     secrets:
+      git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
       toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

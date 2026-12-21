@@ -1,15 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { JsonRecord } from '#source/json-values';
+import { isEncryptedFile } from '#source/git-crypt';
 import { isRecord } from '#source/json-values';
 
 const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
+const SECRET_FILE_NAME = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
   copyObjects: ['copy'],
+  delivery: null,
   generatedFiles: [],
   hexColorIgnoredFolders: [],
   liveSite: null,
+  maskedTexts: [],
   pages: [pageSettings({ path: '/' })],
   screenshotTime: '2026-01-15T12:00:00Z',
   styleFolders: ['src'],
@@ -22,30 +27,29 @@ export function configuration(): Configuration {
 }
 
 export function configurationAt(root: string): Configuration {
-  const path = join(root, CONFIGURATION_FILE_NAME);
-  if (!existsSync(path)) {
-    return defaults;
-  }
-  const own: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  if (!isRecord(own)) {
-    return defaults;
-  }
-  return {
-    browserStorageFile: text(own.browserStorageFile) ?? defaults.browserStorageFile,
-    copyFile: text(own.copyFile) ?? defaults.copyFile,
-    copyObjects: stringList(own.copyObjects) ?? defaults.copyObjects,
-    generatedFiles: generatedList(own.generatedFiles),
-    hexColorIgnoredFolders:
-      stringList(own.hexColorIgnoredFolders) ?? defaults.hexColorIgnoredFolders,
-    liveSite: liveSiteSettings(own.liveSite),
-    pages: pageList(own.pages) ?? defaults.pages,
-    screenshotTime: text(own.screenshotTime) ?? defaults.screenshotTime,
-    styleFolders: stringList(own.styleFolders) ?? defaults.styleFolders,
-  };
+  const own = settingsFile(join(root, CONFIGURATION_FILE_NAME));
+  const secret = settingsFile(join(root, SECRET_FILE_NAME));
+  const base = own == null ? defaults : ownConfiguration(own);
+  return secret == null ? base : withSecret(base, secret);
+}
+
+export function lockedSecretProblems(root: string): ReadonlyArray<string> {
+  const path = join(root, SECRET_FILE_NAME);
+  return existsSync(path) && isEncryptedFile(readFileSync(path))
+    ? [`${SECRET_FILE_NAME} is still encrypted, give the workflow the git-crypt-key secret`]
+    : [];
 }
 
 export function defaultConfiguration(): Configuration {
   return defaults;
+}
+
+function deliverySettings(value: unknown): DeliverySettings | null {
+  const repository = isRecord(value) ? text(value.repository) : null;
+  if (!isRecord(value) || repository == null) {
+    return null;
+  }
+  return { files: stringList(value.files) ?? [], repository };
 }
 
 function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
@@ -67,11 +71,7 @@ function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
 }
 
 function livePageList(value: unknown): ReadonlyArray<LivePageSettings> {
-  const pages: LivePageSettings[] = [];
-  for (const page of Array.isArray(value) ? value : []) {
-    const settings = isRecord(page) ? page : {};
-    pages.push({ path: text(settings.path) ?? '/', texts: stringList(settings.texts) ?? [] });
-  }
+  const pages = livePageItems(value);
   return pages.length === 0 ? [{ path: '/', texts: [] }] : pages;
 }
 
@@ -91,6 +91,15 @@ function liveSiteSettings(value: unknown): LiveSiteSettings | null {
   };
 }
 
+function livePageItems(value: unknown): ReadonlyArray<LivePageSettings> {
+  const pages: LivePageSettings[] = [];
+  for (const page of Array.isArray(value) ? value : []) {
+    const settings = isRecord(page) ? page : {};
+    pages.push({ path: text(settings.path) ?? '/', texts: stringList(settings.texts) ?? [] });
+  }
+  return pages;
+}
+
 function numbersByName(value: unknown): Readonly<Record<string, number>> | null {
   if (!isRecord(value)) {
     return null;
@@ -105,6 +114,23 @@ function numbersByName(value: unknown): Readonly<Record<string, number>> | null 
   return Object.fromEntries(numbers);
 }
 
+function ownConfiguration(own: JsonRecord): Configuration {
+  return {
+    browserStorageFile: text(own.browserStorageFile) ?? defaults.browserStorageFile,
+    copyFile: text(own.copyFile) ?? defaults.copyFile,
+    copyObjects: stringList(own.copyObjects) ?? defaults.copyObjects,
+    delivery: deliverySettings(own.delivery),
+    generatedFiles: generatedList(own.generatedFiles),
+    hexColorIgnoredFolders:
+      stringList(own.hexColorIgnoredFolders) ?? defaults.hexColorIgnoredFolders,
+    liveSite: liveSiteSettings(own.liveSite),
+    maskedTexts: [],
+    pages: pageList(own.pages) ?? defaults.pages,
+    screenshotTime: text(own.screenshotTime) ?? defaults.screenshotTime,
+    styleFolders: stringList(own.styleFolders) ?? defaults.styleFolders,
+  };
+}
+
 function pageList(value: unknown): ReadonlyArray<PageSettings> | null {
   return Array.isArray(value) ? value.map((page) => pageSettings(page)) : null;
 }
@@ -115,9 +141,22 @@ function pageSettings(value: unknown): PageSettings {
     kilobyteBudgets: numbersByName(page.kilobyteBudgets),
     maximumRequestCount:
       typeof page.maximumRequestCount === 'number' ? page.maximumRequestCount : null,
+    name: text(page.name),
     outsideOrigins: stringList(page.outsideOrigins) ?? [],
     path: text(page.path) ?? '/',
   };
+}
+
+function settingsFile(path: string): JsonRecord | null {
+  if (!existsSync(path)) {
+    return null;
+  }
+  const content = readFileSync(path);
+  if (isEncryptedFile(content)) {
+    return null;
+  }
+  const settings: unknown = JSON.parse(content.toString('utf8'));
+  return isRecord(settings) ? settings : null;
 }
 
 function stringList(value: unknown): ReadonlyArray<string> | null {
@@ -138,17 +177,37 @@ function text(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+function withSecret(base: Configuration, secret: JsonRecord): Configuration {
+  const { liveSite, pages } = base;
+  const secretLivePages = livePageItems(secret.liveSitePages);
+  const secretPages = pageList(secret.pages) ?? [];
+  const secretPaths = [secretLivePages, secretPages]
+    .flat()
+    .flatMap(({ path }) => (path.replaceAll('/', '').length > 0 ? [path] : []));
+  return {
+    ...base,
+    liveSite:
+      liveSite == null ? null : { ...liveSite, pages: [liveSite.pages, secretLivePages].flat() },
+    maskedTexts: [...new Set([stringList(secret.maskedTexts) ?? [], secretPaths].flat())],
+    pages: [pages, secretPages].flat(),
+  };
+}
+
 export type Configuration = {
   browserStorageFile: string;
   copyFile: string;
   copyObjects: ReadonlyArray<string>;
+  delivery: DeliverySettings | null;
   generatedFiles: ReadonlyArray<GeneratedSettings>;
   hexColorIgnoredFolders: ReadonlyArray<string>;
   liveSite: LiveSiteSettings | null;
+  maskedTexts: ReadonlyArray<string>;
   pages: ReadonlyArray<PageSettings>;
   screenshotTime: string;
   styleFolders: ReadonlyArray<string>;
 };
+
+export type DeliverySettings = { files: ReadonlyArray<string>; repository: string };
 
 export type GeneratedSettings = {
   entries: ReadonlyArray<string>;
@@ -170,6 +229,7 @@ export type LiveSiteSettings = {
 export type PageSettings = {
   kilobyteBudgets: Readonly<Record<string, number>> | null;
   maximumRequestCount: number | null;
+  name: string | null;
   outsideOrigins: ReadonlyArray<string>;
   path: string;
 };
