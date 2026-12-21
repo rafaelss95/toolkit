@@ -4,6 +4,8 @@ import { isPackageJsonFile } from '#source/checks/file-kinds';
 import { isFormatterChecked } from '#source/checks/formatter-scripts';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 
+const TEST_GROUP_PATTERN = /^(?:\w+\.)*(?:describe|suite)(?:\.\w+)*$/u;
+
 export function blankLineAfterImportProblems(
   filePath: string,
   text: string,
@@ -93,28 +95,77 @@ function importGapProblems(filePath: string, script: ScriptSection): ReadonlyArr
   return [`${filePath} must keep a blank line after the import block`];
 }
 
-function interiorBlankLineIndexes(script: ScriptSection): ReadonlyArray<number> {
-  const source = parsedSource('snippet.ts', script.text, script.kind);
-  const lines = script.text.split('\n');
-  const lineStarts = source.getLineStarts();
-  const spans = literalSpans(source);
-  const lineIndexes = new Set<number>();
+function functionBodies(source: typescript.SourceFile): ReadonlyArray<FunctionBody> {
+  const bodies: FunctionBody[] = [];
+  const groupBodies = new Set<typescript.Node>();
   const visit = (node: typescript.Node): void => {
+    for (const callback of groupCallbacks(source, node)) {
+      groupBodies.add(callback);
+    }
     const body = functionBlock(node);
     if (body != null) {
-      const startLineIndex = source.getLineAndCharacterOfPosition(body.getStart(source)).line;
-      const endLineIndex = source.getLineAndCharacterOfPosition(body.getEnd() - 1).line;
-      for (let lineIndex = startLineIndex + 1; lineIndex < endLineIndex; lineIndex += 1) {
-        const isBlank = (lines[lineIndex] ?? '').trim().length === 0;
-        if (isBlank && !isInsideSpan(lineStarts[lineIndex] ?? 0, spans)) {
-          lineIndexes.add(lineIndex);
-        }
-      }
+      bodies.push({
+        endLineIndex: source.getLineAndCharacterOfPosition(body.getEnd() - 1).line,
+        isGroup: groupBodies.has(node),
+        startLineIndex: source.getLineAndCharacterOfPosition(body.getStart(source)).line,
+      });
     }
     typescript.forEachChild(node, visit);
   };
   visit(source);
-  return [...lineIndexes];
+  return bodies;
+}
+
+function groupCallbacks(
+  source: typescript.SourceFile,
+  node: typescript.Node,
+): ReadonlyArray<typescript.Node> {
+  if (!typescript.isCallExpression(node)) {
+    return [];
+  }
+  let callee = node.expression;
+  while (typescript.isCallExpression(callee) || typescript.isTaggedTemplateExpression(callee)) {
+    callee = typescript.isCallExpression(callee) ? callee.expression : callee.tag;
+  }
+  if (!TEST_GROUP_PATTERN.test(callee.getText(source))) {
+    return [];
+  }
+  return node.arguments.filter((argument) => typescript.isFunctionLike(argument));
+}
+
+function innermostBody(
+  bodies: ReadonlyArray<FunctionBody>,
+  lineIndex: number,
+): FunctionBody | null {
+  let innermost: FunctionBody | null = null;
+  for (const body of bodies) {
+    if (lineIndex <= body.startLineIndex || lineIndex >= body.endLineIndex) {
+      continue;
+    }
+    if (innermost == null || body.startLineIndex >= innermost.startLineIndex) {
+      innermost = body;
+    }
+  }
+  return innermost;
+}
+
+function interiorBlankLineIndexes(script: ScriptSection): ReadonlyArray<number> {
+  const source = parsedSource('snippet.ts', script.text, script.kind);
+  const lineStarts = source.getLineStarts();
+  const spans = literalSpans(source);
+  const bodies = functionBodies(source);
+  const lineIndexes: number[] = [];
+  for (const [lineIndex, line] of script.text.split('\n').entries()) {
+    if (line.trim().length > 0 || isInsideSpan(lineStarts[lineIndex] ?? 0, spans)) {
+      continue;
+    }
+    const owner = innermostBody(bodies, lineIndex);
+    if (owner == null || owner.isGroup) {
+      continue;
+    }
+    lineIndexes.push(lineIndex);
+  }
+  return lineIndexes;
 }
 
 function isImport(statement: typescript.Statement): boolean {
@@ -216,5 +267,7 @@ function methodGapProblems(
   }
   return problems;
 }
+
+type FunctionBody = { endLineIndex: number; isGroup: boolean; startLineIndex: number };
 
 type TextSpan = { end: number; start: number };

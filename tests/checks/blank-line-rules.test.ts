@@ -77,6 +77,47 @@ test('a function body has no blank line and the formatter strips it', () => {
   expect(stripBlankLinesInsideFunctions('notes.md', text)).toBe(text);
 });
 
+test('a group of tests keeps the blank lines between its tests and strips the ones inside them', () => {
+  const text = [
+    "test.describe('grapes', () => {",
+    "  test.skip(isPhone, 'only on the desktop');",
+    '',
+    "  test('ripe', () => {",
+    '    const grape = 1;',
+    '',
+    '    expect(grape).toBe(1);',
+    '  });',
+    '});',
+    '',
+  ].join('\n');
+  const stripped = stripBlankLinesInsideFunctions('grapes.spec.ts', text);
+  expect(stripped).toBe(text.replace('const grape = 1;\n\n', 'const grape = 1;\n'));
+  expect(blankLineInsideFunctionProblems('grapes.spec.ts', stripped)).toEqual([]);
+  const groups = [
+    'function ripeGroup(): void {',
+    "  describe.each([1])('ripe %i', () => {",
+    "    test.skip(isPhone, 'only on the desktop');",
+    '',
+    "    test('ripe', () => {});",
+    '  });',
+    '}',
+    '',
+    "describe.each`grape\n  ripe`('tagged $grape', () => {",
+    "  test.skip(isPhone, 'only on the desktop');",
+    '',
+    "  test('tagged', () => {});",
+    '});',
+    '',
+    "suite('green', () => {",
+    "  test.skip(isPhone, 'only on the desktop');",
+    '',
+    "  test('green', () => {});",
+    '});',
+    '',
+  ].join('\n');
+  expect(stripBlankLinesInsideFunctions('groups.spec.ts', groups)).toBe(groups);
+});
+
 test('the package scripts strip blank lines in check mode', () => {
   const scripts = '{ "format:check": "tsx scripts/strip-function-blank-lines.ts --check" }';
   expect(formatterBlankLineProblems('package.json', scripts)).toEqual([]);
