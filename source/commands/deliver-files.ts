@@ -39,7 +39,14 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
   try {
     const clone = join(folder, 'repository');
     const address = `https://x-access-token:${token}@github.com/${repository}.git`;
-    runCommand({ parameters: ['clone', '--depth=1', address, clone], program: 'git', root });
+    const isCloned = isCommandSuccessful({
+      parameters: ['clone', '--depth=1', address, clone],
+      program: 'git',
+      root,
+    });
+    if (!isCloned) {
+      return false;
+    }
     mkdirSync(join(clone, DELIVERY_FOLDER), { recursive: true });
     for (const file of files) {
       copyFileSync(join(root, file), join(clone, DELIVERY_FOLDER, basename(file)));
