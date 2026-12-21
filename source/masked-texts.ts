@@ -15,7 +15,8 @@ export function maskCommand(text: string): string {
 
 export function redactedText(text: string, maskedTexts: ReadonlyArray<string>): string {
   let redacted = text;
-  for (const masked of maskedTexts) {
+  const longestFirst = maskedTexts.toSorted((one, other) => other.length - one.length);
+  for (const masked of longestFirst) {
     if (masked.length === 0) {
       continue;
     }
