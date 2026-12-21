@@ -4,6 +4,8 @@ import { isPackageJsonFile } from '#source/checks/file-kinds';
 import { isFormatterChecked } from '#source/checks/formatter-scripts';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 
+const TEST_GROUP_PATTERN = /^(?:\w+\.)*describe(?:\.\w+)*$/u;
+
 export function blankLineAfterImportProblems(
   filePath: string,
   text: string,
@@ -99,9 +101,13 @@ function interiorBlankLineIndexes(script: ScriptSection): ReadonlyArray<number> 
   const lineStarts = source.getLineStarts();
   const spans = literalSpans(source);
   const lineIndexes = new Set<number>();
+  const groupBodies = new Set<typescript.Node>();
   const visit = (node: typescript.Node): void => {
+    for (const argument of groupCallbacks(source, node)) {
+      groupBodies.add(argument);
+    }
     const body = functionBlock(node);
-    if (body != null) {
+    if (body != null && !groupBodies.has(node)) {
       const startLineIndex = source.getLineAndCharacterOfPosition(body.getStart(source)).line;
       const endLineIndex = source.getLineAndCharacterOfPosition(body.getEnd() - 1).line;
       for (let lineIndex = startLineIndex + 1; lineIndex < endLineIndex; lineIndex += 1) {
@@ -115,6 +121,19 @@ function interiorBlankLineIndexes(script: ScriptSection): ReadonlyArray<number> 
   };
   visit(source);
   return [...lineIndexes];
+}
+
+function groupCallbacks(
+  source: typescript.SourceFile,
+  node: typescript.Node,
+): ReadonlyArray<typescript.Node> {
+  if (
+    !typescript.isCallExpression(node) ||
+    !TEST_GROUP_PATTERN.test(node.expression.getText(source))
+  ) {
+    return [];
+  }
+  return node.arguments.filter((argument) => typescript.isFunctionLike(argument));
 }
 
 function isImport(statement: typescript.Statement): boolean {
