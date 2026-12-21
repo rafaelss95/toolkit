@@ -1,0 +1,26 @@
+name: Merge
+
+on:
+  schedule:
+    - cron: 37 * * * *
+  workflow_dispatch:
+  workflow_run:
+    types:
+      - completed
+    workflows:
+      - CI
+
+jobs:
+  merge:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    uses: ./.github/workflows/merge-pull-requests.yml
+    with:
+      required-workflows: CI
+    secrets:
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}
