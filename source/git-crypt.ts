@@ -1,4 +1,9 @@
 import { createCipheriv, createDecipheriv, createHmac } from 'node:crypto';
+import { IncompleteKeyError } from '#source/errors/incomplete-key-error';
+import { KeyFormatError } from '#source/errors/key-format-error';
+import { KeyHeaderError } from '#source/errors/key-header-error';
+import { PlainFileError } from '#source/errors/plain-file-error';
+import { WrongKeyError } from '#source/errors/wrong-key-error';
 
 const AES_KEY_FIELD = 3;
 const AES_KEY_LENGTH = 32;
@@ -15,14 +20,14 @@ const WORD_LENGTH = 4;
 
 export function decryptedFile(file: Buffer, key: GitCryptKey): Buffer {
   if (!isEncryptedFile(file)) {
-    throw new Error('the file does not start with the git-crypt header');
+    throw new PlainFileError();
   }
   const nonceEnd = fileHeader.length + NONCE_LENGTH;
   const nonce = file.subarray(fileHeader.length, nonceEnd);
   const decipher = createDecipheriv('aes-256-ctr', key.aesKey, counterStart(nonce));
   const plain = Buffer.concat([decipher.update(file.subarray(nonceEnd)), decipher.final()]);
   if (!nonceOf(plain, key).equals(nonce)) {
-    throw new Error('the key does not open this file');
+    throw new WrongKeyError();
   }
   return plain;
 }
@@ -35,11 +40,11 @@ export function encryptedFile(plain: Buffer, key: GitCryptKey): Buffer {
 
 export function gitCryptKey(keyFile: Buffer): GitCryptKey {
   if (!keyFile.subarray(0, keyFileHeader.length).equals(keyFileHeader)) {
-    throw new Error('the key does not start with the git-crypt key header');
+    throw new KeyHeaderError();
   }
   let offset = keyFileHeader.length;
   if (keyFile.readUInt32BE(offset) !== KEY_FORMAT_VERSION) {
-    throw new Error(`only git-crypt keys of format ${String(KEY_FORMAT_VERSION)} are read`);
+    throw new KeyFormatError(KEY_FORMAT_VERSION);
   }
   offset = skippedFields(keyFile, offset + WORD_LENGTH);
   const fields = new Map<number, Buffer>();
@@ -56,7 +61,7 @@ export function gitCryptKey(keyFile: Buffer): GitCryptKey {
   const aesKey = fields.get(AES_KEY_FIELD);
   const hmacKey = fields.get(HMAC_KEY_FIELD);
   if (aesKey?.length !== AES_KEY_LENGTH || hmacKey?.length !== HMAC_KEY_LENGTH) {
-    throw new Error('the key has no AES key or no HMAC key');
+    throw new IncompleteKeyError();
   }
   return { aesKey, hmacKey };
 }

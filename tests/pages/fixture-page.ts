@@ -2,6 +2,7 @@ import type { Browser, Page } from '@playwright/test';
 import { afterAll, beforeAll } from 'vitest';
 import { launchBrowser, newPage } from '#source/pages/page-browser';
 import { settle } from '#source/pages/page-scroll';
+import { MissingFixtureError } from '#tests/pages/missing-fixture-error';
 
 export const FIXTURE_ADDRESS = 'http://localhost/';
 const browsers: Browser[] = [];
@@ -35,7 +36,7 @@ export function emptyPage(options: Parameters<typeof newPage>[1] = {}): Promise<
 export function fixtureBrowser(): Browser {
   const [browser] = browsers;
   if (browser == null) {
-    throw new Error('Missing the browser of the fixtures');
+    throw new MissingFixtureError('browser');
   }
   return browser;
 }

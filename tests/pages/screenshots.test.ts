@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import type { PicturedSite } from '#source/pages/screenshots';
 import { defaultConfiguration } from '#source/configuration';
+import { SharedScreenshotNameError } from '#source/errors/shared-screenshot-name-error';
 import {
   hasSavedScreenshots,
   screenshotProblems,
@@ -100,5 +101,5 @@ test('two pages that take the same name stop the pictures', async () => {
   };
   await expect(
     updateScreenshots(fixtureBrowser(), { ...site, pages: [page, { ...page, path: '/pears/' }] }),
-  ).rejects.toThrow('two pages take the screenshot name grapes, give each its own name');
+  ).rejects.toThrow(SharedScreenshotNameError);
 });

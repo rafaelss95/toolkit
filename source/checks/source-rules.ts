@@ -32,6 +32,7 @@ import { folderDepthProblems } from '#source/checks/depth-rules';
 import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
 import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { enumMapProblems } from '#source/checks/enum-map-rules';
+import { errorProblems } from '#source/checks/error-rules';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
 import {
   isAstroFile,
@@ -171,6 +172,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     conventionProblems(filePath, source),
     emptyResultProblems(filePath, source),
     enumMapProblems(filePath, source),
+    errorProblems(filePath, source),
     listParameterProblems(filePath, source),
     pluralProblems(filePath, source),
     polarityScriptProblems(filePath, source),

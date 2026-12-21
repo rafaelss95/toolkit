@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
+import { EndlessPageError } from '#source/errors/endless-page-error';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 import { fixturePage } from '#tests/pages/fixture-page';
 
@@ -29,7 +30,7 @@ test('a page that never ends stops the check with an error', async () => {
       document.querySelector('main')?.insertAdjacentHTML('beforeend', '<div class="space"></div>');
     });
   });
-  await expect(visitCount(page)).rejects.toThrow('The page is longer than 100 screens');
+  await expect(visitCount(page)).rejects.toThrow(EndlessPageError);
 });
 
 test('a motion that ends is waited for, and one that starts over does not hang the check', async () => {

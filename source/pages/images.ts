@@ -78,11 +78,14 @@ async function shownImages(): Promise<ReadonlyArray<ShownImage>> {
     if (!image.checkVisibility() || !image.complete || image.naturalWidth === 0) {
       continue;
     }
-    const file = await fetch(address).then(
-      (response) => response.blob(),
-      () => null,
-    );
-    if (file == null || file.type.includes('svg')) {
+    let file: Blob | null = null;
+    try {
+      const response = await fetch(address);
+      file = await response.blob();
+    } catch {
+      continue;
+    }
+    if (file.type.includes('svg')) {
       continue;
     }
     const picture = await createImageBitmap(file);

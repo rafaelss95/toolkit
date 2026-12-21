@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -42,18 +43,19 @@ function mergedRepository(address: string): string {
   return root;
 }
 
-function reportedOutput(root: string): Promise<string> {
+async function reportedOutput(root: string): Promise<string> {
   const environment = { ...process.env, ...gitAuthor, GITHUB_EVENT_NAME: 'push' };
-  return new Promise((resolve) => {
-    execFile(
-      process.execPath,
-      [cliPath, 'live-site', '--report'],
-      { cwd: root, env: environment },
-      (error, stdout) => {
-        resolve(`${error == null ? 'passes' : 'fails'} ${stdout}`);
-      },
-    );
+  const run = spawn(process.execPath, [cliPath, 'live-site', '--report'], {
+    cwd: root,
+    env: environment,
   });
+  const chunks: Buffer[] = [];
+  run.stdout.on('data', (chunk: Buffer) => {
+    chunks.push(chunk);
+  });
+  const closing: ReadonlyArray<unknown> = await once(run, 'close');
+  const [exitCode] = closing;
+  return `${exitCode === 0 ? 'passes' : 'fails'} ${Buffer.concat(chunks).toString()}`;
 }
 
 test('a merge that breaks a page that worked opens an issue and its undo', async () => {

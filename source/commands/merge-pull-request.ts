@@ -2,6 +2,7 @@ import type { GitHubAnswer } from '#source/github';
 import type { PullRequest } from '#source/merge-readiness';
 import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
+import { PullRequestListError } from '#source/errors/pull-request-list-error';
 import { gitHubAnswer } from '#source/github';
 import { lastingProblems } from '#source/live-request';
 import { hasSiteProblem } from '#source/live-site';
@@ -68,7 +69,7 @@ async function readListing(repository: string, token: string): Promise<Listing> 
   });
   const mainCommit = mainCommitOf(value);
   if (mainCommit == null) {
-    throw new Error(`GitHub did not list the pull requests, it answered ${String(statusNumber)}`);
+    throw new PullRequestListError(statusNumber);
   }
   const runs = await gitHubAnswer({
     path: `repos/${repository}/actions/runs?branch=main&head_sha=${mainCommit}&per_page=100`,

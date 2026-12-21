@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { reportProblems } from '#source/checks/report';
+import { DownloadError } from '#source/errors/download-error';
 
 const GITLEAKS_VERSION = '8.30.1';
 const ARCHIVE_NAME = `gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz`;
@@ -13,7 +14,7 @@ const RELEASE_ADDRESS = `https://github.com/gitleaks/gitleaks/releases/download/
 async function download(name: string): Promise<Buffer> {
   const response = await fetch(`${RELEASE_ADDRESS}/${name}`);
   if (!response.ok) {
-    throw new Error(`${name} answers ${String(response.status)}`);
+    throw new DownloadError(name, response.status);
   }
   return Buffer.from(await response.arrayBuffer());
 }

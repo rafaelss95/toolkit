@@ -9,6 +9,8 @@ import {
   lastAuthor,
   screenshotChangesOf,
 } from '#source/branch-update';
+import { CommitSubjectError } from '#source/errors/commit-subject-error';
+import { MainConflictError } from '#source/errors/main-conflict-error';
 import { ScreenshotStatus } from '#source/screenshot-report';
 import { writeTree } from '#tests/temporary-files';
 
@@ -85,7 +87,7 @@ test('a conflict in a file written by hand stops the update', () => {
   const root = repository({ 'notes.txt': 'main\n' }, { 'notes.txt': 'branch\n' });
   expect(() => {
     bringMainIn(root);
-  }).toThrow('These files conflict with main: notes.txt');
+  }).toThrow(MainConflictError);
 });
 
 test('only a real change is committed and pushed', () => {
@@ -101,9 +103,7 @@ test('only a real change is committed and pushed', () => {
 test('a commit of the update follows the types of the project', () => {
   const root = repository({ 'notes.txt': 'main\n' }, { [HERO_PATH]: 'branch' });
   writeFileSync(join(root, HERO_PATH), 'made again');
-  expect(() => commitChanges(root, '.', 'chore: update')).toThrow(
-    'chore: update is not a Conventional Commit',
-  );
+  expect(() => commitChanges(root, '.', 'chore: update')).toThrow(CommitSubjectError);
 });
 
 test('the report leaves out the encrypted screenshots', () => {

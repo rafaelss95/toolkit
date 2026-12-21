@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 
 export const ASTRO_PATH = 'node_modules/astro/bin/astro.mjs';
 const SERVER_ATTEMPT_COUNT = 60;
@@ -12,18 +13,21 @@ export async function isAddressAnswering(
   delayInMilliseconds = SERVER_ATTEMPT_DELAY_IN_MILLISECONDS,
 ): Promise<boolean> {
   for (let attempt = 0; attempt < attemptCount; attempt += 1) {
-    const isReady = await fetch(address).then(
-      (response) => response.ok,
-      () => false,
-    );
-    if (isReady) {
+    if (await isAnswering(address)) {
       return true;
     }
-    await new Promise((resolve) => {
-      globalThis.setTimeout(resolve, delayInMilliseconds);
-    });
+    await delay(delayInMilliseconds);
   }
   return false;
+}
+
+async function isAnswering(address: string): Promise<boolean> {
+  try {
+    const response = await fetch(address);
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export function previewArguments(portNumber: number, hasAstro: boolean): ReadonlyArray<string> {
