@@ -1,6 +1,9 @@
 name: Merge
 
 on:
+  check_suite:
+    types:
+      - completed
   schedule:
     - cron: 37 * * * *
   workflow_dispatch:
