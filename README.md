@@ -244,6 +244,8 @@ It is off until a project copies `templates/merge-pull-requests.yml` to `.github
 - `required-workflows` lists, with commas, the workflows that must have passed on the current commit of `main`
 - The CI of the project needs a job named `all-checks` that waits for every other job
 
+This repository merges its own pull requests the same way, with `.github/workflows/merge.yml` and its own `TOOLKIT_TOKEN`.
+
 [docs/testing.md](docs/testing.md#automatic-merge) lists what makes a pull request ready. The commit keeps the title and the description, without the lines that credit a tool and without the summary of a review bot. To hold a pull request, convert it to a draft.
 
 ## Token
