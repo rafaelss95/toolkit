@@ -65,6 +65,7 @@
           "node:http",
           "node:os",
           "node:path",
+          "node:sqlite",
           "node:timers/promises",
           "node:url",
           "node:zlib"
