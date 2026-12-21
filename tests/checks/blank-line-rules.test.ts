@@ -93,6 +93,23 @@ test('a group of tests keeps the blank lines between its tests and strips the on
   const stripped = stripBlankLinesInsideFunctions('grapes.spec.ts', text);
   expect(stripped).toBe(text.replace('const grape = 1;\n\n', 'const grape = 1;\n'));
   expect(blankLineInsideFunctionProblems('grapes.spec.ts', stripped)).toEqual([]);
+  const groups = [
+    'function ripeGroup(): void {',
+    "  describe.each([1])('ripe %i', () => {",
+    "    test.skip(isPhone, 'only on the desktop');",
+    '',
+    "    test('ripe', () => {});",
+    '  });',
+    '}',
+    '',
+    "suite('green', () => {",
+    "  test.skip(isPhone, 'only on the desktop');",
+    '',
+    "  test('green', () => {});",
+    '});',
+    '',
+  ].join('\n');
+  expect(stripBlankLinesInsideFunctions('groups.spec.ts', groups)).toBe(groups);
 });
 
 test('the package scripts strip blank lines in check mode', () => {
