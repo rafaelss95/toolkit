@@ -21,10 +21,12 @@ runs:
       with:
         key: browser-packages-${{ steps.machine.outputs.version }}-${{ inputs.browsers }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
         path: ~/.cache/browser-packages
-    - if: steps.packages.outputs.cache-hit == 'true'
-      run: sudo dpkg --install --recursive "$HOME/.cache/browser-packages"
+    - continue-on-error: true
+      id: saved
+      if: steps.packages.outputs.cache-hit == 'true'
+      run: sudo apt-get install --yes "$HOME"/.cache/browser-packages/*.deb
       shell: bash
-    - if: steps.packages.outputs.cache-hit != 'true'
+    - if: steps.saved.outcome != 'success'
       run: node_modules/.bin/playwright install-deps ${{ inputs.browsers }}
       shell: bash
     - if: steps.packages.outputs.cache-hit != 'true'
