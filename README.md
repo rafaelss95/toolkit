@@ -112,7 +112,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
-- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of the browsers do not count
+- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
 - `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again

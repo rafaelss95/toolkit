@@ -114,7 +114,7 @@ test('a skipped job, a waiting job, and the job of the limit itself do not count
   ).toBe('CI took 0 s');
 });
 
-test('the install of the browsers does not count, and a slow one is told', () => {
+test('the install of packages does not count, and a slow one is told', () => {
   const site = {
     ...jobAt('site', ['10:00', '10:00', '10:15']),
     steps: [
@@ -130,7 +130,7 @@ test('the install of the browsers does not count, and a slow one is told', () =>
   expect(summaryOf([site])).toBe('CI took 3 min 0 s');
   expect(slowestJobLines(jobs)).toEqual(['site took 3 min 0 s, with 3 min 0 s in "Run pages"']);
   expect(installLines(jobs)).toEqual([
-    'The install of the browsers took 12 min 0 s and does not count',
+    'The slowest install of packages took 12 min 0 s and does not count',
   ]);
   expect(installLines([])).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { listAt, textAt } from '#source/json-values';
 
 const CREATION_DELAY_IN_MILLISECONDS = 10_000;
-const INSTALL_STEP_PATTERN = /install-browsers@|playwright install/u;
+const INSTALL_STEP_PATTERN = /install-browsers|install-packages|playwright install/u;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -18,7 +18,9 @@ export function installLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<strin
   const install = slowestStep(jobs.flatMap(({ steps }) => steps.filter((step) => isInstall(step))));
   return install == null || secondsOf(install) <= SECONDS_PER_MINUTE
     ? []
-    : [`The install of the browsers took ${durationText(secondsOf(install))} and does not count`];
+    : [
+        `The slowest install of packages took ${durationText(secondsOf(install))} and does not count`,
+      ];
 }
 
 export function slowestJobLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {

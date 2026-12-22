@@ -31,7 +31,7 @@
 - `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
-- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of the browsers do not count
+- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
 - `toolkit types` runs `astro check` in an Astro project, which generates the types of the project, reads the ones in the components, and fails on a hint. Then it runs the TypeScript compiler
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
@@ -116,7 +116,7 @@ The action in `.github/actions/install-browsers` keeps the browsers and their sy
 
 The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests or builds stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
 
-GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine. It also leaves out the install of the browsers, since a slow package mirror is not the fault of the project. After a fix, run every job again, since a job that does not run again keeps its time.
+GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine. It also leaves out the install of browsers and system packages, since a slow package mirror is not the fault of the project. After a fix, run every job again, since a job that does not run again keeps its time.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 
