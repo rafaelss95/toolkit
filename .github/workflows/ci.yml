@@ -41,7 +41,7 @@ jobs:
           cache: pnpm
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - uses: ./.github/actions/install-browsers
       - run: pnpm run check
         timeout-minutes: 5
 
