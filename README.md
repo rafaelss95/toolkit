@@ -82,7 +82,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 
 <!-- sorted -->
 
-- `toolkit asset-usage` fails on a file in `public` or `src/assets` that the site does not use
+- `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
 - `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
 - `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, asset-usage, and encrypted
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook

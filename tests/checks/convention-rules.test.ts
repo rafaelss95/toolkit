@@ -140,6 +140,7 @@ test('names spell out maximum and minimum', () => {
     `const ${limitName} = 1;`,
     'const maximumCount = 1;',
     'Math.max(1, 2);',
+    'const options = { maxDiffPixelRatio: 1 };',
     'const options = { maxDiffPixels: 1 };',
     'const isTouch = navigator.maxTouchPoints > 0;',
     '',

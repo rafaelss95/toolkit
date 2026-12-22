@@ -10,6 +10,7 @@ const CHECK_FOLDER = 'source/checks/';
 const GLOB_CALL_PATTERN = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
 const GLOB_WILDCARD_PATTERN = /\*\*\/|\*+/gu;
 const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
+const MIGRATION_FILE_PATTERN = /^migrations\/[^/]+\.sql$/u;
 const platformFilePaths = new Set<string>([
   'public/_headers',
   'public/_redirects',
@@ -22,6 +23,9 @@ const SITE_CONFIG_PATH = 'astro.config.ts';
 const WELL_KNOWN_FOLDER = 'public/.well-known/';
 
 export function isAssetUsageSource(filePath: string): boolean {
+  if (MIGRATION_FILE_PATTERN.test(filePath)) {
+    return true;
+  }
   if (filePath.startsWith(CHECK_FOLDER) || !isModuleImportFile(filePath)) {
     return false;
   }

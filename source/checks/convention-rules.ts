@@ -8,7 +8,12 @@ const comparatorParameterNames = ['one', 'other'] as const;
 const IDENTIFIER_PATTERN = /^[A-Za-z_$][\w$]*$/u;
 const iterationMethodNames = new Set<string>(['filter', 'flatMap', 'map']);
 const reduceMethodNames = new Set<string>(['reduce', 'reduceRight']);
-const thirdPartyOptionNames = new Set<string>(['maxBuffer', 'maxDiffPixels', 'maxTouchPoints']);
+const thirdPartyOptionNames = new Set<string>([
+  'maxBuffer',
+  'maxDiffPixelRatio',
+  'maxDiffPixels',
+  'maxTouchPoints',
+]);
 const loopChecks = [
   typescript.isDoStatement,
   typescript.isForInStatement,
