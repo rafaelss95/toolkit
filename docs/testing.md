@@ -21,7 +21,7 @@
 - `toolkit lint` runs oxlint with type information and the correctness, suspicious, perf, pedantic, and style categories
 - `toolkit live-site` opens the published pages, and in CI reports what is broken
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
-- `toolkit new-tests`, in CI, runs the browser tests that changed since `origin/main` three times each
+- `toolkit new-tests`, in CI, runs the browser tests that changed since the branch the pull request goes to three times each
 - `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
 - `toolkit pages`, after the build, opens the site in Chromium and checks how its pages look and move
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
@@ -83,6 +83,8 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `touch-area.ts` measures on the phone what answers a finger around the center of each link and button. It needs 44 pixels from top to bottom and 24 from side to side, so a text that covers the edge of a link counts against it. A link inside a sentence is left out
 - `videos.ts` fails on a video that downloads before the visitor reaches it, on the desktop and the phone, and on one that plays by itself with reduced motion
 
+The checks of a page run at the same time, one for each processor of the machine. Each opens a browser context of its own, and the problems keep the order of the list.
+
 In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, and touch checks, and looks for errors in the console.
 
 The tests of this repository open small pages of their own in the same browser, so `pnpm run check` needs `pnpm exec playwright install chromium webkit` once.
@@ -108,6 +110,8 @@ A test proves a condition, never a delay. `source/checks/flaky-test-rules.ts` fa
 CI skips a draft pull request. A workflow that listens to `pull_request` uses `opened`, `ready_for_review`, `reopened`, and `synchronize`, and each job checks `github.event.pull_request.draft == false`.
 
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
+
+The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 

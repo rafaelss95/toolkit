@@ -51,11 +51,7 @@ jobs:
         run: npm ci
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
-      - uses: actions/cache@v4
-        with:
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
-          path: ~/.cache/ms-playwright
-      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
       - if: github.event_name == 'pull_request'
         run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }}
@@ -110,7 +106,9 @@ jobs:
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
       - if: hashFiles('node_modules/@playwright/test/package.json') != ''
-        run: node_modules/.bin/playwright install --with-deps chromium
+        uses: rafaelss95/toolkit/.github/actions/install-browsers@main
+        with:
+          browsers: chromium
       - if: inputs.system-packages != ''
         run: sudo apt-get update
       - if: inputs.system-packages != ''
@@ -162,11 +160,7 @@ jobs:
         run: npm ci
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
-      - uses: actions/cache@v4
-        with:
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
-          path: ~/.cache/ms-playwright
-      - run: node_modules/.bin/playwright install --with-deps chromium webkit
+      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse

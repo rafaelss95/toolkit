@@ -11,13 +11,8 @@ const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
-const MAIN_REFERENCE = 'refs/remotes/origin/main';
-const newTestArguments = [
-  'test',
-  '--only-changed=origin/main',
-  '--pass-with-no-tests',
-  '--repeat-each=3',
-] as const;
+const MAIN_BRANCH_NAME = 'main';
+const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
 const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
 const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
@@ -213,20 +208,25 @@ function runLint(): number {
   );
 }
 
-function hasMainBranch(): boolean {
-  const verificationArguments = ['rev-parse', '--quiet', '--verify', MAIN_REFERENCE];
+function hasBranch(name: string): boolean {
+  const reference = `refs/remotes/origin/${name}`;
+  const verificationArguments = ['rev-parse', '--quiet', '--verify', reference];
   if (spawnSync('git', verificationArguments, { stdio: 'ignore' }).status === 0) {
     return true;
   }
-  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `main:${MAIN_REFERENCE}`];
+  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `${name}:${reference}`];
   return spawnSync('git', downloadArguments, { stdio: 'inherit' }).status === 0;
 }
 
 function runNewTests(): number {
-  if (!hasMainBranch()) {
-    return reportProblems(['toolkit new-tests needs the main branch of origin to compare with']);
+  const baseBranchName = targetBranchName();
+  if (!hasBranch(baseBranchName)) {
+    return reportProblems([
+      `toolkit new-tests needs the ${baseBranchName} branch of origin to compare with`,
+    ]);
   }
-  return runTool(PLAYWRIGHT_PATH, [newTestArguments, commandArguments].flat());
+  const changeArguments = [`--only-changed=origin/${baseBranchName}`];
+  return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
 function runTypes(): number {
@@ -238,6 +238,11 @@ function runTypes(): number {
     : packageFile('typescript/package.json', 'bin/tsc');
   const astroExitCode = runAstroTypes();
   return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
+}
+
+function targetBranchName(): string {
+  const name = process.env.GITHUB_BASE_REF ?? '';
+  return name.length === 0 ? MAIN_BRANCH_NAME : name;
 }
 
 async function runModule(path: string): Promise<number> {

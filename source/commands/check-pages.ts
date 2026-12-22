@@ -1,7 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
+import { availableParallelism } from 'node:os';
 import type { PageSettings } from '#source/configuration';
 import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
+import { concurrentResults } from '#source/concurrent-results';
 import { configuration, lockedSecretProblems } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
@@ -86,42 +88,67 @@ async function pageProblems(
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
-  const load = await newPage(chromium, { isPolicyOn: true });
-  const problems = [...(await pageLoadProblems(load, address, settings))];
-  await load.context().close();
-  for (const screen of [PageScreen.DESKTOP, PageScreen.PHONE]) {
-    const first = await newPage(chromium, { hasReducedMotion: false, screen });
-    for (const problem of await steadyLoadProblems(first, address)) {
-      problems.push(`${problem}, on the ${screen}`);
-    }
-    await first.context().close();
-  }
-  problems.push(...(await checkedProblems(chromium, address, pageChecks)));
-  const safariLoad = await newPage(safari, { isPolicyOn: true, screen: PageScreen.PHONE });
-  const safariProblems = [...(await pageErrorProblems(safariLoad, address))];
-  await safariLoad.context().close();
-  safariProblems.push(...(await checkedProblems(safari, address, safariChecks)));
-  for (const problem of safariProblems) {
-    problems.push(`${problem}, in Safari`);
-  }
-  return problems;
+  const tasks = [
+    () => firstLoadProblems(chromium, address, settings),
+    [PageScreen.DESKTOP, PageScreen.PHONE].map(
+      (screen) => () => unsteadyLoadProblems(chromium, address, screen),
+    ),
+    pageChecks.map((pageCheck) => () => checkedProblems(chromium, address, pageCheck)),
+    async () => inSafari(await safariLoadProblems(safari, address)),
+    safariChecks.map(
+      (pageCheck) => async () => inSafari(await checkedProblems(safari, address, pageCheck)),
+    ),
+  ].flat();
+  const problems = await concurrentResults(tasks, availableParallelism());
+  return problems.flat();
 }
 
 async function checkedProblems(
   browser: Browser,
   address: string,
-  checks: ReadonlyArray<PageCheck>,
+  { check, options }: PageCheck,
 ): Promise<ReadonlyArray<string>> {
-  const problems: string[] = [];
-  for (const { check, options } of checks) {
-    const page = await openPage(browser, address, options);
-    const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
-    for (const problem of await check(page)) {
-      problems.push(`${problem}, on the ${screen} in the ${theme} theme`);
-    }
-    await page.context().close();
-  }
+  const page = await openPage(browser, address, options);
+  const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
+  const problems = await check(page);
+  await page.context().close();
+  return problems.map((problem) => `${problem}, on the ${screen} in the ${theme} theme`);
+}
+
+async function firstLoadProblems(
+  browser: Browser,
+  address: string,
+  settings: PageSettings,
+): Promise<ReadonlyArray<string>> {
+  const page = await newPage(browser, { isPolicyOn: true });
+  const problems = await pageLoadProblems(page, address, settings);
+  await page.context().close();
   return problems;
+}
+
+function inSafari(problems: ReadonlyArray<string>): ReadonlyArray<string> {
+  return problems.map((problem) => `${problem}, in Safari`);
+}
+
+async function safariLoadProblems(
+  browser: Browser,
+  address: string,
+): Promise<ReadonlyArray<string>> {
+  const page = await newPage(browser, { isPolicyOn: true, screen: PageScreen.PHONE });
+  const problems = await pageErrorProblems(page, address);
+  await page.context().close();
+  return problems;
+}
+
+async function unsteadyLoadProblems(
+  browser: Browser,
+  address: string,
+  screen: PageScreen,
+): Promise<ReadonlyArray<string>> {
+  const page = await newPage(browser, { hasReducedMotion: false, screen });
+  const problems = await steadyLoadProblems(page, address);
+  await page.context().close();
+  return problems.map((problem) => `${problem}, on the ${screen}`);
 }
 
 async function openPage(

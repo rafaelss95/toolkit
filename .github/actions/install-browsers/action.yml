@@ -1,0 +1,34 @@
+name: Install browsers
+description: Installs the Playwright browsers and their system packages, from the cache when it has them
+inputs:
+  browsers:
+    default: chromium webkit
+    description: The browsers to install, separated by spaces
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
+        path: ~/.cache/ms-playwright
+    - id: machine
+      run: printf 'version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - id: packages
+      uses: actions/cache@v4
+      with:
+        key: browser-packages-${{ steps.machine.outputs.version }}-${{ inputs.browsers }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
+        path: ~/.cache/browser-packages
+    - if: steps.packages.outputs.cache-hit == 'true'
+      run: sudo dpkg --install --recursive "$HOME/.cache/browser-packages"
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      run: node_modules/.bin/playwright install-deps ${{ inputs.browsers }}
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      run: rsync --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/browser-packages/"
+      shell: bash
+    - run: node_modules/.bin/playwright install ${{ inputs.browsers }}
+      shell: bash

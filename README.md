@@ -99,7 +99,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit lint` runs oxlint with type information
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
-- `toolkit new-tests`, in CI, runs the Playwright tests that changed since `origin/main` three times each, so a test that passes only sometimes fails before the merge
+- `toolkit new-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
