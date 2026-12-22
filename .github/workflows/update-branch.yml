@@ -52,7 +52,7 @@ jobs:
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
       - if: inputs.system-packages != ''
-        uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        uses: rafaelss95/toolkit/.github/actions/install-packages@perf/packages-trial
         with:
           packages: ${{ inputs.system-packages }}
         timeout-minutes: 15
