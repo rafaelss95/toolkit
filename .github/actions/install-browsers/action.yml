@@ -17,7 +17,7 @@ runs:
       run: printf 'version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
       shell: bash
     - id: packages
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         key: browser-packages-${{ steps.machine.outputs.version }}-${{ inputs.browsers }}-${{ hashFiles('package-lock.json', 'pnpm-lock.yaml') }}
         path: ~/.cache/browser-packages
@@ -30,5 +30,10 @@ runs:
     - if: steps.packages.outputs.cache-hit != 'true'
       run: rsync --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/browser-packages/"
       shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.packages.outputs.cache-primary-key }}
+        path: ~/.cache/browser-packages
     - run: node_modules/.bin/playwright install ${{ inputs.browsers }}
       shell: bash
