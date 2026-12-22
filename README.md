@@ -79,6 +79,8 @@ A command that misses one of these packages says which one to install. A project
 
 A job of the project itself goes in the same file and in the list of `all-checks`, the only check a branch rule has to ask for.
 
+The `time-limit` job of the toolkit does not wait for a job of the project. A project with a job of its own also calls `.github/workflows/time-limit.yml`, in a job that needs all the others and runs with `!cancelled()`, so that time counts too.
+
 ## Commands
 
 <!-- sorted -->

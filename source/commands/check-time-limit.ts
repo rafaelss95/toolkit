@@ -1,6 +1,5 @@
 import { reportProblems } from '#source/checks/report';
 import { gitHubAnswer } from '#source/github';
-import { textAt } from '#source/json-values';
 import {
   slowestJobLines,
   timedJobs,
@@ -22,18 +21,18 @@ function annotate(level: AnnotationLevel, lines: ReadonlyArray<string>): void {
 }
 
 async function checkTimeLimit(path: string, token: string): Promise<number> {
-  const run = await gitHubAnswer({ path, token });
-  const jobList = await gitHubAnswer({ path: `${path}/jobs?per_page=100`, token });
-  const failedAnswer = [run, jobList].find(({ isSuccessful }) => !isSuccessful);
-  if (failedAnswer != null) {
+  const { isSuccessful, statusNumber, value } = await gitHubAnswer({
+    path: `${path}/jobs?per_page=100`,
+    token,
+  });
+  if (!isSuccessful) {
     annotate(AnnotationLevel.WARNING, [
-      `GitHub answered ${String(failedAnswer.statusNumber)} for the times of this run. A private project gives the job that calls the toolkit the "actions: read" permission`,
+      `GitHub answered ${String(statusNumber)} for the times of this run. A private project gives the job that calls the toolkit the "actions: read" permission`,
     ]);
     return 0;
   }
-  const jobs = timedJobs(jobList.value, { ownRunnerName: RUNNER_NAME, readAt: Date.now() });
-  const attemptStartedAt = Date.parse(textAt(run.value, ['run_started_at']) ?? '');
-  const { summary, verdict } = timeReport(workingSeconds(jobs, attemptStartedAt));
+  const jobs = timedJobs(value, { ownRunnerName: RUNNER_NAME, readAt: Date.now() });
+  const { summary, verdict } = timeReport(workingSeconds(jobs));
   const lines = [[summary], slowestJobLines(jobs)].flat();
   switch (verdict) {
     case TimeVerdict.NEAR_LIMIT:

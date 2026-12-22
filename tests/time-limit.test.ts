@@ -33,12 +33,8 @@ function dateText(clock: string): string {
   return `2027-01-04T${clock}:00Z`;
 }
 
-function summaryOf(
-  jobs: ReadonlyArray<Readonly<Record<string, unknown>>>,
-  attemptClock = '10:00',
-): string {
-  const seconds = workingSeconds(timedJobs({ jobs }, reading), timeOf(attemptClock));
-  return timeReport(seconds).summary;
+function summaryOf(jobs: ReadonlyArray<Readonly<Record<string, unknown>>>): string {
+  return timeReport(workingSeconds(timedJobs({ jobs }, reading))).summary;
 }
 
 function timeOf(clock: string): number {
@@ -72,12 +68,33 @@ test('a job that needs another one adds its time, without the wait between them'
   ).toBe('CI took 12 min 0 s, over the limit of 5 min');
 });
 
+test('a job that ends while a needed one waits for a machine does not add its time', () => {
+  expect(
+    summaryOf([
+      jobAt('unrelated', ['10:00', '10:00', '10:04']),
+      jobAt('build', ['10:00', '10:05', '10:07']),
+      jobAt('publish', ['10:07', '10:07', '10:08']),
+    ]),
+  ).toBe('CI took 4 min 0 s');
+});
+
 test('a job that runs again does not add the time of the attempt before', () => {
-  const jobs = [
-    jobAt('site', ['10:00', '10:00', '10:08']),
-    jobAt('check', ['10:15', '10:15', '10:20']),
-  ];
-  expect(summaryOf(jobs, '10:15')).toBe('CI took 8 min 0 s, over the limit of 5 min');
+  expect(
+    summaryOf([
+      jobAt('site', ['10:00', '10:00', '10:08']),
+      jobAt('check', ['10:15', '10:15', '10:20']),
+    ]),
+  ).toBe('CI took 8 min 0 s, over the limit of 5 min');
+});
+
+test('jobs that did not run again still add up', () => {
+  expect(
+    summaryOf([
+      jobAt('build', ['10:00', '10:00', '10:04']),
+      jobAt('publish', ['10:04', '10:04', '10:07']),
+      jobAt('check', ['10:15', '10:15', '10:16']),
+    ]),
+  ).toBe('CI took 7 min 0 s, over the limit of 5 min');
 });
 
 test('a job that still runs counts until now', () => {

@@ -114,7 +114,7 @@ A job named `all-checks` waits for every other job and passes only when none fai
 
 The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job.
 
-The CI of every project has a time limit, set in `source/time-limit.ts`. A job of the toolkit stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of every job of the run, also the ones a project adds. GitHub creates a job once the jobs it needs end, so the command adds the times of jobs that wait for each other and leaves out the wait for a machine.
+The CI of every project has a time limit, set in `source/time-limit.ts`. A job of the toolkit stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run. GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine.
 
 After a fix, run every job again, since a job that does not run again keeps its time.
 

@@ -1,5 +1,6 @@
 import { listAt, textAt } from '#source/json-values';
 
+const CREATION_DELAY_IN_MILLISECONDS = 10_000;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -61,19 +62,12 @@ export function timeReport(seconds: number): TimeReport {
   return { summary: `CI took ${duration}`, verdict: TimeVerdict.WITHIN_LIMIT };
 }
 
-export function workingSeconds(jobs: ReadonlyArray<TimedJob>, attemptStartedAt: number): number {
+export function workingSeconds(jobs: ReadonlyArray<TimedJob>): number {
   const chains: Chain[] = [];
   let longestSeconds = 0;
   for (const job of jobs.toSorted((one, other) => one.createdAt - other.createdAt)) {
-    let secondsBefore = 0;
-    for (const { endedAt, seconds, startedAt } of chains) {
-      if (startedAt < attemptStartedAt || endedAt > job.createdAt) {
-        continue;
-      }
-      secondsBefore = Math.max(secondsBefore, seconds);
-    }
-    const seconds = secondsBefore + secondsOf(job);
-    chains.push({ endedAt: job.endedAt, seconds, startedAt: job.startedAt });
+    const seconds = secondsBefore(job, chains) + secondsOf(job);
+    chains.push({ endedAt: job.endedAt, seconds });
     longestSeconds = Math.max(longestSeconds, seconds);
   }
   return longestSeconds;
@@ -84,6 +78,15 @@ function durationText(seconds: number): string {
   const minuteCount = Math.floor(wholeSeconds / SECONDS_PER_MINUTE);
   const remainingText = `${String(wholeSeconds % SECONDS_PER_MINUTE)} s`;
   return minuteCount === 0 ? remainingText : `${String(minuteCount)} min ${remainingText}`;
+}
+
+function secondsBefore({ createdAt }: TimedJob, chains: ReadonlyArray<Chain>): number {
+  const [last = null] = chains
+    .filter(({ endedAt }) => endedAt <= createdAt)
+    .toSorted((one, other) => other.endedAt - one.endedAt);
+  return last == null || createdAt - last.endedAt > CREATION_DELAY_IN_MILLISECONDS
+    ? 0
+    : last.seconds;
 }
 
 function secondsOf({ endedAt, startedAt }: TimeSpan): number {
@@ -111,7 +114,7 @@ function timeSpan(value: unknown, readAt: number): TimeSpan | null {
       };
 }
 
-type Chain = { endedAt: number; seconds: number; startedAt: number };
+type Chain = { endedAt: number; seconds: number };
 
 type JobDetails = { createdAt: number; steps: ReadonlyArray<TimeSpan> };
 
