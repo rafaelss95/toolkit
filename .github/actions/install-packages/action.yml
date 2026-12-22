@@ -1,0 +1,39 @@
+name: Install packages
+description: Installs system packages, from the cache when it has them
+inputs:
+  packages:
+    description: The packages to install, separated by spaces
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - id: machine
+      run: printf 'version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - run: sudo apt-get clean
+      shell: bash
+    - id: packages
+      uses: actions/cache/restore@v4
+      with:
+        key: system-packages-${{ steps.machine.outputs.version }}-${{ inputs.packages }}
+        path: ~/.cache/system-packages
+        restore-keys: system-packages-
+    - if: steps.packages.outputs.cache-matched-key != ''
+      run: sudo rsync --include=*.deb --exclude=* --dirs "$HOME/.cache/system-packages/" /var/cache/apt/archives/
+      shell: bash
+    - run: sudo apt-get update
+      shell: bash
+    - run: sudo apt-get install --yes ${{ inputs.packages }}
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      run: sudo apt-get autoclean
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      run: rsync --delete --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/system-packages/"
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.packages.outputs.cache-primary-key }}
+        path: ~/.cache/system-packages

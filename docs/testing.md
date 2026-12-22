@@ -111,7 +111,7 @@ CI skips a draft pull request. A workflow that listens to `pull_request` uses `o
 
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
 
-The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job. When the machine of GitHub gets a new version, it starts from the packages of the version before and downloads only the ones that changed.
+The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job. When the machine of GitHub gets a new version, it starts from the packages of the version before and downloads only the ones that changed. The one in `.github/actions/install-packages` does the same for the system packages that a project asks for.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 
