@@ -83,7 +83,7 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `touch-area.ts` measures on the phone what answers a finger around the center of each link and button. It needs 44 pixels from top to bottom and 24 from side to side, so a text that covers the edge of a link counts against it. A link inside a sentence is left out
 - `videos.ts` fails on a video that downloads before the visitor reaches it, on the desktop and the phone, and on one that plays by itself with reduced motion
 
-The checks of a page run at the same time, one for each processor of the machine. Each opens a browser context of its own, and the problems keep the order of the list.
+The checks that watch a page load run alone, because a busy machine changes what they see. The others run at the same time, one for each processor of the machine. Each opens a browser context of its own, and the problems keep the order of the list.
 
 In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, and touch checks, and looks for errors in the console.
 
