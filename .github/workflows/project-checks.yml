@@ -31,6 +31,7 @@ jobs:
   browser:
     if: inputs.playwright-projects != '[]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -53,7 +54,9 @@ jobs:
         run: node_modules/.bin/toolkit unlock
       - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
+        timeout-minutes: 5
       - run: node_modules/.bin/playwright test --project=${{ matrix.project }}
+        timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
         uses: actions/upload-artifact@v4
         with:
@@ -63,6 +66,7 @@ jobs:
 
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -85,6 +89,7 @@ jobs:
   generated:
     if: inputs.has-generated-files
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -113,12 +118,14 @@ jobs:
           packages: ${{ inputs.system-packages }}
         timeout-minutes: 15
       - run: node_modules/.bin/toolkit generated --check
+        timeout-minutes: 5
         env:
           GENERATED_BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
 
   new-tests:
     if: github.event_name == 'pull_request' && inputs.playwright-projects != '[]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -144,7 +151,9 @@ jobs:
         run: node_modules/.bin/toolkit unlock
       - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
+        timeout-minutes: 5
       - run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
         uses: actions/upload-artifact@v4
         with:
@@ -155,6 +164,7 @@ jobs:
   pages:
     if: inputs.has-site
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -173,11 +183,14 @@ jobs:
         run: node_modules/.bin/toolkit unlock
       - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
+        timeout-minutes: 5
       - run: node_modules/.bin/toolkit pages
+        timeout-minutes: 5
 
   pull-request-title:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -201,6 +214,7 @@ jobs:
   site:
     if: inputs.has-site
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -219,9 +233,12 @@ jobs:
         run: node_modules/.bin/toolkit unlock
       - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
       - run: npm run build --if-present
+        timeout-minutes: 5
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
+        timeout-minutes: 5
       - run: node_modules/.bin/toolkit screenshots
+        timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
         uses: actions/upload-artifact@v4
         with:
@@ -229,6 +246,22 @@ jobs:
           name: screenshots
           path: test-results/screenshots/
           retention-days: 7
+
+  time-limit:
+    if: '!cancelled()'
+    needs:
+      - browser
+      - check
+      - generated
+      - new-tests
+      - pages
+      - pull-request-title
+      - secrets
+      - site
+      - tool-attribution
+    uses: ./.github/workflows/time-limit.yml
+    with:
+      toolkit-ref: ${{ inputs.toolkit-ref }}
 
   tool-attribution:
     if: github.event_name == 'pull_request'

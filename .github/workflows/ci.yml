@@ -21,8 +21,10 @@ jobs:
       - check
       - pull-request-title
       - secrets
+      - time-limit
       - tool-attribution
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - if: contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'failure')
         run: exit 1
@@ -30,6 +32,7 @@ jobs:
   check:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -40,10 +43,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/install-browsers
       - run: pnpm run check
+        timeout-minutes: 5
 
   pull-request-title:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -59,6 +64,19 @@ jobs:
   secrets:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     uses: ./.github/workflows/secrets.yml
+    with:
+      toolkit-ref: ${{ github.head_ref || github.ref_name }}
+
+  time-limit:
+    if: "!cancelled() && (github.event_name == 'push' || github.event.pull_request.draft == false)"
+    needs:
+      - check
+      - pull-request-title
+      - secrets
+      - tool-attribution
+    permissions:
+      contents: read
+    uses: ./.github/workflows/time-limit.yml
     with:
       toolkit-ref: ${{ github.head_ref || github.ref_name }}
 
