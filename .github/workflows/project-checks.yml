@@ -51,7 +51,7 @@ jobs:
         run: npm ci
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
+      - uses: rafaelss95/toolkit/.github/actions/install-browsers@perf/faster-checks-trial
       - run: npm run build --if-present
       - if: github.event_name == 'pull_request'
         run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }}
@@ -106,7 +106,7 @@ jobs:
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
       - if: hashFiles('node_modules/@playwright/test/package.json') != ''
-        uses: rafaelss95/toolkit/.github/actions/install-browsers@main
+        uses: rafaelss95/toolkit/.github/actions/install-browsers@perf/faster-checks-trial
         with:
           browsers: chromium
       - if: inputs.system-packages != ''
@@ -160,7 +160,7 @@ jobs:
         run: npm ci
       - if: env.GIT_CRYPT_KEY != ''
         run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
+      - uses: rafaelss95/toolkit/.github/actions/install-browsers@perf/faster-checks-trial
       - run: npm run build --if-present
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
