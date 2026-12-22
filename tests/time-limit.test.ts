@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  installLines,
   slowestJobLines,
   timedJobs,
   timeReport,
@@ -111,6 +112,27 @@ test('a skipped job, a waiting job, and the job of the limit itself do not count
       { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: OWN_RUNNER_NAME },
     ]),
   ).toBe('CI took 0 s');
+});
+
+test('the install of the browsers does not count, and a slow one is told', () => {
+  const site = {
+    ...jobAt('site', ['10:00', '10:00', '10:15']),
+    steps: [
+      {
+        completed_at: dateText('10:12'),
+        name: 'Run rafaelss95/toolkit/.github/actions/install-browsers@main',
+        started_at: dateText('10:00'),
+      },
+      { completed_at: dateText('10:15'), name: 'Run pages', started_at: dateText('10:12') },
+    ],
+  };
+  const jobs = timedJobs({ jobs: [site] }, reading);
+  expect(summaryOf([site])).toBe('CI took 3 min 0 s');
+  expect(slowestJobLines(jobs)).toEqual(['site took 3 min 0 s, with 3 min 0 s in "Run pages"']);
+  expect(installLines(jobs)).toEqual([
+    'The install of the browsers took 12 min 0 s and does not count',
+  ]);
+  expect(installLines([])).toEqual([]);
 });
 
 test('the report warns close to the limit and fails only over it', () => {

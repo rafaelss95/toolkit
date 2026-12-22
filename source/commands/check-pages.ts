@@ -88,11 +88,12 @@ async function pageProblems(
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
+  const loadProblems = [
+    await firstLoadProblems(chromium, address, settings),
+    await unsteadyLoadProblems(chromium, address, PageScreen.DESKTOP),
+    await unsteadyLoadProblems(chromium, address, PageScreen.PHONE),
+  ];
   const tasks = [
-    () => firstLoadProblems(chromium, address, settings),
-    [PageScreen.DESKTOP, PageScreen.PHONE].map(
-      (screen) => () => unsteadyLoadProblems(chromium, address, screen),
-    ),
     pageChecks.map((pageCheck) => () => checkedProblems(chromium, address, pageCheck)),
     async () => inSafari(await safariLoadProblems(safari, address)),
     safariChecks.map(
@@ -100,7 +101,7 @@ async function pageProblems(
     ),
   ].flat();
   const problems = await concurrentResults(tasks, availableParallelism());
-  return problems.flat();
+  return [loadProblems.flat(), problems.flat()].flat();
 }
 
 async function checkedProblems(

@@ -1,6 +1,7 @@
 import { listAt, textAt } from '#source/json-values';
 
 const CREATION_DELAY_IN_MILLISECONDS = 10_000;
+const INSTALL_STEP_PATTERN = /install-browsers@|playwright install/u;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -13,13 +14,20 @@ export enum TimeVerdict {
   WITHIN_LIMIT = 'within-limit',
 }
 
+export function installLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
+  const install = slowestStep(jobs.flatMap(({ steps }) => steps.filter((step) => isInstall(step))));
+  return install == null || secondsOf(install) <= SECONDS_PER_MINUTE
+    ? []
+    : [`The install of the browsers took ${durationText(secondsOf(install))} and does not count`];
+}
+
 export function slowestJobLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
   return jobs
-    .toSorted((one, other) => secondsOf(other) - secondsOf(one))
+    .toSorted((one, other) => workingTime(other) - workingTime(one))
     .slice(0, LISTED_JOB_COUNT)
     .map((job) => {
-      const line = `${job.name} took ${durationText(secondsOf(job))}`;
-      const step = slowestStep(job.steps);
+      const line = `${job.name} took ${durationText(workingTime(job))}`;
+      const step = slowestStep(job.steps.filter((candidate) => !isInstall(candidate)));
       return step == null
         ? line
         : `${line}, with ${durationText(secondsOf(step))} in "${step.name}"`;
@@ -66,7 +74,7 @@ export function workingSeconds(jobs: ReadonlyArray<TimedJob>): number {
   const chains: Chain[] = [];
   let longestSeconds = 0;
   for (const job of jobs.toSorted((one, other) => one.createdAt - other.createdAt)) {
-    const seconds = secondsBefore(job, chains) + secondsOf(job);
+    const seconds = secondsBefore(job, chains) + workingTime(job);
     chains.push({ endedAt: job.endedAt, seconds });
     longestSeconds = Math.max(longestSeconds, seconds);
   }
@@ -78,6 +86,10 @@ function durationText(seconds: number): string {
   const minuteCount = Math.floor(wholeSeconds / SECONDS_PER_MINUTE);
   const remainingText = `${String(wholeSeconds % SECONDS_PER_MINUTE)} s`;
   return minuteCount === 0 ? remainingText : `${String(minuteCount)} min ${remainingText}`;
+}
+
+function isInstall({ name }: TimeSpan): boolean {
+  return INSTALL_STEP_PATTERN.test(name);
 }
 
 function secondsBefore({ createdAt }: TimedJob, chains: ReadonlyArray<Chain>): number {
@@ -112,6 +124,14 @@ function timeSpan(value: unknown, readAt: number): TimeSpan | null {
         name: textAt(value, ['name']) ?? '',
         startedAt,
       };
+}
+
+function workingTime(job: TimedJob): number {
+  let seconds = secondsOf(job);
+  for (const step of job.steps) {
+    seconds -= isInstall(step) ? secondsOf(step) : 0;
+  }
+  return seconds;
 }
 
 type Chain = { endedAt: number; seconds: number };

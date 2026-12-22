@@ -1,6 +1,7 @@
 import { reportProblems } from '#source/checks/report';
 import { gitHubAnswer } from '#source/github';
 import {
+  installLines,
   slowestJobLines,
   timedJobs,
   timeReport,
@@ -33,7 +34,7 @@ async function checkTimeLimit(path: string, token: string): Promise<number> {
   }
   const jobs = timedJobs(value, { ownRunnerName: RUNNER_NAME, readAt: Date.now() });
   const { summary, verdict } = timeReport(workingSeconds(jobs));
-  const lines = [[summary], slowestJobLines(jobs)].flat();
+  const lines = [[summary], slowestJobLines(jobs), installLines(jobs)].flat();
   switch (verdict) {
     case TimeVerdict.NEAR_LIMIT:
       annotate(AnnotationLevel.WARNING, lines);
