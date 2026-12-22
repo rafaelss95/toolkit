@@ -114,6 +114,15 @@ test('a skipped job, a waiting job, and the job of the limit itself do not count
   ).toBe('CI took 0 s');
 });
 
+test('an earlier job that measured the time does not count', () => {
+  expect(
+    summaryOf([
+      jobAt('build', ['10:00', '10:00', '10:03']),
+      jobAt('node bin/toolkit.js time-limit', ['10:03', '10:03', '10:07']),
+    ]),
+  ).toBe('CI took 3 min 0 s');
+});
+
 test('the install of packages does not count, and a slow one is told', () => {
   const site = {
     ...jobAt('site', ['10:00', '10:00', '10:15']),

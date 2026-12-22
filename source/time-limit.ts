@@ -4,6 +4,7 @@ const CREATION_DELAY_IN_MILLISECONDS = 10_000;
 const INSTALL_STEP_PATTERN = /install-browsers|install-packages|playwright install/u;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
+const MEASURE_STEP_PATTERN = /toolkit(?:\.js)? time-limit/u;
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 const WARNING_IN_MINUTES = 4;
@@ -44,7 +45,7 @@ export function timedJobs(
   for (const item of listAt(value, ['jobs'])) {
     const steps = listAt(item, ['steps']);
     const span = timeSpan(item, readAt);
-    if (span == null || steps.length === 0 || textAt(item, ['runner_name']) === ownRunnerName) {
+    if (span == null || steps.length === 0 || isMeasure(item, ownRunnerName)) {
       continue;
     }
     jobs.push({
@@ -92,6 +93,13 @@ function durationText(seconds: number): string {
 
 function isInstall({ name }: TimeSpan): boolean {
   return INSTALL_STEP_PATTERN.test(name);
+}
+
+function isMeasure(job: unknown, ownRunnerName: string): boolean {
+  return (
+    textAt(job, ['runner_name']) === ownRunnerName ||
+    listAt(job, ['steps']).some((step) => MEASURE_STEP_PATTERN.test(textAt(step, ['name']) ?? ''))
+  );
 }
 
 function secondsBefore({ createdAt }: TimedJob, chains: ReadonlyArray<Chain>): number {
