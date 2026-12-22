@@ -21,13 +21,17 @@ runs:
       with:
         key: browser-packages-${{ steps.machine.outputs.version }}-${{ inputs.browsers }}-${{ hashFiles('node_modules/@playwright/test/package.json') }}
         path: ~/.cache/browser-packages
-    - if: steps.packages.outputs.cache-hit == 'true'
+        restore-keys: browser-packages-
+    - if: steps.packages.outputs.cache-matched-key != ''
       run: sudo rsync --include=*.deb --exclude=* --dirs "$HOME/.cache/browser-packages/" /var/cache/apt/archives/
       shell: bash
     - run: node_modules/.bin/playwright install-deps ${{ inputs.browsers }}
       shell: bash
     - if: steps.packages.outputs.cache-hit != 'true'
-      run: rsync --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/browser-packages/"
+      run: sudo apt-get autoclean
+      shell: bash
+    - if: steps.packages.outputs.cache-hit != 'true'
+      run: rsync --delete --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/browser-packages/"
       shell: bash
     - if: steps.packages.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
