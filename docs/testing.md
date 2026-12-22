@@ -31,6 +31,7 @@
 - `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
+- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine does not count
 - `toolkit types` runs `astro check` in an Astro project, which generates the types of the project, reads the ones in the components, and fails on a hint. Then it runs the TypeScript compiler
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
@@ -112,6 +113,10 @@ CI skips a draft pull request. A workflow that listens to `pull_request` uses `o
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
 
 The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job.
+
+The CI of every project has a time limit, set in `source/time-limit.ts`. A job of the toolkit stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of every job of the run, also the ones a project adds. GitHub creates a job once the jobs it needs end, so the command adds the times of jobs that wait for each other and leaves out the wait for a machine.
+
+After a fix, run every job again, since a job that does not run again keeps its time.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 

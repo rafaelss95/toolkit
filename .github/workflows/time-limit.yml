@@ -1,0 +1,28 @@
+name: Time limit
+
+on:
+  workflow_call:
+    inputs:
+      toolkit-ref:
+        default: main
+        required: false
+        type: string
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.toolkit-ref }}
+          repository: rafaelss95/toolkit
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: node bin/toolkit.js time-limit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

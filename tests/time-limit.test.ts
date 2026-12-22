@@ -1,0 +1,126 @@
+import { expect, test } from 'vitest';
+import {
+  slowestJobLines,
+  timedJobs,
+  timeReport,
+  TimeVerdict,
+  workingSeconds,
+} from '#source/time-limit';
+
+const LIMIT_IN_SECONDS = 300;
+const OWN_RUNNER_NAME = 'runner of the time limit';
+const WARNING_IN_SECONDS = 240;
+const reading = { ownRunnerName: OWN_RUNNER_NAME, readAt: timeOf('10:30') } as const;
+
+function jobAt(
+  name: string,
+  [createdAt, startedAt, completedAt]: JobTimes,
+): Readonly<Record<string, unknown>> {
+  const span = {
+    completed_at: completedAt == null ? null : dateText(completedAt),
+    started_at: dateText(startedAt),
+  };
+  return {
+    ...span,
+    created_at: dateText(createdAt),
+    name,
+    runner_name: `runner of ${name}`,
+    steps: [{ ...span, name: `Run ${name}` }],
+  };
+}
+
+function dateText(clock: string): string {
+  return `2027-01-04T${clock}:00Z`;
+}
+
+function summaryOf(
+  jobs: ReadonlyArray<Readonly<Record<string, unknown>>>,
+  attemptClock = '10:00',
+): string {
+  const seconds = workingSeconds(timedJobs({ jobs }, reading), timeOf(attemptClock));
+  return timeReport(seconds).summary;
+}
+
+function timeOf(clock: string): number {
+  return Date.parse(dateText(clock));
+}
+
+test('jobs that run at the same time take the time of the slowest one', () => {
+  expect(
+    summaryOf([
+      jobAt('check', ['10:00', '10:00', '10:02']),
+      jobAt('site', ['10:00', '10:00', '10:04']),
+    ]),
+  ).toBe('CI took 4 min 0 s');
+});
+
+test('the wait for a free machine does not count', () => {
+  expect(
+    summaryOf([
+      jobAt('check', ['10:00', '10:00', '10:04']),
+      jobAt('site', ['10:00', '10:20', '10:24']),
+    ]),
+  ).toBe('CI took 4 min 0 s');
+});
+
+test('a job that needs another one adds its time, without the wait between them', () => {
+  expect(
+    summaryOf([
+      jobAt('publish', ['10:06', '10:15', '10:21']),
+      jobAt('build', ['10:00', '10:00', '10:06']),
+    ]),
+  ).toBe('CI took 12 min 0 s, over the limit of 5 min');
+});
+
+test('a job that runs again does not add the time of the attempt before', () => {
+  const jobs = [
+    jobAt('site', ['10:00', '10:00', '10:08']),
+    jobAt('check', ['10:15', '10:15', '10:20']),
+  ];
+  expect(summaryOf(jobs, '10:15')).toBe('CI took 8 min 0 s, over the limit of 5 min');
+});
+
+test('a job that still runs counts until now', () => {
+  expect(summaryOf([jobAt('site', ['10:00', '10:05', null])])).toBe(
+    'CI took 25 min 0 s, over the limit of 5 min',
+  );
+});
+
+test('a skipped job, a waiting job, and the job of the limit itself do not count', () => {
+  expect(
+    summaryOf([
+      { ...jobAt('skipped', ['10:00', '10:00', '10:09']), steps: [] },
+      { ...jobAt('waiting', ['10:00', '10:00', null]), started_at: null },
+      { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: OWN_RUNNER_NAME },
+    ]),
+  ).toBe('CI took 0 s');
+});
+
+test('the report warns close to the limit and fails only over it', () => {
+  expect(timeReport(WARNING_IN_SECONDS).verdict).toBe(TimeVerdict.WITHIN_LIMIT);
+  expect(timeReport(WARNING_IN_SECONDS + 1).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(LIMIT_IN_SECONDS).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(LIMIT_IN_SECONDS + 1).verdict).toBe(TimeVerdict.OVER_LIMIT);
+});
+
+test('the slowest jobs come first, each with its slowest step', () => {
+  const jobs = [
+    jobAt('check', ['10:00', '10:00', '10:01']),
+    {
+      ...jobAt('site', ['10:00', '10:00', '10:07']),
+      steps: [
+        { completed_at: dateText('10:01'), name: 'Run build', started_at: dateText('10:00') },
+        { completed_at: dateText('10:06'), name: 'Run pages', started_at: dateText('10:01') },
+      ],
+    },
+    { ...jobAt('phone', ['10:00', '10:00', '10:04']), steps: [{ name: 'Run without a time' }] },
+    jobAt('secrets', ['10:00', '10:00', '10:00']),
+  ];
+  expect(slowestJobLines(timedJobs({ jobs }, reading))).toEqual([
+    'site took 7 min 0 s, with 5 min 0 s in "Run pages"',
+    'phone took 4 min 0 s',
+    'check took 1 min 0 s, with 1 min 0 s in "Run check"',
+  ]);
+});
+
+type JobTimes = readonly [createdAt: string, startedAt: string, completedAt: string | null];

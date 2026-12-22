@@ -31,6 +31,7 @@ jobs:
   browser:
     if: inputs.playwright-projects != '[]'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -65,6 +66,7 @@ jobs:
 
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -87,6 +89,7 @@ jobs:
   generated:
     if: inputs.has-generated-files
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -121,6 +124,7 @@ jobs:
   pull-request-title:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -144,6 +148,7 @@ jobs:
   site:
     if: inputs.has-site
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -173,6 +178,20 @@ jobs:
           name: screenshots
           path: test-results/screenshots/
           retention-days: 7
+
+  time-limit:
+    if: '!cancelled()'
+    needs:
+      - browser
+      - check
+      - generated
+      - pull-request-title
+      - secrets
+      - site
+      - tool-attribution
+    uses: ./.github/workflows/time-limit.yml
+    with:
+      toolkit-ref: ${{ inputs.toolkit-ref }}
 
   tool-attribution:
     if: github.event_name == 'pull_request'

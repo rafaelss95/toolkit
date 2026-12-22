@@ -59,6 +59,7 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
 - `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, `toolkit pages`, and `toolkit screenshots`
+- `time-limit` runs `toolkit time-limit` after the other jobs, and a private project needs `actions: read` in the permissions of the job that calls them
 - `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
 
 <!-- end sorted -->
@@ -109,6 +110,7 @@ A job of the project itself goes in the same file and in the list of `all-checks
 - `toolkit sorted` checks the sorted lists
 - `toolkit source` runs the source rules
 - `toolkit styles` runs Stylelint with the project plugins
+- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine does not count
 - `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
