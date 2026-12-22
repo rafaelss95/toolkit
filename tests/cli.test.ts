@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { ASTRO_PATH } from '#source/preview-server';
+import { git, startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
@@ -39,6 +40,28 @@ test('a command says which package the project has to install', () => {
     '1 toolkit lighthouse needs @playwright/test and lighthouse in the project, installed as a development dependency',
     '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit pages needs @playwright/test in the project, installed as a development dependency',
+  ]);
+});
+
+test('the new tests are the ones that changed since the branch the pull request goes to', () => {
+  const root = writeTree({
+    'node_modules/@playwright/test/cli.js': 'console.log(process.argv.slice(2).join(" "));\n',
+    'package.json': '{ "name": "grapes" }\n',
+  });
+  startRepository(root);
+  for (const name of ['main', 'orchard']) {
+    git(root, ['update-ref', `refs/remotes/origin/${name}`, 'HEAD']);
+  }
+  const changes = ['', 'orchard'].map((baseBranchName) =>
+    spawnSync(process.execPath, [cliPath, 'new-tests'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, GITHUB_BASE_REF: baseBranchName },
+    }).stdout.trim(),
+  );
+  expect(changes).toEqual([
+    'test --pass-with-no-tests --repeat-each=3 --only-changed=origin/main',
+    'test --pass-with-no-tests --repeat-each=3 --only-changed=origin/orchard',
   ]);
 });
 
