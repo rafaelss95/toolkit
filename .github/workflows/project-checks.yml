@@ -108,10 +108,10 @@ jobs:
         with:
           browsers: chromium
       - if: inputs.system-packages != ''
-        run: sudo apt-get update
-      - if: inputs.system-packages != ''
-        run: sudo apt-get install --yes ${{ inputs.system-packages }}
-        timeout-minutes: 3
+        uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        with:
+          packages: ${{ inputs.system-packages }}
+        timeout-minutes: 15
       - run: node_modules/.bin/toolkit generated --check
         env:
           GENERATED_BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
