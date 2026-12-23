@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
 import { scriptSections } from '#source/checks/astro-sections';
-import { isAstroFile, isScriptFile } from '#source/checks/file-kinds';
+import { isAstroFile, isScriptFile, normalizedPath } from '#source/checks/file-kinds';
 
 export function projectScripts(
   root: string,
@@ -46,7 +46,10 @@ function componentScriptsOf(
       continue;
     }
     for (const [index, section] of scriptSections(text).entries()) {
-      scripts.set(`${filePath}.${String(index)}.ts`, { filePath, text: section.text });
+      scripts.set(`${normalizedPath(filePath)}.${String(index)}.ts`, {
+        filePath,
+        text: section.text,
+      });
     }
   }
   return scripts;
