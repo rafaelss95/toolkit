@@ -15,6 +15,7 @@ import {
 import { listFiles } from '#source/checks/files';
 import { parsedSource } from '#source/checks/syntax-tree';
 
+const SPACE_PATTERN = /\s+/u;
 const LIST_MARKER_LENGTH = 2;
 const CHECK_SCRIPT_PATTERN = /"check":\s*"([^"]+)"/u;
 const CLASS_ATTRIBUTE_PATTERN = /(?<![\w:-])(?:class|className)=(?:"([^"{}]*)"|'([^'{}]*)')/gu;
@@ -49,7 +50,7 @@ function classNameProblems(filePath: string, text: string): ReadonlyArray<string
   for (const match of text.matchAll(CLASS_ATTRIBUTE_PATTERN)) {
     const [, doubleQuoted, singleQuoted] = match;
     const classes = (doubleQuoted ?? singleQuoted ?? '')
-      .split(/\s+/u)
+      .split(SPACE_PATTERN)
       .filter((name) => name.length > 0);
     if (isSorted(classes)) {
       continue;

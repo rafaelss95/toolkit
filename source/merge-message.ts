@@ -1,5 +1,6 @@
 import { withoutAttribution } from '#source/tool-attribution';
 
+const WIDE_GAP_PATTERN = /\n{3,}/gu;
 const toolBlockPatterns = [
   /<!-- CURSOR_AGENT_PR_BODY_(?:BEGIN|END) -->/gu,
   /<!-- CURSOR_SUMMARY -->.*?<!-- \/CURSOR_SUMMARY -->/gsu,
@@ -13,7 +14,5 @@ export function mergeMessage(description: string): string {
     (accumulator, pattern) => accumulator.replaceAll(pattern, ''),
     description.replaceAll('\r\n', '\n'),
   );
-  return withoutAttribution(text)
-    .replaceAll(/\n{3,}/gu, '\n\n')
-    .trim();
+  return withoutAttribution(text).replaceAll(WIDE_GAP_PATTERN, '\n\n').trim();
 }

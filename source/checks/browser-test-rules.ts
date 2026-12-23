@@ -1,5 +1,11 @@
 import { isBrowserTestFile } from '#source/checks/file-kinds';
 
+const DISPATCH_EVENT_PATTERN = /\bdispatchEvent\s*\(/u;
+const EVALUATED_NAME_PATTERN =
+  /\.evaluate(?:All)?\s*\(\s*(?:[A-Za-z_]\w*\.)?([A-Za-z_]\w*)\s*[,)]/u;
+const EVALUATE_PATTERN = /\.evaluate(?:All)?\s*\(/gu;
+const FORCED_ACTION_PATTERN = /force\s*:\s*true/u;
+const STYLE_LOCATOR_PATTERN = /locator\(\s*['"`][#.]/u;
 const EVALUATE_SOURCE_WINDOW_LENGTH = 4000;
 const layoutActions = [
   'classList',
@@ -26,13 +32,13 @@ export function browserTestProblems(filePath: string, text: string): ReadonlyArr
     return [];
   }
   const problems: string[] = [];
-  if (/force\s*:\s*true/u.test(text)) {
+  if (FORCED_ACTION_PATTERN.test(text)) {
     problems.push(`${filePath} forces a pointer action`);
   }
-  if (/\bdispatchEvent\s*\(/u.test(text)) {
+  if (DISPATCH_EVENT_PATTERN.test(text)) {
     problems.push(`${filePath} dispatches a synthetic event`);
   }
-  if (/locator\(\s*['"`][#.]/u.test(text)) {
+  if (STYLE_LOCATOR_PATTERN.test(text)) {
     problems.push(`${filePath} uses a class or id locator`);
   }
   if (hasActionEvaluate(text)) {
@@ -73,7 +79,7 @@ function evaluateSlice(text: string, start: number): string {
 }
 
 function hasActionEvaluate(text: string): boolean {
-  for (const match of text.matchAll(/\.evaluate(?:All)?\s*\(/gu)) {
+  for (const match of text.matchAll(EVALUATE_PATTERN)) {
     const slice = evaluateSlice(text, match.index);
     const named = namedFunctionBody(text, slice);
     if (!isLayoutRead(named ?? slice)) {
@@ -91,8 +97,7 @@ function isLayoutRead(body: string): boolean {
 }
 
 function namedFunctionBody(text: string, slice: string): string | null {
-  const [, name] =
-    /\.evaluate(?:All)?\s*\(\s*(?:[A-Za-z_]\w*\.)?([A-Za-z_]\w*)\s*[,)]/u.exec(slice) ?? [];
+  const [, name] = EVALUATED_NAME_PATTERN.exec(slice) ?? [];
   if (name == null) {
     return null;
   }

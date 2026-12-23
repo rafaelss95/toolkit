@@ -1,6 +1,13 @@
 import { selectorProblems } from '#source/checks/css-selector-rules';
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
+const ANIMATION_PATTERN = /animation(?:-name)?\s*:\s*([^;}{]+)/giu;
+const KEYFRAMES_PATTERN = /@keyframes\s+([a-z0-9_-]+)/giu;
+const LINE_COMMENT_PATTERN = /(?:^|[^:])\/\//mu;
+const NUMBER_START_PATTERN = /^[\d.-]/u;
+const REM_LENGTH_PATTERN = /\d*\.?\d+rem\b/giu;
+const VALUE_GAP_PATTERN = /[,\s]+/u;
+const WORD_PATTERN = /[a-z]+/giu;
 const allowedBorderWords = new Set<string>([
   'currentcolor',
   'dashed',
@@ -74,7 +81,7 @@ const VARIABLE_PATTERN = /var\([^)]*\)/gu;
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
   const stripped = blankedStrings(text);
-  if (stripped.includes('/*') || /(?:^|[^:])\/\//mu.test(stripped)) {
+  if (stripped.includes('/*') || LINE_COMMENT_PATTERN.test(stripped)) {
     problems.push(`${filePath} has a comment`);
   }
   const declarations = declarationsIn(stripped);
@@ -93,12 +100,12 @@ export function cssProblems(filePath: string, text: string): ReadonlyArray<strin
 export function missingKeyframeNames(text: string): ReadonlyArray<string> {
   const stripped = withoutComments(blankedStrings(text));
   const defined = new Set<string>();
-  for (const [, name = ''] of stripped.matchAll(/@keyframes\s+([a-z0-9_-]+)/giu)) {
+  for (const [, name = ''] of stripped.matchAll(KEYFRAMES_PATTERN)) {
     defined.add(name.toLowerCase());
   }
   const missing = new Set<string>();
-  for (const [, value = ''] of stripped.matchAll(/animation(?:-name)?\s*:\s*([^;}{]+)/giu)) {
-    for (const token of value.split(/[,\s]+/u)) {
+  for (const [, value = ''] of stripped.matchAll(ANIMATION_PATTERN)) {
+    for (const token of value.split(VALUE_GAP_PATTERN)) {
       const name = token.trim().toLowerCase();
       if (isAnimationName(name) && !defined.has(name)) {
         missing.add(name);
@@ -158,7 +165,7 @@ function hasForbiddenUnit(property: string, value: string): boolean {
 
 function isAnimationName(name: string): boolean {
   const isWord = name.length > 0 && !name.startsWith('!') && !name.includes('(');
-  return isWord && !animationKeywords.has(name) && !/^[\d.-]/u.test(name);
+  return isWord && !animationKeywords.has(name) && !NUMBER_START_PATTERN.test(name);
 }
 
 function isBorderProperty(property: string): boolean {
@@ -166,11 +173,11 @@ function isBorderProperty(property: string): boolean {
 }
 
 function isInvalidBorderValue(value: string): boolean {
-  const remaining = value.replaceAll(VARIABLE_PATTERN, ' ').replaceAll(/\d*\.?\d+rem\b/giu, ' ');
+  const remaining = value.replaceAll(VARIABLE_PATTERN, ' ').replaceAll(REM_LENGTH_PATTERN, ' ');
   if (HEX_COLOR_PATTERN.test(remaining) || COLOR_FUNCTION_PATTERN.test(remaining)) {
     return true;
   }
-  const words = remaining.match(/[a-z]+/giu) ?? [];
+  const words = remaining.match(WORD_PATTERN) ?? [];
   return words.some((word) => !allowedBorderWords.has(word.toLowerCase()));
 }
 

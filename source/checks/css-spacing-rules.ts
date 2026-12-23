@@ -2,6 +2,12 @@ import { matchingBrace, readUntilBraceOrSemicolon } from '#source/checks/css-tex
 import { isOxfmtConfigurationFile, isPackageJsonFile } from '#source/checks/file-kinds';
 import { isFormatterChecked } from '#source/checks/formatter-scripts';
 
+const BLANK_LINE_PATTERN = /\n[ \t]*(?=\n)/gu;
+const IGNORE_LIST_PATTERN = /"ignorePatterns"\s*:\s*\[([\s\S]*?)\]/u;
+const LAST_LINE_PATTERN = /\n([ \t]*)$/u;
+const QUOTED_TEXT_PATTERN = /"([^"]+)"/gu;
+const SPACE_PATTERN = /\s/u;
+
 enum GapMode {
   KEEP = 'keep',
   NONE = 'none',
@@ -48,7 +54,7 @@ export function normalizeCssSpacing(text: string): string {
 }
 
 function emptyLineCount(gap: string): number {
-  return gap.match(/\n[ \t]*(?=\n)/gu)?.length ?? 0;
+  return gap.match(BLANK_LINE_PATTERN)?.length ?? 0;
 }
 
 function firstDifferentLineNumber(original: string, normalized: string): number {
@@ -66,7 +72,7 @@ function firstDifferentLineNumber(original: string, normalized: string): number 
 }
 
 function formattedGap(gap: string, mode: GapMode): string {
-  const [, indent = ''] = /\n([ \t]*)$/u.exec(gap) ?? [];
+  const [, indent = ''] = LAST_LINE_PATTERN.exec(gap) ?? [];
   switch (mode) {
     case GapMode.KEEP:
       break;
@@ -117,9 +123,9 @@ function gapMode(isNested: boolean, previousKind: NodeKind | null, kind: NodeKin
 }
 
 function ignorePatterns(text: string): ReadonlyArray<string> {
-  const [, body = ''] = /"ignorePatterns"\s*:\s*\[([\s\S]*?)\]/u.exec(text) ?? [];
+  const [, body = ''] = IGNORE_LIST_PATTERN.exec(text) ?? [];
   const patterns: string[] = [];
-  for (const [, pattern = ''] of body.matchAll(/"([^"]+)"/gu)) {
+  for (const [, pattern = ''] of body.matchAll(QUOTED_TEXT_PATTERN)) {
     patterns.push(pattern);
   }
   return patterns;
@@ -182,7 +188,7 @@ function readNode(text: string, index: number): ParsedNode {
 
 function skipWhitespace(text: string, index: number): number {
   let cursor = index;
-  while (cursor < text.length && /\s/u.test(text.charAt(cursor))) {
+  while (cursor < text.length && SPACE_PATTERN.test(text.charAt(cursor))) {
     cursor += 1;
   }
   return cursor;

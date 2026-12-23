@@ -3,6 +3,7 @@ import { splitTopLevel } from '#source/checks/css-text';
 import { isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
+const AND_PATTERN = /\s+and\s+/u;
 const LARGEST_SAMPLE_IN_REM = 1000;
 const REM_IN_PIXELS = 16;
 const SAMPLE_OFFSET_IN_REM = 0.001;
@@ -162,7 +163,7 @@ function matchesList(
     const isNegated = NEGATION_PATTERN.test(words);
     const isMatch = words
       .replace(NEGATION_PATTERN, '')
-      .split(/\s+and\s+/u)
+      .split(AND_PATTERN)
       .every((condition) => matchesCondition(condition.trim(), sample, definitions));
     return isNegated !== isMatch;
   });

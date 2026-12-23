@@ -1,5 +1,8 @@
 import { isWorkflowFile } from '#source/checks/file-kinds';
 
+const JOBS_LINE_PATTERN = /^jobs:\s*$/mu;
+const PULL_REQUEST_PATTERN = /^[ \t]*pull_request:/mu;
+const TRIGGER_PATTERN = /^on:/mu;
 const ALL_CHECKS_JOB_NAME = 'all-checks';
 const DRAFT_CONDITION = 'github.event.pull_request.draft == false';
 const EXPRESSION_PATTERN = /\$\{\{.*?\}\}/gu;
@@ -10,11 +13,11 @@ const setupCommands = new Set<string>(['npm run build']);
 const pullRequestTypes = ['opened', 'ready_for_review', 'reopened', 'synchronize'] as const;
 
 export function workflowProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (!isWorkflowFile(filePath) || !/^on:/mu.test(text)) {
+  if (!isWorkflowFile(filePath) || !TRIGGER_PATTERN.test(text)) {
     return [];
   }
   const problems = inlineCodeProblems(filePath, text);
-  if (!/^[ \t]*pull_request:/mu.test(text)) {
+  if (!PULL_REQUEST_PATTERN.test(text)) {
     return problems;
   }
   for (const type of pullRequestTypes) {
@@ -83,7 +86,7 @@ function unsortedStepProblems(filePath: string, name: string, body: string): Rea
 }
 
 function jobBodies(text: string): ReadonlyMap<string, string> {
-  const [, jobs = ''] = text.split(/^jobs:\s*$/mu);
+  const [, jobs = ''] = text.split(JOBS_LINE_PATTERN);
   const bodies = new Map<string, string>();
   let currentName = '';
   for (const line of jobs.split('\n')) {

@@ -9,6 +9,7 @@ import {
   startLineNumber,
 } from '#source/checks/css-tree';
 
+const SPACE_PATTERN = /\s+/gu;
 const FADE_PREFIX = 'fade-';
 const motionProperties = new Set<string>([
   'animation',
@@ -89,7 +90,7 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
 function isFade(animation: string): boolean {
   return animation
     .trim()
-    .split(/\s+/u)
+    .split(SPACE_PATTERN)
     .some((word) => word.startsWith(FADE_PREFIX));
 }
 
@@ -112,5 +113,5 @@ function isReducedMotion(condition: string): boolean {
 
 function selectorKey(property: string, selector: string): string {
   const [motion = property] = property.split('-');
-  return `${motion} ${selector.replaceAll(/\s+/gu, ' ').trim()}`;
+  return `${motion} ${selector.replaceAll(SPACE_PATTERN, ' ').trim()}`;
 }

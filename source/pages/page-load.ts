@@ -2,6 +2,7 @@ import type { Page, Request } from '@playwright/test';
 import type { PageSettings } from '#source/configuration';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 
+const WEB_ADDRESS_PATTERN = /^https?:/u;
 const BYTES_PER_KILOBYTE = 1024;
 const TOTAL_KIND = 'total';
 
@@ -97,7 +98,7 @@ async function measuredLoad(requests: ReadonlyArray<Request>, origin: string): P
 }
 
 function isFromOrigin(address: string, origin: string): boolean {
-  return !/^https?:/u.test(address) || new URL(address).origin === origin;
+  return !WEB_ADDRESS_PATTERN.test(address) || new URL(address).origin === origin;
 }
 
 function watchErrors(page: Page, origin: string): ReadonlySet<string> {

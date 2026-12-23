@@ -6,6 +6,14 @@ import {
 } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 
+const ACCENT_MARK_PATTERN = /\p{M}/gu;
+const ADDRESS_PATTERN = /https?:\/\/\S+/gu;
+const CODE_BLOCK_PATTERN = /```[\s\S]*?```/gu;
+const INLINE_CODE_PATTERN = /`[^`]*`/gu;
+const PATH_PART_PATTERN = /\/[a-z0-9][a-z0-9-]*/gu;
+const TEST_TITLE_PATTERN =
+  /(?:describe|test(?:\.describe)?)\(\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/gu;
+const WORD_PATTERN = /[a-zà-ÿ]+/gu;
 const COMMENT_MARK_LENGTH = 2;
 const ESCAPED_PAIR_LENGTH = 2;
 const ACCENT_PATTERN = /[áàâãéêíóôõúç]/iu;
@@ -166,8 +174,8 @@ function isExempt(filePath: string): boolean {
 }
 
 function listedWord(text: string, words: ReadonlySet<string>): string | null {
-  for (const [token] of text.toLowerCase().matchAll(/[a-zà-ÿ]+/gu)) {
-    const plain = token.normalize('NFD').replaceAll(/\p{M}/gu, '');
+  for (const [token] of text.toLowerCase().matchAll(WORD_PATTERN)) {
+    const plain = token.normalize('NFD').replaceAll(ACCENT_MARK_PATTERN, '');
     if (words.has(plain)) {
       return token;
     }
@@ -177,10 +185,10 @@ function listedWord(text: string, words: ReadonlySet<string>): string | null {
 
 function markdownProse(text: string): string {
   return text
-    .replaceAll(/```[\s\S]*?```/gu, ' ')
-    .replaceAll(/`[^`]*`/gu, ' ')
-    .replaceAll(/https?:\/\/\S+/gu, ' ')
-    .replaceAll(/\/[a-z0-9][a-z0-9-]*/gu, ' ');
+    .replaceAll(CODE_BLOCK_PATTERN, ' ')
+    .replaceAll(INLINE_CODE_PATTERN, ' ')
+    .replaceAll(ADDRESS_PATTERN, ' ')
+    .replaceAll(PATH_PART_PATTERN, ' ');
 }
 
 function quotedStep(text: string, index: number, quote: string): ScanStep {
@@ -237,9 +245,7 @@ function templateExpressionStep(character: string, index: number): ScanStep {
 
 function testTitles(text: string): ReadonlyArray<string> {
   const titles: string[] = [];
-  for (const [, singleQuoted, doubleQuoted, backticked] of text.matchAll(
-    /(?:describe|test(?:\.describe)?)\(\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/gu,
-  )) {
+  for (const [, singleQuoted, doubleQuoted, backticked] of text.matchAll(TEST_TITLE_PATTERN)) {
     titles.push(singleQuoted ?? doubleQuoted ?? backticked ?? '');
   }
   return titles;

@@ -1,3 +1,5 @@
+const PICTURE_EXTENSION_PATTERN = /\.png$/u;
+
 export enum ScreenshotStatus {
   ADDED = 'added',
   CHANGED = 'changed',
@@ -16,7 +18,7 @@ export function screenshotReport(report: ScreenshotReport): string | null {
   const rows = changes.map(({ path, status }) => {
     const name = path
       .replace(SCREENSHOT_FOLDER, '')
-      .replace(/\.png$/u, '')
+      .replace(PICTURE_EXTENSION_PATTERN, '')
       .replace('/', ', ');
     const before = picture(`${name}, before`, `${repository}/${beforeRef}/${path}`);
     const after = picture(`${name}, after`, `${repository}/${afterRef}/${path}`);

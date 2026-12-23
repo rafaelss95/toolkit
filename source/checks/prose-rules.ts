@@ -2,6 +2,11 @@ import { isMarkdownFile } from '#source/checks/file-kinds';
 import { countedThings } from '#source/checks/prose-counts';
 import { unsortedLists } from '#source/checks/prose-lists';
 
+const BLOCK_GAP_PATTERN = /\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)/u;
+const CHARACTER_PATTERN = /[^\n]/gu;
+const CODE_BLOCK_PATTERN = /^```.*?^```/gmsu;
+const ENTITY_PATTERN = /&#?\w+;/gu;
+const SPACE_PATTERN = /\s+/gu;
 const FENCE_PATTERN = /^```.*?^```|^<!--.*?-->|(?<=\s)<!--.*?-->/gmsu;
 const CODE_PATTERN = /^```.*?^```|`[^`]*`|<!--.*?-->/gmsu;
 const EM_DASH_CODE_POINT = 0x20_14;
@@ -18,17 +23,19 @@ export function proseProblems(filePath: string, text: string): ReadonlyArray<str
     return [];
   }
   const problems: string[] = [];
-  const withoutCode = text.replaceAll(CODE_PATTERN, (code) => code.replaceAll(/[^\n]/gu, 'x'));
+  const withoutCode = text.replaceAll(CODE_PATTERN, (code) =>
+    code.replaceAll(CHARACTER_PATTERN, 'x'),
+  );
   const lines = withoutCode.replaceAll(LINK_ADDRESS_PATTERN, ']').split('\n');
   const codeLines = text
-    .replaceAll(FENCE_PATTERN, (code) => code.replaceAll(/[^\n]/gu, ' '))
+    .replaceAll(FENCE_PATTERN, (code) => code.replaceAll(CHARACTER_PATTERN, ' '))
     .split('\n');
   for (const [index, line] of lines.entries()) {
     const place = `${filePath}:${String(index + 1)}`;
     if (line.includes(EM_DASH)) {
       problems.push(`${place} uses an em dash, write two sentences or a comma`);
     }
-    if (line.replaceAll(/&#?\w+;/gu, '').includes(';')) {
+    if (line.replaceAll(ENTITY_PATTERN, '').includes(';')) {
       problems.push(`${place} joins two sentences with a semicolon, write two sentences`);
     }
     if (EMPHASIS_PATTERN.test(line)) {
@@ -51,9 +58,9 @@ export function proseProblems(filePath: string, text: string): ReadonlyArray<str
 
 function longParagraphProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  const blocks = text.replaceAll(/^```.*?^```/gmsu, '').split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.)\s)/u);
+  const blocks = text.replaceAll(CODE_BLOCK_PATTERN, '').split(BLOCK_GAP_PATTERN);
   for (const block of blocks) {
-    const paragraph = block.trim().replaceAll(/\s+/gu, ' ');
+    const paragraph = block.trim().replaceAll(SPACE_PATTERN, ' ');
     if (
       OTHER_BLOCK_PATTERN.test(paragraph) ||
       paragraph.length <= MAXIMUM_PARAGRAPH_LENGTH_IN_CHARACTERS

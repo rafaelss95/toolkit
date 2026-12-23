@@ -1,5 +1,7 @@
 import { isCssFile, isMarkupFile, isScriptFile } from '#source/checks/file-kinds';
 
+const CLASS_ATTRIBUTE_PATTERN = /class="([^"]*)"/gu;
+const SPACE_PATTERN = /\s+/u;
 const builtClassPatterns = [
   /classList\.\w+\(\s*`[^`]*\$\{/u,
   /className\s*=\s*`[^`]*\$\{/u,
@@ -58,8 +60,8 @@ function hasBuiltClassName(filePath: string, text: string): boolean {
 }
 
 function hasClassAttributeState(text: string): boolean {
-  for (const [, value = ''] of text.matchAll(/class="([^"]*)"/gu)) {
-    if (value.split(/\s+/u).some((token) => STATE_TOKEN_PATTERN.test(token))) {
+  for (const [, value = ''] of text.matchAll(CLASS_ATTRIBUTE_PATTERN)) {
+    if (value.split(SPACE_PATTERN).some((token) => STATE_TOKEN_PATTERN.test(token))) {
       return true;
     }
   }

@@ -1,5 +1,11 @@
 import { splitTopLevel } from '#source/checks/css-text';
 
+const COMBINATOR_PATTERN = /[\s+>~]/u;
+const LETTER_PATTERN = /[a-z]/iu;
+const NAME_CHARACTER_PATTERN = /[\w-]/u;
+const PRELUDE_GAP_PATTERN = /[\s(]/u;
+const SPACE_PATTERN = /\s+/gu;
+
 enum FrameKind {
   CONDITIONAL = 'conditional',
   KEYFRAMES = 'keyframes',
@@ -97,7 +103,7 @@ function compoundStep(compound: string, index: number, hasAnchor: boolean): Comp
       return end === -1 ? null : { hasAnchor: true, index: end + 1 };
     }
   }
-  if (!/[a-z]/iu.test(character)) {
+  if (!LETTER_PATTERN.test(character)) {
     return null;
   }
   return { hasAnchor: true, index: identifierEnd(compound, index) };
@@ -107,7 +113,7 @@ function frameForPrelude(prelude: string, parent: FrameKind | null): FrameKind {
   if (!prelude.startsWith('@')) {
     return FrameKind.RULE;
   }
-  const [name = ''] = prelude.toLowerCase().split(/[\s(]/u);
+  const [name = ''] = prelude.toLowerCase().split(PRELUDE_GAP_PATTERN);
   if (name === '@keyframes') {
     return FrameKind.KEYFRAMES;
   }
@@ -119,7 +125,7 @@ function frameForPrelude(prelude: string, parent: FrameKind | null): FrameKind {
 
 function identifierEnd(text: string, start: number): number {
   let index = start;
-  while (index < text.length && /[\w-]/u.test(text.charAt(index))) {
+  while (index < text.length && NAME_CHARACTER_PATTERN.test(text.charAt(index))) {
     index += 1;
   }
   return index;
@@ -139,7 +145,7 @@ function isClassBasedCompound(compound: string): boolean {
 }
 
 function isClassBasedSelector(selector: string): boolean {
-  const normalized = selector.replaceAll(/\s+/gu, ' ').trim();
+  const normalized = selector.replaceAll(SPACE_PATTERN, ' ').trim();
   if (normalized === UNIVERSAL_RESET_SELECTOR || GLOBAL_PSEUDO_ELEMENT_PATTERN.test(normalized)) {
     return true;
   }
@@ -217,7 +223,7 @@ function splitCompounds(selector: string): ReadonlyArray<string> {
       depth += 1;
     } else if (character === ')' || character === ']') {
       depth -= 1;
-    } else if (depth === 0 && /[\s+>~]/u.test(character)) {
+    } else if (depth === 0 && COMBINATOR_PATTERN.test(character)) {
       parts.push(buffer.trim());
       buffer = '';
       continue;

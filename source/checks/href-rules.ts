@@ -1,5 +1,6 @@
 import { isMarkupFile } from '#source/checks/file-kinds';
 
+const LINK_PATTERN = /<a\b([^>]*?)>/giu;
 const externalPrefixes = ['http://', 'https://', 'mailto:', 'tel:'] as const;
 const PAGE_ANCHOR_PATTERN = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
 const HREF_PATTERN = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
@@ -10,7 +11,7 @@ export function hrefProblems(filePath: string, text: string): ReadonlyArray<stri
     return [];
   }
   const problems: string[] = [];
-  for (const [, attributes = ''] of text.matchAll(/<a\b([^>]*?)>/giu)) {
+  for (const [, attributes = ''] of text.matchAll(LINK_PATTERN)) {
     const problem = hrefProblem(attributes);
     if (problem == null) {
       continue;

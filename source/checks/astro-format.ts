@@ -1,6 +1,7 @@
 import { frontmatterSection } from '#source/checks/astro-sections';
 import { normalizeCssSpacing } from '#source/checks/css-spacing-rules';
 
+const TRAILING_BLANK_LINES_PATTERN = /\n+$/u;
 const FRONTMATTER_CLOSING_LENGTH = 4;
 const BLANK_LINES_PATTERN = /\n(?:[^\S\n]*\n)+/gu;
 const LEADING_BLANK_LINES_PATTERN = /^(?:[^\S\n]*\n)+/u;
@@ -37,7 +38,10 @@ function strippedMarkup(markup: string): string {
     lastIndex = index + block.length;
   }
   segments.push(strippedGap(markup.slice(lastIndex)));
-  return segments.join('').replace(LEADING_BLANK_LINES_PATTERN, '').replace(/\n+$/u, '');
+  return segments
+    .join('')
+    .replace(LEADING_BLANK_LINES_PATTERN, '')
+    .replace(TRAILING_BLANK_LINES_PATTERN, '');
 }
 
 function strippedGap(text: string): string {

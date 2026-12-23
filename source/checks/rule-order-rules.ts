@@ -3,6 +3,7 @@ import selectorParser from 'postcss-selector-parser';
 import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
+const SPACE_PATTERN = /\s+/gu;
 const CONDITIONAL_AT_RULE_PATTERN = /^@(?:container|media|supports)\b/u;
 
 export function ruleOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
@@ -18,7 +19,7 @@ function blockProblems(filePath: string, text: string, block: Block): ReadonlyAr
     cursor = skipGap(text, cursor, block.end)
   ) {
     const stop = readUntilBraceOrSemicolon(text, cursor, block.end);
-    const header = text.slice(cursor, stop).replaceAll(/\s+/gu, ' ').trim();
+    const header = text.slice(cursor, stop).replaceAll(SPACE_PATTERN, ' ').trim();
     if (text.charAt(stop) !== '{') {
       problems.push(...statementProblems(filePath, header, order));
       order = orderAfterStatement(order, header);
@@ -102,7 +103,7 @@ function compoundPseudoClasses(selector: Selector): ReadonlyArray<ReadonlyArray<
     if (node.type === 'combinator') {
       compounds.push([]);
     } else if (node.type === 'pseudo' && !node.value.startsWith('::')) {
-      compounds.at(-1)?.push(node.toString().replaceAll(/\s+/gu, ''));
+      compounds.at(-1)?.push(node.toString().replaceAll(SPACE_PATTERN, ''));
     }
   }
   return compounds;

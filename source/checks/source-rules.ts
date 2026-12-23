@@ -66,6 +66,7 @@ import { pullRequestTemplateProblems } from '#source/checks/pull-request-templat
 import { quantityNameProblems } from '#source/checks/quantity-rules';
 import { quoteProblems } from '#source/checks/quote-rules';
 import { referenceProblems } from '#source/checks/reference-rules';
+import { regularExpressionProblems } from '#source/checks/regular-expression-rules';
 import { renderProblems } from '#source/checks/render-rules';
 import { repositoryProblems } from '#source/checks/repository-rules';
 import { scriptElementProblems } from '#source/checks/script-element-rules';
@@ -178,6 +179,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     pluralProblems(filePath, source),
     polarityScriptProblems(filePath, source),
     quantityNameProblems(filePath, source),
+    regularExpressionProblems(filePath, source),
     testConfigurationProblems(filePath, source),
     typescriptProblems(filePath, source),
     valueProblems(filePath, source),

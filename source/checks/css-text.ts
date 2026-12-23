@@ -1,3 +1,5 @@
+const COMMENT_PATTERN = /\/\*[\s\S]*?\*\//gu;
+const SPACE_PATTERN = /\s/u;
 const COMMENT_MARK_LENGTH = 2;
 const ESCAPED_PAIR_LENGTH = 2;
 const INNERMOST_GROUP_PATTERN = /\([^()]*\)/gu;
@@ -93,7 +95,7 @@ export function readUntilBraceOrSemicolon(text: string, index: number, end: numb
 export function skipGap(text: string, index: number, end: number): number {
   let cursor = index;
   while (cursor < end) {
-    if (/\s/u.test(text.charAt(cursor))) {
+    if (SPACE_PATTERN.test(text.charAt(cursor))) {
       cursor += 1;
       continue;
     }
@@ -127,7 +129,7 @@ export function splitTopLevel(text: string): ReadonlyArray<string> {
 }
 
 export function withoutComments(text: string): string {
-  return text.replaceAll(/\/\*[\s\S]*?\*\//gu, ' ');
+  return text.replaceAll(COMMENT_PATTERN, ' ');
 }
 
 function skippedQuoteOrComment(text: string, index: number, end: number): number {
@@ -148,7 +150,7 @@ function skippedQuoteOrComment(text: string, index: number, end: number): number
 
 function topLevelValue(value: string): string {
   let current = value;
-  while (INNERMOST_GROUP_PATTERN.test(current)) {
+  while (current.search(INNERMOST_GROUP_PATTERN) >= 0) {
     current = current.replaceAll(INNERMOST_GROUP_PATTERN, '');
   }
   return current;

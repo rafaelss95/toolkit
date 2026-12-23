@@ -1,6 +1,8 @@
 import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
+const PROPERTY_NAME_PATTERN = /^\s*(-?[a-z]+(?:-[a-z]+)*)\s*:/u;
+const VARIABLE_NAME_PATTERN = /^\s*(--[A-Za-z0-9_-]+)\s*:/u;
 const MAXIMUM_ORDER_PASS_COUNT = 8;
 const shorthandLonghands = new Map<string, ReadonlyArray<string>>([
   ['animation', ['animation-delay', 'animation-name', 'animation-play-state']],
@@ -75,7 +77,7 @@ export function sortStyleOrder(text: string): string {
 }
 
 function customPropertyName(declaration: string): string {
-  const [, name = ''] = /^\s*(--[A-Za-z0-9_-]+)\s*:/u.exec(declaration) ?? [];
+  const [, name = ''] = VARIABLE_NAME_PATTERN.exec(declaration) ?? [];
   return name;
 }
 
@@ -84,7 +86,7 @@ function declarationName(declaration: string): string {
   if (customName.length > 0) {
     return customName;
   }
-  const [, name = ''] = /^\s*(-?[a-z]+(?:-[a-z]+)*)\s*:/u.exec(declaration) ?? [];
+  const [, name = ''] = PROPERTY_NAME_PATTERN.exec(declaration) ?? [];
   return name;
 }
 
