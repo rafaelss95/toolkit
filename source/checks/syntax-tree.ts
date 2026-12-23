@@ -25,6 +25,11 @@ export function isExit(statement: typescript.Statement): boolean {
   );
 }
 
+export function isTopLevelVariable(declaration: typescript.VariableDeclaration): boolean {
+  const statement = declaration.parent.parent;
+  return typescript.isVariableStatement(statement) && typescript.isSourceFile(statement.parent);
+}
+
 export function parsedSource(
   filePath: string,
   text: string,

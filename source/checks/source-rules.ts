@@ -43,6 +43,7 @@ import { filenameProblems } from '#source/checks/filename-rules';
 import { readSourceTexts } from '#source/checks/files';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
 import { formatterOptionProblems } from '#source/checks/formatter-rules';
+import { functionStyleProblems } from '#source/checks/function-style-rules';
 import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
 import { hexColorProblems } from '#source/checks/hex-color-rules';
 import { hrefProblems } from '#source/checks/href-rules';
@@ -171,6 +172,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     emptyResultProblems(filePath, source),
     enumMapProblems(filePath, source),
     errorProblems(filePath, source),
+    functionStyleProblems(filePath, source),
     listParameterProblems(filePath, source),
     pluralProblems(filePath, source),
     polarityScriptProblems(filePath, source),
