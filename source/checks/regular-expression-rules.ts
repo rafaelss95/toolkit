@@ -2,7 +2,7 @@ import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
 import { descendants, isTopLevelVariable } from '#source/checks/syntax-tree';
 
-const POSITION_FLAG_PATTERN = /\/[a-z]*[gy][a-z]*$/u;
+const POSITION_FLAG_PATTERN = /[gy]/u;
 const pageMethodNames = new Set([
   '$$eval',
   '$eval',
@@ -71,8 +71,8 @@ function isRegularExpression(node: typescript.Node): boolean {
 
 function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): boolean {
   const { parent } = node;
-  if (typescript.isCallExpression(parent) && parent.arguments.some((entry) => entry === node)) {
-    return isTextCall(parent);
+  if (typescript.isCallExpression(parent)) {
+    return sentArgument(parent) === node;
   }
   if (typescript.isFunctionDeclaration(node)) {
     return node.name != null && sentNames.has(node.name.text);
@@ -84,11 +84,19 @@ function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): bo
   );
 }
 
-function isTextCall({ expression }: typescript.CallExpression): boolean {
-  if (typescript.isPropertyAccessExpression(expression)) {
-    return pageMethodNames.has(expression.name.text);
+function sentArgument(call: typescript.CallExpression): typescript.Expression | null {
+  const { expression } = call;
+  const [first = null, second = null] = call.arguments;
+  if (typescript.isIdentifier(expression)) {
+    return expression.text === 'String' ? first : null;
   }
-  return typescript.isIdentifier(expression) && expression.text === 'String';
+  if (
+    !typescript.isPropertyAccessExpression(expression) ||
+    !pageMethodNames.has(expression.name.text)
+  ) {
+    return null;
+  }
+  return expression.name.text.startsWith('$') ? second : first;
 }
 
 function sentFunctionNames(node: typescript.Node): ReadonlyArray<string> {
@@ -103,9 +111,8 @@ function sentFunctionNames(node: typescript.Node): ReadonlyArray<string> {
   ) {
     return [expression.expression.text];
   }
-  return isTextCall(node)
-    ? node.arguments.flatMap((entry) => (typescript.isIdentifier(entry) ? [entry.text] : []))
-    : [];
+  const argument = sentArgument(node);
+  return argument != null && typescript.isIdentifier(argument) ? [argument.text] : [];
 }
 
 function positionProblems(
@@ -138,8 +145,18 @@ function positionPatternNames(node: typescript.Node): ReadonlyArray<string> {
   }
   const { initializer, name } = node;
   const keepsPlace =
-    initializer != null &&
-    typescript.isRegularExpressionLiteral(initializer) &&
-    POSITION_FLAG_PATTERN.test(initializer.text);
+    initializer != null && POSITION_FLAG_PATTERN.test(expressionFlags(initializer) ?? '');
   return keepsPlace ? [name.text] : [];
+}
+
+function expressionFlags(node: typescript.Expression): string | null {
+  if (typescript.isRegularExpressionLiteral(node)) {
+    return node.text.slice(node.text.lastIndexOf('/'));
+  }
+  if (!typescript.isCallExpression(node) && !typescript.isNewExpression(node)) {
+    return null;
+  }
+  const [, flags] = node.arguments ?? [];
+  const hasFlags = node.expression.getText() === 'RegExp' && flags != null;
+  return hasFlags && typescript.isStringLiteralLike(flags) ? flags.text : null;
 }
