@@ -7,7 +7,7 @@ import { configurationAt } from '#source/configuration';
 import { isCommandSuccessful, runCommand } from '#source/shell';
 
 const deliveryFolder = 'delivered';
-const maximumAttemptCount = 3;
+const MAXIMUM_ATTEMPT_COUNT = 3;
 const root = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
@@ -24,13 +24,13 @@ function deliver({ files, repository }: DeliverySettings, token: string): void {
     process.stdout.write('no file to deliver was made in this run\n');
     return;
   }
-  for (let attempt = 1; attempt <= maximumAttemptCount; attempt += 1) {
+  for (let attempt = 1; attempt <= MAXIMUM_ATTEMPT_COUNT; attempt += 1) {
     if (deliveryAttempt(repository, presentFiles, token)) {
       return;
     }
   }
   process.exitCode = reportProblems([
-    `${repository} took no push in ${String(maximumAttemptCount)} tries, run the update again`,
+    `${repository} took no push in ${String(MAXIMUM_ATTEMPT_COUNT)} tries, run the update again`,
   ]);
 }
 

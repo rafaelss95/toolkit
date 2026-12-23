@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import typescript from 'typescript';
 
-const minimumCoverageInPercent = 90;
+const MINIMUM_COVERAGE_IN_PERCENT = 90;
 const playwrightConfigurationName = 'playwright.config.ts';
 const vitestConfigurationName = 'vitest.config.ts';
 const coverageKinds = ['branches', 'functions', 'lines', 'statements'] as const;
@@ -95,13 +95,13 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
       const number = typescript.isIdentifier(plainValue)
         ? constants.get(plainValue.text)
         : Number(plainValue.getText(source));
-      return number != null && number < minimumCoverageInPercent;
+      return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
     });
     if (values.length > 0 && !isLow) {
       continue;
     }
     problems.push(
-      `${filePath} must fail under ${String(minimumCoverageInPercent)}% coverage of ${kind}`,
+      `${filePath} must fail under ${String(MINIMUM_COVERAGE_IN_PERCENT)}% coverage of ${kind}`,
     );
   }
   if (!assignedValues(source, 'sequence').some((sequence) => isTrue(sequence, 'shuffle'))) {

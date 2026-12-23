@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
-const coverageMinimumInPercent = 90;
-const limitInMilliseconds = 60_000;
+const COVERAGE_MINIMUM_IN_PERCENT = 90;
+const LIMIT_IN_MILLISECONDS = 60_000;
 
 export default defineConfig({
   test: {
@@ -11,16 +11,16 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text'],
       thresholds: {
-        branches: coverageMinimumInPercent,
-        functions: coverageMinimumInPercent,
-        lines: coverageMinimumInPercent,
-        statements: coverageMinimumInPercent,
+        branches: COVERAGE_MINIMUM_IN_PERCENT,
+        functions: COVERAGE_MINIMUM_IN_PERCENT,
+        lines: COVERAGE_MINIMUM_IN_PERCENT,
+        statements: COVERAGE_MINIMUM_IN_PERCENT,
       },
     },
     exclude: ['**/node_modules/**'],
-    hookTimeout: limitInMilliseconds,
+    hookTimeout: LIMIT_IN_MILLISECONDS,
     include: ['tests/**/*.test.ts'],
     sequence: { shuffle: true },
-    testTimeout: limitInMilliseconds,
+    testTimeout: LIMIT_IN_MILLISECONDS,
   },
 });

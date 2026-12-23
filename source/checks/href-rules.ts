@@ -1,8 +1,8 @@
 import { isMarkupFile } from '#source/checks/file-kinds';
 
 const externalPrefixes = ['http://', 'https://', 'mailto:', 'tel:'] as const;
-const pageAnchorPattern = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
-const hrefPattern = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
+const PAGE_ANCHOR_PATTERN = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
+const HREF_PATTERN = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
 const skipLinkTarget = '#content';
 
 export function hrefProblems(filePath: string, text: string): ReadonlyArray<string> {
@@ -25,7 +25,7 @@ function hrefProblem(attributes: string): string | null {
   const isFree =
     href == null ||
     externalPrefixes.some((prefix) => href.startsWith(prefix)) ||
-    pageAnchorPattern.test(href);
+    PAGE_ANCHOR_PATTERN.test(href);
   if (isFree) {
     return null;
   }
@@ -36,7 +36,7 @@ function hrefProblem(attributes: string): string | null {
 }
 
 function literalHref(attributes: string): string | null {
-  const match = hrefPattern.exec(` ${attributes}`);
+  const match = HREF_PATTERN.exec(` ${attributes}`);
   if (match == null) {
     return null;
   }

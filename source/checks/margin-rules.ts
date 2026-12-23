@@ -1,13 +1,13 @@
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
-const declarationPattern = /(?:^|[;{\s])(margin(?:-[a-z]+)*)\s*:\s*([^;}]+)/gu;
+const DECLARATION_PATTERN = /(?:^|[;{\s])(margin(?:-[a-z]+)*)\s*:\s*([^;}]+)/gu;
 const resetFileSuffix = '/reset.css';
-const scrollbarTrackRulePattern = /[^{};]*::-webkit-scrollbar-track\s*\{[^{}]*\}/gu;
+const SCROLLBAR_TRACK_RULE_PATTERN = /[^{};]*::-webkit-scrollbar-track\s*\{[^{}]*\}/gu;
 
 export function marginProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  const text = withoutComments(blankedStrings(style)).replaceAll(scrollbarTrackRulePattern, '');
-  for (const [, name = '', value = ''] of text.matchAll(declarationPattern)) {
+  const text = withoutComments(blankedStrings(style)).replaceAll(SCROLLBAR_TRACK_RULE_PATTERN, '');
+  for (const [, name = '', value = ''] of text.matchAll(DECLARATION_PATTERN)) {
     if (isAllowedMargin(filePath, name, value.trim())) {
       continue;
     }

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { enlargeLetters } from '#source/pages/letter-size';
 import { settle } from '#source/pages/page-scroll';
 
-const allowedOverflowInPixels = 1;
+const TOLERANCE_IN_PIXELS = 1;
 const letterSizes = [
   { name: 'normal letters', ratio: 1 },
   { name: 'letters 1.3 times as large', ratio: 1.3 },
@@ -18,7 +18,7 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
       await enlargeLetters(page, ratio);
       await settle(page);
       await page.evaluate(markEdgeBoxes);
-      for (const text of await page.evaluate(textsOutOfTheirBox, allowedOverflowInPixels)) {
+      for (const text of await page.evaluate(textsOutOfTheirBox, TOLERANCE_IN_PIXELS)) {
         problems.push(`"${text}" leaves its box with ${name} at ${String(width)} pixels`);
       }
     }

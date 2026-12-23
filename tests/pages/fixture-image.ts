@@ -1,20 +1,20 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-const bitDepthNumber = 8;
-const filterByteCount = 1;
-const integerByteCount = 4;
+const BIT_DEPTH_NUMBER = 8;
+const FILTER_BYTE_COUNT = 1;
+const INTEGER_BYTE_COUNT = 4;
 const signatureBytes = '89504e470d0a1a0a';
-const trueColorNumber = 2;
+const TRUE_COLOR_NUMBER = 2;
 
 export function solidImage({ colorBytes, heightInPixels, widthInPixels }: SolidImage): Buffer {
   const line = Buffer.concat([
-    Buffer.alloc(filterByteCount),
+    Buffer.alloc(FILTER_BYTE_COUNT),
     Buffer.from(colorBytes.repeat(widthInPixels), 'hex'),
   ]);
   const header = [
     integerBytes(widthInPixels),
     integerBytes(heightInPixels),
-    Buffer.from([bitDepthNumber, trueColorNumber, 0, 0, 0]),
+    Buffer.from([BIT_DEPTH_NUMBER, TRUE_COLOR_NUMBER, 0, 0, 0]),
   ];
   const pixels = Buffer.concat(Array.from({ length: heightInPixels }, () => line));
   return Buffer.concat([
@@ -31,7 +31,7 @@ function chunk(name: string, content: Buffer): Buffer {
 }
 
 function integerBytes(value: number): Buffer {
-  const bytes = Buffer.alloc(integerByteCount);
+  const bytes = Buffer.alloc(INTEGER_BYTE_COUNT);
   bytes.writeUInt32BE(value);
   return bytes;
 }

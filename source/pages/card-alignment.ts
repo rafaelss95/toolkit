@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const toleranceInPixels = 1;
+const TOLERANCE_IN_PIXELS = 1;
 const screens = [
   { width: 390 },
   { width: 640 },
@@ -36,8 +36,8 @@ export function misalignedColumns({ cards, headings }: SectionBoxes): ReadonlyAr
     }
     for (const other of others) {
       const isAligned =
-        Math.abs(first.top - other.top) <= toleranceInPixels &&
-        Math.abs(first.bottom - other.bottom) <= toleranceInPixels;
+        Math.abs(first.top - other.top) <= TOLERANCE_IN_PIXELS &&
+        Math.abs(first.bottom - other.bottom) <= TOLERANCE_IN_PIXELS;
       if (isAligned) {
         continue;
       }
@@ -120,19 +120,19 @@ function isRightBelow(heading: CardBox, card: CardBox): boolean {
   return (
     heading.sectionNumber === card.sectionNumber &&
     sharesColumn(heading, card) &&
-    card.top >= heading.bottom - toleranceInPixels
+    card.top >= heading.bottom - TOLERANCE_IN_PIXELS
   );
 }
 
 function isSideBySide(one: CardBox, other: CardBox): boolean {
   const isApart =
-    one.right <= other.left + toleranceInPixels || other.right <= one.left + toleranceInPixels;
+    one.right <= other.left + TOLERANCE_IN_PIXELS || other.right <= one.left + TOLERANCE_IN_PIXELS;
   const overlap = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top);
-  return one.sectionNumber === other.sectionNumber && isApart && overlap > toleranceInPixels;
+  return one.sectionNumber === other.sectionNumber && isApart && overlap > TOLERANCE_IN_PIXELS;
 }
 
 function sharesColumn(one: CardBox, other: CardBox): boolean {
-  return Math.min(one.right, other.right) - Math.max(one.left, other.left) > toleranceInPixels;
+  return Math.min(one.right, other.right) - Math.max(one.left, other.left) > TOLERANCE_IN_PIXELS;
 }
 
 export type CardBox = {

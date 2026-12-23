@@ -1,13 +1,13 @@
 import { isAstroFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
 import { scriptTexts } from '#source/checks/syntax-tree';
 
-const classTokenPattern = /(?:^|[\s()+,>\]~])[\w-]*\.[A-Za-z]/u;
+const CLASS_TOKEN_PATTERN = /(?:^|[\s()+,>\]~])[\w-]*\.[A-Za-z]/u;
 const hiddenElementNames = new Set<string>(['a', 'canvas', 'link', 'script', 'style']);
-const madeElementPattern = /\bcreateElement\(\s*['"`](?<name>[\w-]+)/gu;
-const markupTextPattern = /\.(?:innerHTML|outerHTML)\s*\+?=(?!=)|\.insertAdjacentHTML\(/u;
-const otherLookupPattern = /\.(?<name>getElementsByClassName|getElementsByTagName)\(/gu;
+const MADE_ELEMENT_PATTERN = /\bcreateElement\(\s*['"`](?<name>[\w-]+)/gu;
+const MARKUP_TEXT_PATTERN = /\.(?:innerHTML|outerHTML)\s*\+?=(?!=)|\.insertAdjacentHTML\(/u;
+const OTHER_LOOKUP_PATTERN = /\.(?<name>getElementsByClassName|getElementsByTagName)\(/gu;
 const pageFolder = 'src/';
-const selectorPattern =
+const SELECTOR_PATTERN =
   /\.(?:closest|matches|querySelector(?:All)?)\(\s*(?<quote>['"`])(?<selector>.*?)\k<quote>/gsu;
 
 export function scriptElementProblems(
@@ -29,14 +29,14 @@ export function scriptElementProblems(
 
 function lookupProblems(filePath: string, script: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const { groups } of script.matchAll(selectorPattern)) {
+  for (const { groups } of script.matchAll(SELECTOR_PATTERN)) {
     const selector = groups?.selector ?? '';
-    if (!classTokenPattern.test(selector)) {
+    if (!CLASS_TOKEN_PATTERN.test(selector)) {
       continue;
     }
     problems.push(`${filePath} looks for ${selector} by its class, use a data-part`);
   }
-  for (const { groups } of script.matchAll(otherLookupPattern)) {
+  for (const { groups } of script.matchAll(OTHER_LOOKUP_PATTERN)) {
     problems.push(`${filePath} uses ${groups?.name ?? ''}, use querySelector with a data-part`);
   }
   return problems;
@@ -44,14 +44,14 @@ function lookupProblems(filePath: string, script: string): ReadonlyArray<string>
 
 function madeElementProblems(filePath: string, script: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const { groups } of script.matchAll(madeElementPattern)) {
+  for (const { groups } of script.matchAll(MADE_ELEMENT_PATTERN)) {
     const name = groups?.name ?? '';
     if (hiddenElementNames.has(name)) {
       continue;
     }
     problems.push(`${filePath} makes a <${name}> in a script, clone it from a <template>`);
   }
-  if (markupTextPattern.test(script)) {
+  if (MARKUP_TEXT_PATTERN.test(script)) {
     problems.push(`${filePath} writes markup as text in a script, clone it from a <template>`);
   }
   return problems;

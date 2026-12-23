@@ -10,7 +10,7 @@ export const slowDeployProblem: LiveProblem = {
   kind: LiveProblemKind.DEPLOY,
   text: 'The deploy of the last merge did not end in 10 minutes',
 };
-const successStatusNumber = 200;
+const SUCCESS_STATUS_NUMBER = 200;
 
 export function hasSiteProblem(problems: ReadonlyArray<LiveProblem>): boolean {
   return problems.some(({ kind }) => kind === LiveProblemKind.SITE);
@@ -31,7 +31,7 @@ export function pageProblems(
   answer: LiveAnswer,
 ): ReadonlyArray<LiveProblem> {
   const kind = LiveProblemKind.SITE;
-  if (answer.status !== successStatusNumber) {
+  if (answer.status !== SUCCESS_STATUS_NUMBER) {
     return [{ kind, text: `${path} answers ${String(answer.status)}` }];
   }
   const problems: LiveProblem[] = [];

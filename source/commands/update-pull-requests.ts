@@ -7,8 +7,8 @@ import {
 } from '#source/conflicting-branches';
 import { commandText, runCommand } from '#source/shell';
 
-const maximumAttemptCount = 12;
-const pauseInSeconds = 10;
+const MAXIMUM_ATTEMPT_COUNT = 12;
+const PAUSE_IN_SECONDS = 10;
 const { GITHUB_REPOSITORY: repository = '', UPDATE_WORKFLOW: workflow = 'update-branch.yml' } =
   process.env;
 const root = process.cwd();
@@ -27,10 +27,10 @@ function readPullRequests(attemptNumber = 1): ReadonlyArray<ListedPullRequest> {
     root,
   });
   const pullRequests = listedPullRequests(JSON.parse(text));
-  if (isMergeabilityKnown(pullRequests) || attemptNumber === maximumAttemptCount) {
+  if (isMergeabilityKnown(pullRequests) || attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
     return pullRequests;
   }
-  runCommand({ parameters: [String(pauseInSeconds)], program: 'sleep', root });
+  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root });
   return readPullRequests(attemptNumber + 1);
 }
 

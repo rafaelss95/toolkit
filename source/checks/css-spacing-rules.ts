@@ -16,7 +16,7 @@ enum NodeKind {
   RULE = 'rule',
 }
 
-const commentMarkLength = 2;
+const COMMENT_MARK_LENGTH = 2;
 
 export function cssSpacingProblems(filePath: string, text: string): ReadonlyArray<string> {
   const normalized = normalizeCssSpacing(text);
@@ -154,9 +154,9 @@ function normalizedBlock(text: string, node: ParsedNode): string {
 
 function readNode(text: string, index: number): ParsedNode {
   if (text.startsWith('/*', index)) {
-    const end = text.indexOf('*/', index + commentMarkLength);
+    const end = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
     return {
-      end: end === -1 ? text.length : end + commentMarkLength,
+      end: end === -1 ? text.length : end + COMMENT_MARK_LENGTH,
       hasBlock: false,
       kind: NodeKind.COMMENT,
       start: index,

@@ -1,9 +1,9 @@
-const chunkPattern = /\d+|\D+/gu;
-const digitsPattern = /^\d+$/u;
+const CHUNK_PATTERN = /\d+|\D+/gu;
+const DIGITS_PATTERN = /^\d+$/u;
 
 export function naturalOrder(one: string, other: string): number {
-  const oneChunks = one.match(chunkPattern) ?? [];
-  const otherChunks = other.match(chunkPattern) ?? [];
+  const oneChunks = one.match(CHUNK_PATTERN) ?? [];
+  const otherChunks = other.match(CHUNK_PATTERN) ?? [];
   for (const [index, oneChunk] of oneChunks.entries()) {
     const otherChunk = otherChunks[index];
     if (otherChunk == null) {
@@ -12,7 +12,7 @@ export function naturalOrder(one: string, other: string): number {
     if (oneChunk === otherChunk) {
       continue;
     }
-    if (digitsPattern.test(oneChunk) && digitsPattern.test(otherChunk)) {
+    if (DIGITS_PATTERN.test(oneChunk) && DIGITS_PATTERN.test(otherChunk)) {
       return Number(oneChunk) - Number(otherChunk);
     }
     return oneChunk < otherChunk ? -1 : 1;

@@ -6,9 +6,9 @@ import {
 } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 
-const commentMarkLength = 2;
-const escapedPairLength = 2;
-const accentPattern = /[áàâãéêíóôõúç]/iu;
+const COMMENT_MARK_LENGTH = 2;
+const ESCAPED_PAIR_LENGTH = 2;
+const ACCENT_PATTERN = /[áàâãéêíóôõúç]/iu;
 const britishSpellings = new Set<string>([
   'analyse',
   'apologise',
@@ -81,7 +81,7 @@ export function languageProblems(filePath: string, text: string): ReadonlyArray<
   const scanned = isMarkdownFile(filePath) ? markdownProse(text) : codeRegions(text);
   const problems: string[] = [];
   const portugueseWord = listedWord(scanned, portugueseWords);
-  if (accentPattern.test(scanned)) {
+  if (ACCENT_PATTERN.test(scanned)) {
     problems.push(`${filePath} uses Portuguese outside ${configuration().copyFile}`);
   } else if (portugueseWord != null) {
     problems.push(`${filePath} uses the Portuguese word ${portugueseWord}`);
@@ -147,10 +147,10 @@ function codeStep(text: string, index: number, result: string): ScanStep {
 }
 
 function commentEndAt(text: string, index: number): number | null {
-  switch (text.slice(index, index + commentMarkLength)) {
+  switch (text.slice(index, index + COMMENT_MARK_LENGTH)) {
     case '/*': {
-      const end = text.indexOf('*/', index + commentMarkLength);
-      return end === -1 ? text.length : end + commentMarkLength;
+      const end = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
+      return end === -1 ? text.length : end + COMMENT_MARK_LENGTH;
     }
     case '//': {
       const end = text.indexOf('\n', index);
@@ -203,7 +203,7 @@ function regularExpressionEnd(text: string, start: number): number {
   while (index < text.length) {
     const character = text.charAt(index);
     if (character === '\\') {
-      index += escapedPairLength;
+      index += ESCAPED_PAIR_LENGTH;
       continue;
     }
     if (character === '\n' || (character === '/' && !isCharacterClass)) {

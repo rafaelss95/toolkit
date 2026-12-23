@@ -4,8 +4,8 @@ import { createServer } from 'node:http';
 import { afterEach } from 'vitest';
 import { MissingFixtureError } from '#tests/pages/missing-fixture-error';
 
-const foundStatusNumber = 200;
-const notFoundStatusNumber = 404;
+const FOUND_STATUS_NUMBER = 200;
+const NOT_FOUND_STATUS_NUMBER = 404;
 const servers: Server[] = [];
 
 afterEach(() => {
@@ -17,7 +17,7 @@ afterEach(() => {
 export async function fixtureSite(files: Readonly<Record<string, SiteFile>>): Promise<string> {
   const server = createServer(({ url = '/' }, response) => {
     const file = files[url];
-    response.writeHead(file == null ? notFoundStatusNumber : foundStatusNumber, {
+    response.writeHead(file == null ? NOT_FOUND_STATUS_NUMBER : FOUND_STATUS_NUMBER, {
       'content-type': file?.type ?? 'text/plain',
     });
     response.end(file?.body ?? 'Not found');

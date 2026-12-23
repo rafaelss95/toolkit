@@ -4,10 +4,10 @@ import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
 const astroExtension = '.astro';
 const cssExtension = '.css';
-const classPattern = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
-const globalEscapePattern = /:global\([^)]*\)/gu;
+const CLASS_PATTERN = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
+const GLOBAL_ESCAPE_PATTERN = /:global\([^)]*\)/gu;
 const sharedStylesFolder = join('src', 'styles');
-const wordStartPattern = /(?<!^)(?=[A-Z])/gu;
+const WORD_START_PATTERN = /(?<!^)(?=[A-Z])/gu;
 let loadedSharedClasses: ReadonlySet<string> | null = null;
 
 export function componentClassProblems(
@@ -31,12 +31,12 @@ export function componentClassProblems(
 }
 
 export function componentClassName(filePath: string): string {
-  return basename(filePath, astroExtension).replaceAll(wordStartPattern, '-').toLowerCase();
+  return basename(filePath, astroExtension).replaceAll(WORD_START_PATTERN, '-').toLowerCase();
 }
 
 function classNames(style: string): ReadonlySet<string> {
-  const text = withoutComments(blankedStrings(style)).replaceAll(globalEscapePattern, '');
-  return new Set([...text.matchAll(classPattern)].map(([, className = '']) => className));
+  const text = withoutComments(blankedStrings(style)).replaceAll(GLOBAL_ESCAPE_PATTERN, '');
+  return new Set([...text.matchAll(CLASS_PATTERN)].map(([, className = '']) => className));
 }
 
 function repeatedWordProblems(filePath: string, styledClasses: ReadonlySet<string>): string[] {

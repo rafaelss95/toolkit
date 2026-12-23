@@ -15,14 +15,14 @@ import {
 import { listFiles } from '#source/checks/files';
 import { parsedSource } from '#source/checks/syntax-tree';
 
-const listMarkerLength = 2;
-const checkScriptPattern = /"check":\s*"([^"]+)"/u;
-const classAttributePattern = /(?<![\w:-])(?:class|className)=(?:"([^"{}]*)"|'([^'{}]*)')/gu;
-const minimumSortableCount = 2;
-const sortMarkerPattern = /<!-- sort:([a-z0-9-]+) -->/gu;
-const sortableLiteralPattern = /^[a-z0-9.*/_-]+$/u;
+const LIST_MARKER_LENGTH = 2;
+const CHECK_SCRIPT_PATTERN = /"check":\s*"([^"]+)"/u;
+const CLASS_ATTRIBUTE_PATTERN = /(?<![\w:-])(?:class|className)=(?:"([^"{}]*)"|'([^'{}]*)')/gu;
+const MINIMUM_SORTABLE_COUNT = 2;
+const SORT_MARKER_PATTERN = /<!-- sort:([a-z0-9-]+) -->/gu;
+const SORTABLE_LITERAL_PATTERN = /^[a-z0-9.*/_-]+$/u;
 const sortedLiteralRootNames = new Set<string>(['scripts', 'source', 'src']);
-const tableSeparatorPattern = /^\|\s*:?-{3,}/u;
+const TABLE_SEPARATOR_PATTERN = /^\|\s*:?-{3,}/u;
 
 export function checkSorted(root: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -39,14 +39,14 @@ export function checkSorted(root: string): ReadonlyArray<string> {
 }
 
 function checkScriptProblems(filePath: string, text: string): ReadonlyArray<string> {
-  const [, script = ''] = checkScriptPattern.exec(text) ?? [];
+  const [, script = ''] = CHECK_SCRIPT_PATTERN.exec(text) ?? [];
   const steps = script.split(' && ');
   return isSorted(steps) ? [] : [`${filePath} check runs ${steps.join(', ')} out of order`];
 }
 
 function classNameProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const match of text.matchAll(classAttributePattern)) {
+  for (const match of text.matchAll(CLASS_ATTRIBUTE_PATTERN)) {
     const [, doubleQuoted, singleQuoted] = match;
     const classes = (doubleQuoted ?? singleQuoted ?? '')
       .split(/\s+/u)
@@ -163,8 +163,8 @@ function literalListProblems(
     ) {
       const values = stringLiteralList(node.initializer);
       const isSortable =
-        values.length >= minimumSortableCount &&
-        values.every((value) => sortableLiteralPattern.test(value) && !value.startsWith('--'));
+        values.length >= MINIMUM_SORTABLE_COUNT &&
+        values.every((value) => SORTABLE_LITERAL_PATTERN.test(value) && !value.startsWith('--'));
       if (isSortable && !isSorted(values)) {
         problems.push(`${filePath} ${node.name.text} entries are not sorted: ${values.join(', ')}`);
       }
@@ -180,11 +180,11 @@ function markedListItems(body: string): ReadonlyArray<string> {
   const lines = body.split('\n').map((line) => line.trim());
   for (const [index, line] of lines.entries()) {
     if (line.startsWith('- ')) {
-      items.push(line.slice(listMarkerLength).trim());
+      items.push(line.slice(LIST_MARKER_LENGTH).trim());
       continue;
     }
-    const isHeader = tableSeparatorPattern.test(lines[index + 1] ?? '');
-    if (!line.startsWith('|') || isHeader || tableSeparatorPattern.test(line)) {
+    const isHeader = TABLE_SEPARATOR_PATTERN.test(lines[index + 1] ?? '');
+    if (!line.startsWith('|') || isHeader || TABLE_SEPARATOR_PATTERN.test(line)) {
       continue;
     }
     const [, firstCell = ''] = line.split('|');
@@ -195,7 +195,7 @@ function markedListItems(body: string): ReadonlyArray<string> {
 
 function markedListProblems(path: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const match of text.matchAll(sortMarkerPattern)) {
+  for (const match of text.matchAll(SORT_MARKER_PATTERN)) {
     const [marker, name = ''] = match;
     const bodyStart = match.index + marker.length;
     const bodyEnd = text.indexOf(`<!-- /sort:${name} -->`, bodyStart);

@@ -8,7 +8,7 @@ import {
   problemList,
 } from '#source/live-site';
 
-const missingStatusNumber = 404;
+const MISSING_STATUS_NUMBER = 404;
 const settings: LiveSiteSettings = {
   address: 'https://shop.example',
   deployCheck: null,
@@ -26,7 +26,7 @@ test('a page of the site answers with what it needs', () => {
   expect(pageProblems(page, { ...complete, text: 'mailto:' })).toEqual([
     { kind: LiveProblemKind.SITE, text: '/ does not contain buy-button' },
   ]);
-  expect(pageProblems(page, { status: missingStatusNumber, text: '' })).toEqual([
+  expect(pageProblems(page, { status: MISSING_STATUS_NUMBER, text: '' })).toEqual([
     { kind: LiveProblemKind.SITE, text: '/ answers 404' },
   ]);
 });
@@ -35,7 +35,7 @@ test('every page is opened, and the list says what is wrong', async () => {
   const addresses: string[] = [];
   const problems = await liveProblems(settings, (address) => {
     addresses.push(address);
-    return Promise.resolve({ status: missingStatusNumber, text: '' });
+    return Promise.resolve({ status: MISSING_STATUS_NUMBER, text: '' });
   });
   expect(addresses).toEqual(['https://shop.example/', 'https://shop.example/privacy/']);
   expect(problemList(problems)).toBe('- / answers 404\n- /privacy/ answers 404');

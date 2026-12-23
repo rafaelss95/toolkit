@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 
-const firstPartNumber = 1;
-const maximumPartCount = 50;
-const pictureLimitInMilliseconds = 10_000;
+const FIRST_PART_NUMBER = 1;
+const MAXIMUM_PART_COUNT = 50;
+const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 const sectionSelector = 'main > section';
 
 export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
@@ -13,14 +13,14 @@ export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePictur
   }
   const pictures: PagePicture[] = [];
   for (const { name, sectionIndex } of sections) {
-    for (let partNumber = firstPartNumber; partNumber <= maximumPartCount; partNumber += 1) {
+    for (let partNumber = FIRST_PART_NUMBER; partNumber <= MAXIMUM_PART_COUNT; partNumber += 1) {
       const part = { partNumber, sectionIndex, selector: sectionSelector };
       await page.evaluate(showSectionPart, part);
       await settle(page);
-      await page.evaluate(showEveryPicture, pictureLimitInMilliseconds);
+      await page.evaluate(showEveryPicture, PICTURE_LIMIT_IN_MILLISECONDS);
       const { clip, isLast } = await page.evaluate(showSectionPart, part);
       if (clip != null) {
-        const suffix = partNumber === firstPartNumber ? '' : `-${String(partNumber)}`;
+        const suffix = partNumber === FIRST_PART_NUMBER ? '' : `-${String(partNumber)}`;
         pictures.push({ image: await pictureOf(page, clip), name: `${name}${suffix}` });
       }
       if (isLast) {
@@ -34,7 +34,7 @@ export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePictur
 async function screenPictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
   const pictures: PagePicture[] = [];
   await visitEveryScreen(page, async () => {
-    await page.evaluate(showEveryPicture, pictureLimitInMilliseconds);
+    await page.evaluate(showEveryPicture, PICTURE_LIMIT_IN_MILLISECONDS);
     const name = `screen-${String(pictures.length + 1)}`;
     pictures.push({ image: await pictureOf(page), name });
   });

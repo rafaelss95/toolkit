@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
-const maximumConditionCount = 4;
+const MAXIMUM_CONDITION_COUNT = 4;
 const logicalOperators = new Set<typescript.SyntaxKind>([
   typescript.SyntaxKind.AmpersandAmpersandToken,
   typescript.SyntaxKind.BarBarToken,
@@ -17,12 +17,12 @@ export function conditionProblems(
       continue;
     }
     const conditionCount = conditionsIn(node);
-    if (conditionCount <= maximumConditionCount) {
+    if (conditionCount <= MAXIMUM_CONDITION_COUNT) {
       continue;
     }
     const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
     problems.push(
-      `${filePath}:${String(line + 1)} joins ${String(conditionCount)} conditions in one expression, keep at most ${String(maximumConditionCount)} by naming the parts or moving them into functions`,
+      `${filePath}:${String(line + 1)} joins ${String(conditionCount)} conditions in one expression, keep at most ${String(MAXIMUM_CONDITION_COUNT)} by naming the parts or moving them into functions`,
     );
   }
   return problems;

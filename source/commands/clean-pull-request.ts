@@ -4,8 +4,8 @@ import { gitHubAnswer } from '#source/github';
 import { listAt, textAt } from '#source/json-values';
 import { attributionLines, withoutAttribution } from '#source/tool-attribution';
 
-const filesPerPageCount = 100;
-const shortShaLength = 7;
+const FILES_PER_PAGE_COUNT = 100;
+const SHORT_SHA_LENGTH = 7;
 const { GITHUB_REPOSITORY, GITHUB_TOKEN, PULL_REQUEST_NUMBER } = process.env;
 
 async function cleanPullRequest(path: string, token: string): Promise<ReadonlyArray<string>> {
@@ -41,20 +41,20 @@ async function changedPathsOf(path: string, token: string): Promise<ReadonlyArra
   let hasMore = true;
   for (let pageNumber = 1; hasMore; pageNumber += 1) {
     const { value } = await gitHubAnswer({
-      path: `${path}/files?page=${String(pageNumber)}&per_page=${String(filesPerPageCount)}`,
+      path: `${path}/files?page=${String(pageNumber)}&per_page=${String(FILES_PER_PAGE_COUNT)}`,
       token,
     });
     const files = listAt({ files: value }, ['files']);
     for (const file of files) {
       changedPaths.push(textAt(file, ['filename']) ?? '');
     }
-    hasMore = files.length === filesPerPageCount;
+    hasMore = files.length === FILES_PER_PAGE_COUNT;
   }
   return changedPaths;
 }
 
 function commitProblems(entry: unknown): ReadonlyArray<string> {
-  const shortSha = (textAt(entry, ['sha']) ?? '').slice(0, shortShaLength);
+  const shortSha = (textAt(entry, ['sha']) ?? '').slice(0, SHORT_SHA_LENGTH);
   return attributionLines(textAt(entry, ['commit', 'message']) ?? '').map(
     (line) => `commit ${shortSha} carries "${line}", amend it before merging`,
   );

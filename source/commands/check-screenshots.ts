@@ -10,7 +10,7 @@ import {
 import { startPreviewServer } from '#source/preview-server';
 
 const picturePlatform = 'linux';
-const previewPortNumber = 4331;
+const PREVIEW_PORT_NUMBER = 4331;
 const isUpdate = process.argv.includes('--update');
 const root = process.cwd();
 
@@ -31,7 +31,7 @@ async function comparedSite(siteAddress: string): Promise<ReadonlyArray<string>>
 }
 
 async function runOnPreview(): Promise<ReadonlyArray<string>> {
-  const server = await startPreviewServer(previewPortNumber);
+  const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
   try {
     return server.isReady
       ? await comparedSite(server.address)

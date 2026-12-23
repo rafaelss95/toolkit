@@ -8,7 +8,7 @@ import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
 const branch = 'fix/menu';
-const executableMode = 0o755;
+const EXECUTABLE_MODE = 0o755;
 const picturePath = 'tests/screenshots/phone/light-home-hero.png';
 const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
 const botAuthor = { ...gitAuthor, GIT_AUTHOR_NAME: 'github-actions[bot]' } as const;
@@ -48,7 +48,7 @@ function conflictingRepository(): string {
       generatedFiles: [{ files: ['menu.txt'], inputs: ['art.txt'], script: 'menu:build' }],
     }),
   });
-  chmodSync(join(root, 'node_modules/.bin/toolkit'), executableMode);
+  chmodSync(join(root, 'node_modules/.bin/toolkit'), EXECUTABLE_MODE);
   startRepositoryWithOrigin(root, writeTree({}));
   git(root, ['switch', '--create', branch, '--quiet']);
   for (const path of ['art.txt', 'menu.txt', picturePath]) {

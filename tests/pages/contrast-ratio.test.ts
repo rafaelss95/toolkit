@@ -1,22 +1,22 @@
 import { expect, test } from 'vitest';
 import { contrastRatio, weakLetterShare } from '#source/pages/contrast-ratio';
 
-const almostReadableRatio = 4.48;
-const fractionDigitCount = 2;
-const grayChannel = 119;
-const lightestChannel = 255;
-const maximumRatio = 21;
-const quarterRatio = 0.25;
-const requiredRatio = 4.5;
+const ALMOST_READABLE_RATIO = 4.48;
+const FRACTION_DIGIT_COUNT = 2;
+const GRAY_CHANNEL = 119;
+const LIGHTEST_CHANNEL = 255;
+const MAXIMUM_RATIO = 21;
+const QUARTER_RATIO = 0.25;
+const REQUIRED_RATIO = 4.5;
 const black = [0, 0, 0] as const;
-const gray = [grayChannel, grayChannel, grayChannel] as const;
-const white = [lightestChannel, lightestChannel, lightestChannel] as const;
+const gray = [GRAY_CHANNEL, GRAY_CHANNEL, GRAY_CHANNEL] as const;
+const white = [LIGHTEST_CHANNEL, LIGHTEST_CHANNEL, LIGHTEST_CHANNEL] as const;
 
 test('the ratio goes from 1 to 21 and does not depend on the order', () => {
   expect(contrastRatio(white, white)).toBe(1);
-  expect(contrastRatio(black, white)).toBeCloseTo(maximumRatio);
-  expect(contrastRatio(white, black)).toBeCloseTo(maximumRatio);
-  expect(contrastRatio(gray, white)).toBeCloseTo(almostReadableRatio, fractionDigitCount);
+  expect(contrastRatio(black, white)).toBeCloseTo(MAXIMUM_RATIO);
+  expect(contrastRatio(white, black)).toBeCloseTo(MAXIMUM_RATIO);
+  expect(contrastRatio(gray, white)).toBeCloseTo(ALMOST_READABLE_RATIO, FRACTION_DIGIT_COUNT);
 });
 
 test('the share counts the pixels behind the letters that are too close to the ink', () => {
@@ -25,7 +25,7 @@ test('the share counts the pixels behind the letters that are too close to the i
     { channels: white, pixelCount: 1 },
   ];
   const ink = { alpha: 1, channels: white };
-  expect(weakLetterShare(backgrounds, ink, requiredRatio)).toBe(quarterRatio);
-  expect(weakLetterShare(backgrounds, { ...ink, alpha: 0.1 }, requiredRatio)).toBe(1);
-  expect(weakLetterShare([], ink, requiredRatio)).toBe(0);
+  expect(weakLetterShare(backgrounds, ink, REQUIRED_RATIO)).toBe(QUARTER_RATIO);
+  expect(weakLetterShare(backgrounds, { ...ink, alpha: 0.1 }, REQUIRED_RATIO)).toBe(1);
+  expect(weakLetterShare([], ink, REQUIRED_RATIO)).toBe(0);
 });

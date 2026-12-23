@@ -2,10 +2,10 @@ import typescript from 'typescript';
 import { isExit } from '#source/checks/syntax-tree';
 
 const abbreviatedLimitWords = new Set<string>(['max', 'min']);
-const minimumSpreadCount = 2;
+const MINIMUM_SPREAD_COUNT = 2;
 const comparatorMethodNames = new Set<string>(['sort', 'toSorted']);
 const comparatorParameterNames = ['one', 'other'] as const;
-const identifierPattern = /^[A-Za-z_$][\w$]*$/u;
+const IDENTIFIER_PATTERN = /^[A-Za-z_$][\w$]*$/u;
 const iterationMethodNames = new Set<string>(['filter', 'flatMap', 'map']);
 const reduceMethodNames = new Set<string>(['reduce', 'reduceRight']);
 const thirdPartyOptionNames = new Set<string>([
@@ -33,7 +33,7 @@ const namedNodeChecks = [
   typescript.isTypeAliasDeclaration,
   typescript.isVariableDeclaration,
 ] as const;
-const wordPattern = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
+const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function conventionProblems(
   filePath: string,
@@ -160,7 +160,7 @@ function elementAccessProblems(
   }
   if (
     typescript.isStringLiteralLike(argumentExpression) &&
-    identifierPattern.test(argumentExpression.text)
+    IDENTIFIER_PATTERN.test(argumentExpression.text)
   ) {
     return [`${place}, use dot notation`];
   }
@@ -251,7 +251,7 @@ function nameProblems(filePath: string, node: typescript.Node): ReadonlyArray<st
   if (name == null || thirdPartyOptionNames.has(name)) {
     return [];
   }
-  for (const [word] of name.matchAll(wordPattern)) {
+  for (const [word] of name.matchAll(WORD_PATTERN)) {
     if (abbreviatedLimitWords.has(word.toLowerCase())) {
       return [`${filePath} names ${name} with ${word.toLowerCase()} instead of maximum or minimum`];
     }
@@ -320,7 +320,7 @@ function expressionShapeProblems(
   if (
     typescript.isArrayLiteralExpression(node) &&
     node.elements.filter((element) => typescript.isSpreadElement(element)).length >=
-      minimumSpreadCount
+      MINIMUM_SPREAD_COUNT
   ) {
     problems.push(`${filePath} spreads two or more arrays at line ${line}, use flat()`);
   }

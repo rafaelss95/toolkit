@@ -13,9 +13,9 @@ import {
 } from '#source/file-identities';
 import { importedFiles } from '#source/import-graph';
 
-const statusPrefixLength = 3;
-const testFilePattern = /\.(?:spec|test)\.ts$/u;
-const textInputPattern = /\.(?:astro|css|ts)$/u;
+const STATUS_PREFIX_LENGTH = 3;
+const TEST_FILE_PATTERN = /\.(?:spec|test)\.ts$/u;
+const TEXT_INPUT_PATTERN = /\.(?:astro|css|ts)$/u;
 
 export function baseFingerprint(root: string, output: GeneratedSettings, baseRef: string): string {
   const baseFiles = baseFileIdentities(root, baseRef);
@@ -41,7 +41,7 @@ export function changedGeneratedFiles(
     gitText(root, ['status', '--porcelain', '--untracked-files=all', '--', ...files]) ?? '';
   return status
     .split('\n')
-    .flatMap((line) => (line.length === 0 ? [] : [line.slice(statusPrefixLength)]));
+    .flatMap((line) => (line.length === 0 ? [] : [line.slice(STATUS_PREFIX_LENGTH)]));
 }
 
 export function currentFingerprint(root: string, output: GeneratedSettings): string {
@@ -73,7 +73,7 @@ export function inputPaths(
   const imported = new Set(importedPaths);
   return paths.filter(
     (path) =>
-      !testFilePattern.test(path) &&
+      !TEST_FILE_PATTERN.test(path) &&
       !startsWithAny(path, ignoredInputs) &&
       (imported.has(path) || startsWithAny(path, inputs)),
   );
@@ -126,7 +126,7 @@ function usedCopyIdentity(
   const { copyFile, copyObjects } = configurationAt(root);
   const consumerTexts: string[] = [];
   for (const path of importedPaths) {
-    if (path === copyFile || !textInputPattern.test(path)) {
+    if (path === copyFile || !TEXT_INPUT_PATTERN.test(path)) {
       continue;
     }
     consumerTexts.push(readFileSync(join(root, path), 'utf8'));

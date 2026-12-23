@@ -8,9 +8,9 @@ import {
   workingSeconds,
 } from '#source/time-limit';
 
-const limitInSeconds = 300;
+const LIMIT_IN_SECONDS = 300;
 const ownRunnerName = 'runner of the time limit';
-const warningInSeconds = 240;
+const WARNING_IN_SECONDS = 240;
 const reading = { ownRunnerName, readAt: timeOf('10:30') } as const;
 
 function jobAt(
@@ -145,10 +145,10 @@ test('the install of packages does not count, and a slow one is told', () => {
 });
 
 test('the report warns close to the limit and fails only over it', () => {
-  expect(timeReport(warningInSeconds).verdict).toBe(TimeVerdict.WITHIN_LIMIT);
-  expect(timeReport(warningInSeconds + 1).verdict).toBe(TimeVerdict.NEAR_LIMIT);
-  expect(timeReport(limitInSeconds).verdict).toBe(TimeVerdict.NEAR_LIMIT);
-  expect(timeReport(limitInSeconds + 1).verdict).toBe(TimeVerdict.OVER_LIMIT);
+  expect(timeReport(WARNING_IN_SECONDS).verdict).toBe(TimeVerdict.WITHIN_LIMIT);
+  expect(timeReport(WARNING_IN_SECONDS + 1).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(LIMIT_IN_SECONDS).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(LIMIT_IN_SECONDS + 1).verdict).toBe(TimeVerdict.OVER_LIMIT);
 });
 
 test('the slowest jobs come first, each with its slowest step', () => {

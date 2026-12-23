@@ -4,7 +4,7 @@ import { EndlessPageError } from '#source/errors/endless-page-error';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const tallPageScreenCount = 3;
+const TALL_PAGE_SCREEN_COUNT = 3;
 const tallBody = '<main><div class="space"></div></main>';
 
 async function visitCount(page: Page): Promise<number> {
@@ -20,7 +20,7 @@ test('every screen is visited, also when the box around the page cannot scroll',
   const single = await fixturePage('', '<main><p>Grapes</p></main>');
   await expect(visitCount(single)).resolves.toBe(1);
   const tall = await fixturePage('main { overflow-y: auto; } .space { height: 250vh; }', tallBody);
-  await expect(visitCount(tall)).resolves.toBe(tallPageScreenCount);
+  await expect(visitCount(tall)).resolves.toBe(TALL_PAGE_SCREEN_COUNT);
 });
 
 test('a page that never ends stops the check with an error', async () => {

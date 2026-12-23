@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const identifierPattern =
+const IDENTIFIER_PATTERN =
   /\sid\s*=\s*(?:"(?<quoted>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'=<>`]+))/giu;
 
 export async function brokenLinkProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -36,7 +36,7 @@ function hasTarget(text: string, target: string): boolean {
   if (target.length === 0) {
     return true;
   }
-  for (const { groups } of text.matchAll(identifierPattern)) {
+  for (const { groups } of text.matchAll(IDENTIFIER_PATTERN)) {
     if ((groups?.quoted ?? groups?.single ?? groups?.bare) === target) {
       return true;
     }

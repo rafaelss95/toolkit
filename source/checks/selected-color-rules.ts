@@ -2,9 +2,9 @@ import { parse } from 'postcss';
 import { closestRule, mediaConditions, startLineNumber } from '#source/checks/css-tree';
 
 const colorProperties = new Set<string>(['background', 'background-color']);
-const hoverPattern = /:hover\b/gu;
-const negationPattern = /:not\((?:[^()]|\([^()]*\))*\)/gu;
-const selectedPattern =
+const HOVER_PATTERN = /:hover\b/gu;
+const NEGATION_PATTERN = /:not\((?:[^()]|\([^()]*\))*\)/gu;
+const SELECTED_PATTERN =
   /\[(?:aria-(?:checked|current|pressed|selected)|data-(?:active|current|selected))(?:=[^\]]*)?\]|:checked\b|\.(?:is-)?(?:active|current|selected)\b/gu;
 
 export function selectedColorProblems(filePath: string, style: string): ReadonlyArray<string> {
@@ -15,15 +15,15 @@ export function selectedColorProblems(filePath: string, style: string): Readonly
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
-      const plain = selector.replaceAll(negationPattern, '');
-      const isHover = hoverPattern.test(plain);
-      hoverPattern.lastIndex = 0;
-      const isSelected = selectedPattern.test(plain);
-      selectedPattern.lastIndex = 0;
+      const plain = selector.replaceAll(NEGATION_PATTERN, '');
+      const isHover = HOVER_PATTERN.test(plain);
+      HOVER_PATTERN.lastIndex = 0;
+      const isSelected = SELECTED_PATTERN.test(plain);
+      SELECTED_PATTERN.lastIndex = 0;
       if (isHover === isSelected) {
         continue;
       }
-      const base = plain.replaceAll(hoverPattern, '').replaceAll(selectedPattern, '').trim();
+      const base = plain.replaceAll(HOVER_PATTERN, '').replaceAll(SELECTED_PATTERN, '').trim();
       const colors = isHover ? hoverColors : selectedColors;
       colors.set(`${base} ${themeOf(mediaConditions(declaration))}`, {
         base,

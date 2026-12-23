@@ -1,7 +1,7 @@
 import { isAstroFile } from '#source/checks/file-kinds';
 
-const braceCasePattern = /^(?<indent>\s*)(?:case\s.+|default):\s*\{\s*$/u;
-const declarationPattern = /^\s*(?:class|const|function|let)\s/u;
+const BRACE_CASE_PATTERN = /^(?<indent>\s*)(?:case\s.+|default):\s*\{\s*$/u;
+const DECLARATION_PATTERN = /^\s*(?:class|const|function|let)\s/u;
 
 export function switchCaseBraceProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isAstroFile(filePath)) {
@@ -10,7 +10,7 @@ export function switchCaseBraceProblems(filePath: string, text: string): Readonl
   const lines = text.split('\n');
   const problems: string[] = [];
   for (const [lineIndex, line] of lines.entries()) {
-    const indent = braceCasePattern.exec(line)?.groups?.indent;
+    const indent = BRACE_CASE_PATTERN.exec(line)?.groups?.indent;
     if (indent == null || hasOwnDeclaration(lines, lineIndex, indent)) {
       continue;
     }
@@ -34,7 +34,7 @@ function hasOwnDeclaration(
     if (
       line.startsWith(bodyIndent) &&
       !line.startsWith(`${bodyIndent} `) &&
-      declarationPattern.test(line)
+      DECLARATION_PATTERN.test(line)
     ) {
       return true;
     }

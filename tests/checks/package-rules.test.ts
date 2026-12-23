@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { packageProblems } from '#source/checks/package-rules';
 
-const commitRepeatCount = 5;
+const COMMIT_REPEAT_COUNT = 5;
 
 test('dependencies are pinned to exact versions', () => {
   const manifest = JSON.stringify({
@@ -9,7 +9,7 @@ test('dependencies are pinned to exact versions', () => {
     devDependencies: { oxlint: '1.96.0', prerelease: '2.0.0-beta.1', vitest: '~5.1.2' },
     optionalDependencies: {
       branch: 'github:owner/branch#main',
-      commit: `github:owner/commit#${'a1b2c3d4'.repeat(commitRepeatCount)}`,
+      commit: `github:owner/commit#${'a1b2c3d4'.repeat(COMMIT_REPEAT_COUNT)}`,
       repository: 'github:owner/repository',
       sharp: 'latest',
     },

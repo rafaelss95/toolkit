@@ -2,8 +2,8 @@ import { commandLines, commandText, isCommandSuccessful, runCommand } from '#sou
 import { undoBranchName } from '#source/undo-branch';
 
 const issueTitle = 'The live site needs attention';
-const maximumAttemptCount = 60;
-const pauseInSeconds = 10;
+const MAXIMUM_ATTEMPT_COUNT = 60;
+const PAUSE_IN_SECONDS = 10;
 
 export function closeLiveIssue(root: string): void {
   for (const number of liveIssueNumbers(root)) {
@@ -79,10 +79,10 @@ export function undoLastMerge(root: string, body: string): void {
 export function hasDeployEnded(root: string, deployCheck: string, attemptNumber = 1): boolean {
   if (isDeployed(root, deployCheck)) {
     return true;
-  } else if (attemptNumber === maximumAttemptCount) {
+  } else if (attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
     return false;
   }
-  runCommand({ parameters: [String(pauseInSeconds)], program: 'sleep', root });
+  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root });
   return hasDeployEnded(root, deployCheck, attemptNumber + 1);
 }
 

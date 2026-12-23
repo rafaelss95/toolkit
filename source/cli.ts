@@ -9,14 +9,14 @@ import { astroPath } from '#source/preview-server';
 const astroCheckFolder = 'node_modules/@astrojs/check';
 const projectCompilerPath = 'node_modules/typescript/bin/tsc';
 const duplicateConfigurationFileName = '.jscpd.json';
-const firstArgumentIndex = 2;
+const FIRST_ARGUMENT_INDEX = 2;
 const formatConfigurationFileName = '.oxfmtrc.json';
 const mainBranchName = 'main';
 const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
 const playwrightPath = 'node_modules/@playwright/test/cli.js';
 const typesConfigurationFileName = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
-const [command = '', ...commandArguments] = process.argv.slice(firstArgumentIndex);
+const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
 const isCheckMode = commandArguments.includes('--check');
 
 export enum Command {
@@ -131,7 +131,7 @@ function packageFile(specifier: string, relativePath: string): string {
 }
 
 function run(current: Command): number | Promise<number> {
-  process.argv.splice(firstArgumentIndex, 1);
+  process.argv.splice(FIRST_ARGUMENT_INDEX, 1);
   if (isModuleCommand(current)) {
     return runModule(moduleCommands[current]);
   }

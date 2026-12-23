@@ -38,7 +38,7 @@ import { touchAreaProblems } from '#source/pages/touch-area';
 import { earlyVideoProblems, videoMotionProblems } from '#source/pages/videos';
 import { startPreviewServer } from '#source/preview-server';
 
-const previewPortNumber = 4330;
+const PREVIEW_PORT_NUMBER = 4330;
 const pageChecks = [
   { check: accessibilityProblems, options: {} },
   { check: accessibilityProblems, options: { theme: PageTheme.DARK } },
@@ -197,7 +197,7 @@ const lockedProblems = lockedSecretProblems(process.cwd());
 if (lockedProblems.length > 0) {
   process.exitCode = reportProblems(lockedProblems);
 } else {
-  const server = await startPreviewServer(previewPortNumber);
+  const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
   try {
     process.exitCode = server.isReady
       ? reportProblems(await siteProblems(server.address))

@@ -1,19 +1,19 @@
 import { frontmatterSection } from '#source/checks/astro-sections';
 import { normalizeCssSpacing } from '#source/checks/css-spacing-rules';
 
-const frontmatterClosingLength = 4;
-const blankLinesPattern = /\n(?:[^\S\n]*\n)+/gu;
-const leadingBlankLinesPattern = /^(?:[^\S\n]*\n)+/u;
-const protectedBlockPattern = /<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
-const styleBlockStartPattern = /^<style\b/iu;
+const FRONTMATTER_CLOSING_LENGTH = 4;
+const BLANK_LINES_PATTERN = /\n(?:[^\S\n]*\n)+/gu;
+const LEADING_BLANK_LINES_PATTERN = /^(?:[^\S\n]*\n)+/u;
+const PROTECTED_BLOCK_PATTERN = /<(pre|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
+const STYLE_BLOCK_START_PATTERN = /^<style\b/iu;
 
 export function stripMarkupBlankLines(text: string): string {
   const frontmatter = frontmatterSection(text);
   if (frontmatter == null) {
     return text.startsWith('---') ? text : `${strippedMarkup(text)}\n`;
   }
-  const head = text.slice(0, frontmatter.end + frontmatterClosingLength);
-  const markup = strippedMarkup(text.slice(frontmatter.end + frontmatterClosingLength));
+  const head = text.slice(0, frontmatter.end + FRONTMATTER_CLOSING_LENGTH);
+  const markup = strippedMarkup(text.slice(frontmatter.end + FRONTMATTER_CLOSING_LENGTH));
   return markup.length > 0 ? `${head}\n${markup}\n` : `${head}\n`;
 }
 
@@ -27,19 +27,19 @@ function normalizedStyleBlock(block: string): string {
 function strippedMarkup(markup: string): string {
   const segments: string[] = [];
   let lastIndex = 0;
-  for (const match of markup.matchAll(protectedBlockPattern)) {
+  for (const match of markup.matchAll(PROTECTED_BLOCK_PATTERN)) {
     const [block] = match;
     const index = match.index;
     segments.push(
       strippedGap(markup.slice(lastIndex, index)),
-      styleBlockStartPattern.test(block) ? normalizedStyleBlock(block) : block,
+      STYLE_BLOCK_START_PATTERN.test(block) ? normalizedStyleBlock(block) : block,
     );
     lastIndex = index + block.length;
   }
   segments.push(strippedGap(markup.slice(lastIndex)));
-  return segments.join('').replace(leadingBlankLinesPattern, '').replace(/\n+$/u, '');
+  return segments.join('').replace(LEADING_BLANK_LINES_PATTERN, '').replace(/\n+$/u, '');
 }
 
 function strippedGap(text: string): string {
-  return text.replaceAll(blankLinesPattern, '\n');
+  return text.replaceAll(BLANK_LINES_PATTERN, '\n');
 }

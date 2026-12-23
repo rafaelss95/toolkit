@@ -1,19 +1,19 @@
-const interfaceFilePattern = /^src\/.+\.(?:astro|css|svg|tsx)$/u;
-const nothingVisiblePattern = /^[\t *_-]*no visible change[\t *._]*$/imu;
-const picturePattern = /!\[[^\]]*\]\(|<(?:img|video)\b|github\.com\/user-attachments\/assets\//iu;
-const undoTitlePattern = /^revert\b/iu;
+const INTERFACE_FILE_PATTERN = /^src\/.+\.(?:astro|css|svg|tsx)$/u;
+const NOTHING_VISIBLE_PATTERN = /^[\t *_-]*no visible change[\t *._]*$/imu;
+const PICTURE_PATTERN = /!\[[^\]]*\]\(|<(?:img|video)\b|github\.com\/user-attachments\/assets\//iu;
+const UNDO_TITLE_PATTERN = /^revert\b/iu;
 
 export function pullRequestPictureProblems({
   changedPaths,
   description,
   title,
 }: PullRequestChange): ReadonlyArray<string> {
-  const changedPath = changedPaths.find((path) => interfaceFilePattern.test(path));
+  const changedPath = changedPaths.find((path) => INTERFACE_FILE_PATTERN.test(path));
   if (
     changedPath == null ||
-    nothingVisiblePattern.test(description) ||
-    picturePattern.test(description) ||
-    undoTitlePattern.test(title)
+    NOTHING_VISIBLE_PATTERN.test(description) ||
+    PICTURE_PATTERN.test(description) ||
+    UNDO_TITLE_PATTERN.test(title)
   ) {
     return [];
   }

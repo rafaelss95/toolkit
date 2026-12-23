@@ -3,11 +3,11 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 
-const channelCount = 3;
-const comparisonHeightInPixels = 480;
-const comparisonWidthInPixels = 360;
-const maximumDifferingPixelShare = 0.001;
-const visibleChannelDifference = 32;
+const CHANNEL_COUNT = 3;
+const COMPARISON_HEIGHT_IN_PIXELS = 480;
+const COMPARISON_WIDTH_IN_PIXELS = 360;
+const MAXIMUM_DIFFERING_PIXEL_SHARE = 0.001;
+const VISIBLE_CHANNEL_DIFFERENCE = 32;
 const pictureExtensions = ['.jpg', '.mp4', '.png', '.webp'] as const;
 
 export function hasSameLook(root: string, file: string): boolean {
@@ -31,18 +31,18 @@ export function hasSameLook(root: string, file: string): boolean {
 export function isNearlyEqual(
   one: Uint8Array,
   other: Uint8Array,
-  framePixelCount = comparisonHeightInPixels * comparisonWidthInPixels,
+  framePixelCount = COMPARISON_HEIGHT_IN_PIXELS * COMPARISON_WIDTH_IN_PIXELS,
 ): boolean {
   if (one.length !== other.length) {
     return false;
   }
-  const allowedPixelCount = Math.floor(framePixelCount * maximumDifferingPixelShare);
+  const allowedPixelCount = Math.floor(framePixelCount * MAXIMUM_DIFFERING_PIXEL_SHARE);
   let differingPixelCount = 0;
-  for (let pixel = 0; pixel * channelCount < one.length; pixel += 1) {
+  for (let pixel = 0; pixel * CHANNEL_COUNT < one.length; pixel += 1) {
     if (pixel % framePixelCount === 0) {
       differingPixelCount = 0;
     }
-    if (!isVisiblyDifferent(one, other, pixel * channelCount)) {
+    if (!isVisiblyDifferent(one, other, pixel * CHANNEL_COUNT)) {
       continue;
     }
     differingPixelCount += 1;
@@ -65,8 +65,8 @@ function decodedPixels(path: string, rawPath: string): Buffer {
       [
         '-vf',
         [
-          `scale=${String(comparisonWidthInPixels)}:${String(comparisonHeightInPixels)}:force_original_aspect_ratio=decrease`,
-          `pad=${String(comparisonWidthInPixels)}:${String(comparisonHeightInPixels)}`,
+          `scale=${String(COMPARISON_WIDTH_IN_PIXELS)}:${String(COMPARISON_HEIGHT_IN_PIXELS)}:force_original_aspect_ratio=decrease`,
+          `pad=${String(COMPARISON_WIDTH_IN_PIXELS)}:${String(COMPARISON_HEIGHT_IN_PIXELS)}`,
         ].join(','),
       ],
       ['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-y', rawPath],
@@ -76,9 +76,9 @@ function decodedPixels(path: string, rawPath: string): Buffer {
 }
 
 function isVisiblyDifferent(one: Uint8Array, other: Uint8Array, start: number): boolean {
-  for (let channel = 0; channel < channelCount; channel += 1) {
+  for (let channel = 0; channel < CHANNEL_COUNT; channel += 1) {
     const index = start + channel;
-    if (Math.abs((one[index] ?? 0) - (other[index] ?? 0)) > visibleChannelDifference) {
+    if (Math.abs((one[index] ?? 0) - (other[index] ?? 0)) > VISIBLE_CHANNEL_DIFFERENCE) {
       return true;
     }
   }

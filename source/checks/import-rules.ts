@@ -5,7 +5,7 @@ import { isScriptFile, relativePath } from '#source/checks/file-kinds';
 import { hashImports, packageImportAliases, resolvedImport } from '#source/import-graph';
 
 const cycleRootNames = new Set<string>(['scripts', 'source', 'src']);
-const relativeImportPattern =
+const RELATIVE_IMPORT_PATTERN =
   /(?:\bfrom\s+|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*|@import\s+(?:url\(\s*)?)["'](\.\.?\/[^"']+)["']/gu;
 
 export function importCycleProblems(
@@ -39,7 +39,7 @@ export function importCycleProblems(
 
 export function relativeImportProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const [, specifier = ''] of text.matchAll(relativeImportPattern)) {
+  for (const [, specifier = ''] of text.matchAll(RELATIVE_IMPORT_PATTERN)) {
     problems.push(`${filePath} uses a relative import ${specifier}`);
   }
   return problems;

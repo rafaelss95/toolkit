@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 
-const toleranceInPixels = 0.5;
+const TOLERANCE_IN_PIXELS = 0.5;
 
 export async function iconAlignmentProblems(page: Page): Promise<ReadonlyArray<string>> {
   const icons = await page.evaluate(iconDistances);
   const problems: string[] = [];
   for (const { distanceInPixels, text } of icons) {
-    if (Math.abs(distanceInPixels) <= toleranceInPixels) {
+    if (Math.abs(distanceInPixels) <= TOLERANCE_IN_PIXELS) {
       continue;
     }
     const side = distanceInPixels > 0 ? 'below' : 'above';

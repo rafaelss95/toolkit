@@ -4,7 +4,7 @@ import { isPackageJsonFile } from '#source/checks/file-kinds';
 import { isFormatterChecked } from '#source/checks/formatter-scripts';
 import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 
-const testGroupPattern = /^(?:\w+\.)*(?:describe|suite)(?:\.\w+)*$/u;
+const TEST_GROUP_PATTERN = /^(?:\w+\.)*(?:describe|suite)(?:\.\w+)*$/u;
 
 export function blankLineAfterImportProblems(
   filePath: string,
@@ -127,7 +127,7 @@ function groupCallbacks(
   while (typescript.isCallExpression(callee) || typescript.isTaggedTemplateExpression(callee)) {
     callee = typescript.isCallExpression(callee) ? callee.expression : callee.tag;
   }
-  if (!testGroupPattern.test(callee.getText(source))) {
+  if (!TEST_GROUP_PATTERN.test(callee.getText(source))) {
     return [];
   }
   return node.arguments.filter((argument) => typescript.isFunctionLike(argument));

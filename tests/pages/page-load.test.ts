@@ -3,8 +3,8 @@ import type { PageSettings } from '#source/configuration';
 import { budgetProblems, pageLoadProblems } from '#source/pages/page-load';
 import { emptyPage, fixtureAddress, fixtureDocument } from '#tests/pages/fixture-page';
 
-const imageKilobyteCount = 12.2;
-const totalKilobyteCount = 19;
+const IMAGE_KILOBYTE_COUNT = 12.2;
+const TOTAL_KILOBYTE_COUNT = 19;
 const settings: PageSettings = {
   kilobyteBudgets: { image: 10, total: 20 },
   maximumRequestCount: 3,
@@ -14,8 +14,8 @@ const settings: PageSettings = {
 };
 const load = {
   kilobyteCounts: new Map([
-    ['image', imageKilobyteCount],
-    ['total', totalKilobyteCount],
+    ['image', IMAGE_KILOBYTE_COUNT],
+    ['total', TOTAL_KILOBYTE_COUNT],
   ]),
   outsideOrigins: ['https://allowed.example', 'https://other.example'],
   requestCount: 4,

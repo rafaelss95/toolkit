@@ -6,7 +6,7 @@ const aggregateErrorName = 'AggregateError';
 const baseErrorName = 'Error';
 const errorSuffix = 'Error';
 const messageEndText = '.';
-const messageStartPattern = /^\p{Lu}/u;
+const MESSAGE_START_PATTERN = /^\p{Lu}/u;
 const builtInErrorNames = new Set<string>([
   aggregateErrorName,
   'EvalError',
@@ -112,7 +112,7 @@ function messageProblems(at: string, message: typescript.Expression): ReadonlyAr
   }
   const { end, start } = texts;
   const problems: string[] = [];
-  if (!messageStartPattern.test(start)) {
+  if (!MESSAGE_START_PATTERN.test(start)) {
     problems.push(`${at} starts an error message without a capital letter, start it with one`);
   }
   if (!end.endsWith(messageEndText)) {

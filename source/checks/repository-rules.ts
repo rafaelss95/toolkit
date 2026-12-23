@@ -10,7 +10,7 @@ const lockFileNames = [
   'pnpm-lock.yaml',
   'yarn.lock',
 ] as const;
-const maximumFileLineCount = 1000;
+const MAXIMUM_FILE_LINE_COUNT = 1000;
 const packageFileName = 'package.json';
 
 export function repositoryProblems(
@@ -22,11 +22,14 @@ export function repositoryProblems(
   for (const { filePath, text } of sourceTexts) {
     rootTexts.set(relativePath(root, filePath), text);
     const lineCount = text.split('\n').length - 1;
-    if ((!isCssFile(filePath) && !isMarkdownFile(filePath)) || lineCount <= maximumFileLineCount) {
+    if (
+      (!isCssFile(filePath) && !isMarkdownFile(filePath)) ||
+      lineCount <= MAXIMUM_FILE_LINE_COUNT
+    ) {
       continue;
     }
     problems.push(
-      `${filePath} has ${String(lineCount)} lines, split it into files of at most ${String(maximumFileLineCount)}`,
+      `${filePath} has ${String(lineCount)} lines, split it into files of at most ${String(MAXIMUM_FILE_LINE_COUNT)}`,
     );
   }
   if (

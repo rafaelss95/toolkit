@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
-import { maximumFileLineCount } from '#source/checks/component-length-rules';
+import { MAXIMUM_FILE_LINE_COUNT } from '#source/checks/component-length-rules';
 import { formatList } from '#source/checks/format-list';
 import {
   configurationAt,
@@ -23,7 +23,7 @@ const allowedMagicNumberIgnoreOptions = new Set<string>([
   'ignoreReadonlyClassProperties',
   'ignoreTypeIndexes',
 ]);
-const exceptionRowPattern = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
+const EXCEPTION_ROW_PATTERN = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
 const requiredMagicNumberOptions = new Map<string, boolean>([
@@ -137,7 +137,7 @@ function isSameNumberList(values: unknown, expected: ReadonlyArray<number>): boo
 function lintExceptionReasons(text: string): ReadonlyMap<string, string> {
   const reasons = new Map<string, string>();
   for (const line of text.split('\n')) {
-    const [, rule, reason = ''] = exceptionRowPattern.exec(line.trim()) ?? [];
+    const [, rule, reason = ''] = EXCEPTION_ROW_PATTERN.exec(line.trim()) ?? [];
     if (rule != null) {
       reasons.set(rule, reason);
     }
@@ -185,8 +185,8 @@ function magicNumberOptionProblems(options: JsonRecord): ReadonlyArray<string> {
 
 function maximumLineProblems(rule: unknown): ReadonlyArray<string> {
   const [severity, options] = Array.isArray(rule) ? (rule as ReadonlyArray<unknown>) : [];
-  if (severity !== 'error' || !isRecord(options) || options.max !== maximumFileLineCount) {
-    return [`max-lines must limit files to ${String(maximumFileLineCount)} lines`];
+  if (severity !== 'error' || !isRecord(options) || options.max !== MAXIMUM_FILE_LINE_COUNT) {
+    return [`max-lines must limit files to ${String(MAXIMUM_FILE_LINE_COUNT)} lines`];
   }
   return [];
 }

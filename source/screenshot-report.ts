@@ -5,7 +5,7 @@ export enum ScreenshotStatus {
 }
 
 export const sameLookText = 'No section changes its look.';
-const pictureWidthInPixels = 360;
+const PICTURE_WIDTH_IN_PIXELS = 360;
 const screenshotFolder = 'tests/screenshots/';
 
 export function screenshotReport(report: ScreenshotReport): string | null {
@@ -46,7 +46,7 @@ function cells(status: ScreenshotStatus, before: string, after: string): readonl
 }
 
 function picture(label: string, address: string): string {
-  return `<img alt="${label}" src="https://raw.githubusercontent.com/${address}" width="${String(pictureWidthInPixels)}">`;
+  return `<img alt="${label}" src="https://raw.githubusercontent.com/${address}" width="${String(PICTURE_WIDTH_IN_PIXELS)}">`;
 }
 
 export type ScreenshotChange = { path: string; status: ScreenshotStatus };

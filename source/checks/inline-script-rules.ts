@@ -1,29 +1,29 @@
 import typescript from 'typescript';
 
 const codeTypes = new Set<string>(['', 'module', 'text/javascript']);
-const scriptPattern = /<script\b(?<attributes>[^>]*)>(?<code>.*?)<\/script>/gisu;
-const sourceAttributePattern = /\bsrc\s*=/iu;
-const startLengthInCharacters = 40;
-const typeAttributePattern = /\btype\s*=\s*["']?(?<type>[^"'\s>]*)/iu;
+const SCRIPT_PATTERN = /<script\b(?<attributes>[^>]*)>(?<code>.*?)<\/script>/gisu;
+const SOURCE_ATTRIBUTE_PATTERN = /\bsrc\s*=/iu;
+const START_LENGTH_IN_CHARACTERS = 40;
+const TYPE_ATTRIBUTE_PATTERN = /\btype\s*=\s*["']?(?<type>[^"'\s>]*)/iu;
 
 export function inlineScriptProblems(filePath: string, markup: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  for (const { groups } of markup.matchAll(scriptPattern)) {
+  for (const { groups } of markup.matchAll(SCRIPT_PATTERN)) {
     const { attributes = '', code = '' } = groups ?? {};
     if (!isInlineCode(attributes) || !codeWithoutTemplates(code.trim()).includes('\n')) {
       continue;
     }
     const [firstLine = ''] = code.trim().split('\n');
     problems.push(
-      `${filePath} has an inline script that the build did not compact, "${firstLine.slice(0, startLengthInCharacters)}"`,
+      `${filePath} has an inline script that the build did not compact, "${firstLine.slice(0, START_LENGTH_IN_CHARACTERS)}"`,
     );
   }
   return problems;
 }
 
 function isInlineCode(attributes: string): boolean {
-  const type = typeAttributePattern.exec(attributes)?.groups?.type ?? '';
-  return !sourceAttributePattern.test(attributes) && codeTypes.has(type.toLowerCase());
+  const type = TYPE_ATTRIBUTE_PATTERN.exec(attributes)?.groups?.type ?? '';
+  return !SOURCE_ATTRIBUTE_PATTERN.test(attributes) && codeTypes.has(type.toLowerCase());
 }
 
 function codeWithoutTemplates(code: string): string {

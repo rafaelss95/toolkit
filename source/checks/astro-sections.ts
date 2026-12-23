@@ -2,8 +2,8 @@ import typescript from 'typescript';
 
 const frontmatterClosingFence = '\n---';
 const frontmatterFence = '---';
-const scriptPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/giu;
-const stylePattern = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
+const SCRIPT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script>/giu;
+const STYLE_PATTERN = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
 
 export function frontmatterSection(text: string): ScriptSection | null {
   if (!text.startsWith(frontmatterFence)) {
@@ -27,7 +27,7 @@ export function hasUnclosedFrontmatter(text: string): boolean {
 
 export function scriptSections(text: string): ReadonlyArray<ScriptSection> {
   const sections: ScriptSection[] = [];
-  for (const match of text.matchAll(scriptPattern)) {
+  for (const match of text.matchAll(SCRIPT_PATTERN)) {
     const [whole, attributes = '', body = ''] = match;
     const start = match.index + whole.indexOf('>') + 1;
     sections.push({
@@ -42,7 +42,7 @@ export function scriptSections(text: string): ReadonlyArray<ScriptSection> {
 
 export function styleSections(text: string): ReadonlyArray<string> {
   const sections: string[] = [];
-  for (const [, body = ''] of text.matchAll(stylePattern)) {
+  for (const [, body = ''] of text.matchAll(STYLE_PATTERN)) {
     sections.push(body);
   }
   return sections;

@@ -1,13 +1,13 @@
 import { listAt, textAt } from '#source/json-values';
 
-const creationDelayInMilliseconds = 10_000;
-const installStepPattern = /install-browsers|install-packages|playwright install/u;
-const limitInMinutes = 5;
-const listedJobCount = 3;
-const measureStepPattern = /toolkit(?:\.js)? time-limit/u;
-const millisecondsPerSecond = 1000;
-const secondsPerMinute = 60;
-const warningInMinutes = 4;
+const CREATION_DELAY_IN_MILLISECONDS = 10_000;
+const INSTALL_STEP_PATTERN = /install-browsers|install-packages|playwright install/u;
+const LIMIT_IN_MINUTES = 5;
+const LISTED_JOB_COUNT = 3;
+const MEASURE_STEP_PATTERN = /toolkit(?:\.js)? time-limit/u;
+const MILLISECONDS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const WARNING_IN_MINUTES = 4;
 
 export enum TimeVerdict {
   NEAR_LIMIT = 'near-limit',
@@ -17,7 +17,7 @@ export enum TimeVerdict {
 
 export function installLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
   const install = slowestStep(jobs.flatMap(({ steps }) => steps.filter((step) => isInstall(step))));
-  return install == null || secondsOf(install) <= secondsPerMinute
+  return install == null || secondsOf(install) <= SECONDS_PER_MINUTE
     ? []
     : [
         `The slowest install of packages took ${durationText(secondsOf(install))} and does not count`,
@@ -27,7 +27,7 @@ export function installLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<strin
 export function slowestJobLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
   return jobs
     .toSorted((one, other) => workingTime(other) - workingTime(one))
-    .slice(0, listedJobCount)
+    .slice(0, LISTED_JOB_COUNT)
     .map((job) => {
       const line = `${job.name} took ${durationText(workingTime(job))}`;
       const step = slowestStep(job.steps.filter((candidate) => !isInstall(candidate)));
@@ -59,14 +59,14 @@ export function timedJobs(
 
 export function timeReport(seconds: number): TimeReport {
   const duration = durationText(seconds);
-  if (seconds > limitInMinutes * secondsPerMinute) {
+  if (seconds > LIMIT_IN_MINUTES * SECONDS_PER_MINUTE) {
     return {
-      summary: `CI took ${duration}, over the limit of ${String(limitInMinutes)} min`,
+      summary: `CI took ${duration}, over the limit of ${String(LIMIT_IN_MINUTES)} min`,
       verdict: TimeVerdict.OVER_LIMIT,
     };
-  } else if (seconds > warningInMinutes * secondsPerMinute) {
+  } else if (seconds > WARNING_IN_MINUTES * SECONDS_PER_MINUTE) {
     return {
-      summary: `CI took ${duration}, close to the limit of ${String(limitInMinutes)} min`,
+      summary: `CI took ${duration}, close to the limit of ${String(LIMIT_IN_MINUTES)} min`,
       verdict: TimeVerdict.NEAR_LIMIT,
     };
   }
@@ -86,19 +86,19 @@ export function workingSeconds(jobs: ReadonlyArray<TimedJob>): number {
 
 function durationText(seconds: number): string {
   const wholeSeconds = Math.round(seconds);
-  const minuteCount = Math.floor(wholeSeconds / secondsPerMinute);
-  const remainingText = `${String(wholeSeconds % secondsPerMinute)} s`;
+  const minuteCount = Math.floor(wholeSeconds / SECONDS_PER_MINUTE);
+  const remainingText = `${String(wholeSeconds % SECONDS_PER_MINUTE)} s`;
   return minuteCount === 0 ? remainingText : `${String(minuteCount)} min ${remainingText}`;
 }
 
 function isInstall({ name }: TimeSpan): boolean {
-  return installStepPattern.test(name);
+  return INSTALL_STEP_PATTERN.test(name);
 }
 
 function isMeasure(job: unknown, ownRunnerName: string): boolean {
   return (
     textAt(job, ['runner_name']) === ownRunnerName ||
-    listAt(job, ['steps']).some((step) => measureStepPattern.test(textAt(step, ['name']) ?? ''))
+    listAt(job, ['steps']).some((step) => MEASURE_STEP_PATTERN.test(textAt(step, ['name']) ?? ''))
   );
 }
 
@@ -106,11 +106,13 @@ function secondsBefore({ createdAt }: TimedJob, chains: ReadonlyArray<Chain>): n
   const [last = null] = chains
     .filter(({ endedAt }) => endedAt <= createdAt)
     .toSorted((one, other) => other.endedAt - one.endedAt);
-  return last == null || createdAt - last.endedAt > creationDelayInMilliseconds ? 0 : last.seconds;
+  return last == null || createdAt - last.endedAt > CREATION_DELAY_IN_MILLISECONDS
+    ? 0
+    : last.seconds;
 }
 
 function secondsOf({ endedAt, startedAt }: TimeSpan): number {
-  return (endedAt - startedAt) / millisecondsPerSecond;
+  return (endedAt - startedAt) / MILLISECONDS_PER_SECOND;
 }
 
 function slowestStep(steps: ReadonlyArray<TimeSpan>): TimeSpan | null {

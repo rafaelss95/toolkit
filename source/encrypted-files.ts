@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { GitCryptKey } from '#source/git-crypt';
 import { decryptedFile, isEncryptedFile } from '#source/git-crypt';
 
-const attributePartCount = 3;
+const ATTRIBUTE_PART_COUNT = 3;
 const encryptedFilter = 'git-crypt';
-const newLine = 10;
+const NEW_LINE = 10;
 
 export function encryptedPaths(root: string): ReadonlyArray<string> {
   const paths = execFileSync('git', ['ls-files', '-z'], {
@@ -23,8 +23,8 @@ export function encryptedPaths(root: string): ReadonlyArray<string> {
     maxBuffer: 1_073_741_824,
   }).split('\0');
   const encrypted: string[] = [];
-  for (let index = 0; index + attributePartCount <= parts.length; index += attributePartCount) {
-    const [path = '', , value] = parts.slice(index, index + attributePartCount);
+  for (let index = 0; index + ATTRIBUTE_PART_COUNT <= parts.length; index += ATTRIBUTE_PART_COUNT) {
+    const [path = '', , value] = parts.slice(index, index + ATTRIBUTE_PART_COUNT);
     if (value !== encryptedFilter) {
       continue;
     }
@@ -60,7 +60,7 @@ export function plainCommittedPaths(root: string): ReadonlyArray<string> {
   const plainPaths: string[] = [];
   let offset = 0;
   for (const path of paths) {
-    const headerEnd = output.indexOf(newLine, offset);
+    const headerEnd = output.indexOf(NEW_LINE, offset);
     const size = output.subarray(offset, headerEnd).toString('utf8').split(' ').at(-1) ?? '0';
     const contentEnd = headerEnd + 1 + Number(size);
     offset = contentEnd + 1;

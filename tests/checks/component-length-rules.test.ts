@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { componentLengthProblems } from '#source/checks/component-length-rules';
 
-const limitLineCount = 400;
+const LIMIT_LINE_COUNT = 400;
 const root = '/repository';
-const fittingComponent = '<p />\n'.repeat(limitLineCount);
-const longComponent = '<p />\n'.repeat(limitLineCount + 1);
+const fittingComponent = '<p />\n'.repeat(LIMIT_LINE_COUNT);
+const longComponent = '<p />\n'.repeat(LIMIT_LINE_COUNT + 1);
 
 test('an Astro component has at most 400 lines', () => {
   const sourceTexts = [

@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
-const maximumTriggerCount = 100;
+const MAXIMUM_TRIGGER_COUNT = 100;
 const menuPopups = new Set<string>(['menu', 'true']);
 const selectors = {
   dialog: 'dialog[open], [role="dialog"], [role="alertdialog"]',
@@ -10,7 +10,7 @@ const selectors = {
   open: 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
   trigger: '[aria-haspopup]:not([aria-haspopup="false"])',
 } as const;
-const trailingMarkPattern = /(?:\.{3}|…|:)$/u;
+const TRAILING_MARK_PATTERN = /(?:\.{3}|…|:)$/u;
 
 export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<string>> {
   const address = page.url();
@@ -24,7 +24,7 @@ export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<st
       : route.fallback();
   await page.route('**/*', stayOnPage);
   const problems: string[] = [];
-  for (let index = 0; index < maximumTriggerCount; index += 1) {
+  for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
     const popup = await page.evaluate(targetTrigger, { index, selectors });
     if (popup == null) {
       break;
@@ -46,7 +46,7 @@ export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<st
 }
 
 function comparable(title: string): string {
-  return title.toLowerCase().replace(trailingMarkPattern, '').trim();
+  return title.toLowerCase().replace(TRAILING_MARK_PATTERN, '').trim();
 }
 
 async function menuProblems(

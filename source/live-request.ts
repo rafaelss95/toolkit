@@ -4,18 +4,18 @@ import { LiveProblemKind, liveProblems } from '#source/live-site';
 import { scriptProblems } from '#source/package-scripts';
 import { runCommand } from '#source/shell';
 
-const maximumAttemptCount = 3;
-const defaultPauseInSeconds = 20;
-const timeoutInMilliseconds = 30_000;
+const MAXIMUM_ATTEMPT_COUNT = 3;
+const PAUSE_IN_SECONDS = 20;
+const TIMEOUT_IN_MILLISECONDS = 30_000;
 
 export async function lastingProblems(
   root: string,
   settings: LiveSiteSettings,
-  { pauseInSeconds = defaultPauseInSeconds, pastAttemptCount = 0 }: Patience = {},
+  { pauseInSeconds = PAUSE_IN_SECONDS, pastAttemptCount = 0 }: Patience = {},
 ): Promise<ReadonlyArray<LiveProblem>> {
   const problems = await problemsNow(root, settings);
   const attemptCount = pastAttemptCount + 1;
-  if (problems.length === 0 || attemptCount === maximumAttemptCount) {
+  if (problems.length === 0 || attemptCount === MAXIMUM_ATTEMPT_COUNT) {
     return problems;
   }
   runCommand({ parameters: [String(pauseInSeconds)], program: 'sleep', root });
@@ -36,7 +36,7 @@ async function answerOf(address: string): Promise<LiveAnswer> {
   try {
     const response = await fetch(address, {
       redirect: 'manual',
-      signal: AbortSignal.timeout(timeoutInMilliseconds),
+      signal: AbortSignal.timeout(TIMEOUT_IN_MILLISECONDS),
     });
     return { status: response.status, text: await response.text() };
   } catch {

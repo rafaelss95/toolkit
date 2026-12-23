@@ -9,15 +9,15 @@ const caseCheckedRootNames = new Set<string>([
   'tests',
 ]);
 const componentFolders = ['src/components/', 'src/layouts/', 'src/sections/'] as const;
-const dialogNamePattern = /^.+Dialog$/u;
-const extensionsPattern = /(?:\.[A-Za-z0-9]+)+$/u;
+const DIALOG_NAME_PATTERN = /^.+Dialog$/u;
+const EXTENSIONS_PATTERN = /(?:\.[A-Za-z0-9]+)+$/u;
 const englishCheckedRootNames = new Set<string>(['public', 'src']);
-const kebabCasePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-const pascalCasePattern = /^[A-Z][A-Za-z0-9]*$/u;
+const KEBAB_CASE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const PASCAL_CASE_PATTERN = /^[A-Z][A-Za-z0-9]*$/u;
 const platformFileNames = new Set<string>(['public/_headers']);
-const portuguesePrepositionPattern = /[-_](?:da|das|de|do|dos|para)[-_.]/iu;
+const PORTUGUESE_PREPOSITION_PATTERN = /[-_](?:da|das|de|do|dos|para)[-_.]/iu;
 const routeFolder = 'src/pages/';
-const routeSegmentPattern = /^(?:\[(?:\.\.\.)?[a-z][a-zA-Z0-9]*\]|[a-z0-9]+(?:-[a-z0-9]+)*)$/u;
+const ROUTE_SEGMENT_PATTERN = /^(?:\[(?:\.\.\.)?[a-z][a-zA-Z0-9]*\]|[a-z0-9]+(?:-[a-z0-9]+)*)$/u;
 
 export function filenameProblems(
   root: string,
@@ -42,7 +42,7 @@ export function filenameProblems(
     if (
       !englishCheckedRootNames.has(rootName) ||
       path.startsWith(routeFolder) ||
-      !portuguesePrepositionPattern.test(baseName)
+      !PORTUGUESE_PREPOSITION_PATTERN.test(baseName)
     ) {
       continue;
     }
@@ -57,13 +57,13 @@ function fileNameProblem(
   isComponent: boolean,
   segmentPattern: RegExp,
 ): string | null {
-  const filePattern = isComponent ? pascalCasePattern : segmentPattern;
+  const filePattern = isComponent ? PASCAL_CASE_PATTERN : segmentPattern;
   if (fileName.length > 0 && !filePattern.test(fileName)) {
     return isComponent
       ? `${path} must name the component in PascalCase`
       : `${path} must use kebab-case`;
   }
-  if (isComponent && dialogNamePattern.test(fileName)) {
+  if (isComponent && DIALOG_NAME_PATTERN.test(fileName)) {
     return `${path} must not end its name with Dialog, name the operation`;
   }
   return null;
@@ -71,11 +71,11 @@ function fileNameProblem(
 
 function caseProblemFor(path: string, segments: ReadonlyArray<string>): string | null {
   const names = segments.map((segment) =>
-    segment.startsWith('.') ? '' : segment.replace(extensionsPattern, ''),
+    segment.startsWith('.') ? '' : segment.replace(EXTENSIONS_PATTERN, ''),
   );
   const isComponent =
     isAstroFile(path) && componentFolders.some((folder) => path.startsWith(folder));
-  const segmentPattern = path.startsWith(routeFolder) ? routeSegmentPattern : kebabCasePattern;
+  const segmentPattern = path.startsWith(routeFolder) ? ROUTE_SEGMENT_PATTERN : KEBAB_CASE_PATTERN;
   const fileProblem = fileNameProblem(path, names.at(-1) ?? '', isComponent, segmentPattern);
   if (fileProblem != null) {
     return fileProblem;

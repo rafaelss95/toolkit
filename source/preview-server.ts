@@ -3,14 +3,14 @@ import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 export const astroPath = 'node_modules/astro/bin/astro.mjs';
-const serverAttemptCount = 60;
-const serverAttemptDelayInMilliseconds = 500;
+const SERVER_ATTEMPT_COUNT = 60;
+const SERVER_ATTEMPT_DELAY_IN_MILLISECONDS = 500;
 const vitePath = 'node_modules/vite/bin/vite.js';
 
 export async function isAddressAnswering(
   address: string,
-  attemptCount = serverAttemptCount,
-  delayInMilliseconds = serverAttemptDelayInMilliseconds,
+  attemptCount = SERVER_ATTEMPT_COUNT,
+  delayInMilliseconds = SERVER_ATTEMPT_DELAY_IN_MILLISECONDS,
 ): Promise<boolean> {
   for (let attempt = 0; attempt < attemptCount; attempt += 1) {
     if (await isAnswering(address)) {

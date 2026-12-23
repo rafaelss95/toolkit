@@ -2,13 +2,13 @@ import typescript from 'typescript';
 import { isExit } from '#source/checks/syntax-tree';
 
 const builtinNamespaces = new Set<string>(['Math', 'Node', 'Number', 'Symbol']);
-const enumMemberPattern = /^[A-Z][A-Z\d_]*$/u;
-const enumNamePattern = /^[A-Z][A-Za-z]*$/u;
+const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
+const ENUM_NAME_PATTERN = /^[A-Z][A-Za-z]*$/u;
 const equalityOperators = new Set([
   typescript.SyntaxKind.EqualsEqualsEqualsToken,
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
-const minimumChainLength = 2;
+const MINIMUM_CHAIN_LENGTH = 2;
 const comparisonOperators = new Set([
   typescript.SyntaxKind.EqualsEqualsEqualsToken,
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -103,7 +103,7 @@ function equalityChainName(
     current = current.elseStatement;
   }
   const [comparedValue = null] = names;
-  return names.length < minimumChainLength ? null : comparedValue;
+  return names.length < MINIMUM_CHAIN_LENGTH ? null : comparedValue;
 }
 
 function comparedOperands(
@@ -166,7 +166,7 @@ function exclusiveIfProblems(
   let hasExitBefore = false;
   const flush = (): void => {
     const [compared] = shared;
-    if (runCount >= minimumChainLength && compared != null) {
+    if (runCount >= MINIMUM_CHAIN_LENGTH && compared != null) {
       problems.push(
         `${filePath} compares ${compared} with separate if statements, chain them with else if`,
       );
@@ -235,12 +235,12 @@ function isEnumMember(expression: typescript.Expression): boolean {
     typescript.isPropertyAccessExpression(expression) &&
     typescript.isIdentifier(expression.expression) &&
     isEnumName(expression.expression.text) &&
-    enumMemberPattern.test(expression.name.text)
+    ENUM_MEMBER_PATTERN.test(expression.name.text)
   );
 }
 
 function isEnumName(name: string): boolean {
-  return !builtinNamespaces.has(name) && enumNamePattern.test(name);
+  return !builtinNamespaces.has(name) && ENUM_NAME_PATTERN.test(name);
 }
 
 function isNegatedLogicalCondition(expression: typescript.Expression): boolean {

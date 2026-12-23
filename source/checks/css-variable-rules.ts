@@ -2,17 +2,17 @@ import type { SourceText } from '#source/checks/files';
 import { isMarkdownFile, isScriptFile, isTestFile } from '#source/checks/file-kinds';
 import { styleSources } from '#source/checks/style-sources';
 
-const readPattern = /(?:var\(\s*|["'`])(--[a-z0-9-]+)/giu;
-const runtimePropertyPattern = /setProperty\(\s*["'`](--[a-z0-9-]+)/giu;
-const styleDeclarationPattern = /(?:@property\s+|^|[\s;{])(--[a-z0-9-]+)\s*(?::|\{)/giu;
-const usagePattern = /var\(\s*(--[a-z0-9-]+)/giu;
+const READ_PATTERN = /(?:var\(\s*|["'`])(--[a-z0-9-]+)/giu;
+const RUNTIME_PROPERTY_PATTERN = /setProperty\(\s*["'`](--[a-z0-9-]+)/giu;
+const STYLE_DECLARATION_PATTERN = /(?:@property\s+|^|[\s;{])(--[a-z0-9-]+)\s*(?::|\{)/giu;
+const USAGE_PATTERN = /var\(\s*(--[a-z0-9-]+)/giu;
 
 export function cssVariableProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const styles = styleSources(sourceTexts);
   const declared = declaredNames(styles, sourceTexts);
   const problems = [...deadTokenProblems(styles, sourceTexts)];
   for (const style of styles) {
-    for (const match of style.text.matchAll(usagePattern)) {
+    for (const match of style.text.matchAll(USAGE_PATTERN)) {
       const [, name = ''] = match;
       if (declared.has(name.toLowerCase())) {
         continue;
@@ -32,7 +32,7 @@ function declaredNames(
 ): ReadonlySet<string> {
   const declared = new Set<string>();
   for (const { text } of styles) {
-    for (const [, name = ''] of text.matchAll(styleDeclarationPattern)) {
+    for (const [, name = ''] of text.matchAll(STYLE_DECLARATION_PATTERN)) {
       declared.add(name.toLowerCase());
     }
   }
@@ -40,7 +40,7 @@ function declaredNames(
     if (!isScriptFile(filePath)) {
       continue;
     }
-    for (const [, name = ''] of text.matchAll(runtimePropertyPattern)) {
+    for (const [, name = ''] of text.matchAll(RUNTIME_PROPERTY_PATTERN)) {
       declared.add(name.toLowerCase());
     }
   }
@@ -53,7 +53,7 @@ function readNames(sourceTexts: ReadonlyArray<SourceText>): ReadonlySet<string> 
     if (isMarkdownFile(filePath) || isTestFile(filePath)) {
       continue;
     }
-    for (const [, name = ''] of text.matchAll(readPattern)) {
+    for (const [, name = ''] of text.matchAll(READ_PATTERN)) {
       read.add(name.toLowerCase());
     }
   }
@@ -71,7 +71,7 @@ function deadTokenProblems(
     if (isTestFile(filePath)) {
       continue;
     }
-    for (const [, declaredName = ''] of text.matchAll(styleDeclarationPattern)) {
+    for (const [, declaredName = ''] of text.matchAll(STYLE_DECLARATION_PATTERN)) {
       const name = declaredName.toLowerCase();
       if (read.has(name) || readPrefixes.some((prefix) => name.startsWith(prefix))) {
         continue;

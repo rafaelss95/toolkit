@@ -6,7 +6,7 @@ import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
 const pictureType = 'image/png';
-const phoneDensityNumber = 3;
+const PHONE_DENSITY_NUMBER = 3;
 const picture = solidImage({ colorBytes: '78285a', heightInPixels: 100, widthInPixels: 200 });
 
 async function openedPage(
@@ -46,7 +46,7 @@ test('an image with fewer than two pixels for each one it shows is blurry', asyn
   const page = await openedPage(
     'img { display: block; } .small { width: 100px; } .large { width: 160px; } .padded { box-sizing: border-box; padding: 10px; width: 120px; } .cover { height: 100px; object-fit: cover; width: 50px; } .contain { height: 100px; object-fit: contain; width: 50px; } .down { height: 400px; object-fit: scale-down; width: 400px; } .own { height: 100px; object-fit: none; width: 50px; } .hidden { display: none; }',
     '<main><img alt="" class="small" src="/gone.png"><img alt="" class="down" sizes="60px" srcset="/figs.png 200w"><img alt="" class="own" src="/kiwis.png"><img alt="" class="small" src="/grapes.png"><img alt="" class="padded" src="/grapes.png"><img alt="" class="contain" src="/grapes.png"><img alt="" class="large" src="/pears.png"><img alt="" class="cover" src="/plums.png"><img alt="" class="large" src="/drawing.svg"><img alt="" class="hidden" src="/pears.png"></main>',
-    phoneDensityNumber,
+    PHONE_DENSITY_NUMBER,
   );
   await expect(imageSharpnessProblems(page)).resolves.toEqual([
     'shows /kiwis.png 50 pixels wide with 1.0 of its pixels in each, and a phone needs 2 to look sharp',

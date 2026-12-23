@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { isRingCut, sideReach } from '#source/pages/ring-reach';
 
-const outlineInPixels = 2;
+const OUTLINE_IN_PIXELS = 2;
 const box = { bottom: 60, left: 10, right: 110, top: 40 };
 const clip = {
   bottom: 100,
@@ -14,7 +14,12 @@ const clip = {
 const ring = { box, clipBoxes: [clip], outlineReach: 4, restingShadow: 'none', shadow: 'none' };
 
 test('a ring reaches as far as its outline or its shadow, side by side', () => {
-  expect(sideReach(outlineInPixels, [])).toEqual({ bottom: 1.5, left: 1.5, right: 1.5, top: 1.5 });
+  expect(sideReach(OUTLINE_IN_PIXELS, [])).toEqual({
+    bottom: 1.5,
+    left: 1.5,
+    right: 1.5,
+    top: 1.5,
+  });
   expect(sideReach(0, ['rgb(255, 0, 0) 0px 0px 0px 3px'])).toEqual({
     bottom: 2.5,
     left: 2.5,

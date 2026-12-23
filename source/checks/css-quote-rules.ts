@@ -2,7 +2,7 @@ import { parse } from 'postcss';
 import { startLineNumber } from '#source/checks/css-tree';
 
 const charsetRuleName = 'charset';
-const stringPattern = /'(?:[^'\\]|\\.)*'|"(?<text>(?:[^"\\]|\\.)*)"/gu;
+const STRING_PATTERN = /'(?:[^'\\]|\\.)*'|"(?<text>(?:[^"\\]|\\.)*)"/gu;
 
 export function cssQuoteProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -15,7 +15,7 @@ export function cssQuoteProblems(filePath: string, style: string): ReadonlyArray
     } else if (node.type === 'rule') {
       ({ selector: text } = node);
     }
-    for (const { 0: quoted, groups } of text.matchAll(stringPattern)) {
+    for (const { 0: quoted, groups } of text.matchAll(STRING_PATTERN)) {
       if (groups?.text == null || groups.text.includes("'")) {
         continue;
       }

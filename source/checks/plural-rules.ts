@@ -2,9 +2,9 @@ import typescript from 'typescript';
 import { measureWords } from '#source/checks/measure-words';
 import { descendants } from '#source/checks/syntax-tree';
 
-const minimumItemCount = 2;
-const measurePattern = /In(?:[A-Z][a-z]+){1,2}$/u;
-const participlePattern = /(?:ed|ing)$/u;
+const MINIMUM_ITEM_COUNT = 2;
+const MEASURE_PATTERN = /In(?:[A-Z][a-z]+){1,2}$/u;
+const PARTICIPLE_PATTERN = /(?:ed|ing)$/u;
 const singularNouns = new Set<string>([
   'building',
   'drawing',
@@ -52,7 +52,7 @@ const collectiveWords = new Set<string>([
   'teeth',
   'women',
 ]);
-const lastWordPattern = /(?:^|[a-z\d_])(?<word>[A-Z]?[a-z]+|[A-Z]+)\d*$/u;
+const LAST_WORD_PATTERN = /(?:^|[a-z\d_])(?<word>[A-Z]?[a-z]+|[A-Z]+)\d*$/u;
 
 export function pluralProblems(
   filePath: string,
@@ -80,7 +80,7 @@ function isCollection(initializer: typescript.Expression): boolean {
   }
   return (
     typescript.isArrayLiteralExpression(current) &&
-    current.elements.length >= minimumItemCount &&
+    current.elements.length >= MINIMUM_ITEM_COUNT &&
     current.elements.every((element) => isNamedItem(element))
   );
 }
@@ -90,18 +90,18 @@ function isNamedItem(element: typescript.Expression): boolean {
 }
 
 function isPlural(name: string): boolean {
-  const word = lastWord(name.replace(measurePattern, ''));
-  const isParticiple = participlePattern.test(word) && !singularNouns.has(word);
+  const word = lastWord(name.replace(MEASURE_PATTERN, ''));
+  const isParticiple = PARTICIPLE_PATTERN.test(word) && !singularNouns.has(word);
   return collectiveWords.has(word) || isParticiple || (word.endsWith('s') && !word.endsWith('ss'));
 }
 
 function lastWord(name: string): string {
-  return (lastWordPattern.exec(name)?.groups?.word ?? name).toLowerCase();
+  return (LAST_WORD_PATTERN.exec(name)?.groups?.word ?? name).toLowerCase();
 }
 
 function numberNamedAsList(node: typescript.Node): string | null {
   const name = numberName(node);
-  if (name == null || measurePattern.test(name)) {
+  if (name == null || MEASURE_PATTERN.test(name)) {
     return null;
   }
   const word = lastWord(name);

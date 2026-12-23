@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 import { installHooks } from '#source/git-hooks';
 import { writeTree } from '#tests/temporary-files';
 
-const ownerExecuteBit = 0o100;
+const OWNER_EXECUTE_BIT = 0o100;
 
 test('the hooks clean the message and check the project before a commit', () => {
   const root = repositoryWith({});
@@ -15,7 +15,7 @@ test('the hooks clean the message and check the project before a commit', () => 
   );
   expect(hookText(root, 'pre-commit')).toBe('#!/bin/sh\nexec node_modules/.bin/toolkit check\n');
   const { mode } = statSync(join(root, '.git/hooks/pre-commit'));
-  expect(mode & ownerExecuteBit).toBe(ownerExecuteBit);
+  expect(mode & OWNER_EXECUTE_BIT).toBe(OWNER_EXECUTE_BIT);
   expect(installHooks(root)).toEqual([]);
 });
 

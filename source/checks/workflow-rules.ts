@@ -2,10 +2,10 @@ import { isWorkflowFile } from '#source/checks/file-kinds';
 
 const allChecksJobName = 'all-checks';
 const draftCondition = 'github.event.pull_request.draft == false';
-const expressionPattern = /\$\{\{.*?\}\}/gu;
-const inlineCodePattern = /^\s*(?:- )?run: (?:[|>]|.*(?:&&|\|\||[;|`]|\$\())/u;
-const jobNamePattern = /^ {2}([a-z0-9-]+):\s*$/u;
-const runStepPattern = /^\s*- run: (npm run [\w:-]+|npm test)\s*$/u;
+const EXPRESSION_PATTERN = /\$\{\{.*?\}\}/gu;
+const INLINE_CODE_PATTERN = /^\s*(?:- )?run: (?:[|>]|.*(?:&&|\|\||[;|`]|\$\())/u;
+const JOB_NAME_PATTERN = /^ {2}([a-z0-9-]+):\s*$/u;
+const RUN_STEP_PATTERN = /^\s*- run: (npm run [\w:-]+|npm test)\s*$/u;
 const setupCommands = new Set<string>(['npm run build']);
 const pullRequestTypes = ['opened', 'ready_for_review', 'reopened', 'synchronize'] as const;
 
@@ -39,7 +39,7 @@ export function workflowProblems(filePath: string, text: string): ReadonlyArray<
 function inlineCodeProblems(filePath: string, text: string): string[] {
   const problems: string[] = [];
   for (const [index, line] of text.split('\n').entries()) {
-    if (!inlineCodePattern.test(line.replaceAll(expressionPattern, ''))) {
+    if (!INLINE_CODE_PATTERN.test(line.replaceAll(EXPRESSION_PATTERN, ''))) {
       continue;
     }
     problems.push(
@@ -69,7 +69,7 @@ function unsortedStepProblems(filePath: string, name: string, body: string): Rea
   const problems: string[] = [];
   let group: string[] = [];
   for (const line of [body.split('\n'), ['']].flat()) {
-    const [, command] = runStepPattern.exec(line) ?? [];
+    const [, command] = RUN_STEP_PATTERN.exec(line) ?? [];
     if (command != null && !setupCommands.has(command)) {
       group.push(command);
       continue;
@@ -87,7 +87,7 @@ function jobBodies(text: string): ReadonlyMap<string, string> {
   const bodies = new Map<string, string>();
   let currentName = '';
   for (const line of jobs.split('\n')) {
-    const [, name] = jobNamePattern.exec(line) ?? [];
+    const [, name] = JOB_NAME_PATTERN.exec(line) ?? [];
     if (name != null) {
       currentName = name;
       bodies.set(name, '');

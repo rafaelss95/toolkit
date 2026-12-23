@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { vi } from 'vitest';
 
-const executableMode = 0o755;
+const EXECUTABLE_MODE = 0o755;
 const logName = 'calls.txt';
 const programFolder = 'programs';
 export const fakeProgramPaths = [logName, programFolder] as const;
@@ -22,7 +22,7 @@ export function useFakePrograms(
     const log = `printf '%s\\n' "${name} $*" >> "${join(root, logName)}"`;
     const path = join(folder, name);
     writeFileSync(path, ['#!/bin/sh', log, ...lines, ''].join('\n'));
-    chmodSync(path, executableMode);
+    chmodSync(path, EXECUTABLE_MODE);
   }
   vi.stubEnv('PATH', `${folder}:${process.env.PATH ?? ''}`);
 }

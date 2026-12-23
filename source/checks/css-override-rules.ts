@@ -7,7 +7,7 @@ import {
   projectCustomMedia,
 } from '#source/checks/media-queries';
 
-const nextDeclarationCount = 1;
+const NEXT_DECLARATION_COUNT = 1;
 const excludedAtRuleNames = new Set<string>(['font-face', 'keyframes']);
 const shorthandPrefixes = [
   ['animation-', 'animation'],
@@ -44,7 +44,7 @@ export function overrideProblems(filePath: string, style: string): ReadonlyArray
   };
   const problems = new Set<string>();
   for (const [index, one] of declarations.entries()) {
-    for (const other of declarations.slice(index + nextDeclarationCount)) {
+    for (const other of declarations.slice(index + NEXT_DECLARATION_COUNT)) {
       if (
         one.source === other.source ||
         !isOverride(one, other) ||
@@ -126,7 +126,7 @@ function selectorShape(selector: string): SelectorShape {
     }
     ancestors.push(node.toString().trim());
   }
-  return { ...compoundShape(nodes.slice(lastCombinator + nextDeclarationCount)), ancestors };
+  return { ...compoundShape(nodes.slice(lastCombinator + NEXT_DECLARATION_COUNT)), ancestors };
 }
 
 function excludedSelectors(node: selectorParser.Pseudo): ReadonlyArray<ReadonlyArray<string>> {

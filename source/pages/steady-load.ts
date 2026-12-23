@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
-const maximumShiftScore = 0.05;
-const scoreDigitCount = 2;
+const MAXIMUM_SHIFT_SCORE = 0.05;
+const SCORE_DIGIT_COUNT = 2;
 
 export async function steadyLoadProblems(
   page: Page,
@@ -17,9 +17,9 @@ export async function steadyLoadProblems(
     (name) =>
       `shows ${name} while it loads and then takes it away, decide from the place where things end`,
   );
-  if (shiftScore > maximumShiftScore) {
+  if (shiftScore > MAXIMUM_SHIFT_SCORE) {
     problems.push(
-      `jumps while it loads, by ${shiftScore.toFixed(scoreDigitCount)} of the screen, and moves ${movedNames.join(', ')}, keep the room of what comes late`,
+      `jumps while it loads, by ${shiftScore.toFixed(SCORE_DIGIT_COUNT)} of the screen, and moves ${movedNames.join(', ')}, keep the room of what comes late`,
     );
   }
   return problems;

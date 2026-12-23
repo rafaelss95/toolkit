@@ -1,6 +1,6 @@
-const lengthPattern = /-?[\d.]+px/gu;
-const layerPattern = /,(?![^(]*\))/u;
-const toleranceInPixels = 0.5;
+const LENGTH_PATTERN = /-?[\d.]+px/gu;
+const LAYER_PATTERN = /,(?![^(]*\))/u;
+const TOLERANCE_IN_PIXELS = 0.5;
 
 export function isRingCut({ box, clipBoxes, outlineReach, restingShadow, shadow }: Ring): boolean {
   const resting = shadowLayers(restingShadow);
@@ -21,7 +21,7 @@ export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): 
       continue;
     }
     const [across = 0, down = 0, blur = 0, spread = 0] = Array.from(
-      layer.match(lengthPattern) ?? [],
+      layer.match(LENGTH_PATTERN) ?? [],
       (length) => Number(length.replace('px', '')),
     );
     const growth = Math.abs(blur) + spread;
@@ -31,10 +31,10 @@ export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): 
     top = Math.max(top, growth - down);
   }
   return {
-    bottom: bottom - toleranceInPixels,
-    left: left - toleranceInPixels,
-    right: right - toleranceInPixels,
-    top: top - toleranceInPixels,
+    bottom: bottom - TOLERANCE_IN_PIXELS,
+    left: left - TOLERANCE_IN_PIXELS,
+    right: right - TOLERANCE_IN_PIXELS,
+    top: top - TOLERANCE_IN_PIXELS,
   };
 }
 
@@ -51,7 +51,7 @@ function isCutDown(clip: ClipBox, box: Edges, reach: Edges): boolean {
 }
 
 function shadowLayers(shadow: string): ReadonlyArray<string> {
-  return shadow === 'none' ? [] : shadow.split(layerPattern).map((layer) => layer.trim());
+  return shadow === 'none' ? [] : shadow.split(LAYER_PATTERN).map((layer) => layer.trim());
 }
 
 export type ClipBox = Edges & ClipSides;

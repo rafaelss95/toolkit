@@ -3,8 +3,8 @@ import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const extraIgnoredNumber = 2;
-const lineLimitCount = 400;
+const EXTRA_IGNORED_NUMBER = 2;
+const LINE_LIMIT_COUNT = 400;
 const magicNumberOptions = {
   detectObjects: false,
   ignore: [-1, 0, 1],
@@ -26,7 +26,7 @@ const validConfiguration = {
   },
   plugins: ['eslint', 'import', 'jest', 'oxc', 'typescript', 'unicorn', 'vitest'],
   rules: Object.fromEntries<unknown>([
-    ['max-lines', ['error', lineLimit(lineLimitCount)]],
+    ['max-lines', ['error', lineLimit(LINE_LIMIT_COUNT)]],
     ['no-magic-numbers', ['error', magicNumberOptions]],
     ['one-var', 'off'],
   ]),
@@ -77,7 +77,7 @@ test('magic numbers stay strict', () => {
   const loose = {
     ...magicNumberOptions,
     detectObjects: true,
-    ignore: [-1, 0, 1, extraIgnoredNumber],
+    ignore: [-1, 0, 1, EXTRA_IGNORED_NUMBER],
     ignoreGlobalValues: true,
   };
   expect(problems(withRule('no-magic-numbers', ['error', loose]))).toEqual([
@@ -95,7 +95,7 @@ test('magic numbers stay strict', () => {
     problems(
       withRule('no-magic-numbers', [
         'error',
-        { ...magicNumberOptions, ignore: [0, 1, extraIgnoredNumber] },
+        { ...magicNumberOptions, ignore: [0, 1, EXTRA_IGNORED_NUMBER] },
       ]),
     ),
   ).toEqual(['.oxlintrc.json no-magic-numbers ignore list must be -1, 0, or 1']);
@@ -106,7 +106,7 @@ test('files stay under the line limit', () => {
     '.oxlintrc.json max-lines must limit files to 400 lines',
     '.oxlintrc.json rule max-lines is off without a reason in docs/lint-exceptions.md',
   ]);
-  const raisedLimit = ['error', lineLimit(lineLimitCount + 1)];
+  const raisedLimit = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
   expect(problems(withRule('max-lines', raisedLimit))).toEqual([
     '.oxlintrc.json max-lines must limit files to 400 lines',
   ]);

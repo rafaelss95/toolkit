@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const executableMode = 0o755;
+const EXECUTABLE_MODE = 0o755;
 const toolkitCommand = 'node_modules/.bin/toolkit';
 const hooks = [
   { name: 'commit-msg', text: `#!/bin/sh\nexec ${toolkitCommand} commit-message "$1"\n` },
@@ -23,7 +23,7 @@ export function installHooks(root: string): ReadonlyArray<string> {
       continue;
     }
     writeFileSync(path, text);
-    chmodSync(path, executableMode);
+    chmodSync(path, EXECUTABLE_MODE);
   }
   return problems;
 }

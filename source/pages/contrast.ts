@@ -4,13 +4,13 @@ import { MissingCanvasError } from '#source/errors/missing-canvas-error';
 import { weakLetterShare } from '#source/pages/contrast-ratio';
 
 const hiddenInk = 'transparent';
-const largeTextContrastRatio = 3;
+const LARGE_TEXT_CONTRAST_RATIO = 3;
 const markerInk = 'rgb(255 0 255)';
-const maximumWeakShareRatio = 0.02;
+const MAXIMUM_WEAK_SHARE_RATIO = 0.02;
 const measuredAttributeName = 'data-toolkit-measured';
 const overlayAttributeName = 'data-toolkit-overlay';
-const percentPerShare = 100;
-const textContrastRatio = 4.5;
+const PERCENT_PER_SHARE = 100;
+const TEXT_CONTRAST_RATIO = 4.5;
 
 export async function contrastProblem(page: Page, selector: string): Promise<string | null> {
   const text = page.locator(selector).first();
@@ -27,13 +27,13 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
     return null;
   }
   await text.evaluate(markOverlays, overlayAttributeName);
-  const requiredRatio = isLarge ? largeTextContrastRatio : textContrastRatio;
+  const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
   const marked = await paintedLetters(text, markerInk);
   const hidden = await paintedLetters(text, hiddenInk);
   const backgrounds = await page.evaluate(letterBackgrounds, { hidden, marked });
   const weakShare = weakLetterShare(backgrounds, ink, requiredRatio);
-  return weakShare > maximumWeakShareRatio
-    ? `${selector} has ${String(Math.round(weakShare * percentPerShare))}% of its letters under a contrast of ${String(requiredRatio)} with the picture behind them`
+  return weakShare > MAXIMUM_WEAK_SHARE_RATIO
+    ? `${selector} has ${String(Math.round(weakShare * PERCENT_PER_SHARE))}% of its letters under a contrast of ${String(requiredRatio)} with the picture behind them`
     : null;
 }
 

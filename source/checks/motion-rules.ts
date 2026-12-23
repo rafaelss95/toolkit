@@ -16,9 +16,9 @@ const motionProperties = new Set<string>([
   'transition',
   'transition-property',
 ]);
-const negationPattern = /\bnot\b/iu;
-const movementAllowedPattern = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
-const reducedMotionPattern = /\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/iu;
+const NEGATION_PATTERN = /\bnot\b/iu;
+const MOVEMENT_ALLOWED_PATTERN = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
+const REDUCED_MOTION_PATTERN = /\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/iu;
 const stillTransitionProperties = new Set<string>([
   'background-color',
   'border-color',
@@ -31,7 +31,7 @@ const stillTransitionProperties = new Set<string>([
   'text-decoration-color',
 ]);
 const stillValue = 'none';
-const timingPattern =
+const TIMING_PATTERN =
   /\(|^(?:[-+]?[\d.]|(?:allow-discrete|ease|ease-in|ease-in-out|ease-out|linear|normal|step-end|step-start)$)/iu;
 
 export function fadeProblems(filePath: string, style: string): ReadonlyArray<string> {
@@ -66,7 +66,7 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
       }
     }
     if (
-      !conditions.some((condition) => everyQueryNeeds(condition, movementAllowedPattern)) &&
+      !conditions.some((condition) => everyQueryNeeds(condition, MOVEMENT_ALLOWED_PATTERN)) &&
       isMotion(declaration)
     ) {
       moving.push(declaration);
@@ -101,13 +101,13 @@ function isMotion({ prop, value }: Declaration): boolean {
     return splitTopLevel(value).some((part) => !isFade(part));
   }
   return splitTopLevel(value).some((part) => {
-    const property = list.space(part).find((word) => !timingPattern.test(word)) ?? 'all';
+    const property = list.space(part).find((word) => !TIMING_PATTERN.test(word)) ?? 'all';
     return !stillTransitionProperties.has(property);
   });
 }
 
 function isReducedMotion(condition: string): boolean {
-  return reducedMotionPattern.test(condition) && !negationPattern.test(condition);
+  return REDUCED_MOTION_PATTERN.test(condition) && !NEGATION_PATTERN.test(condition);
 }
 
 function selectorKey(property: string, selector: string): string {
