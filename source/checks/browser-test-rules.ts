@@ -1,6 +1,6 @@
 import { isBrowserTestFile } from '#source/checks/file-kinds';
 
-const EVALUATE_SOURCE_WINDOW_LENGTH = 4000;
+const evaluateSourceWindowLength = 4000;
 const layoutActions = [
   'classList',
   'click(',
@@ -57,7 +57,7 @@ function braceBody(text: string, open: number): string {
 }
 
 function evaluateSlice(text: string, start: number): string {
-  const end = Math.min(text.length, start + EVALUATE_SOURCE_WINDOW_LENGTH);
+  const end = Math.min(text.length, start + evaluateSourceWindowLength);
   let depth = 0;
   for (let index = text.indexOf('(', start); index !== -1 && index < end; index += 1) {
     const character = text.charAt(index);

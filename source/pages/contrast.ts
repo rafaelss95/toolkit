@@ -3,14 +3,14 @@ import type { LetterBackground, TextInk } from '#source/pages/contrast-ratio';
 import { MissingCanvasError } from '#source/errors/missing-canvas-error';
 import { weakLetterShare } from '#source/pages/contrast-ratio';
 
-const HIDDEN_INK = 'transparent';
-const LARGE_TEXT_CONTRAST_RATIO = 3;
-const MARKER_INK = 'rgb(255 0 255)';
-const MAXIMUM_WEAK_SHARE_RATIO = 0.02;
-const MEASURED_ATTRIBUTE_NAME = 'data-toolkit-measured';
-const OVERLAY_ATTRIBUTE_NAME = 'data-toolkit-overlay';
-const PERCENT_PER_SHARE = 100;
-const TEXT_CONTRAST_RATIO = 4.5;
+const hiddenInk = 'transparent';
+const largeTextContrastRatio = 3;
+const markerInk = 'rgb(255 0 255)';
+const maximumWeakShareRatio = 0.02;
+const measuredAttributeName = 'data-toolkit-measured';
+const overlayAttributeName = 'data-toolkit-overlay';
+const percentPerShare = 100;
+const textContrastRatio = 4.5;
 
 export async function contrastProblem(page: Page, selector: string): Promise<string | null> {
   const text = page.locator(selector).first();
@@ -26,28 +26,28 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
   if (ink.alpha === 0) {
     return null;
   }
-  await text.evaluate(markOverlays, OVERLAY_ATTRIBUTE_NAME);
-  const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
-  const marked = await paintedLetters(text, MARKER_INK);
-  const hidden = await paintedLetters(text, HIDDEN_INK);
+  await text.evaluate(markOverlays, overlayAttributeName);
+  const requiredRatio = isLarge ? largeTextContrastRatio : textContrastRatio;
+  const marked = await paintedLetters(text, markerInk);
+  const hidden = await paintedLetters(text, hiddenInk);
   const backgrounds = await page.evaluate(letterBackgrounds, { hidden, marked });
   const weakShare = weakLetterShare(backgrounds, ink, requiredRatio);
-  return weakShare > MAXIMUM_WEAK_SHARE_RATIO
-    ? `${selector} has ${String(Math.round(weakShare * PERCENT_PER_SHARE))}% of its letters under a contrast of ${String(requiredRatio)} with the picture behind them`
+  return weakShare > maximumWeakShareRatio
+    ? `${selector} has ${String(Math.round(weakShare * percentPerShare))}% of its letters under a contrast of ${String(requiredRatio)} with the picture behind them`
     : null;
 }
 
 async function paintedLetters(text: Locator, letterInk: string): Promise<string> {
   await text.evaluate((element, name) => {
     element.setAttribute(name, '');
-  }, MEASURED_ATTRIBUTE_NAME);
+  }, measuredAttributeName);
   const image = await text.screenshot({
     animations: 'disabled',
-    style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; } [${OVERLAY_ATTRIBUTE_NAME}] { visibility: hidden !important; }`,
+    style: `[${measuredAttributeName}] { color: ${letterInk} !important; transition: none !important; } [${overlayAttributeName}] { visibility: hidden !important; }`,
   });
   await text.evaluate((element, name) => {
     element.removeAttribute(name);
-  }, MEASURED_ATTRIBUTE_NAME);
+  }, measuredAttributeName);
   return `data:image/png;base64,${image.toString('base64')}`;
 }
 

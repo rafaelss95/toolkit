@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { visitEveryScreen } from '#source/pages/page-scroll';
 
-const REQUIRED_DENSITY_NUMBER = 2;
-const TOLERANCE_RATIO = 0.98;
+const requiredDensityNumber = 2;
+const toleranceRatio = 0.98;
 
 export async function hiddenImageProblems(page: Page): Promise<ReadonlyArray<string>> {
   const paths = await page.evaluate(hiddenDownloads);
@@ -18,12 +18,12 @@ export async function imageSharpnessProblems(page: Page): Promise<ReadonlyArray<
   const problems = new Set<string>();
   for (const image of images) {
     const density = densityOf(image);
-    if (density >= REQUIRED_DENSITY_NUMBER * TOLERANCE_RATIO) {
+    if (density >= requiredDensityNumber * toleranceRatio) {
       continue;
     }
     const { path, widthInPixels } = image;
     problems.add(
-      `shows ${path} ${String(Math.round(widthInPixels))} pixels wide with ${density.toFixed(1)} of its pixels in each, and a phone needs ${String(REQUIRED_DENSITY_NUMBER)} to look sharp`,
+      `shows ${path} ${String(Math.round(widthInPixels))} pixels wide with ${density.toFixed(1)} of its pixels in each, and a phone needs ${String(requiredDensityNumber)} to look sharp`,
     );
   }
   return [...problems];

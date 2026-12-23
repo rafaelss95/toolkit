@@ -1,6 +1,6 @@
-const EXPRESSION_TEXT = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
-const VALUE_TEXT = `"[^"]*"|'[^']*'|${EXPRESSION_TEXT}`;
-export const ATTRIBUTE_VALUE_PATTERN = new RegExp(VALUE_TEXT, 'gu');
+const expressionText = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+const valueText = `"[^"]*"|'[^']*'|${expressionText}`;
+export const attributeValuePattern = new RegExp(valueText, 'gu');
 const voidNames = new Set<string>([
   'area',
   'base',
@@ -16,13 +16,13 @@ const voidNames = new Set<string>([
   'track',
   'wbr',
 ]);
-const OPENING_TAG_PATTERN = new RegExp(
-  `<(?<name>[A-Za-z][\\w.-]*)\\b(?:${VALUE_TEXT}|[^"'{}>])*>`,
+const openingTagPattern = new RegExp(
+  `<(?<name>[A-Za-z][\\w.-]*)\\b(?:${valueText}|[^"'{}>])*>`,
   'gu',
 );
 
 export function markupTags(text: string): ReadonlyArray<MarkupTag> {
-  return Array.from(text.matchAll(OPENING_TAG_PATTERN), ({ 0: tag, groups, index }) => ({
+  return Array.from(text.matchAll(openingTagPattern), ({ 0: tag, groups, index }) => ({
     end: index + tag.length,
     name: groups?.name ?? '',
     start: index,
@@ -34,7 +34,7 @@ export function tagContent(text: string, { end, name, text: tag }: MarkupTag): s
   if (tag.endsWith('/>') || voidNames.has(name)) {
     return null;
   }
-  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${VALUE_TEXT}|[^"'{}>])*>`, 'giu');
+  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'giu');
   samePattern.lastIndex = end;
   let depth = 1;
   for (const { 0: other, 1: slash = '', index } of text.matchAll(samePattern)) {

@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { enlargeLetters } from '#source/pages/letter-size';
 import { settle } from '#source/pages/page-scroll';
 
-const LARGE_LETTERS_RATIO = 2;
-const TOLERANCE_IN_PIXELS = 1;
+const largeLettersRatio = 2;
+const allowedOverflowInPixels = 1;
 const screens = [{ width: 360 }, { width: 700 }, { width: 1440 }] as const;
 
 export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -12,11 +12,11 @@ export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<st
     await page.setViewportSize({ height: 740, width });
     await page.reload();
     await settle(page);
-    await page.evaluate(markLeavingParts, TOLERANCE_IN_PIXELS);
+    await page.evaluate(markLeavingParts, allowedOverflowInPixels);
     await page.evaluate(leavingNames);
-    await enlargeLetters(page, LARGE_LETTERS_RATIO);
+    await enlargeLetters(page, largeLettersRatio);
     await settle(page);
-    await page.evaluate(markLeavingParts, TOLERANCE_IN_PIXELS);
+    await page.evaluate(markLeavingParts, allowedOverflowInPixels);
     for (const name of await page.evaluate(leavingNames)) {
       problems.push(
         `"${name}" leaves the screen with letters twice as large at ${String(width)} pixels`,

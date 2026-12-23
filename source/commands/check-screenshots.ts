@@ -3,14 +3,14 @@ import { configuration, lockedSecretProblems } from '#source/configuration';
 import { launchBrowser } from '#source/pages/page-browser';
 import {
   hasSavedScreenshots,
-  SCREENSHOT_FOLDER,
+  screenshotFolder,
   screenshotProblems,
   updateScreenshots,
 } from '#source/pages/screenshots';
 import { startPreviewServer } from '#source/preview-server';
 
-const PICTURE_PLATFORM = 'linux';
-const PREVIEW_PORT_NUMBER = 4331;
+const picturePlatform = 'linux';
+const previewPortNumber = 4331;
 const isUpdate = process.argv.includes('--update');
 const root = process.cwd();
 
@@ -31,7 +31,7 @@ async function comparedSite(siteAddress: string): Promise<ReadonlyArray<string>>
 }
 
 async function runOnPreview(): Promise<ReadonlyArray<string>> {
-  const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
+  const server = await startPreviewServer(previewPortNumber);
   try {
     return server.isReady
       ? await comparedSite(server.address)
@@ -46,9 +46,9 @@ if (lockedProblems.length > 0) {
   process.exitCode = reportProblems(lockedProblems);
 } else if (!isUpdate && !hasSavedScreenshots(root)) {
   process.stdout.write(
-    `there is no picture in ${SCREENSHOT_FOLDER} yet, toolkit screenshots --update takes the first ones\n`,
+    `there is no picture in ${screenshotFolder} yet, toolkit screenshots --update takes the first ones\n`,
   );
-} else if (process.platform === PICTURE_PLATFORM) {
+} else if (process.platform === picturePlatform) {
   process.exitCode = reportProblems(await runOnPreview());
 } else {
   process.exitCode = reportProblems([

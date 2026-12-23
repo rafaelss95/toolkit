@@ -1,11 +1,11 @@
 import { extname } from 'node:path';
 import { isImageFile } from '#source/checks/file-kinds';
 
-const ASSET_FOLDER = 'src/assets/';
-const REGULAR_EXPRESSION_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu;
+const assetFolder = 'src/assets/';
+const regularExpressionCharacters = /[$()*+.?[\\\]^{|}]/gu;
 
 export function isBuiltImageAsset(filePath: string): boolean {
-  return filePath.startsWith(ASSET_FOLDER) && isImageFile(filePath);
+  return filePath.startsWith(assetFolder) && isImageFile(filePath);
 }
 
 export function unshownAssetProblems(
@@ -29,6 +29,6 @@ export function unshownAssetProblems(
 function builtFilePattern(assetPath: string): RegExp {
   const fileName = assetPath.slice(assetPath.lastIndexOf('/') + 1);
   const baseName = fileName.slice(0, -extname(fileName).length);
-  const escaped = baseName.replaceAll(REGULAR_EXPRESSION_CHARACTERS, String.raw`\$&`);
+  const escaped = baseName.replaceAll(regularExpressionCharacters, String.raw`\$&`);
   return new RegExp(`/_astro/${escaped}\\.[\\w-]+\\.\\w+`, 'u');
 }

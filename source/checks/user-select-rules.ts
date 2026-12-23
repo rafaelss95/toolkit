@@ -2,22 +2,22 @@ import type { ChildNode } from 'postcss';
 import { parse } from 'postcss';
 import { startLineNumber } from '#source/checks/css-tree';
 
-const PROPERTY = 'user-select';
-const SAFARI_PROPERTY = '-webkit-user-select';
+const property = 'user-select';
+const safariProperty = '-webkit-user-select';
 
 export function userSelectProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  parse(style).walkDecls(PROPERTY, (declaration) => {
+  parse(style).walkDecls(property, (declaration) => {
     const siblings: ReadonlyArray<ChildNode> = declaration.parent?.nodes ?? [];
     const hasSafariTwin = siblings.some(
       (node) =>
-        node.type === 'decl' && node.prop === SAFARI_PROPERTY && node.value === declaration.value,
+        node.type === 'decl' && node.prop === safariProperty && node.value === declaration.value,
     );
     if (hasSafariTwin) {
       return;
     }
     problems.push(
-      `${filePath}:${String(startLineNumber(declaration))} sets ${PROPERTY} without ${SAFARI_PROPERTY}: ${declaration.value} beside it, which Safari needs`,
+      `${filePath}:${String(startLineNumber(declaration))} sets ${property} without ${safariProperty}: ${declaration.value} beside it, which Safari needs`,
     );
   });
   return problems;

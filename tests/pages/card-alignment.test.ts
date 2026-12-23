@@ -3,14 +3,14 @@ import type { CardBox } from '#source/pages/card-alignment';
 import { cardAlignmentProblems, misalignedColumns } from '#source/pages/card-alignment';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const CARD_STYLE =
+const cardStyle =
   'section { display: flex; gap: 16px; padding: 8px; } .card { background: silver; border-radius: 16px; box-sizing: border-box; flex: 1 0 150px; padding: 16px; }';
 
 test('cards side by side line up at every width', async () => {
-  const aligned = await fixturePage(CARD_STYLE, twoCards('same'));
+  const aligned = await fixturePage(cardStyle, twoCards('same'));
   await expect(cardAlignmentProblems(aligned)).resolves.toEqual([]);
   const shifted = await fixturePage(
-    `${CARD_STYLE} @media (min-width: 1300px) { .lower { margin-top: 12px; } }`,
+    `${cardStyle} @media (min-width: 1300px) { .lower { margin-top: 12px; } }`,
     twoCards('lower'),
   );
   await expect(cardAlignmentProblems(shifted)).resolves.toEqual([
@@ -20,7 +20,7 @@ test('cards side by side line up at every width', async () => {
 
 test('a decorative card and a small badge never count', async () => {
   const page = await fixturePage(
-    CARD_STYLE,
+    cardStyle,
     '<main><section><div class="card" style="height: 200px"></div><div aria-hidden="true"><div class="card" style="height: 150px"></div></div><span class="card" style="flex: none; height: 40px"></span></section></main>',
   );
   await expect(cardAlignmentProblems(page)).resolves.toEqual([]);

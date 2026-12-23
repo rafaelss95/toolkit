@@ -3,8 +3,8 @@ import { isBrowserStorageFile, relativePath } from '#source/checks/file-kinds';
 import { scriptTexts, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const SITE_FOLDER = 'src/';
-const STORAGE_NAME = 'localStorage';
+const siteFolder = 'src/';
+const storageName = 'localStorage';
 
 export function browserStorageProblems(
   root: string,
@@ -12,18 +12,18 @@ export function browserStorageProblems(
   text: string,
 ): ReadonlyArray<string> {
   const path = relativePath(root, filePath);
-  if (!path.startsWith(SITE_FOLDER) || isBrowserStorageFile(path)) {
+  if (!path.startsWith(siteFolder) || isBrowserStorageFile(path)) {
     return [];
   }
   return scriptTexts(path, text).some((script) =>
     isStorageRead(parsedSource(path, script.text, script.kind)),
   )
-    ? [`${path} uses ${STORAGE_NAME}, go through ${configuration().browserStorageFile}`]
+    ? [`${path} uses ${storageName}, go through ${configuration().browserStorageFile}`]
     : [];
 }
 
 function isStorageRead(node: typescript.Node): boolean {
-  if (typescript.isIdentifier(node) && node.text === STORAGE_NAME) {
+  if (typescript.isIdentifier(node) && node.text === storageName) {
     return true;
   }
   return typescript.forEachChild(node, isStorageRead) ?? false;

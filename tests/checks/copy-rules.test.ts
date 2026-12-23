@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { copyProblems } from '#source/checks/copy-rules';
 import { defaultConfiguration } from '#source/configuration';
 
-const ROOT = '/repository';
+const root = '/repository';
 const copyText = [
   'export const copy = {',
   "  pages: { home: { title: 'Site Exemplo' } },",
@@ -32,7 +32,7 @@ test('visitor copy keys are English camelCase, referenced, and free of icons', (
     file('src/scripts/tower.ts', 'show(copy.text.towerLabel);\nshow(copy.text.badgeLabel);\n'),
     file('tests/stone.test.ts', 'show(copy.text.stoneLabel);\n'),
   ];
-  expect(copyProblems(ROOT, sourceTexts)).toEqual([
+  expect(copyProblems(root, sourceTexts)).toEqual([
     'source/copy.ts text key lights_label must be English camelCase',
     'source/copy.ts has unreferenced text key stoneLabel',
     'source/copy.ts is missing text key badgeLabel referenced in src/components/Grape.astro, src/scripts/tower.ts',
@@ -58,7 +58,7 @@ test('copy text is not concatenated or interpolated', () => {
     file('src/scripts/template.ts', `${template}\n`),
     file('src/components/Heading.astro', astro),
   ];
-  expect(copyProblems(ROOT, sourceTexts)).toEqual([
+  expect(copyProblems(root, sourceTexts)).toEqual([
     'src/scripts/plus.ts:1 composes copy text, use a source/copy.ts function that takes the value',
     'src/scripts/template.ts:1 composes copy text, use a source/copy.ts function that takes the value',
     'src/components/Heading.astro:2 composes copy text, use a source/copy.ts function that takes the value',
@@ -96,7 +96,7 @@ test('brochure copy keys count as copy and are checked the same way', () => {
     ...defaultConfiguration(),
     copyObjects: ['brochureCopy', 'copy'],
   };
-  expect(copyProblems(ROOT, sourceTexts, brochureConfiguration)).toEqual([
+  expect(copyProblems(root, sourceTexts, brochureConfiguration)).toEqual([
     'brochure/build/cover.ts:2 composes copy text, use a source/copy.ts function that takes the value',
     'source/copy.ts is missing text key backTitle referenced in src/scripts/grape.ts',
   ]);
@@ -115,7 +115,7 @@ test('copy text keeps no placeholders for values', () => {
     file('source/copy.ts', placeholderCopyText),
     file('src/scripts/grape.ts', 'show(copy.text.grapeHeading);\n'),
   ];
-  expect(copyProblems(ROOT, sourceTexts)).toEqual([
+  expect(copyProblems(root, sourceTexts)).toEqual([
     'source/copy.ts text key grapeHeading has a placeholder, use a function that takes the value',
   ]);
 });
@@ -132,13 +132,13 @@ test('a count in the copy agrees with its words', () => {
     file('source/copy.ts', countCopyText),
     file('src/scripts/grape.ts', 'show(grapeCountText(2));\n'),
   ];
-  expect(copyProblems(ROOT, sourceTexts)).toEqual([
+  expect(copyProblems(root, sourceTexts)).toEqual([
     'source/copy.ts writes grapeCount with String(), use countedText or countForm of @rafaelss95/toolkit/counted-text, so the words agree with the count',
   ]);
 });
 
 function file(path: string, text: string): SourceTextFixture {
-  return { filePath: join(ROOT, path), text };
+  return { filePath: join(root, path), text };
 }
 
 type SourceTextFixture = { filePath: string; text: string };

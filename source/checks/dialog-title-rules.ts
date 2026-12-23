@@ -5,13 +5,13 @@ import { markupTags, tagContent } from '#source/checks/markup-tags';
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const DIALOG_NAME_PATTERN = /dialog$/iu;
-const DIALOG_ROLE_PATTERN = /\srole="(?:alert)?dialog"/u;
-const HEADING_PATTERN = /<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
-const QUESTION_MARK = '?';
-const TITLE_ATTRIBUTE_PATTERN =
+const dialogNamePattern = /dialog$/iu;
+const dialogRolePattern = /\srole="(?:alert)?dialog"/u;
+const headingPattern = /<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
+const questionMark = '?';
+const titleAttributePattern =
   /<\w*Dialog\b[^>]*?\b(?:heading|title)=\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
-const TITLE_KEY_PATTERN = /(?:dialog|modal)\w*(?:heading|title)$/iu;
+const titleKeyPattern = /(?:dialog|modal)\w*(?:heading|title)$/iu;
 
 export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const copyFile = sourceTexts.find(({ filePath }) => isCopyFile(filePath));
@@ -19,14 +19,14 @@ export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
     return [];
   }
   const questionKeys = new Set(questionTextKeys(copyFile));
-  const titleKeys = new Set([...questionKeys].filter((key) => TITLE_KEY_PATTERN.test(key)));
+  const titleKeys = new Set([...questionKeys].filter((key) => titleKeyPattern.test(key)));
   for (const { filePath, text } of sourceTexts) {
     if (!isMarkupFile(filePath)) {
       continue;
     }
     const titles = [
-      [...dialogContent(text).matchAll(HEADING_PATTERN)],
-      [...text.matchAll(TITLE_ATTRIBUTE_PATTERN)],
+      [...dialogContent(text).matchAll(headingPattern)],
+      [...text.matchAll(titleAttributePattern)],
     ].flat();
     for (const { groups } of titles) {
       const key = groups?.key ?? '';
@@ -46,7 +46,7 @@ export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): Rea
 function dialogContent(text: string): string {
   return markupTags(text)
     .flatMap((tag) =>
-      DIALOG_NAME_PATTERN.test(tag.name) || DIALOG_ROLE_PATTERN.test(tag.text)
+      dialogNamePattern.test(tag.name) || dialogRolePattern.test(tag.text)
         ? [tagContent(text, tag) ?? '']
         : [],
     )
@@ -58,7 +58,7 @@ function questionTextKeys({ filePath, text }: SourceText): ReadonlyArray<string>
     typescript.isPropertyAssignment(node) &&
     typescript.isIdentifier(node.name) &&
     typescript.isStringLiteralLike(node.initializer) &&
-    node.initializer.text.trim().endsWith(QUESTION_MARK)
+    node.initializer.text.trim().endsWith(questionMark)
       ? [node.name.text]
       : [],
   );

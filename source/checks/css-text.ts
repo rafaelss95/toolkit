@@ -1,7 +1,7 @@
-const COMMENT_MARK_LENGTH = 2;
-const ESCAPED_PAIR_LENGTH = 2;
-const INNERMOST_GROUP_PATTERN = /\([^()]*\)/gu;
-export const LENGTH_PATTERN = /(?<![\w.-])-?\d*\.?\d+(?:em|px|rem)\b/u;
+const commentMarkLength = 2;
+const escapedPairLength = 2;
+const innermostGroupPattern = /\([^()]*\)/gu;
+export const lengthPattern = /(?<![\w.-])-?\d*\.?\d+(?:em|px|rem)\b/u;
 
 export function blankedStrings(text: string): string {
   let result = '';
@@ -100,8 +100,8 @@ export function skipGap(text: string, index: number, end: number): number {
     if (!text.startsWith('/*', cursor)) {
       break;
     }
-    const commentEnd = text.indexOf('*/', cursor + COMMENT_MARK_LENGTH);
-    cursor = commentEnd === -1 ? end : commentEnd + COMMENT_MARK_LENGTH;
+    const commentEnd = text.indexOf('*/', cursor + commentMarkLength);
+    cursor = commentEnd === -1 ? end : commentEnd + commentMarkLength;
   }
   return cursor;
 }
@@ -132,8 +132,8 @@ export function withoutComments(text: string): string {
 
 function skippedQuoteOrComment(text: string, index: number, end: number): number {
   if (text.startsWith('/*', index)) {
-    const commentEnd = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
-    return commentEnd === -1 ? end : commentEnd + COMMENT_MARK_LENGTH;
+    const commentEnd = text.indexOf('*/', index + commentMarkLength);
+    return commentEnd === -1 ? end : commentEnd + commentMarkLength;
   }
   const quote = text.charAt(index);
   if (quote !== '"' && quote !== "'") {
@@ -141,15 +141,15 @@ function skippedQuoteOrComment(text: string, index: number, end: number): number
   }
   let cursor = index + 1;
   while (cursor < end && text.charAt(cursor) !== quote) {
-    cursor += text.charAt(cursor) === '\\' ? ESCAPED_PAIR_LENGTH : 1;
+    cursor += text.charAt(cursor) === '\\' ? escapedPairLength : 1;
   }
   return Math.min(cursor + 1, end);
 }
 
 function topLevelValue(value: string): string {
   let current = value;
-  while (INNERMOST_GROUP_PATTERN.test(current)) {
-    current = current.replaceAll(INNERMOST_GROUP_PATTERN, '');
+  while (innermostGroupPattern.test(current)) {
+    current = current.replaceAll(innermostGroupPattern, '');
   }
   return current;
 }

@@ -6,13 +6,13 @@ import { join } from 'node:path';
 import { reportProblems } from '#source/checks/report';
 import { DownloadError } from '#source/errors/download-error';
 
-const GITLEAKS_VERSION = '8.30.1';
-const ARCHIVE_NAME = `gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz`;
-const CHECKSUMS_NAME = `gitleaks_${GITLEAKS_VERSION}_checksums.txt`;
-const RELEASE_ADDRESS = `https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}`;
+const gitleaksVersion = '8.30.1';
+const archiveName = `gitleaks_${gitleaksVersion}_linux_x64.tar.gz`;
+const checksumsName = `gitleaks_${gitleaksVersion}_checksums.txt`;
+const releaseAddress = `https://github.com/gitleaks/gitleaks/releases/download/v${gitleaksVersion}`;
 
 async function download(name: string): Promise<Buffer> {
-  const response = await fetch(`${RELEASE_ADDRESS}/${name}`);
+  const response = await fetch(`${releaseAddress}/${name}`);
   if (!response.ok) {
     throw new DownloadError(name, response.status);
   }
@@ -26,10 +26,10 @@ function run(program: string, parameters: ReadonlyArray<string>, folder: string)
 
 function scan(archive: Buffer): number {
   const folder = mkdtempSync(join(tmpdir(), 'gitleaks-'));
-  writeFileSync(join(folder, ARCHIVE_NAME), archive);
+  writeFileSync(join(folder, archiveName), archive);
   const extractExitCode = run(
     'tar',
-    ['--extract', '--file', ARCHIVE_NAME, '--gzip', 'gitleaks'],
+    ['--extract', '--file', archiveName, '--gzip', 'gitleaks'],
     folder,
   );
   return extractExitCode === 0
@@ -37,9 +37,9 @@ function scan(archive: Buffer): number {
     : extractExitCode;
 }
 
-const checksums = await download(CHECKSUMS_NAME);
-const archive = await download(ARCHIVE_NAME);
+const checksums = await download(checksumsName);
+const archive = await download(archiveName);
 const digest = createHash('sha256').update(archive).digest('hex');
-process.exitCode = checksums.toString('utf8').split('\n').includes(`${digest}  ${ARCHIVE_NAME}`)
+process.exitCode = checksums.toString('utf8').split('\n').includes(`${digest}  ${archiveName}`)
   ? scan(archive)
-  : reportProblems([`${ARCHIVE_NAME} does not match the checksums of its release`]);
+  : reportProblems([`${archiveName} does not match the checksums of its release`]);

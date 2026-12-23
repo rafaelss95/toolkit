@@ -3,7 +3,7 @@ import selectorParser from 'postcss-selector-parser';
 import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
-const CONDITIONAL_AT_RULE_PATTERN = /^@(?:container|media|supports)\b/u;
+const conditionalAtRulePattern = /^@(?:container|media|supports)\b/u;
 
 export function ruleOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
   return blockProblems(filePath, text, { end: text.length, isTopLevel: true, start: 0 });
@@ -29,7 +29,7 @@ function blockProblems(filePath: string, text: string, block: Block): ReadonlyAr
     cursor = close + 1;
     problems.push(...headerProblems(filePath, header, order, block.isTopLevel));
     order = orderAfterHeader(order, header, block.isTopLevel);
-    if (header.startsWith('@') && !CONDITIONAL_AT_RULE_PATTERN.test(header)) {
+    if (header.startsWith('@') && !conditionalAtRulePattern.test(header)) {
       continue;
     }
     problems.push(
@@ -45,7 +45,7 @@ function headerProblems(
   order: OrderState,
   isTopLevel: boolean,
 ): ReadonlyArray<string> {
-  if (CONDITIONAL_AT_RULE_PATTERN.test(header) && isTopLevel) {
+  if (conditionalAtRulePattern.test(header) && isTopLevel) {
     return [`${filePath} has a top-level ${header}, nest it in the rule it changes`];
   }
   const problems: string[] = [];
@@ -66,7 +66,7 @@ function headerProblems(
 }
 
 function orderAfterHeader(order: OrderState, header: string, isTopLevel: boolean): OrderState {
-  if (CONDITIONAL_AT_RULE_PATTERN.test(header) && isTopLevel) {
+  if (conditionalAtRulePattern.test(header) && isTopLevel) {
     return order;
   }
   return header.startsWith('@') ? { ...order, atRule: header } : { ...order, selector: header };

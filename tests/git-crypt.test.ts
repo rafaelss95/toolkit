@@ -8,8 +8,8 @@ import { PlainFileError } from '#source/errors/plain-file-error';
 import { WrongKeyError } from '#source/errors/wrong-key-error';
 import { decryptedFile, encryptedFile, gitCryptKey, isEncryptedFile } from '#source/git-crypt';
 
-const KEY_VERSION_INDEX = 12;
-const TRUNCATED_KEY_LENGTH = 40;
+const keyVersionIndex = 12;
+const truncatedKeyLength = 40;
 const fixtureFolder = join(import.meta.dirname, 'fixtures', 'git-crypt');
 const key = gitCryptKey(readFileSync(join(fixtureFolder, 'test.key')));
 const encrypted = readFileSync(join(fixtureFolder, 'grapes.encrypted'));
@@ -36,8 +36,8 @@ test('refuses a plain file and a file of another key', () => {
 test('refuses a key file of another format', () => {
   expect(() => gitCryptKey(Buffer.from('pears'))).toThrow(KeyHeaderError);
   const otherVersion = Buffer.from(readFileSync(join(fixtureFolder, 'test.key')));
-  otherVersion.writeUInt32BE(1, KEY_VERSION_INDEX);
+  otherVersion.writeUInt32BE(1, keyVersionIndex);
   expect(() => gitCryptKey(otherVersion)).toThrow(KeyFormatError);
-  const truncated = readFileSync(join(fixtureFolder, 'test.key')).subarray(0, TRUNCATED_KEY_LENGTH);
+  const truncated = readFileSync(join(fixtureFolder, 'test.key')).subarray(0, truncatedKeyLength);
   expect(() => gitCryptKey(truncated)).toThrow(IncompleteKeyError);
 });

@@ -11,7 +11,7 @@ import { hasSameLook, isPictureFile } from '#source/generated-looks';
 import { runPackageScript } from '#source/package-scripts';
 import { runCommand } from '#source/shell';
 
-const MAXIMUM_PASS_COUNT = 3;
+const maximumPassCount = 3;
 const baseRef = process.env.GENERATED_BASE_REF ?? 'origin/main';
 const isCheck = process.argv.includes('--check');
 const { generatedFiles: outputs } = configuration();
@@ -40,7 +40,7 @@ function keepCommittedLooks(): void {
   }
 }
 
-for (let passNumber = 1; passNumber <= MAXIMUM_PASS_COUNT; passNumber += 1) {
+for (let passNumber = 1; passNumber <= maximumPassCount; passNumber += 1) {
   const ranAgain = outputs.filter((output) => hasRunAgain(output));
   if (ranAgain.length === 0) {
     break;

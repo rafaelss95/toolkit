@@ -1,11 +1,11 @@
 import { isMarkupFile, isTsxFile } from '#source/checks/file-kinds';
-import { ATTRIBUTE_VALUE_PATTERN, markupTags } from '#source/checks/markup-tags';
+import { attributeValuePattern, markupTags } from '#source/checks/markup-tags';
 
-const ALWAYS_ENABLED_PATTERN =
+const alwaysEnabledPattern =
   /\s(?:aria-disabled=(?:"false"|'false')|(?:aria-)?disabled=\{\s*false\s*\})/gu;
-const DISABLED_PATTERN = /\s(?:aria-)?disabled(?=[\s=/>])/u;
-const SUBMIT_PATTERN = /\btype=(?:"submit"|'submit'|\{\s*["']submit["']\s*\})/u;
-const TAG_NAME_PATTERN = /^(?:button|[A-Z].*)$/u;
+const disabledPattern = /\s(?:aria-)?disabled(?=[\s=/>])/u;
+const submitPattern = /\btype=(?:"submit"|'submit'|\{\s*["']submit["']\s*\})/u;
+const tagNamePattern = /^(?:button|[A-Z].*)$/u;
 
 export function submitButtonProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath) && !isTsxFile(filePath)) {
@@ -13,7 +13,7 @@ export function submitButtonProblems(filePath: string, text: string): ReadonlyAr
   }
   const problems: string[] = [];
   for (const { name, start, text: tag } of markupTags(text)) {
-    if (!TAG_NAME_PATTERN.test(name) || !SUBMIT_PATTERN.test(tag) || !isDisabled(tag)) {
+    if (!tagNamePattern.test(name) || !submitPattern.test(tag) || !isDisabled(tag)) {
       continue;
     }
     const lineNumber = text.slice(0, start).split('\n').length;
@@ -25,8 +25,6 @@ export function submitButtonProblems(filePath: string, text: string): ReadonlyAr
 }
 
 function isDisabled(tag: string): boolean {
-  const names = tag
-    .replaceAll(ALWAYS_ENABLED_PATTERN, '')
-    .replaceAll(ATTRIBUTE_VALUE_PATTERN, '""');
-  return DISABLED_PATTERN.test(names);
+  const names = tag.replaceAll(alwaysEnabledPattern, '').replaceAll(attributeValuePattern, '""');
+  return disabledPattern.test(names);
 }

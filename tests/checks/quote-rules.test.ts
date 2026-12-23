@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
 import { quoteProblems } from '#source/checks/quote-rules';
 
-const LEFT_DOUBLE_QUOTE_CODE_POINT = 8220;
-const RIGHT_DOUBLE_QUOTE_CODE_POINT = 8221;
+const leftDoubleQuoteCodePoint = 8220;
+const rightDoubleQuoteCodePoint = 8221;
 const curlyText = [
   'Use o ',
-  String.fromCodePoint(LEFT_DOUBLE_QUOTE_CODE_POINT),
+  String.fromCodePoint(leftDoubleQuoteCodePoint),
   'Salvar',
-  String.fromCodePoint(RIGHT_DOUBLE_QUOTE_CODE_POINT),
+  String.fromCodePoint(rightDoubleQuoteCodePoint),
 ].join('');
 
 test('code writes straight quotes', () => {

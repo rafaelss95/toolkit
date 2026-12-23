@@ -1,9 +1,9 @@
 import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
-const COMPARATOR_NAME_PATTERN = /^compare(?:[A-Z]|$)/u;
-const COMPARATOR_PARAMETERS = 'one and other';
-const PARAMETER_COUNT = 2;
+const comparatorNamePattern = /^compare(?:[A-Z]|$)/u;
+const comparatorParameters = 'one and other';
+const parameterCount = 2;
 const sortMethodNames = new Set<string>(['sort', 'toSorted']);
 
 export function comparatorProblems(
@@ -19,11 +19,11 @@ export function comparatorProblems(
       continue;
     }
     const names = declared.parameterNames.join(' and ');
-    if (names === COMPARATOR_PARAMETERS) {
+    if (names === comparatorParameters) {
       continue;
     }
     problems.push(
-      `${filePath} names the parameters of ${declared.name} ${names} instead of ${COMPARATOR_PARAMETERS}`,
+      `${filePath} names the parameters of ${declared.name} ${names} instead of ${comparatorParameters}`,
     );
   }
   return problems;
@@ -48,8 +48,8 @@ function isComparatorShape(
   sorterNames: ReadonlySet<string>,
 ): boolean {
   return (
-    parameterNames.length === PARAMETER_COUNT &&
-    (sorterNames.has(name) || (hasSameTypes && COMPARATOR_NAME_PATTERN.test(name)))
+    parameterNames.length === parameterCount &&
+    (sorterNames.has(name) || (hasSameTypes && comparatorNamePattern.test(name)))
   );
 }
 

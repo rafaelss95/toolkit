@@ -1,24 +1,24 @@
 import type { Page } from '@playwright/test';
 import { EndlessPageError } from '#source/errors/endless-page-error';
 
-const MAXIMUM_ROUND_COUNT = 100;
-const MAXIMUM_SCREEN_COUNT = 100;
-const MOTION_LIMIT_IN_MILLISECONDS = 5000;
-const NEEDED_STILL_ROUND_COUNT = 3;
-const SCREEN_STEP_RATIO = 0.8;
+const maximumRoundCount = 100;
+const maximumScreenCount = 100;
+const motionLimitInMilliseconds = 5000;
+const neededStillRoundCount = 3;
+const screenStepRatio = 0.8;
 
 export async function visitEveryScreen(page: Page, visit: () => Promise<void>): Promise<void> {
   await settle(page);
   await page.evaluate(scrollMain, 0);
-  for (let screenCount = 0; screenCount < MAXIMUM_SCREEN_COUNT; screenCount += 1) {
+  for (let screenCount = 0; screenCount < maximumScreenCount; screenCount += 1) {
     await settle(page);
     await visit();
-    const hasMoved = await page.evaluate(scrollMain, SCREEN_STEP_RATIO);
+    const hasMoved = await page.evaluate(scrollMain, screenStepRatio);
     if (!hasMoved) {
       return;
     }
   }
-  throw new EndlessPageError(MAXIMUM_SCREEN_COUNT);
+  throw new EndlessPageError(maximumScreenCount);
 }
 
 export async function settle(page: Page): Promise<void> {
@@ -28,10 +28,10 @@ export async function settle(page: Page): Promise<void> {
   let stillRoundCount = 0;
   for (
     let roundCount = 0;
-    stillRoundCount < NEEDED_STILL_ROUND_COUNT && roundCount < MAXIMUM_ROUND_COUNT;
+    stillRoundCount < neededStillRoundCount && roundCount < maximumRoundCount;
     roundCount += 1
   ) {
-    const hadMotion = await page.evaluate(finishMotion, MOTION_LIMIT_IN_MILLISECONDS);
+    const hadMotion = await page.evaluate(finishMotion, motionLimitInMilliseconds);
     stillRoundCount = hadMotion ? 0 : stillRoundCount + 1;
   }
 }

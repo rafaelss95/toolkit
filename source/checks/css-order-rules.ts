@@ -1,7 +1,7 @@
 import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
-const MAXIMUM_ORDER_PASS_COUNT = 8;
+const maximumOrderPassCount = 8;
 const shorthandLonghands = new Map<string, ReadonlyArray<string>>([
   ['animation', ['animation-delay', 'animation-name', 'animation-play-state']],
   ['background', ['background-color']],
@@ -64,7 +64,7 @@ function sortCustomProperties(text: string): string {
 
 export function sortStyleOrder(text: string): string {
   let current = text;
-  for (let passCount = 0; passCount < MAXIMUM_ORDER_PASS_COUNT; passCount += 1) {
+  for (let passCount = 0; passCount < maximumOrderPassCount; passCount += 1) {
     const next = sortedBlock(current, 0, current.length, true);
     if (next === current) {
       break;

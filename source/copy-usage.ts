@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 
-const TEXT_PROPERTY_NAME = 'text';
+const textPropertyName = 'text';
 
 export function usedCopyText(
   copyText: string,
@@ -54,7 +54,7 @@ function copyObjectOf(
 
 function isUsedKey(consumerText: string, objectName: string, key: string): boolean {
   return (
-    new RegExp(`\\b${objectName}\\.${TEXT_PROPERTY_NAME}\\.${key}\\b`, 'u').test(consumerText) ||
+    new RegExp(`\\b${objectName}\\.${textPropertyName}\\.${key}\\b`, 'u').test(consumerText) ||
     consumerText.includes(`'${key}'`) ||
     consumerText.includes(`"${key}"`)
   );
@@ -86,7 +86,7 @@ function usedPropertyTexts(
   const isTextObject =
     typescript.isPropertyAssignment(property) &&
     typescript.isIdentifier(property.name) &&
-    property.name.text === TEXT_PROPERTY_NAME;
+    property.name.text === textPropertyName;
   const literal = isTextObject ? objectLiteralOf(property.initializer) : null;
   if (literal == null) {
     return [`${objectName}.${property.getText(source)}`];
@@ -100,7 +100,7 @@ function usedPropertyTexts(
     ) {
       continue;
     }
-    texts.push(`${objectName}.${TEXT_PROPERTY_NAME}.${entry.getText(source)}`);
+    texts.push(`${objectName}.${textPropertyName}.${entry.getText(source)}`);
   }
   return texts;
 }

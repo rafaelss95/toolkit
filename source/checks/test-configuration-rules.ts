@@ -1,9 +1,9 @@
 import { basename } from 'node:path';
 import typescript from 'typescript';
 
-const MINIMUM_COVERAGE_IN_PERCENT = 90;
-const PLAYWRIGHT_CONFIGURATION_NAME = 'playwright.config.ts';
-const VITEST_CONFIGURATION_NAME = 'vitest.config.ts';
+const minimumCoverageInPercent = 90;
+const playwrightConfigurationName = 'playwright.config.ts';
+const vitestConfigurationName = 'vitest.config.ts';
 const coverageKinds = ['branches', 'functions', 'lines', 'statements'] as const;
 const playwrightOptions = ['failOnFlakyTests', 'forbidOnly'] as const;
 
@@ -12,9 +12,9 @@ export function testConfigurationProblems(
   source: typescript.SourceFile,
 ): ReadonlyArray<string> {
   switch (basename(filePath)) {
-    case PLAYWRIGHT_CONFIGURATION_NAME:
+    case playwrightConfigurationName:
       return playwrightProblems(filePath, source);
-    case VITEST_CONFIGURATION_NAME:
+    case vitestConfigurationName:
       return vitestProblems(filePath, source);
   }
   return [];
@@ -95,13 +95,13 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
       const number = typescript.isIdentifier(plainValue)
         ? constants.get(plainValue.text)
         : Number(plainValue.getText(source));
-      return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
+      return number != null && number < minimumCoverageInPercent;
     });
     if (values.length > 0 && !isLow) {
       continue;
     }
     problems.push(
-      `${filePath} must fail under ${String(MINIMUM_COVERAGE_IN_PERCENT)}% coverage of ${kind}`,
+      `${filePath} must fail under ${String(minimumCoverageInPercent)}% coverage of ${kind}`,
     );
   }
   if (!assignedValues(source, 'sequence').some((sequence) => isTrue(sequence, 'shuffle'))) {

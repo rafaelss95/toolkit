@@ -5,13 +5,13 @@ import { listFiles, listFolderFiles } from '#source/checks/files';
 import { inlineScriptProblems } from '#source/checks/inline-script-rules';
 import { reportProblems } from '#source/checks/report';
 
-const BUILD_FOLDER = 'dist';
+const buildFolder = 'dist';
 
-if (existsSync(BUILD_FOLDER)) {
+if (existsSync(buildFolder)) {
   const assetPaths = listFiles('.').filter((filePath) => isBuiltImageAsset(filePath));
   const builtTexts: string[] = [];
   const problems: string[] = [];
-  for (const filePath of listFolderFiles(BUILD_FOLDER)) {
+  for (const filePath of listFolderFiles(buildFolder)) {
     if (!isCssFile(filePath) && !isHtmlFile(filePath) && !isScriptFile(filePath)) {
       continue;
     }

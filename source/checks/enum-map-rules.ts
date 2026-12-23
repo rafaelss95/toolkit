@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
-const ENUM_MEMBER_PATTERN = /^(?<name>[A-Z][A-Za-z\d]*)\.[A-Z][A-Z\d_]*$/u;
+const enumMemberPattern = /^(?<name>[A-Z][A-Za-z\d]*)\.[A-Z][A-Z\d_]*$/u;
 
 export function enumMapProblems(
   filePath: string,
@@ -37,7 +37,7 @@ function mappedEnumName(initializer: typescript.Expression): string | null {
     if (name == null || !typescript.isComputedPropertyName(name)) {
       continue;
     }
-    const { groups } = ENUM_MEMBER_PATTERN.exec(name.expression.getText()) ?? {};
+    const { groups } = enumMemberPattern.exec(name.expression.getText()) ?? {};
     if (groups?.name != null) {
       return groups.name;
     }

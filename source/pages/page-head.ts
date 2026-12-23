@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-const HOME_SCREEN_ICON_SIDE_IN_PIXELS = 180;
+const homeScreenIconSideInPixels = 180;
 const metaSelectors = {
   description: 'meta[name="description"]',
   'og:description': 'meta[property="og:description"]',
@@ -45,10 +45,10 @@ async function homeScreenIconProblems(
   const hasRightIcon = icons.some(
     (icon) =>
       icon?.hasTransparency === false &&
-      icon.height === HOME_SCREEN_ICON_SIDE_IN_PIXELS &&
-      icon.width === HOME_SCREEN_ICON_SIDE_IN_PIXELS,
+      icon.height === homeScreenIconSideInPixels &&
+      icon.width === homeScreenIconSideInPixels,
   );
-  const side = String(HOME_SCREEN_ICON_SIDE_IN_PIXELS);
+  const side = String(homeScreenIconSideInPixels);
   return hasRightIcon
     ? []
     : [`needs an apple-touch-icon of ${side} by ${side} pixels without transparency`];

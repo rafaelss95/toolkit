@@ -1,7 +1,7 @@
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 import { relativePath } from '#source/checks/file-kinds';
 
-const ROOT_AND_FILE_SEGMENT_COUNT = 2;
+const rootAndFileSegmentCount = 2;
 const checkedRootNames = new Set<string>([
   '.github',
   'docs',
@@ -11,7 +11,7 @@ const checkedRootNames = new Set<string>([
   'src',
   'tests',
 ]);
-const MAXIMUM_DEPTH = 3;
+const maximumDepth = 3;
 
 export function cssDepthProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -29,7 +29,7 @@ export function cssDepthProblems(filePath: string, style: string): ReadonlyArray
           (accumulator, parentDepth) => accumulator + parentDepth,
           ownDepth,
         );
-        if (ownDepth > 0 && depth > MAXIMUM_DEPTH) {
+        if (ownDepth > 0 && depth > maximumDepth) {
           problems.push(`${filePath} selector is nested ${String(depth)} levels deep`);
         }
         parentDepths.push(ownDepth);
@@ -55,9 +55,9 @@ export function folderDepthProblems(
     const path = relativePath(root, filePath);
     const segments = path.split('/');
     const [rootName = ''] = segments;
-    const folderDepth = segments.length - ROOT_AND_FILE_SEGMENT_COUNT;
-    if (checkedRootNames.has(rootName) && folderDepth > MAXIMUM_DEPTH) {
-      problems.push(`${path} is nested more than ${String(MAXIMUM_DEPTH)} folders deep`);
+    const folderDepth = segments.length - rootAndFileSegmentCount;
+    if (checkedRootNames.has(rootName) && folderDepth > maximumDepth) {
+      problems.push(`${path} is nested more than ${String(maximumDepth)} folders deep`);
     }
   }
   return problems;

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { repositoryProblems } from '#source/checks/repository-rules';
 
-const MAXIMUM_LINE_COUNT = 1000;
+const maximumLineCount = 1000;
 const packageFile = {
   filePath: '/shop/package.json',
   text: '{ "devDependencies": { "vitest": "5.1.2" } }',
@@ -21,10 +21,10 @@ test('a project with dependencies commits its lockfile', () => {
 });
 
 test('a style sheet or a doc stays within 1000 lines', () => {
-  const longText = 'line\n'.repeat(MAXIMUM_LINE_COUNT + 1);
+  const longText = 'line\n'.repeat(maximumLineCount + 1);
   const files = [
     { filePath: '/shop/docs/long.md', text: longText },
-    { filePath: '/shop/docs/short.md', text: 'line\n'.repeat(MAXIMUM_LINE_COUNT) },
+    { filePath: '/shop/docs/short.md', text: 'line\n'.repeat(maximumLineCount) },
     { filePath: '/shop/source/drawing.ts', text: longText },
     { filePath: '/shop/src/styles/long.css', text: longText },
   ];

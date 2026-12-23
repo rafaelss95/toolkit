@@ -8,10 +8,10 @@ import {
   workingSeconds,
 } from '#source/time-limit';
 
-const LIMIT_IN_SECONDS = 300;
-const OWN_RUNNER_NAME = 'runner of the time limit';
-const WARNING_IN_SECONDS = 240;
-const reading = { ownRunnerName: OWN_RUNNER_NAME, readAt: timeOf('10:30') } as const;
+const limitInSeconds = 300;
+const ownRunnerName = 'runner of the time limit';
+const warningInSeconds = 240;
+const reading = { ownRunnerName, readAt: timeOf('10:30') } as const;
 
 function jobAt(
   name: string,
@@ -109,7 +109,7 @@ test('a skipped job, a waiting job, and the job of the limit itself do not count
     summaryOf([
       { ...jobAt('skipped', ['10:00', '10:00', '10:09']), steps: [] },
       { ...jobAt('waiting', ['10:00', '10:00', null]), started_at: null },
-      { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: OWN_RUNNER_NAME },
+      { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: ownRunnerName },
     ]),
   ).toBe('CI took 0 s');
 });
@@ -145,10 +145,10 @@ test('the install of packages does not count, and a slow one is told', () => {
 });
 
 test('the report warns close to the limit and fails only over it', () => {
-  expect(timeReport(WARNING_IN_SECONDS).verdict).toBe(TimeVerdict.WITHIN_LIMIT);
-  expect(timeReport(WARNING_IN_SECONDS + 1).verdict).toBe(TimeVerdict.NEAR_LIMIT);
-  expect(timeReport(LIMIT_IN_SECONDS).verdict).toBe(TimeVerdict.NEAR_LIMIT);
-  expect(timeReport(LIMIT_IN_SECONDS + 1).verdict).toBe(TimeVerdict.OVER_LIMIT);
+  expect(timeReport(warningInSeconds).verdict).toBe(TimeVerdict.WITHIN_LIMIT);
+  expect(timeReport(warningInSeconds + 1).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(limitInSeconds).verdict).toBe(TimeVerdict.NEAR_LIMIT);
+  expect(timeReport(limitInSeconds + 1).verdict).toBe(TimeVerdict.OVER_LIMIT);
 });
 
 test('the slowest jobs come first, each with its slowest step', () => {

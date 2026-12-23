@@ -1,20 +1,20 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { ASTRO_PATH } from '#source/preview-server';
+import { astroPath } from '#source/preview-server';
 import { git, startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const BROKEN_MODULE = "throw new Error('loaded the module of the project');\n";
+const brokenModule = "throw new Error('loaded the module of the project');\n";
 const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
 
 test('a project with the same import names never replaces the modules of the toolkit', () => {
   const root = writeTree({
     'package.json': '{ "name": "grapes" }\n',
-    'source/checks/files.ts': BROKEN_MODULE,
-    'source/checks/report.ts': BROKEN_MODULE,
-    'source/preview-server.ts': BROKEN_MODULE,
+    'source/checks/files.ts': brokenModule,
+    'source/checks/report.ts': brokenModule,
+    'source/preview-server.ts': brokenModule,
     'tsconfig.json': '{ "compilerOptions": { "paths": { "#source/*": ["./source/*"] } } }\n',
   });
   execFileSync('git', ['init', '--quiet'], { cwd: root });
@@ -80,7 +80,7 @@ test('the compiler reads the types that Astro generates first', () => {
   const readTypes =
     "import { existsSync } from 'node:fs';\nprocess.exitCode = existsSync('types.txt') ? 0 : 1;\n";
   const root = writeTree({
-    [ASTRO_PATH]: generateTypes,
+    [astroPath]: generateTypes,
     'node_modules/@astrojs/check/package.json': '{}\n',
     'node_modules/typescript/bin/tsc': readTypes,
     'node_modules/typescript/package.json': '{ "type": "module" }\n',

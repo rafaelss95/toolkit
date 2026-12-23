@@ -6,8 +6,8 @@ import { LiveSiteAddressError } from '#source/errors/live-site-address-error';
 import { isEncryptedFile } from '#source/git-crypt';
 import { isRecord } from '#source/json-values';
 
-const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
-const SECRET_FILE_NAME = 'toolkit.secret.json';
+const configurationFileName = 'toolkit.config.json';
+const secretFileName = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
@@ -29,16 +29,16 @@ export function configuration(): Configuration {
 }
 
 export function configurationAt(root: string): Configuration {
-  const own = settingsFile(join(root, CONFIGURATION_FILE_NAME));
-  const secret = settingsFile(join(root, SECRET_FILE_NAME));
+  const own = settingsFile(join(root, configurationFileName));
+  const secret = settingsFile(join(root, secretFileName));
   const base = own == null ? defaults : ownConfiguration(own);
   return secret == null ? base : withSecret(base, secret);
 }
 
 export function lockedSecretProblems(root: string): ReadonlyArray<string> {
-  const path = join(root, SECRET_FILE_NAME);
+  const path = join(root, secretFileName);
   return existsSync(path) && isEncryptedFile(readFileSync(path))
-    ? [`${SECRET_FILE_NAME} is still encrypted, give the workflow the git-crypt-key secret`]
+    ? [`${secretFileName} is still encrypted, give the workflow the git-crypt-key secret`]
     : [];
 }
 
@@ -59,7 +59,7 @@ function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
   for (const output of Array.isArray(value) ? value : []) {
     const script = isRecord(output) ? text(output.script) : null;
     if (!isRecord(output) || script == null) {
-      throw new GeneratedScriptError(CONFIGURATION_FILE_NAME);
+      throw new GeneratedScriptError(configurationFileName);
     }
     outputs.push({
       entries: stringList(output.entries) ?? [],
@@ -83,7 +83,7 @@ function liveSiteSettings(value: unknown): LiveSiteSettings | null {
   }
   const address = text(value.address);
   if (address == null) {
-    throw new LiveSiteAddressError(CONFIGURATION_FILE_NAME);
+    throw new LiveSiteAddressError(configurationFileName);
   }
   return {
     address,

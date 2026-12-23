@@ -10,8 +10,8 @@ const lockFileNames = [
   'pnpm-lock.yaml',
   'yarn.lock',
 ] as const;
-const MAXIMUM_FILE_LINE_COUNT = 1000;
-const PACKAGE_FILE_NAME = 'package.json';
+const maximumFileLineCount = 1000;
+const packageFileName = 'package.json';
 
 export function repositoryProblems(
   root: string,
@@ -22,21 +22,18 @@ export function repositoryProblems(
   for (const { filePath, text } of sourceTexts) {
     rootTexts.set(relativePath(root, filePath), text);
     const lineCount = text.split('\n').length - 1;
-    if (
-      (!isCssFile(filePath) && !isMarkdownFile(filePath)) ||
-      lineCount <= MAXIMUM_FILE_LINE_COUNT
-    ) {
+    if ((!isCssFile(filePath) && !isMarkdownFile(filePath)) || lineCount <= maximumFileLineCount) {
       continue;
     }
     problems.push(
-      `${filePath} has ${String(lineCount)} lines, split it into files of at most ${String(MAXIMUM_FILE_LINE_COUNT)}`,
+      `${filePath} has ${String(lineCount)} lines, split it into files of at most ${String(maximumFileLineCount)}`,
     );
   }
   if (
-    hasDependencies(rootTexts.get(PACKAGE_FILE_NAME)) &&
+    hasDependencies(rootTexts.get(packageFileName)) &&
     !lockFileNames.some((name) => rootTexts.has(name))
   ) {
-    problems.push(`${root}/${PACKAGE_FILE_NAME} has dependencies and no lockfile, commit it`);
+    problems.push(`${root}/${packageFileName} has dependencies and no lockfile, commit it`);
   }
   return problems;
 }

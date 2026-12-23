@@ -5,8 +5,8 @@ import { checkSourceRules } from '#source/checks/source-rules';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const EM_DASH_CODE_POINT = 0x20_14;
-const REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS = 30_000;
+const emDashCodePoint = 0x20_14;
+const repositoryCheckTimeoutInMilliseconds = 30_000;
 const writtenRulePaths = [
   '.github/pull_request_template.md',
   'AGENTS.md',
@@ -21,7 +21,7 @@ test(
   () => {
     expect(checkSourceRules(repositoryRoot())).toEqual([]);
   },
-  REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS,
+  repositoryCheckTimeoutInMilliseconds,
 );
 
 test('a site file is checked by every rule that applies to it', () => {
@@ -50,6 +50,7 @@ test('a site file is checked by every rule that applies to it', () => {
     `${join(root, 'package.json')} does not check Astro formatting`,
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,
     `${join(root, 'src/components/Card.astro')} must keep a blank line after the import block`,
+    `${join(root, 'src/scripts/menu.ts')} names the constant COUNT in upper case, write it in camelCase`,
     `${join(root, 'src/scripts/menu.ts')} has a blank line between const declarations`,
     'CSS animation glow has no keyframes',
   ]);
@@ -58,7 +59,7 @@ test('a site file is checked by every rule that applies to it', () => {
 test('the written rules keep prose free of an em dash or a semicolon', () => {
   for (const path of writtenRulePaths) {
     const prose = readFileSync(join(repositoryRoot(), path), 'utf8').replaceAll(/`[^`]*`/gu, '');
-    expect(prose).not.toContain(String.fromCodePoint(EM_DASH_CODE_POINT));
+    expect(prose).not.toContain(String.fromCodePoint(emDashCodePoint));
     expect(prose).not.toContain(';');
     expect(prose).not.toContain(['ch', 'ore'].join(''));
   }

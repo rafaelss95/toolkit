@@ -13,10 +13,14 @@ import { fixtureBrowser, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 import { writeTree } from '#tests/temporary-files';
 
-const BODY =
+const defaultBody =
   '<main><section id="fruit"><p>Grapes</p></section><section data-part="day"></section></main><script>document.querySelector("[data-part]").textContent = new Date().toISOString();</script>';
 
-async function picturedSite(root: string, style: string, body = BODY): Promise<PicturedSite> {
+async function picturedSite(
+  root: string,
+  style: string,
+  body = defaultBody,
+): Promise<PicturedSite> {
   return {
     pages: defaultConfiguration().pages,
     root,
@@ -53,7 +57,7 @@ test('a section that changes, one that is new, and one that is gone are found', 
   const changed = await picturedSite(
     root,
     style.replace('white', 'pink'),
-    BODY.replaceAll('day', 'today'),
+    defaultBody.replaceAll('day', 'today'),
   );
   const problems = await screenshotProblems(fixtureBrowser(), changed);
   const hint = 'run toolkit screenshots --update when the change is intended';

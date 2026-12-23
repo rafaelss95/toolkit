@@ -2,8 +2,8 @@ import type { Page, Request } from '@playwright/test';
 import type { PageSettings } from '#source/configuration';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 
-const BYTES_PER_KILOBYTE = 1024;
-const TOTAL_KIND = 'total';
+const bytesPerKilobyte = 1024;
+const totalKind = 'total';
 
 export async function pageErrorProblems(
   page: Page,
@@ -81,7 +81,7 @@ async function measuredLoad(requests: ReadonlyArray<Request>, origin: string): P
     }
     const { responseBodySize } = await request.sizes();
     requestCount += 1;
-    for (const kind of [request.resourceType(), TOTAL_KIND]) {
+    for (const kind of [request.resourceType(), totalKind]) {
       byteCounts.set(kind, (byteCounts.get(kind) ?? 0) + responseBodySize);
     }
   }
@@ -89,7 +89,7 @@ async function measuredLoad(requests: ReadonlyArray<Request>, origin: string): P
     kilobyteCounts: new Map(
       [...byteCounts.keys()]
         .toSorted()
-        .map((kind) => [kind, (byteCounts.get(kind) ?? 0) / BYTES_PER_KILOBYTE]),
+        .map((kind) => [kind, (byteCounts.get(kind) ?? 0) / bytesPerKilobyte]),
     ),
     outsideOrigins: [...outsideOrigins].toSorted(),
     requestCount,

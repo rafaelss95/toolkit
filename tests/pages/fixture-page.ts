@@ -4,7 +4,7 @@ import { launchBrowser, newPage } from '#source/pages/page-browser';
 import { settle } from '#source/pages/page-scroll';
 import { MissingFixtureError } from '#tests/pages/missing-fixture-error';
 
-export const FIXTURE_ADDRESS = 'http://localhost/';
+export const fixtureAddress = 'http://localhost/';
 const browsers: Browser[] = [];
 
 beforeAll(async () => {
@@ -21,10 +21,10 @@ export async function fixturePage(
   options: Parameters<typeof newPage>[1] = {},
 ): Promise<Page> {
   const page = await emptyPage(options);
-  await page.route(FIXTURE_ADDRESS, (route) =>
+  await page.route(fixtureAddress, (route) =>
     route.fulfill({ body: fixtureDocument(style, body), contentType: 'text/html' }),
   );
-  await page.goto(FIXTURE_ADDRESS);
+  await page.goto(fixtureAddress);
   await settle(page);
   return page;
 }

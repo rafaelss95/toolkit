@@ -4,7 +4,7 @@ import { isCopyFile, isScriptFile, isTestFile } from '#source/checks/file-kinds'
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
-const WORD_GAP_PATTERN = /\p{L}\s+\p{L}/u;
+const wordGapPattern = /\p{L}\s+\p{L}/u;
 
 export function testCopyProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const copyTexts = sentencesOfCopy(sourceTexts);
@@ -32,7 +32,7 @@ function sentencesOfCopy(sourceTexts: ReadonlyArray<SourceText>): ReadonlySet<st
       continue;
     }
     for (const copyText of literalTexts(filePath, text)) {
-      if (!WORD_GAP_PATTERN.test(copyText)) {
+      if (!wordGapPattern.test(copyText)) {
         continue;
       }
       copyTexts.add(copyText);

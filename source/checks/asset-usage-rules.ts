@@ -6,11 +6,11 @@ const assetFolders = [
   { path: 'src/assets/', referencePrefix: 'assets/' },
 ] as const;
 const sourceFolders = ['source/', 'src/'] as const;
-const CHECK_FOLDER = 'source/checks/';
-const GLOB_CALL_PATTERN = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
-const GLOB_WILDCARD_PATTERN = /\*\*\/|\*+/gu;
-const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
-const MIGRATION_FILE_PATTERN = /^migrations\/[^/]+\.sql$/u;
+const checkFolder = 'source/checks/';
+const globCallPattern = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
+const globWildcardPattern = /\*\*\/|\*+/gu;
+const regularExpressionCharacters = /[$()+.?[\\\]^{|}]/gu;
+const migrationFilePattern = /^migrations\/[^/]+\.sql$/u;
 const platformFilePaths = new Set<string>([
   'public/_headers',
   'public/_redirects',
@@ -19,19 +19,17 @@ const platformFilePaths = new Set<string>([
   'public/robots.txt',
   'public/sitemap.xml',
 ]);
-const SITE_CONFIG_PATH = 'astro.config.ts';
-const WELL_KNOWN_FOLDER = 'public/.well-known/';
+const siteConfigPath = 'astro.config.ts';
+const wellKnownFolder = 'public/.well-known/';
 
 export function isAssetUsageSource(filePath: string): boolean {
-  if (MIGRATION_FILE_PATTERN.test(filePath)) {
+  if (migrationFilePattern.test(filePath)) {
     return true;
   }
-  if (filePath.startsWith(CHECK_FOLDER) || !isModuleImportFile(filePath)) {
+  if (filePath.startsWith(checkFolder) || !isModuleImportFile(filePath)) {
     return false;
   }
-  return (
-    filePath === SITE_CONFIG_PATH || sourceFolders.some((folder) => filePath.startsWith(folder))
-  );
+  return filePath === siteConfigPath || sourceFolders.some((folder) => filePath.startsWith(folder));
 }
 
 export function assetUsageProblems(
@@ -57,7 +55,7 @@ export function assetUsageProblems(
 function assetReference(filePath: string): string | null {
   if (
     isModuleImportFile(filePath) ||
-    filePath.startsWith(WELL_KNOWN_FOLDER) ||
+    filePath.startsWith(wellKnownFolder) ||
     platformFilePaths.has(filePath)
   ) {
     return null;
@@ -72,11 +70,9 @@ function assetReference(filePath: string): string | null {
 
 function globFilePatterns(text: string): ReadonlyArray<RegExp> {
   const patterns: RegExp[] = [];
-  for (const [, glob = ''] of text.matchAll(GLOB_CALL_PATTERN)) {
-    const escaped = glob.replaceAll(REGULAR_EXPRESSION_CHARACTERS, String.raw`\$&`);
-    patterns.push(
-      new RegExp(`^${escaped.replaceAll(GLOB_WILDCARD_PATTERN, wildcardSource)}$`, 'u'),
-    );
+  for (const [, glob = ''] of text.matchAll(globCallPattern)) {
+    const escaped = glob.replaceAll(regularExpressionCharacters, String.raw`\$&`);
+    patterns.push(new RegExp(`^${escaped.replaceAll(globWildcardPattern, wildcardSource)}$`, 'u'));
   }
   return patterns;
 }

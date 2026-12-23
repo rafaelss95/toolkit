@@ -1,4 +1,4 @@
-const HIDDEN_TEXT = '***';
+const hiddenText = '***';
 const workflowEscapes = [
   ['%', '%25'],
   ['\r', '%0D'],
@@ -20,7 +20,7 @@ export function redactedText(text: string, maskedTexts: ReadonlyArray<string>): 
     if (masked.length === 0) {
       continue;
     }
-    redacted = redacted.replaceAll(masked, HIDDEN_TEXT);
+    redacted = redacted.replaceAll(masked, hiddenText);
   }
   return redacted;
 }

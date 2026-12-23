@@ -3,7 +3,7 @@ const attributionPatterns = [
   /^claude-session:/iu,
   /^(?:🤖\s*)?_?(?:created|generated|made|written) (?:by|using|with) \[?(?:aider|chatgpt|claude|codex|copilot|cursor|devin|gemini)\b/iu,
 ] as const;
-const SEPARATOR_PATTERN = /^-{3,}$/u;
+const separatorPattern = /^-{3,}$/u;
 
 export function attributionLines(text: string): ReadonlyArray<string> {
   return text.split('\n').filter((line) => isAttribution(line));
@@ -24,5 +24,5 @@ function isAttribution(line: string): boolean {
 
 function isEmptyEnding(line: string): boolean {
   const trimmed = line.trim();
-  return trimmed.length === 0 || SEPARATOR_PATTERN.test(trimmed);
+  return trimmed.length === 0 || separatorPattern.test(trimmed);
 }

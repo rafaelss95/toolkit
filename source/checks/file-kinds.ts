@@ -50,8 +50,8 @@ const scriptExtensions = new Set<string>(['.js', '.mjs', '.ts', '.tsx']);
 const scriptWithCommonModuleExtensions = new Set<string>(['.cjs', '.js', '.mjs', '.ts', '.tsx']);
 const typeScriptExtensions = new Set<string>(['.ts', '.tsx']);
 const workflowExtensions = new Set<string>(['.yaml', '.yml']);
-const BROWSER_TEST_PATTERN = /\.spec\.[jt]s$/u;
-const TEST_FILE_PATTERN = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]s$/u;
+const browserTestPattern = /\.spec\.[jt]s$/u;
+const testFilePattern = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]s$/u;
 
 export function isAbbreviationCheckedFile(filePath: string): boolean {
   return abbreviationCheckedExtensions.has(extname(filePath));
@@ -66,7 +66,7 @@ export function isBrowserStorageFile(filePath: string): boolean {
 }
 
 export function isBrowserTestFile(filePath: string): boolean {
-  return BROWSER_TEST_PATTERN.test(filePath);
+  return browserTestPattern.test(filePath);
 }
 
 export function isCopyFile(filePath: string): boolean {
@@ -138,7 +138,7 @@ export function isSvgFile(filePath: string): boolean {
 }
 
 export function isTestFile(filePath: string): boolean {
-  return TEST_FILE_PATTERN.test(normalizedPath(filePath));
+  return testFilePattern.test(normalizedPath(filePath));
 }
 
 export function isTsxFile(filePath: string): boolean {

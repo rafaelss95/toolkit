@@ -2,11 +2,11 @@ import { expect, test } from 'vitest';
 import { contrastProblem } from '#source/pages/contrast';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const GRAY_GRADIENT = 'linear-gradient(rgb(140 140 140), rgb(142 142 142))';
+const grayGradient = 'linear-gradient(rgb(140 140 140), rgb(142 142 142))';
 
 test('a large text needs less contrast than a small one', async () => {
   const page = await fixturePage(
-    `p { background: ${GRAY_GRADIENT}; color: white; } .large { font-size: 30px; }`,
+    `p { background: ${grayGradient}; color: white; } .large { font-size: 30px; }`,
     '<main><p class="large">Grapes</p><p class="small">Ripe</p></main>',
   );
   await expect(contrastProblem(page, '.large')).resolves.toBeNull();

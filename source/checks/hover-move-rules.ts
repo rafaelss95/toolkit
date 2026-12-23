@@ -3,11 +3,11 @@ import { parse } from 'postcss';
 import { closestRule, startLineNumber } from '#source/checks/css-tree';
 import { isAstroFile } from '#source/checks/file-kinds';
 
-const COMBINATOR_PATTERN = /\s+|>|\+|~/u;
-const HOVERED_PATTERN = /(?<!:not\():hover\b/u;
-const HOVER_DESCENDANT_PATTERN = /:hover\s+(.+)$/u;
+const combinatorPattern = /\s+|>|\+|~/u;
+const hoveredPattern = /(?<!:not\():hover\b/u;
+const hoverDescendantPattern = /:hover\s+(.+)$/u;
 const moveProperties = new Set<string>(['rotate', 'scale', 'transform', 'translate']);
-const STILL_VALUE = 'none';
+const stillValue = 'none';
 
 export function componentHoverProblems(filePath: string, style: string): ReadonlyArray<string> {
   if (!isAstroFile(filePath)) {
@@ -29,7 +29,7 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
   const root = parse(style);
   const passThroughSelectors = new Set<string>();
   root.walkDecls('pointer-events', (declaration) => {
-    if (declaration.value.trim() !== STILL_VALUE) {
+    if (declaration.value.trim() !== stillValue) {
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
@@ -42,8 +42,8 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
-      const [, inside = ''] = HOVER_DESCENDANT_PATTERN.exec(selector) ?? [];
-      const target = inside.split(COMBINATOR_PATTERN).at(-1) ?? '';
+      const [, inside = ''] = hoverDescendantPattern.exec(selector) ?? [];
+      const target = inside.split(combinatorPattern).at(-1) ?? '';
       if (target.length === 0 || passThroughSelectors.has(target)) {
         continue;
       }
@@ -58,7 +58,7 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
 function isHovered(declaration: Declaration): boolean {
   let rule = closestRule(declaration);
   while (rule != null) {
-    if (HOVERED_PATTERN.test(rule.selector)) {
+    if (hoveredPattern.test(rule.selector)) {
       return true;
     }
     rule = closestRule(rule);
@@ -67,5 +67,5 @@ function isHovered(declaration: Declaration): boolean {
 }
 
 function isMove({ prop, value }: Declaration): boolean {
-  return moveProperties.has(prop) && value.trim() !== STILL_VALUE;
+  return moveProperties.has(prop) && value.trim() !== stillValue;
 }

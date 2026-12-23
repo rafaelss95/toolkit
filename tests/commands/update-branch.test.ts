@@ -7,15 +7,15 @@ import { commitAll, git, gitAuthor, startRepositoryWithOrigin } from '#tests/git
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const BRANCH = 'fix/menu';
-const EXECUTABLE_MODE = 0o755;
-const PICTURE_PATH = 'tests/screenshots/phone/light-home-hero.png';
+const branch = 'fix/menu';
+const executableMode = 0o755;
+const picturePath = 'tests/screenshots/phone/light-home-hero.png';
 const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
 const botAuthor = { ...gitAuthor, GIT_AUTHOR_NAME: 'github-actions[bot]' } as const;
 const fakeToolkit = [
   '#!/bin/sh',
   'if [ "$1" = generated ]; then cat art.txt > menu.txt; fi',
-  `if [ "$1" = screenshots ]; then cat menu.txt > ${PICTURE_PATH}; fi`,
+  `if [ "$1" = screenshots ]; then cat menu.txt > ${picturePath}; fi`,
   '',
 ].join('\n');
 
@@ -26,7 +26,7 @@ function run(root: string, command: string): string {
     env: {
       ...process.env,
       ...botAuthor,
-      BRANCH,
+      BRANCH: branch,
       GITHUB_EVENT_NAME: 'pull_request',
       GITHUB_REPOSITORY: 'owner/shop',
     },
@@ -48,10 +48,10 @@ function conflictingRepository(): string {
       generatedFiles: [{ files: ['menu.txt'], inputs: ['art.txt'], script: 'menu:build' }],
     }),
   });
-  chmodSync(join(root, 'node_modules/.bin/toolkit'), EXECUTABLE_MODE);
+  chmodSync(join(root, 'node_modules/.bin/toolkit'), executableMode);
   startRepositoryWithOrigin(root, writeTree({}));
-  git(root, ['switch', '--create', BRANCH, '--quiet']);
-  for (const path of ['art.txt', 'menu.txt', PICTURE_PATH]) {
+  git(root, ['switch', '--create', branch, '--quiet']);
+  for (const path of ['art.txt', 'menu.txt', picturePath]) {
     writeFileSync(join(root, path), 'plums');
   }
   commitAll(root, 'feat: plums');
@@ -59,7 +59,7 @@ function conflictingRepository(): string {
   writeFileSync(join(root, 'menu.txt'), 'pears');
   writeFileSync(join(root, 'notes.txt'), 'two\n');
   commitAll(root, 'feat: pears');
-  git(root, ['push', '--quiet', 'origin', 'main', BRANCH]);
+  git(root, ['push', '--quiet', 'origin', 'main', branch]);
   git(root, ['fetch', '--quiet', 'origin']);
   return root;
 }
@@ -74,7 +74,7 @@ test('a branch that conflicts only in generated files gets main and new files', 
   expect(run(root, 'push-branch')).toBe('0 #12 has comment\n');
   expect(callsOf(root)).toContain('gh pr comment 12 --body ### Sections that change their look');
   git(root, ['fetch', '--quiet', 'origin']);
-  expect(git(root, ['log', '--format=%s', '-2', `origin/${BRANCH}`]).trim()).toBe(
+  expect(git(root, ['log', '--format=%s', '-2', `origin/${branch}`]).trim()).toBe(
     'build: make the generated files again\nbuild: merge main',
   );
   expect(run(root, 'update-branch')).toBe('0 the last commit is already an update\n');

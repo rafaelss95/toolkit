@@ -4,9 +4,9 @@ export enum ScreenshotStatus {
   REMOVED = 'removed',
 }
 
-export const SAME_LOOK_TEXT = 'No section changes its look.';
-const PICTURE_WIDTH_IN_PIXELS = 360;
-const SCREENSHOT_FOLDER = 'tests/screenshots/';
+export const sameLookText = 'No section changes its look.';
+const pictureWidthInPixels = 360;
+const screenshotFolder = 'tests/screenshots/';
 
 export function screenshotReport(report: ScreenshotReport): string | null {
   const { afterRef, beforeRef, changes, repository } = report;
@@ -15,7 +15,7 @@ export function screenshotReport(report: ScreenshotReport): string | null {
   }
   const rows = changes.map(({ path, status }) => {
     const name = path
-      .replace(SCREENSHOT_FOLDER, '')
+      .replace(screenshotFolder, '')
       .replace(/\.png$/u, '')
       .replace('/', ', ');
     const before = picture(`${name}, before`, `${repository}/${beforeRef}/${path}`);
@@ -46,7 +46,7 @@ function cells(status: ScreenshotStatus, before: string, after: string): readonl
 }
 
 function picture(label: string, address: string): string {
-  return `<img alt="${label}" src="https://raw.githubusercontent.com/${address}" width="${String(PICTURE_WIDTH_IN_PIXELS)}">`;
+  return `<img alt="${label}" src="https://raw.githubusercontent.com/${address}" width="${String(pictureWidthInPixels)}">`;
 }
 
 export type ScreenshotChange = { path: string; status: ScreenshotStatus };

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
-const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
+const controlAttributeName = 'data-toolkit-control';
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -92,14 +92,14 @@ async function changeOf(page: Page, { index, look, motions }: Control): Promise<
 }
 
 function controlSelector(index: number): string {
-  return `[${CONTROL_ATTRIBUTE_NAME}="${String(index)}"]`;
+  return `[${controlAttributeName}="${String(index)}"]`;
 }
 
 async function forEachControl(
   page: Page,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
-  const controlCount = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
+  const controlCount = await page.evaluate(markControls, controlAttributeName);
   for (let index = 0; index < controlCount; index += 1) {
     const element = page.locator(controlSelector(index));
     await element.evaluate((control) => {

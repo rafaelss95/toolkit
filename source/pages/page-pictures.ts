@@ -1,26 +1,26 @@
 import type { Page } from '@playwright/test';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 
-const FIRST_PART_NUMBER = 1;
-const MAXIMUM_PART_COUNT = 50;
-const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
-const SECTION_SELECTOR = 'main > section';
+const firstPartNumber = 1;
+const maximumPartCount = 50;
+const pictureLimitInMilliseconds = 10_000;
+const sectionSelector = 'main > section';
 
 export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
-  const sections = await page.evaluate(shownSections, SECTION_SELECTOR);
+  const sections = await page.evaluate(shownSections, sectionSelector);
   if (sections.length === 0) {
     return screenPictures(page);
   }
   const pictures: PagePicture[] = [];
   for (const { name, sectionIndex } of sections) {
-    for (let partNumber = FIRST_PART_NUMBER; partNumber <= MAXIMUM_PART_COUNT; partNumber += 1) {
-      const part = { partNumber, sectionIndex, selector: SECTION_SELECTOR };
+    for (let partNumber = firstPartNumber; partNumber <= maximumPartCount; partNumber += 1) {
+      const part = { partNumber, sectionIndex, selector: sectionSelector };
       await page.evaluate(showSectionPart, part);
       await settle(page);
-      await page.evaluate(showEveryPicture, PICTURE_LIMIT_IN_MILLISECONDS);
+      await page.evaluate(showEveryPicture, pictureLimitInMilliseconds);
       const { clip, isLast } = await page.evaluate(showSectionPart, part);
       if (clip != null) {
-        const suffix = partNumber === FIRST_PART_NUMBER ? '' : `-${String(partNumber)}`;
+        const suffix = partNumber === firstPartNumber ? '' : `-${String(partNumber)}`;
         pictures.push({ image: await pictureOf(page, clip), name: `${name}${suffix}` });
       }
       if (isLast) {
@@ -34,7 +34,7 @@ export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePictur
 async function screenPictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
   const pictures: PagePicture[] = [];
   await visitEveryScreen(page, async () => {
-    await page.evaluate(showEveryPicture, PICTURE_LIMIT_IN_MILLISECONDS);
+    await page.evaluate(showEveryPicture, pictureLimitInMilliseconds);
     const name = `screen-${String(pictures.length + 1)}`;
     pictures.push({ image: await pictureOf(page), name });
   });

@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { isRecord } from '#source/json-values';
 import { stylelintPluginRules, stylelintPlugins } from '#source/stylelint/plugins';
 
-const RULES_FILE_NAME = '.stylelintrc.json';
-const sharedRulesPath = join(import.meta.dirname, '..', '..', RULES_FILE_NAME);
+const rulesFileName = '.stylelintrc.json';
+const sharedRulesPath = join(import.meta.dirname, '..', '..', rulesFileName);
 
 export function stylelintConfiguration(root: string): Config {
-  const ownPath = join(root, RULES_FILE_NAME);
+  const ownPath = join(root, rulesFileName);
   const parsed: unknown = existsSync(ownPath)
     ? JSON.parse(readFileSync(ownPath, 'utf8'))
     : { extends: [sharedRulesPath] };

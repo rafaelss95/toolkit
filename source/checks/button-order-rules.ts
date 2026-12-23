@@ -2,22 +2,22 @@ import type { MarkupTag } from '#source/checks/markup-tags';
 import { isMarkupFile, isTsxFile } from '#source/checks/file-kinds';
 import { markupTags, tagContent } from '#source/checks/markup-tags';
 
-const BUTTON_NAME_PATTERN = /^(?:button|\w*Button)$/u;
-const MAIN_PATTERN = /=\{\s*\w+\.(?:DANGER|PRIMARY)\s*\}/u;
-const MAXIMUM_WRAPPER_COUNT = 2;
-const SECONDARY_PATTERN = /=\{\s*\w+\.SECONDARY\s*\}/u;
+const buttonNamePattern = /^(?:button|\w*Button)$/u;
+const mainPattern = /=\{\s*\w+\.(?:DANGER|PRIMARY)\s*\}/u;
+const maximumWrapperCount = 2;
+const secondaryPattern = /=\{\s*\w+\.SECONDARY\s*\}/u;
 
 export function buttonOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath) && !isTsxFile(filePath)) {
     return [];
   }
   const tags = markupTags(text);
-  const buttons = tags.filter(({ name }) => BUTTON_NAME_PATTERN.test(name));
-  const mainTags = buttons.filter((tag) => MAIN_PATTERN.test(tag.text));
+  const buttons = tags.filter(({ name }) => buttonNamePattern.test(name));
+  const mainTags = buttons.filter((tag) => mainPattern.test(tag.text));
   const problems: string[] = [];
   for (const secondary of buttons) {
     if (
-      !SECONDARY_PATTERN.test(secondary.text) ||
+      !secondaryPattern.test(secondary.text) ||
       !mainTags.some((main) => main.start < secondary.start && areNear(text, tags, main, secondary))
     ) {
       continue;
@@ -41,8 +41,8 @@ function areNear(
   const shared = mainParents.findIndex((parent) => secondaryParents.includes(parent));
   return (
     shared !== -1 &&
-    shared < MAXIMUM_WRAPPER_COUNT &&
-    secondaryParents.indexOf(mainParents[shared] ?? main) < MAXIMUM_WRAPPER_COUNT
+    shared < maximumWrapperCount &&
+    secondaryParents.indexOf(mainParents[shared] ?? main) < maximumWrapperCount
   );
 }
 

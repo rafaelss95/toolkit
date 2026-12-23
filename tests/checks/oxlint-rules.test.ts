@@ -3,8 +3,8 @@ import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const EXTRA_IGNORED_NUMBER = 2;
-const LINE_LIMIT_COUNT = 400;
+const extraIgnoredNumber = 2;
+const lineLimitCount = 400;
 const magicNumberOptions = {
   detectObjects: false,
   ignore: [-1, 0, 1],
@@ -26,12 +26,12 @@ const validConfiguration = {
   },
   plugins: ['eslint', 'import', 'jest', 'oxc', 'typescript', 'unicorn', 'vitest'],
   rules: Object.fromEntries<unknown>([
-    ['max-lines', ['error', lineLimit(LINE_LIMIT_COUNT)]],
+    ['max-lines', ['error', lineLimit(lineLimitCount)]],
     ['no-magic-numbers', ['error', magicNumberOptions]],
     ['one-var', 'off'],
   ]),
 };
-const EXCEPTIONS =
+const exceptions =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
 test('the repository oxlint configuration keeps the recommended settings', () => {
@@ -77,7 +77,7 @@ test('magic numbers stay strict', () => {
   const loose = {
     ...magicNumberOptions,
     detectObjects: true,
-    ignore: [-1, 0, 1, EXTRA_IGNORED_NUMBER],
+    ignore: [-1, 0, 1, extraIgnoredNumber],
     ignoreGlobalValues: true,
   };
   expect(problems(withRule('no-magic-numbers', ['error', loose]))).toEqual([
@@ -95,7 +95,7 @@ test('magic numbers stay strict', () => {
     problems(
       withRule('no-magic-numbers', [
         'error',
-        { ...magicNumberOptions, ignore: [0, 1, EXTRA_IGNORED_NUMBER] },
+        { ...magicNumberOptions, ignore: [0, 1, extraIgnoredNumber] },
       ]),
     ),
   ).toEqual(['.oxlintrc.json no-magic-numbers ignore list must be -1, 0, or 1']);
@@ -106,7 +106,7 @@ test('files stay under the line limit', () => {
     '.oxlintrc.json max-lines must limit files to 400 lines',
     '.oxlintrc.json rule max-lines is off without a reason in docs/lint-exceptions.md',
   ]);
-  const raisedLimit = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
+  const raisedLimit = ['error', lineLimit(lineLimitCount + 1)];
   expect(problems(withRule('max-lines', raisedLimit))).toEqual([
     '.oxlintrc.json max-lines must limit files to 400 lines',
   ]);
@@ -147,7 +147,7 @@ test('every disabled rule has a reason and every reason names a disabled rule', 
 function problems(configuration: unknown): ReadonlyArray<string> {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify(configuration),
-    'docs/lint-exceptions.md': EXCEPTIONS,
+    'docs/lint-exceptions.md': exceptions,
   });
   return oxlintConfigurationProblems(root);
 }
@@ -176,7 +176,7 @@ test('the settings of an extended configuration count', () => {
 test('a reason goes when the project turns an inherited rule back on', () => {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify({ extends: ['./shared.json'], rules: { 'one-var': 'error' } }),
-    'docs/lint-exceptions.md': EXCEPTIONS,
+    'docs/lint-exceptions.md': exceptions,
     'shared.json': JSON.stringify(validConfiguration),
   });
   expect(oxlintConfigurationProblems(root)).toEqual([
@@ -191,7 +191,7 @@ test('a project answers for what it changes over the extended configuration', ()
       extends: ['./shared.json', './missing.json', 1],
       rules: { curly: 'off' },
     }),
-    'docs/lint-exceptions.md': EXCEPTIONS,
+    'docs/lint-exceptions.md': exceptions,
     'shared.json': JSON.stringify(validConfiguration),
   });
   expect(oxlintConfigurationProblems(root)).toEqual([

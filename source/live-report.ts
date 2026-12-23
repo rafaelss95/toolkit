@@ -1,9 +1,9 @@
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 import { undoBranchName } from '#source/undo-branch';
 
-const ISSUE_TITLE = 'The live site needs attention';
-const MAXIMUM_ATTEMPT_COUNT = 60;
-const PAUSE_IN_SECONDS = 10;
+const issueTitle = 'The live site needs attention';
+const maximumAttemptCount = 60;
+const pauseInSeconds = 10;
 
 export function closeLiveIssue(root: string): void {
   for (const number of liveIssueNumbers(root)) {
@@ -24,7 +24,7 @@ export function hasLiveIssue(root: string): boolean {
 export function openLiveIssue(root: string, body: string): void {
   const [number] = liveIssueNumbers(root);
   if (number == null) {
-    openIssue(root, ISSUE_TITLE, body);
+    openIssue(root, issueTitle, body);
     return;
   }
   gh(root, ['issue', 'edit', number, '--body', body]);
@@ -79,10 +79,10 @@ export function undoLastMerge(root: string, body: string): void {
 export function hasDeployEnded(root: string, deployCheck: string, attemptNumber = 1): boolean {
   if (isDeployed(root, deployCheck)) {
     return true;
-  } else if (attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
+  } else if (attemptNumber === maximumAttemptCount) {
     return false;
   }
-  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root });
+  runCommand({ parameters: [String(pauseInSeconds)], program: 'sleep', root });
   return hasDeployEnded(root, deployCheck, attemptNumber + 1);
 }
 
@@ -106,7 +106,7 @@ function lastCommit(root: string): string {
 }
 
 function liveIssueNumbers(root: string): ReadonlyArray<string> {
-  const filter = `.[] | select(.title == "${ISSUE_TITLE}") | .number`;
+  const filter = `.[] | select(.title == "${issueTitle}") | .number`;
   return commandLines({
     parameters: ['issue', 'list', '--json=number,title', '--limit=100', '--jq', filter],
     program: 'gh',

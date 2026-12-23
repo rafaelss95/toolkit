@@ -3,25 +3,25 @@ import { splitTopLevel } from '#source/checks/css-text';
 import { isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
-const LARGEST_SAMPLE_IN_REM = 1000;
-const REM_IN_PIXELS = 16;
-const SAMPLE_OFFSET_IN_REM = 0.001;
-const CONDITION_PATTERN = /\(([^()]*)\)/gu;
-const CUSTOM_MEDIA_NAME_PATTERN = /--[\w-]+/gu;
-const CUSTOM_MEDIA_PATTERN = /@custom-media\s+(--[\w-]+)\s+([^;]+);/gu;
-const FEATURE_PATTERN = /^([a-z-]+)(?:\s*:\s*([\w-]+))?$/u;
-const LIMIT_PATTERN = /^(max|min)-(height|width)\s*:\s*([\d.]+)(em|px|rem)$/u;
-const NEGATION_PATTERN = /^not\s+/u;
-const ONLY_PATTERN = /^only\s+/u;
-const RANGE_PATTERN = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
+const largestSampleInRem = 1000;
+const remInPixels = 16;
+const sampleOffsetInRem = 0.001;
+const conditionPattern = /\(([^()]*)\)/gu;
+const customMediaNamePattern = /--[\w-]+/gu;
+const customMediaPattern = /@custom-media\s+(--[\w-]+)\s+([^;]+);/gu;
+const featurePattern = /^([a-z-]+)(?:\s*:\s*([\w-]+))?$/u;
+const limitPattern = /^(max|min)-(height|width)\s*:\s*([\d.]+)(em|px|rem)$/u;
+const negationPattern = /^not\s+/u;
+const onlyPattern = /^only\s+/u;
+const rangePattern = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
 const sizeFeatureNames = new Set<string>(['height', 'orientation', 'width']);
-const BOOLEAN_FEATURE_VALUE = 'true';
-const OTHER_FEATURE_VALUE = '';
+const booleanFeatureValue = 'true';
+const otherFeatureValue = '';
 let projectDefinitions: ReadonlyMap<string, string> | null = null;
 
 export function customMediaDefinitions(text: string): ReadonlyMap<string, string> {
   const definitions = new Map<string, string>();
-  for (const [, name = '', query = ''] of text.matchAll(CUSTOM_MEDIA_PATTERN)) {
+  for (const [, name = '', query = ''] of text.matchAll(customMediaPattern)) {
     definitions.set(name, query.trim());
   }
   return definitions;
@@ -67,7 +67,7 @@ function compared(value: number, operator: string, limit: number): boolean {
 }
 
 function conditionTexts(text: string): ReadonlyArray<string> {
-  return Array.from(text.matchAll(CONDITION_PATTERN), ([, inner = '']) => inner.trim());
+  return Array.from(text.matchAll(conditionPattern), ([, inner = '']) => inner.trim());
 }
 
 function expandedText(
@@ -77,7 +77,7 @@ function expandedText(
   const parts = [...conditions];
   const seen = new Set<string>();
   for (const part of parts) {
-    for (const [name] of part.matchAll(CUSTOM_MEDIA_NAME_PATTERN)) {
+    for (const [name] of part.matchAll(customMediaNamePattern)) {
       const definition = definitions.get(name);
       if (definition == null || seen.has(name)) {
         continue;
@@ -92,11 +92,11 @@ function expandedText(
 function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>> {
   const valuesByName = new Map<string, Set<string>>();
   for (const inner of conditionTexts(text)) {
-    const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
+    const [, name = '', value = booleanFeatureValue] = featurePattern.exec(inner) ?? [];
     if (name.length === 0 || sizeFeatureNames.has(name)) {
       continue;
     }
-    const values = valuesByName.get(name) ?? new Set<string>([OTHER_FEATURE_VALUE]);
+    const values = valuesByName.get(name) ?? new Set<string>([otherFeatureValue]);
     values.add(value);
     valuesByName.set(name, values);
   }
@@ -110,21 +110,21 @@ function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>
 }
 
 function lengthSamples(text: string, dimension: string): ReadonlyArray<number> {
-  const lengths = new Set<number>([0, LARGEST_SAMPLE_IN_REM]);
+  const lengths = new Set<number>([0, largestSampleInRem]);
   for (const inner of conditionTexts(text)) {
     const size = sizeCondition(inner);
     if (size?.dimension !== dimension) {
       continue;
     }
-    lengths.add(size.limitInRem - SAMPLE_OFFSET_IN_REM);
+    lengths.add(size.limitInRem - sampleOffsetInRem);
     lengths.add(size.limitInRem);
-    lengths.add(size.limitInRem + SAMPLE_OFFSET_IN_REM);
+    lengths.add(size.limitInRem + sampleOffsetInRem);
   }
   return [...lengths];
 }
 
 function lengthInRem(length: string, unit: string): number {
-  return unit === 'px' ? Number(length) / REM_IN_PIXELS : Number(length);
+  return unit === 'px' ? Number(length) / remInPixels : Number(length);
 }
 
 function matchesCondition(
@@ -145,7 +145,7 @@ function matchesCondition(
     const sampleLength = size.dimension === 'height' ? sample.height : sample.width;
     return compared(sampleLength, size.operator, size.limitInRem);
   }
-  const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
+  const [, name = '', value = booleanFeatureValue] = featurePattern.exec(inner) ?? [];
   if (name === 'orientation') {
     return (value === 'portrait') === sample.height >= sample.width;
   }
@@ -158,10 +158,10 @@ function matchesList(
   definitions: ReadonlyMap<string, string>,
 ): boolean {
   return splitTopLevel(list).some((query) => {
-    const words = query.trim().replace(ONLY_PATTERN, '');
-    const isNegated = NEGATION_PATTERN.test(words);
+    const words = query.trim().replace(onlyPattern, '');
+    const isNegated = negationPattern.test(words);
     const isMatch = words
-      .replace(NEGATION_PATTERN, '')
+      .replace(negationPattern, '')
       .split(/\s+and\s+/u)
       .every((condition) => matchesCondition(condition.trim(), sample, definitions));
     return isNegated !== isMatch;
@@ -188,7 +188,7 @@ function sizeCondition(inner: string): SizeCondition | null {
 
 function rangeCondition(inner: string): SizeCondition | null {
   const [, rangeDimension, operator = '', rangeLength = '', rangeUnit = ''] =
-    RANGE_PATTERN.exec(inner) ?? [];
+    rangePattern.exec(inner) ?? [];
   if (rangeDimension == null) {
     return null;
   }
@@ -197,7 +197,7 @@ function rangeCondition(inner: string): SizeCondition | null {
 
 function limitCondition(inner: string): SizeCondition | null {
   const [, bound, limitDimension = '', limitLength = '', limitUnit = ''] =
-    LIMIT_PATTERN.exec(inner) ?? [];
+    limitPattern.exec(inner) ?? [];
   if (bound == null) {
     return null;
   }

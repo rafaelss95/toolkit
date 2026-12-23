@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { proseProblems } from '#source/checks/prose-rules';
 
-const EM_DASH_CODE_POINT = 0x20_14;
-const LONG_SENTENCE_COUNT = 10;
-const emDash = String.fromCodePoint(EM_DASH_CODE_POINT);
+const emDashCodePoint = 0x20_14;
+const longSentenceCount = 10;
+const emDash = String.fromCodePoint(emDashCodePoint);
 
 test('prose keeps short sentences and a calm voice', () => {
   const lines = [
@@ -55,8 +55,8 @@ test('code, links, entities, labels, and other files are left alone', () => {
 
 test('a paragraph or an item of a list stays under 500 characters', () => {
   const sentence = 'The harvest takes a whole week of work in the valley. ';
-  const long = sentence.repeat(LONG_SENTENCE_COUNT).trim();
-  const short = sentence.repeat(LONG_SENTENCE_COUNT - 1).trim();
+  const long = sentence.repeat(longSentenceCount).trim();
+  const short = sentence.repeat(longSentenceCount - 1).trim();
   const text = [short, '', long, '', `- ${short}`, `- ${long}`, '', `| ${long} |`].join('\n');
   expect(proseProblems('docs/harvest.md', text)).toEqual([
     'docs/harvest.md has a paragraph of 539 characters, split it into parts of at most 500, "The harvest takes a whole week of work i"',

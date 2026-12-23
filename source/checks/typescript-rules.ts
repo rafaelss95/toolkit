@@ -2,8 +2,8 @@ import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 
-const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
-const LETTER_PATTERN = /\p{L}/u;
+const enumMemberPattern = /^[A-Z][A-Z\d_]*$/u;
+const letterPattern = /\p{L}/u;
 const visibleAttributeNames = new Set<string>(['alt', 'aria-label', 'placeholder', 'title']);
 
 export function typescriptProblems(
@@ -46,7 +46,7 @@ function enumMemberProblems(
 ): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const member of declaration.members) {
-    if (!typescript.isIdentifier(member.name) || ENUM_MEMBER_PATTERN.test(member.name.text)) {
+    if (!typescript.isIdentifier(member.name) || enumMemberPattern.test(member.name.text)) {
       continue;
     }
     problems.push(`${filePath} uses a lowercase enum member ${member.name.text}`);
@@ -75,7 +75,7 @@ function hasComment(source: typescript.SourceFile): boolean {
 
 function hasVisibleText(node: typescript.Node, source: typescript.SourceFile): boolean {
   if (typescript.isJsxText(node)) {
-    return LETTER_PATTERN.test(node.getText(source));
+    return letterPattern.test(node.getText(source));
   }
   if (
     !typescript.isJsxAttribute(node) ||
@@ -85,5 +85,5 @@ function hasVisibleText(node: typescript.Node, source: typescript.SourceFile): b
   ) {
     return false;
   }
-  return LETTER_PATTERN.test(node.initializer.text);
+  return letterPattern.test(node.initializer.text);
 }

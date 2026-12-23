@@ -1,14 +1,14 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { BOT_NAME, bringMainIn, commitChanges, lastAuthor } from '#source/branch-update';
+import { botName, bringMainIn, commitChanges, lastAuthor } from '#source/branch-update';
 import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 import { installPackages, runPackageScript } from '#source/package-scripts';
 import { runCommand } from '#source/shell';
 
-const PLAYWRIGHT_PATH = 'node_modules/.bin/playwright';
-const SCREENSHOT_FOLDER = 'tests/screenshots';
-const TOOLKIT_PATH = 'node_modules/.bin/toolkit';
+const playwrightPath = 'node_modules/.bin/playwright';
+const screenshotFolder = 'tests/screenshots';
+const toolkitPath = 'node_modules/.bin/toolkit';
 const { BRANCH: branch = '', GITHUB_EVENT_NAME: eventName = '' } = process.env;
 const branchRef = `origin/${branch}`;
 const root = process.cwd();
@@ -25,23 +25,23 @@ function updateBranch(): void {
   });
   bringMainIn(root);
   installPackages(root);
-  if (existsSync(join(root, PLAYWRIGHT_PATH))) {
-    runTool(PLAYWRIGHT_PATH, ['install', '--with-deps', 'chromium', 'webkit']);
+  if (existsSync(join(root, playwrightPath))) {
+    runTool(playwrightPath, ['install', '--with-deps', 'chromium', 'webkit']);
   }
   if (configuration().generatedFiles.length > 0) {
-    runTool(TOOLKIT_PATH, ['generated']);
+    runTool(toolkitPath, ['generated']);
     commitChanges(root, '.', 'build: make the generated files again');
   }
-  if (existsSync(join(root, SCREENSHOT_FOLDER))) {
+  if (existsSync(join(root, screenshotFolder))) {
     runPackageScript(root, 'build');
-    runTool(TOOLKIT_PATH, ['screenshots', '--update']);
-    commitChanges(root, SCREENSHOT_FOLDER, 'test: update the screenshots');
+    runTool(toolkitPath, ['screenshots', '--update']);
+    commitChanges(root, screenshotFolder, 'test: update the screenshots');
   }
 }
 
 if (branch.length === 0) {
   process.exitCode = reportProblems(['toolkit update-branch needs BRANCH']);
-} else if (eventName === 'pull_request' && lastAuthor(root, branchRef) === BOT_NAME) {
+} else if (eventName === 'pull_request' && lastAuthor(root, branchRef) === botName) {
   process.stdout.write('the last commit is already an update\n');
 } else {
   updateBranch();

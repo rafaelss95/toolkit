@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import type { CheckContext, MainBranch, PullRequest } from '#source/merge-readiness';
 import { CheckState, checkState, waitingReasons, workflowStates } from '#source/merge-readiness';
 
-const MAIN_COMMIT = 'f00dcafe';
+const mainCommit = 'f00dcafe';
 const mainRuns: MainBranch = {
-  commit: MAIN_COMMIT,
+  commit: mainCommit,
   isSiteBroken: false,
   runs: [{ state: CheckState.PASSED, workflowName: 'CI' }],
 };
@@ -65,7 +65,7 @@ test('a pull request waits while main is broken or still runs', () => {
 test('the undo of the last merge goes in by itself while the site stays broken', () => {
   const undo = {
     ...ready,
-    headBranch: `revert/${MAIN_COMMIT}`,
+    headBranch: `revert/${mainCommit}`,
     openThreadCount: 1,
     title: 'revert: lower the notice',
   };

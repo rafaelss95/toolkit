@@ -1,10 +1,10 @@
 import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
 
-const NUMBER_PATTERN = /\d+(?:[.,:/]\d+)*/gu;
-const ALLOWED_AFTER_PATTERN = /^(?:[ºª]|%)/u;
-const ALLOWED_BEFORE_PATTERN = /(?:\bartigo\s|\p{L})$/u;
-const WHOLE_PERCENT_TEXT = '100';
+const numberPattern = /\d+(?:[.,:/]\d+)*/gu;
+const allowedAfterPattern = /^(?:[ºª]|%)/u;
+const allowedBeforePattern = /(?:\bartigo\s|\p{L})$/u;
+const wholePercentText = '100';
 
 export function copyNumberProblems(
   filePath: string,
@@ -35,13 +35,13 @@ export function copyNumberProblems(
 }
 
 function isAllowedNumber(number: string, before: string, after: string): boolean {
-  if (ALLOWED_BEFORE_PATTERN.test(before)) {
+  if (allowedBeforePattern.test(before)) {
     return true;
   }
-  if (!ALLOWED_AFTER_PATTERN.test(after)) {
+  if (!allowedAfterPattern.test(after)) {
     return false;
   }
-  return !after.startsWith('%') || number === WHOLE_PERCENT_TEXT;
+  return !after.startsWith('%') || number === wholePercentText;
 }
 
 function literalParts(node: typescript.Node): ReadonlyArray<string> {
@@ -55,7 +55,7 @@ function literalParts(node: typescript.Node): ReadonlyArray<string> {
 }
 
 function writtenNumber(text: string): string | null {
-  for (const match of text.matchAll(NUMBER_PATTERN)) {
+  for (const match of text.matchAll(numberPattern)) {
     const [number] = match;
     const before = text.slice(0, match.index);
     const after = text.slice(match.index + number.length);

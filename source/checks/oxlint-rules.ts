@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
-import { MAXIMUM_FILE_LINE_COUNT } from '#source/checks/component-length-rules';
+import { maximumFileLineCount } from '#source/checks/component-length-rules';
 import { formatList } from '#source/checks/format-list';
 import {
   configurationAt,
@@ -11,8 +11,8 @@ import {
 } from '#source/checks/oxlint-layers';
 import { isRecord } from '#source/json-values';
 
-const LINT_EXCEPTIONS_PATH = 'docs/lint-exceptions.md';
-const OXLINT_CONFIGURATION_PATH = '.oxlintrc.json';
+const lintExceptionsPath = 'docs/lint-exceptions.md';
+const oxlintConfigurationPath = '.oxlintrc.json';
 const allowedMagicNumberIgnoreOptions = new Set<string>([
   'ignore',
   'ignoreArrayIndexes',
@@ -23,7 +23,7 @@ const allowedMagicNumberIgnoreOptions = new Set<string>([
   'ignoreReadonlyClassProperties',
   'ignoreTypeIndexes',
 ]);
-const EXCEPTION_ROW_PATTERN = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
+const exceptionRowPattern = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
 const requiredMagicNumberOptions = new Map<string, boolean>([
@@ -47,17 +47,17 @@ const requiredPlugins = [
 ] as const;
 
 export function oxlintConfigurationProblems(root: string): ReadonlyArray<string> {
-  const configurationPath = join(root, OXLINT_CONFIGURATION_PATH);
+  const configurationPath = join(root, oxlintConfigurationPath);
   if (!existsSync(configurationPath)) {
-    return [`${OXLINT_CONFIGURATION_PATH} is missing`];
+    return [`${oxlintConfigurationPath} is missing`];
   }
   const configuration = configurationAt(configurationPath);
   if (configuration == null) {
-    return [`${OXLINT_CONFIGURATION_PATH} is not plain JSON without comments`];
+    return [`${oxlintConfigurationPath} is not plain JSON without comments`];
   }
   const layers = [inheritedLayers(configurationPath, configuration), [configuration]].flat();
   const rules = mergedRecords(layers, 'rules') ?? {};
-  const exceptionsPath = join(root, LINT_EXCEPTIONS_PATH);
+  const exceptionsPath = join(root, lintExceptionsPath);
   const exceptionsText = existsSync(exceptionsPath) ? readFileSync(exceptionsPath, 'utf8') : '';
   return [
     categoryProblems(mergedRecords(layers, 'categories')),
@@ -71,7 +71,7 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
     ),
   ]
     .flat()
-    .map((problem) => `${OXLINT_CONFIGURATION_PATH} ${problem}`);
+    .map((problem) => `${oxlintConfigurationPath} ${problem}`);
 }
 
 function categoryProblems(categories: JsonRecord | null): ReadonlyArray<string> {
@@ -110,13 +110,13 @@ function disabledRuleProblems(
     if ((reasons.get(name) ?? '').length > 0) {
       continue;
     }
-    problems.push(`rule ${name} is off without a reason in ${LINT_EXCEPTIONS_PATH}`);
+    problems.push(`rule ${name} is off without a reason in ${lintExceptionsPath}`);
   }
   for (const name of reasons.keys()) {
     if (disabledRules.has(name)) {
       continue;
     }
-    problems.push(`rule ${name} has a reason in ${LINT_EXCEPTIONS_PATH} but is not off`);
+    problems.push(`rule ${name} has a reason in ${lintExceptionsPath} but is not off`);
   }
   return problems;
 }
@@ -137,7 +137,7 @@ function isSameNumberList(values: unknown, expected: ReadonlyArray<number>): boo
 function lintExceptionReasons(text: string): ReadonlyMap<string, string> {
   const reasons = new Map<string, string>();
   for (const line of text.split('\n')) {
-    const [, rule, reason = ''] = EXCEPTION_ROW_PATTERN.exec(line.trim()) ?? [];
+    const [, rule, reason = ''] = exceptionRowPattern.exec(line.trim()) ?? [];
     if (rule != null) {
       reasons.set(rule, reason);
     }
@@ -185,8 +185,8 @@ function magicNumberOptionProblems(options: JsonRecord): ReadonlyArray<string> {
 
 function maximumLineProblems(rule: unknown): ReadonlyArray<string> {
   const [severity, options] = Array.isArray(rule) ? (rule as ReadonlyArray<unknown>) : [];
-  if (severity !== 'error' || !isRecord(options) || options.max !== MAXIMUM_FILE_LINE_COUNT) {
-    return [`max-lines must limit files to ${String(MAXIMUM_FILE_LINE_COUNT)} lines`];
+  if (severity !== 'error' || !isRecord(options) || options.max !== maximumFileLineCount) {
+    return [`max-lines must limit files to ${String(maximumFileLineCount)} lines`];
   }
   return [];
 }

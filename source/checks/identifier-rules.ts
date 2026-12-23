@@ -3,12 +3,12 @@ import { blankedStrings } from '#source/checks/css-text';
 import { isCssFile, isMarkupFile, isScriptWithCommonModuleFile } from '#source/checks/file-kinds';
 
 const elementLookup = ['getElement', 'ById('].join('');
-const HEX_COLOR_PATTERN = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
-const PAGE_ANCHOR_REFERENCE_PATTERN = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
-const REFERENCE_PATTERN =
+const hexColorPattern = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
+const pageAnchorReferencePattern = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
+const referencePattern =
   /\b(?:aria-controls|aria-describedby|aria-errormessage|aria-labelledby|for)="([^"]*)"/gu;
-const SKIP_LINK_TARGET = 'content';
-const SVG_REFERENCE_PATTERN = /(?:href="#|url\(#)([A-Za-z_][\w-]*)/gu;
+const skipLinkTarget = 'content';
+const svgReferencePattern = /(?:href="#|url\(#)([A-Za-z_][\w-]*)/gu;
 
 export function identifierProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const files = sourceTexts.filter(
@@ -58,17 +58,17 @@ function markupIdProblems(file: SourceText, allowed: ReadonlySet<string>): Reado
 }
 
 function referencedIdentifiers(files: ReadonlyArray<SourceText>): ReadonlySet<string> {
-  const allowed = new Set<string>([SKIP_LINK_TARGET]);
+  const allowed = new Set<string>([skipLinkTarget]);
   for (const file of files) {
-    for (const [, value = ''] of file.text.matchAll(REFERENCE_PATTERN)) {
+    for (const [, value = ''] of file.text.matchAll(referencePattern)) {
       for (const name of value.split(/\s+/u)) {
         allowed.add(name);
       }
     }
-    for (const [, name = ''] of file.text.matchAll(SVG_REFERENCE_PATTERN)) {
+    for (const [, name = ''] of file.text.matchAll(svgReferencePattern)) {
       allowed.add(name);
     }
-    for (const [, name = ''] of file.text.matchAll(PAGE_ANCHOR_REFERENCE_PATTERN)) {
+    for (const [, name = ''] of file.text.matchAll(pageAnchorReferencePattern)) {
       allowed.add(name);
     }
   }
@@ -83,7 +83,7 @@ function styleIdentifierProblems(
   for (const [, name = ''] of blankedStrings(file.text).matchAll(
     /(?:^|[^-\w#])#([A-Za-z_][\w-]*)/gu,
   )) {
-    if (allowed.has(name) || HEX_COLOR_PATTERN.test(name)) {
+    if (allowed.has(name) || hexColorPattern.test(name)) {
       continue;
     }
     problems.push(`${file.filePath} selects #${name}`);

@@ -9,7 +9,7 @@ import {
   workingSeconds,
 } from '#source/time-limit';
 
-const ANNOTATION_LINE_BREAK = '%0A';
+const annotationLineBreak = '%0A';
 const { GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_TOKEN, RUNNER_NAME = '' } = process.env;
 
 enum AnnotationLevel {
@@ -18,7 +18,7 @@ enum AnnotationLevel {
 }
 
 function annotate(level: AnnotationLevel, lines: ReadonlyArray<string>): void {
-  process.stdout.write(`::${level} title=CI time::${lines.join(ANNOTATION_LINE_BREAK)}\n`);
+  process.stdout.write(`::${level} title=CI time::${lines.join(annotationLineBreak)}\n`);
 }
 
 async function checkTimeLimit(path: string, token: string): Promise<number> {

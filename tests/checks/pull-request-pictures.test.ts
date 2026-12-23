@@ -2,16 +2,14 @@ import { expect, test } from 'vitest';
 import { pullRequestPictureProblems } from '#source/checks/pull-request-pictures';
 
 const changedPaths = ['docs/guide.md', 'src/components/Card.astro', 'src/styles/reset.css'];
-const TITLE = 'feat: round the card';
+const title = 'feat: round the card';
 
 test('a pull request that changes the interface shows it', () => {
   const template =
     'Write "No visible change" when nothing changes.\n\nNo visible change is not true here.\n';
-  expect(pullRequestPictureProblems({ changedPaths, description: template, title: TITLE })).toEqual(
-    [
-      'the pull request changes src/components/Card.astro and shows no picture, add one from before and one from after to the description, or write "No visible change" on a line of its own, and run this job again',
-    ],
-  );
+  expect(pullRequestPictureProblems({ changedPaths, description: template, title })).toEqual([
+    'the pull request changes src/components/Card.astro and shows no picture, add one from before and one from after to the description, or write "No visible change" on a line of its own, and run this job again',
+  ]);
 });
 
 test('a picture, a video, a line that says nothing changed, an undo, and other files pass', () => {
@@ -22,10 +20,10 @@ test('a picture, a video, a line that says nothing changed, an undo, and other f
     '## Pictures\n\nNo visible change.\n',
   ];
   for (const description of descriptions) {
-    expect(pullRequestPictureProblems({ changedPaths, description, title: TITLE })).toEqual([]);
+    expect(pullRequestPictureProblems({ changedPaths, description, title })).toEqual([]);
   }
   const undo = { changedPaths, description: '', title: 'revert: round the card' };
   expect(pullRequestPictureProblems(undo)).toEqual([]);
-  const script = { changedPaths: ['source/cards.ts'], description: '', title: TITLE };
+  const script = { changedPaths: ['source/cards.ts'], description: '', title };
   expect(pullRequestPictureProblems(script)).toEqual([]);
 });

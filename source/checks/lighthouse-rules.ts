@@ -1,4 +1,4 @@
-const PERCENT_PER_SCORE = 100;
+const percentPerScore = 100;
 
 export enum LighthouseCategory {
   ACCESSIBILITY = 'accessibility',
@@ -43,5 +43,5 @@ export function lighthouseSummary(
 }
 
 function percentText(score: number | null): string {
-  return score == null ? 'nothing' : String(Math.round(score * PERCENT_PER_SCORE));
+  return score == null ? 'nothing' : String(Math.round(score * percentPerScore));
 }

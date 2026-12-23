@@ -6,8 +6,8 @@ enum FrameKind {
   RULE = 'rule',
 }
 
-const PSEUDO_ELEMENT_PREFIX_LENGTH = 2;
-const GLOBAL_PSEUDO_ELEMENT_PATTERN = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
+const pseudoElementPrefixLength = 2;
+const globalPseudoElementPattern = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
 const logicalPseudoNames = new Set<string>(['has', 'is', 'not', 'where']);
 const statePseudoNames = new Set<string>([
   'active',
@@ -31,7 +31,7 @@ const statePseudoNames = new Set<string>([
   'root',
   'target',
 ]);
-const UNIVERSAL_RESET_SELECTOR = '*, *::before, *::after';
+const universalResetSelector = '*, *::before, *::after';
 
 export function selectorProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
@@ -140,7 +140,7 @@ function isClassBasedCompound(compound: string): boolean {
 
 function isClassBasedSelector(selector: string): boolean {
   const normalized = selector.replaceAll(/\s+/gu, ' ').trim();
-  if (normalized === UNIVERSAL_RESET_SELECTOR || GLOBAL_PSEUDO_ELEMENT_PATTERN.test(normalized)) {
+  if (normalized === universalResetSelector || globalPseudoElementPattern.test(normalized)) {
     return true;
   }
   const complexes = splitTopLevel(selector);
@@ -174,7 +174,7 @@ function pseudoStep(compound: string, index: number, hasAnchor: boolean): Compou
 }
 
 function readPseudo(text: string, start: number): PseudoRead | null {
-  const prefixLength = text.charAt(start + 1) === ':' ? PSEUDO_ELEMENT_PREFIX_LENGTH : 1;
+  const prefixLength = text.charAt(start + 1) === ':' ? pseudoElementPrefixLength : 1;
   const nameStart = start + prefixLength;
   const nameEnd = identifierEnd(text, nameStart);
   if (nameEnd === nameStart) {

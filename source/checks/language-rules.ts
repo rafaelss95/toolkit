@@ -6,9 +6,9 @@ import {
 } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 
-const COMMENT_MARK_LENGTH = 2;
-const ESCAPED_PAIR_LENGTH = 2;
-const ACCENT_PATTERN = /[áàâãéêíóôõúç]/iu;
+const commentMarkLength = 2;
+const escapedPairLength = 2;
+const accentPattern = /[áàâãéêíóôõúç]/iu;
 const britishSpellings = new Set<string>([
   'analyse',
   'apologise',
@@ -72,7 +72,7 @@ const portugueseWords = new Set<string>([
   'rodape',
   'titulo',
 ]);
-const REGULAR_EXPRESSION_PRECEDING_CHARACTERS = '([{,:;=?&|~!+-*%^';
+const regularExpressionPrecedingCharacters = '([{,:;=?&|~!+-*%^';
 
 export function languageProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isLanguageCheckedFile(filePath) || isExempt(filePath)) {
@@ -81,7 +81,7 @@ export function languageProblems(filePath: string, text: string): ReadonlyArray<
   const scanned = isMarkdownFile(filePath) ? markdownProse(text) : codeRegions(text);
   const problems: string[] = [];
   const portugueseWord = listedWord(scanned, portugueseWords);
-  if (ACCENT_PATTERN.test(scanned)) {
+  if (accentPattern.test(scanned)) {
     problems.push(`${filePath} uses Portuguese outside ${configuration().copyFile}`);
   } else if (portugueseWord != null) {
     problems.push(`${filePath} uses the Portuguese word ${portugueseWord}`);
@@ -98,7 +98,7 @@ function canStartRegularExpression(result: string): boolean {
   const previous = trimmed.at(-1) ?? '';
   return (
     previous.length === 0 ||
-    REGULAR_EXPRESSION_PRECEDING_CHARACTERS.includes(previous) ||
+    regularExpressionPrecedingCharacters.includes(previous) ||
     trimmed.endsWith('return') ||
     trimmed.endsWith('case')
   );
@@ -147,10 +147,10 @@ function codeStep(text: string, index: number, result: string): ScanStep {
 }
 
 function commentEndAt(text: string, index: number): number | null {
-  switch (text.slice(index, index + COMMENT_MARK_LENGTH)) {
+  switch (text.slice(index, index + commentMarkLength)) {
     case '/*': {
-      const end = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
-      return end === -1 ? text.length : end + COMMENT_MARK_LENGTH;
+      const end = text.indexOf('*/', index + commentMarkLength);
+      return end === -1 ? text.length : end + commentMarkLength;
     }
     case '//': {
       const end = text.indexOf('\n', index);
@@ -203,7 +203,7 @@ function regularExpressionEnd(text: string, start: number): number {
   while (index < text.length) {
     const character = text.charAt(index);
     if (character === '\\') {
-      index += ESCAPED_PAIR_LENGTH;
+      index += escapedPairLength;
       continue;
     }
     if (character === '\n' || (character === '/' && !isCharacterClass)) {

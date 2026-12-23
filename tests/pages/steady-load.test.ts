@@ -4,13 +4,13 @@ import { steadyLoadProblems } from '#source/pages/steady-load';
 import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
-const WORD_COUNT = 400;
-const STYLE =
+const wordCount = 400;
+const style =
   '.bar { background: red; bottom: 0; height: 60px; left: 0; position: fixed; right: 0; } .note { height: 300px; }';
 
 async function loadProblems(body: string): Promise<ReadonlyArray<string>> {
   const address = await fixtureSite({
-    '/': { body: fixtureDocument(STYLE, body), type: 'text/html' },
+    '/': { body: fixtureDocument(style, body), type: 'text/html' },
   });
   const page = await emptyPage({ hasReducedMotion: false, screen: PageScreen.PHONE });
   return steadyLoadProblems(page, address);
@@ -35,7 +35,7 @@ test('a fixed part that shows and leaves by itself is found', async () => {
 });
 
 test('a page that jumps is found with what moved', async () => {
-  const body = `<main><p class="price">Grapes</p><p>${'Pears '.repeat(WORD_COUNT)}</p></main>${afterFrames("const note = document.createElement('div'); note.className = 'note'; document.body.prepend(note);")}`;
+  const body = `<main><p class="price">Grapes</p><p>${'Pears '.repeat(wordCount)}</p></main>${afterFrames("const note = document.createElement('div'); note.className = 'note'; document.body.prepend(note);")}`;
   const [problem = ''] = await loadProblems(body);
   expect(problem).toMatch(
     /^jumps while it loads, by 0\.\d\d of the screen, and moves body, keep the room of what comes late$/u,

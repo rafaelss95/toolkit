@@ -4,7 +4,7 @@ import axe from 'axe-core';
 import { contrastProblem } from '#source/pages/contrast';
 import { visitEveryScreen } from '#source/pages/page-scroll';
 
-const CONTRAST_RULE = 'color-contrast';
+const contrastRule = 'color-contrast';
 const accessibilityTags = ['wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2a', 'wcag2aa'] as const;
 const coveredTextReasons = new Set<string>([
   'elmPartiallyObscured',
@@ -18,7 +18,7 @@ export async function accessibilityProblems(page: Page): Promise<ReadonlyArray<s
   const unreadSelectors = new Set<string>();
   await visitEveryScreen(page, async () => {
     const { incomplete, violations } = await runAxe(page, {
-      runOnly: { type: 'rule', values: [CONTRAST_RULE] },
+      runOnly: { type: 'rule', values: [contrastRule] },
     });
     for (const problem of violationTexts(violations)) {
       problems.add(problem);
@@ -31,7 +31,7 @@ export async function accessibilityProblems(page: Page): Promise<ReadonlyArray<s
     }
   });
   const { violations } = await runAxe(page, {
-    rules: { [CONTRAST_RULE]: { enabled: false } },
+    rules: { [contrastRule]: { enabled: false } },
     runOnly: { type: 'tag', values: [...accessibilityTags] },
   });
   for (const problem of violationTexts(violations)) {

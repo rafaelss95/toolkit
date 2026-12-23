@@ -1,19 +1,19 @@
 import { parse } from 'postcss';
 import { closestRule, startLineNumber } from '#source/checks/css-tree';
 
-const PRESS_PATTERN = /(?<!:not\():active/u;
-const PSEUDO_ELEMENT_PATTERN = /::(?:after|before)$/u;
-const ZERO_WEIGHT_PREFIX = ':where(';
+const pressPattern = /(?<!:not\():active/u;
+const pseudoElementPattern = /::(?:after|before)$/u;
+const zeroWeightPrefix = ':where(';
 
 export function pressProblems(filePath: string, style: string): ReadonlyArray<string> {
   const root = parse(style);
   const pressedTargets = new Set<string>();
   root.walkRules((rule) => {
     for (const selector of rule.selectors) {
-      if (!PRESS_PATTERN.test(selector)) {
+      if (!pressPattern.test(selector)) {
         continue;
       }
-      pressedTargets.add(selector.replace(PRESS_PATTERN, ''));
+      pressedTargets.add(selector.replace(pressPattern, ''));
     }
   });
   const problems: string[] = [];
@@ -23,10 +23,10 @@ export function pressProblems(filePath: string, style: string): ReadonlyArray<st
       return;
     }
     for (const selector of rule.selectors) {
-      const target = selector.replace(PSEUDO_ELEMENT_PATTERN, '');
+      const target = selector.replace(pseudoElementPattern, '');
       if (
-        PRESS_PATTERN.test(selector) ||
-        target.startsWith(ZERO_WEIGHT_PREFIX) ||
+        pressPattern.test(selector) ||
+        target.startsWith(zeroWeightPrefix) ||
         pressedTargets.has(target)
       ) {
         continue;

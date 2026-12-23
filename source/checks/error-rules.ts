@@ -2,13 +2,13 @@ import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
 import { descendants } from '#source/checks/syntax-tree';
 
-const AGGREGATE_ERROR_NAME = 'AggregateError';
-const BASE_ERROR_NAME = 'Error';
-const ERROR_SUFFIX = 'Error';
-const MESSAGE_END_TEXT = '.';
-const MESSAGE_START_PATTERN = /^\p{Lu}/u;
+const aggregateErrorName = 'AggregateError';
+const baseErrorName = 'Error';
+const errorSuffix = 'Error';
+const messageEndText = '.';
+const messageStartPattern = /^\p{Lu}/u;
 const builtInErrorNames = new Set<string>([
-  AGGREGATE_ERROR_NAME,
+  aggregateErrorName,
   'EvalError',
   'RangeError',
   'ReferenceError',
@@ -16,8 +16,8 @@ const builtInErrorNames = new Set<string>([
   'TypeError',
   'URIError',
 ]);
-const THROW_MATCHER_NAME = 'toThrow';
-const throwMatcherNames = new Set<string>([THROW_MATCHER_NAME, 'toThrowError']);
+const throwMatcherName = 'toThrow';
+const throwMatcherNames = new Set<string>([throwMatcherName, 'toThrowError']);
 
 export function errorProblems(
   filePath: string,
@@ -48,8 +48,8 @@ function classProblems(
     return [];
   }
   const parentName = parentClassName(node, source);
-  const isErrorName = name.endsWith(ERROR_SUFFIX);
-  if (isErrorName !== (parentName?.endsWith(ERROR_SUFFIX) ?? false)) {
+  const isErrorName = name.endsWith(errorSuffix);
+  if (isErrorName !== (parentName?.endsWith(errorSuffix) ?? false)) {
     return [namingProblem(placeOf(filePath, source, node), name, parentName)];
   }
   return isErrorName ? superMessageProblems(filePath, { node, parentName }, source) : [];
@@ -63,7 +63,7 @@ function createdErrorProblems(
     return [];
   }
   const { text } = node.expression;
-  if (text === BASE_ERROR_NAME) {
+  if (text === baseErrorName) {
     return [`${at} creates Error itself, throw a subclass of Error named for the failure`];
   }
   const message = messageArgument(text, node.arguments ?? []);
@@ -84,7 +84,7 @@ function matcherProblems(at: string, node: typescript.CallExpression): ReadonlyA
   ) {
     return [];
   }
-  if (node.expression.name.text !== THROW_MATCHER_NAME) {
+  if (node.expression.name.text !== throwMatcherName) {
     return [`${at} uses toThrowError, use toThrow with the error class`];
   }
   const [expected] = node.arguments;
@@ -102,7 +102,7 @@ function messageArgument(
   parameters: ReadonlyArray<typescript.Expression>,
 ): typescript.Expression | null {
   const [first = null, second = null] = parameters;
-  return errorName === AGGREGATE_ERROR_NAME ? second : first;
+  return errorName === aggregateErrorName ? second : first;
 }
 
 function messageProblems(at: string, message: typescript.Expression): ReadonlyArray<string> {
@@ -112,10 +112,10 @@ function messageProblems(at: string, message: typescript.Expression): ReadonlyAr
   }
   const { end, start } = texts;
   const problems: string[] = [];
-  if (!MESSAGE_START_PATTERN.test(start)) {
+  if (!messageStartPattern.test(start)) {
     problems.push(`${at} starts an error message without a capital letter, start it with one`);
   }
-  if (!end.endsWith(MESSAGE_END_TEXT)) {
+  if (!end.endsWith(messageEndText)) {
     problems.push(`${at} ends an error message without a period, end it with one`);
   }
   return problems;
@@ -138,7 +138,7 @@ function placeOf(filePath: string, source: typescript.SourceFile, node: typescri
 }
 
 function namingProblem(at: string, name: string, parentName: string | null): string {
-  if (name.endsWith(ERROR_SUFFIX)) {
+  if (name.endsWith(errorSuffix)) {
     return `${at} names the class ${name} after an error, so it extends Error`;
   }
   return `${at} extends ${parentName ?? ''} with ${name}, end the name of the class with Error`;
@@ -168,7 +168,7 @@ function superMessageProblems(
     ) {
       continue;
     }
-    const message = messageArgument(parentName ?? BASE_ERROR_NAME, child.arguments);
+    const message = messageArgument(parentName ?? baseErrorName, child.arguments);
     const at = placeOf(filePath, source, child);
     problems.push(...(message == null ? [] : messageProblems(at, message)));
   }

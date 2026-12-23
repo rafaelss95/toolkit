@@ -1,6 +1,6 @@
 import { hasWorkToPush, screenshotChangesOf } from '#source/branch-update';
 import { reportProblems } from '#source/checks/report';
-import { SAME_LOOK_TEXT, screenshotReport } from '#source/screenshot-report';
+import { sameLookText, screenshotReport } from '#source/screenshot-report';
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 
 const { BRANCH: branch = '', GITHUB_REPOSITORY: repository = '' } = process.env;
@@ -25,7 +25,7 @@ function commentOnPullRequests(afterRef: string): void {
   const report = screenshotReport({ ...screenshotChangesOf(root, afterRef), afterRef, repository });
   const commentParameters =
     report == null
-      ? ['--body', SAME_LOOK_TEXT, '--edit-last']
+      ? ['--body', sameLookText, '--edit-last']
       : ['--body', report, '--create-if-none', '--edit-last'];
   for (const pullRequestNumber of pullRequestNumbers()) {
     const hasCommented = isCommandSuccessful({

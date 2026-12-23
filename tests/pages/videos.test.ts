@@ -5,14 +5,14 @@ import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 import { purpleVideo } from '#tests/pages/fixture-video';
 
-const VIDEO_TYPE = 'video/webm';
-const STYLE = 'video { display: block; height: 100px; } .gap { height: 3000px; }';
+const videoType = 'video/webm';
+const style = 'video { display: block; height: 100px; } .gap { height: 3000px; }';
 
 async function openedPage(body: string, hasReducedMotion: boolean): ReturnType<typeof emptyPage> {
   const address = await fixtureSite({
-    '/': { body: fixtureDocument(STYLE, `<main>${body}</main>`), type: 'text/html' },
-    '/harvest.webm': { body: purpleVideo, type: VIDEO_TYPE },
-    '/valley.webm': { body: purpleVideo, type: VIDEO_TYPE },
+    '/': { body: fixtureDocument(style, `<main>${body}</main>`), type: 'text/html' },
+    '/harvest.webm': { body: purpleVideo, type: videoType },
+    '/valley.webm': { body: purpleVideo, type: videoType },
   });
   const page = await emptyPage({ hasReducedMotion });
   await page.goto(address, { waitUntil: 'load' });

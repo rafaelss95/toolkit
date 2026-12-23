@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { scriptElementProblems } from '#source/checks/script-element-rules';
 
-const PAGE_SCRIPT = '/shop/src/scripts/menu.ts';
+const pageScript = '/shop/src/scripts/menu.ts';
 
 function problemsOf(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return scriptElementProblems('/shop', filePath, lines.join('\n'));
@@ -9,7 +9,7 @@ function problemsOf(filePath: string, lines: ReadonlyArray<string>): ReadonlyArr
 
 test('a script finds its elements by data-part and clones new ones', () => {
   expect(
-    problemsOf(PAGE_SCRIPT, [
+    problemsOf(pageScript, [
       "document.querySelector('.menu-item');",
       "button.closest('li.open > a');",
       'list.querySelector(\'[data-part="item"].active\');',
@@ -37,7 +37,7 @@ test('a script finds its elements by data-part and clones new ones', () => {
 
 test('a data-part, a canvas, a comparison, markup, and code outside the page are left alone', () => {
   expect(
-    problemsOf(PAGE_SCRIPT, [
+    problemsOf(pageScript, [
       'document.querySelector(\'[data-part="menu"] a[href$=".pdf"]\');',
       "document.createElement('canvas').getContext('2d');",
       "const isEmpty = list.innerHTML === '';",

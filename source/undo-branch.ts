@@ -1,5 +1,5 @@
-const UNDO_BRANCH_PREFIX = 'revert/';
+const undoBranchPrefix = 'revert/';
 
 export function undoBranchName(commit: string): string {
-  return `${UNDO_BRANCH_PREFIX}${commit}`;
+  return `${undoBranchPrefix}${commit}`;
 }

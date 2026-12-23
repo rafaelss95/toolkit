@@ -5,10 +5,10 @@ import { MainConflictError } from '#source/errors/main-conflict-error';
 import { ScreenshotStatus } from '#source/screenshot-report';
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 
-export const BOT_NAME = 'github-actions[bot]';
-const MAIN_MERGE_MESSAGE = 'build: merge main';
-const MAIN_REF = 'origin/main';
-const SCREENSHOT_FOLDER = 'tests/screenshots';
+export const botName = 'github-actions[bot]';
+const mainMergeMessage = 'build: merge main';
+const mainRef = 'origin/main';
+const screenshotFolder = 'tests/screenshots';
 const screenshotStatuses = new Map<string, ScreenshotStatus>([
   ['A', ScreenshotStatus.ADDED],
   ['D', ScreenshotStatus.REMOVED],
@@ -16,7 +16,7 @@ const screenshotStatuses = new Map<string, ScreenshotStatus>([
 ]);
 
 export function bringMainIn(root: string): void {
-  if (isGitSuccessful(root, ['merge', '--message', MAIN_MERGE_MESSAGE, MAIN_REF])) {
+  if (isGitSuccessful(root, ['merge', '--message', mainMergeMessage, mainRef])) {
     return;
   }
   const conflictPaths = gitLines(root, ['diff', '--name-only', '--diff-filter=U']);
@@ -25,13 +25,13 @@ export function bringMainIn(root: string): void {
     throw new MainConflictError(manualPaths);
   }
   for (const path of conflictPaths) {
-    if (isGitSuccessful(root, ['cat-file', '-e', `${MAIN_REF}:${path}`])) {
-      git(root, ['checkout', MAIN_REF, '--', path]);
+    if (isGitSuccessful(root, ['cat-file', '-e', `${mainRef}:${path}`])) {
+      git(root, ['checkout', mainRef, '--', path]);
       continue;
     }
     git(root, ['rm', '--force', '--', path]);
   }
-  commit(root, MAIN_MERGE_MESSAGE);
+  commit(root, mainMergeMessage);
 }
 
 export function commitChanges(root: string, path: string, message: string): ReadonlyArray<string> {
@@ -48,9 +48,9 @@ export function hasWorkToPush(root: string, branchRef: string): boolean {
     'rev-list',
     '--no-merges',
     `${branchRef}..HEAD`,
-    `^${MAIN_REF}`,
+    `^${mainRef}`,
   ]);
-  const mergesAlone = isGitSuccessful(root, ['merge-tree', '--write-tree', MAIN_REF, branchRef]);
+  const mergesAlone = isGitSuccessful(root, ['merge-tree', '--write-tree', mainRef, branchRef]);
   return newCommits.length > 0 || !mergesAlone;
 }
 
@@ -59,11 +59,7 @@ export function lastAuthor(root: string, ref: string): string {
 }
 
 export function screenshotChangesOf(root: string, ref: string): ScreenshotChanges {
-  const beforeRef = commandText({
-    parameters: ['merge-base', MAIN_REF, ref],
-    program: 'git',
-    root,
-  });
+  const beforeRef = commandText({ parameters: ['merge-base', mainRef, ref], program: 'git', root });
   const changes: ScreenshotChange[] = [];
   const lines = gitLines(root, [
     'diff',
@@ -72,7 +68,7 @@ export function screenshotChangesOf(root: string, ref: string): ScreenshotChange
     beforeRef,
     ref,
     '--',
-    SCREENSHOT_FOLDER,
+    screenshotFolder,
   ]);
   for (const line of lines) {
     const [letter = '', path = ''] = line.split('\t');

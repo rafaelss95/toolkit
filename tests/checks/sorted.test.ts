@@ -4,8 +4,8 @@ import { checkSorted } from '#source/checks/sorted';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const GITIGNORE = '*.log\n.env\n';
-const README = '<!-- sort:names -->\n\n- alpha\n- beta\n\n<!-- /sort:names -->\n';
+const gitignore = '*.log\n.env\n';
+const readme = '<!-- sort:names -->\n\n- alpha\n- beta\n\n<!-- /sort:names -->\n';
 
 test('the repository is sorted', () => {
   expect(checkSorted(repositoryRoot())).toEqual([]);
@@ -13,8 +13,8 @@ test('the repository is sorted', () => {
 
 test('json keys are sorted at every level', () => {
   const root = writeTree({
-    '.gitignore': GITIGNORE,
-    'README.md': README,
+    '.gitignore': gitignore,
+    'README.md': readme,
     'broken.json': '{',
     'data.json': '{ "alpha": [1, null, { "beta": 2 }], "gamma": false }\n',
     'package-lock.json': '{ "zeta": 1, "alpha": 2 }\n',
@@ -59,8 +59,8 @@ test('a missing gitignore or readme is reported', () => {
 
 test('constant string lists in source folders are sorted', () => {
   const root = writeTree({
-    '.gitignore': GITIGNORE,
-    'README.md': README,
+    '.gitignore': gitignore,
+    'README.md': readme,
     'source/lists.ts': [
       'const prefixes = ["is", "can", "has"] as const;',
       'const tags = new Set<string>(["zulu", "alpha"]);',
@@ -82,8 +82,8 @@ test('constant string lists in source folders are sorted', () => {
 
 test('enum members, type fields, and type aliases are sorted', () => {
   const root = writeTree({
-    '.gitignore': GITIGNORE,
-    'README.md': README,
+    '.gitignore': gitignore,
+    'README.md': readme,
     'members.ts': [
       "const zebra = 'zebra';",
       'enum Letters {',
@@ -113,8 +113,8 @@ test('enum members, type fields, and type aliases are sorted', () => {
 
 test('class names and the check script steps are sorted', () => {
   const root = writeTree({
-    '.gitignore': GITIGNORE,
-    'README.md': README,
+    '.gitignore': gitignore,
+    'README.md': readme,
     'package.json': '{ "scripts": { "check": "toolkit check && astro check" } }\n',
     'src/Card.astro': '<div class="card card-wide">\n  <p class="text strong"></p>\n</div>\n',
     'src/card.tsx': "export const card = <div className='wide card' class:list={['b', 'a']} />;\n",

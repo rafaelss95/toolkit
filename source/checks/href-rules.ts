@@ -1,9 +1,9 @@
 import { isMarkupFile } from '#source/checks/file-kinds';
 
 const externalPrefixes = ['http://', 'https://', 'mailto:', 'tel:'] as const;
-const PAGE_ANCHOR_PATTERN = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
-const HREF_PATTERN = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
-const SKIP_LINK_TARGET = '#content';
+const pageAnchorPattern = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
+const hrefPattern = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
+const skipLinkTarget = '#content';
 
 export function hrefProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath)) {
@@ -25,18 +25,18 @@ function hrefProblem(attributes: string): string | null {
   const isFree =
     href == null ||
     externalPrefixes.some((prefix) => href.startsWith(prefix)) ||
-    PAGE_ANCHOR_PATTERN.test(href);
+    pageAnchorPattern.test(href);
   if (isFree) {
     return null;
   }
   if (href.includes('#')) {
-    return href === SKIP_LINK_TARGET && attributes.includes('skip-link') ? null : 'hash';
+    return href === skipLinkTarget && attributes.includes('skip-link') ? null : 'hash';
   }
   return href.startsWith('/') ? null : 'relative';
 }
 
 function literalHref(attributes: string): string | null {
-  const match = HREF_PATTERN.exec(` ${attributes}`);
+  const match = hrefPattern.exec(` ${attributes}`);
   if (match == null) {
     return null;
   }

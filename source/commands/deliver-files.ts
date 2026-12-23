@@ -6,8 +6,8 @@ import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
 import { isCommandSuccessful, runCommand } from '#source/shell';
 
-const DELIVERY_FOLDER = 'delivered';
-const MAXIMUM_ATTEMPT_COUNT = 3;
+const deliveryFolder = 'delivered';
+const maximumAttemptCount = 3;
 const root = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
@@ -24,13 +24,13 @@ function deliver({ files, repository }: DeliverySettings, token: string): void {
     process.stdout.write('no file to deliver was made in this run\n');
     return;
   }
-  for (let attempt = 1; attempt <= MAXIMUM_ATTEMPT_COUNT; attempt += 1) {
+  for (let attempt = 1; attempt <= maximumAttemptCount; attempt += 1) {
     if (deliveryAttempt(repository, presentFiles, token)) {
       return;
     }
   }
   process.exitCode = reportProblems([
-    `${repository} took no push in ${String(MAXIMUM_ATTEMPT_COUNT)} tries, run the update again`,
+    `${repository} took no push in ${String(maximumAttemptCount)} tries, run the update again`,
   ]);
 }
 
@@ -47,9 +47,9 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
     if (!isCloned) {
       return false;
     }
-    mkdirSync(join(clone, DELIVERY_FOLDER), { recursive: true });
+    mkdirSync(join(clone, deliveryFolder), { recursive: true });
     for (const file of files) {
-      copyFileSync(join(root, file), join(clone, DELIVERY_FOLDER, basename(file)));
+      copyFileSync(join(root, file), join(clone, deliveryFolder, basename(file)));
     }
     return pushDelivery(clone, repository);
   } finally {
@@ -58,7 +58,7 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
 }
 
 function pushDelivery(clone: string, repository: string): boolean {
-  runCommand({ parameters: ['add', DELIVERY_FOLDER], program: 'git', root: clone });
+  runCommand({ parameters: ['add', deliveryFolder], program: 'git', root: clone });
   if (
     isCommandSuccessful({
       parameters: ['diff', '--cached', '--quiet'],

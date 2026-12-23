@@ -4,19 +4,19 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
 import { isRecord } from '#source/json-values';
-import { ASTRO_PATH } from '#source/preview-server';
+import { astroPath } from '#source/preview-server';
 
-const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
-const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
-const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
-const FIRST_ARGUMENT_INDEX = 2;
-const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
-const MAIN_BRANCH_NAME = 'main';
+const astroCheckFolder = 'node_modules/@astrojs/check';
+const projectCompilerPath = 'node_modules/typescript/bin/tsc';
+const duplicateConfigurationFileName = '.jscpd.json';
+const firstArgumentIndex = 2;
+const formatConfigurationFileName = '.oxfmtrc.json';
+const mainBranchName = 'main';
 const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
-const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
-const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
+const playwrightPath = 'node_modules/@playwright/test/cli.js';
+const typesConfigurationFileName = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
-const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
+const [command = '', ...commandArguments] = process.argv.slice(firstArgumentIndex);
 const isCheckMode = commandArguments.includes('--check');
 
 export enum Command {
@@ -106,7 +106,7 @@ function commandFrom(text: string): Command | null {
 }
 
 function duplicateArguments(): ReadonlyArray<string> {
-  if (existsSync(DUPLICATE_CONFIGURATION_FILE_NAME)) {
+  if (existsSync(duplicateConfigurationFileName)) {
     return commandArguments;
   }
   const configurationPath = join(import.meta.dirname, '..', 'configs', 'jscpd.json');
@@ -131,7 +131,7 @@ function packageFile(specifier: string, relativePath: string): string {
 }
 
 function run(current: Command): number | Promise<number> {
-  process.argv.splice(FIRST_ARGUMENT_INDEX, 1);
+  process.argv.splice(firstArgumentIndex, 1);
   if (isModuleCommand(current)) {
     return runModule(moduleCommands[current]);
   }
@@ -177,11 +177,11 @@ function runChecks(): number {
 }
 
 function runAstroTypes(): number {
-  if (!existsSync(ASTRO_PATH)) {
+  if (!existsSync(astroPath)) {
     return 0;
   }
-  return existsSync(ASTRO_CHECK_FOLDER)
-    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
+  return existsSync(astroCheckFolder)
+    ? runTool(astroPath, ['check', '--minimumFailingSeverity', 'hint'])
     : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
 }
 
@@ -228,15 +228,15 @@ function runNewTests(): number {
     ]);
   }
   const changeArguments = [`--only-changed=origin/${baseBranchName}`];
-  return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
+  return runTool(playwrightPath, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
 function runTypes(): number {
-  if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
+  if (!existsSync(typesConfigurationFileName)) {
     return 0;
   }
-  const compilerPath = existsSync(COMPILER_PATH)
-    ? COMPILER_PATH
+  const compilerPath = existsSync(projectCompilerPath)
+    ? projectCompilerPath
     : packageFile('typescript/package.json', 'bin/tsc');
   const astroExitCode = runAstroTypes();
   return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
@@ -244,7 +244,7 @@ function runTypes(): number {
 
 function targetBranchName(): string {
   const name = process.env.GITHUB_BASE_REF ?? '';
-  return name.length === 0 ? MAIN_BRANCH_NAME : name;
+  return name.length === 0 ? mainBranchName : name;
 }
 
 async function runModule(path: string): Promise<number> {
@@ -266,10 +266,10 @@ function runTool(
 }
 
 function sharedFormatArguments(): ReadonlyArray<string> {
-  if (existsSync(FORMAT_CONFIGURATION_FILE_NAME)) {
+  if (existsSync(formatConfigurationFileName)) {
     return [];
   }
-  const configurationPath = join(import.meta.dirname, '..', FORMAT_CONFIGURATION_FILE_NAME);
+  const configurationPath = join(import.meta.dirname, '..', formatConfigurationFileName);
   const shared: unknown = JSON.parse(readFileSync(configurationPath, 'utf8'));
   const patterns = isRecord(shared) ? shared.ignorePatterns : null;
   const ignored = Array.isArray(patterns) ? patterns.map((name) => `!**/${String(name)}`) : [];

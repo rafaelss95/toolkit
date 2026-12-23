@@ -7,7 +7,7 @@ const installParameters = {
   npm: ['ci'],
   pnpm: ['install', '--frozen-lockfile'],
 } as const satisfies Record<string, ReadonlyArray<string>>;
-const PNPM_LOCK_FILE_NAME = 'pnpm-lock.yaml';
+const pnpmLockFileName = 'pnpm-lock.yaml';
 
 export function installPackages(root: string): void {
   const program = packageManagerOf(root);
@@ -32,7 +32,7 @@ export function scriptProblems(root: string, script: string): ReadonlyArray<stri
 }
 
 function packageManagerOf(root: string): PackageManager {
-  return existsSync(join(root, PNPM_LOCK_FILE_NAME)) ? 'pnpm' : 'npm';
+  return existsSync(join(root, pnpmLockFileName)) ? 'pnpm' : 'npm';
 }
 
 type PackageManager = keyof typeof installParameters;

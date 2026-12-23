@@ -2,12 +2,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
-const ASTRO_EXTENSION = '.astro';
-const CSS_EXTENSION = '.css';
-const CLASS_PATTERN = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
-const GLOBAL_ESCAPE_PATTERN = /:global\([^)]*\)/gu;
+const astroExtension = '.astro';
+const cssExtension = '.css';
+const classPattern = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
+const globalEscapePattern = /:global\([^)]*\)/gu;
 const sharedStylesFolder = join('src', 'styles');
-const WORD_START_PATTERN = /(?<!^)(?=[A-Z])/gu;
+const wordStartPattern = /(?<!^)(?=[A-Z])/gu;
 let loadedSharedClasses: ReadonlySet<string> | null = null;
 
 export function componentClassProblems(
@@ -17,7 +17,7 @@ export function componentClassProblems(
 ): ReadonlyArray<string> {
   const styledClasses = classNames(style);
   const problems = repeatedWordProblems(filePath, styledClasses);
-  if (extname(filePath) !== ASTRO_EXTENSION) {
+  if (extname(filePath) !== astroExtension) {
     return problems;
   }
   const name = componentClassName(filePath);
@@ -31,12 +31,12 @@ export function componentClassProblems(
 }
 
 export function componentClassName(filePath: string): string {
-  return basename(filePath, ASTRO_EXTENSION).replaceAll(WORD_START_PATTERN, '-').toLowerCase();
+  return basename(filePath, astroExtension).replaceAll(wordStartPattern, '-').toLowerCase();
 }
 
 function classNames(style: string): ReadonlySet<string> {
-  const text = withoutComments(blankedStrings(style)).replaceAll(GLOBAL_ESCAPE_PATTERN, '');
-  return new Set([...text.matchAll(CLASS_PATTERN)].map(([, className = '']) => className));
+  const text = withoutComments(blankedStrings(style)).replaceAll(globalEscapePattern, '');
+  return new Set([...text.matchAll(classPattern)].map(([, className = '']) => className));
 }
 
 function repeatedWordProblems(filePath: string, styledClasses: ReadonlySet<string>): string[] {
@@ -59,7 +59,7 @@ function sharedClassNames(): ReadonlySet<string> {
   const names = new Set<string>();
   const files = existsSync(sharedStylesFolder) ? readdirSync(sharedStylesFolder) : [];
   for (const file of files) {
-    if (extname(file) !== CSS_EXTENSION) {
+    if (extname(file) !== cssExtension) {
       continue;
     }
     for (const className of classNames(readFileSync(join(sharedStylesFolder, file), 'utf8'))) {

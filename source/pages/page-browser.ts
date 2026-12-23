@@ -1,9 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { chromium, webkit } from '@playwright/test';
 
-const CLOSED_PROXY_ADDRESS = 'http://127.0.0.1:9';
-const LOCAL_HOSTS = 'localhost,127.0.0.1';
-const NAME_HELPER_SCRIPT = 'globalThis.__name ??= (value) => value;';
+const closedProxyAddress = 'http://127.0.0.1:9';
+const localHosts = 'localhost,127.0.0.1';
+const nameHelperScript = 'globalThis.__name ??= (value) => value;';
 
 export enum PageEngine {
   CHROMIUM = 'Chromium',
@@ -22,7 +22,7 @@ export enum PageTheme {
   LIGHT = 'light',
 }
 
-const launchOptions = { proxy: { bypass: LOCAL_HOSTS, server: CLOSED_PROXY_ADDRESS } } as const;
+const launchOptions = { proxy: { bypass: localHosts, server: closedProxyAddress } } as const;
 const screenOptions = {
   [PageScreen.DESKTOP]: { viewport: { height: 900, width: 1440 } },
   [PageScreen.PHONE]: { hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } },
@@ -61,7 +61,7 @@ export async function newPage(
     reducedMotion: hasReducedMotion ? 'reduce' : 'no-preference',
     timezoneId: 'UTC',
   });
-  await context.addInitScript({ content: NAME_HELPER_SCRIPT });
+  await context.addInitScript({ content: nameHelperScript });
   return context.newPage();
 }
 

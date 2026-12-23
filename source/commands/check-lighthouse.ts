@@ -10,8 +10,8 @@ import {
 import { reportProblems } from '#source/checks/report';
 import { startPreviewServer } from '#source/preview-server';
 
-const DEBUGGING_PORT_NUMBER = 9333;
-const PREVIEW_PORT_NUMBER = 4329;
+const debuggingPortNumber = 9333;
+const previewPortNumber = 4329;
 const presets = [
   { name: 'phone', settings: phoneSettings },
   { name: 'desktop', settings: desktopSettings },
@@ -19,7 +19,7 @@ const presets = [
 
 async function scorePresets(pageUrl: string): Promise<ReadonlyArray<string>> {
   const browser = await chromium.launch({
-    args: [`--remote-debugging-port=${String(DEBUGGING_PORT_NUMBER)}`],
+    args: [`--remote-debugging-port=${String(debuggingPortNumber)}`],
     channel: 'chromium',
   });
   const warmUpPage = await browser.newPage();
@@ -33,7 +33,7 @@ async function scorePresets(pageUrl: string): Promise<ReadonlyArray<string>> {
         logLevel: 'error',
         onlyCategories: Object.values(LighthouseCategory),
         output: 'json',
-        port: DEBUGGING_PORT_NUMBER,
+        port: debuggingPortNumber,
       },
       settings,
     );
@@ -50,7 +50,7 @@ async function scorePresets(pageUrl: string): Promise<ReadonlyArray<string>> {
   return problems;
 }
 
-const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
+const server = await startPreviewServer(previewPortNumber);
 try {
   process.exitCode = server.isReady
     ? reportProblems(await scorePresets(server.address))
