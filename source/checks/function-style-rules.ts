@@ -87,9 +87,23 @@ function isContext(node: typescript.Node): boolean {
 function ownNodes(node: typescript.Node): ReadonlyArray<typescript.Node> {
   const nodes: typescript.Node[] = [];
   typescript.forEachChild(node, (child) => {
-    nodes.push(child);
-    if (!hasOwnContext(child)) {
+    nodes.push(child, ...(hasOwnContext(child) ? outerNodes(child) : ownNodes(child)));
+  });
+  return nodes;
+}
+
+function outerNodes(node: typescript.Node): ReadonlyArray<typescript.Node> {
+  const nodes: typescript.Node[] = [];
+  typescript.forEachChild(node, (child) => {
+    const isOutside =
+      typescript.isComputedPropertyName(child) ||
+      typescript.isDecorator(child) ||
+      typescript.isHeritageClause(child);
+    if (isOutside) {
       nodes.push(...ownNodes(child));
+    }
+    if (typescript.isClassElement(child) || typescript.isParameter(child)) {
+      nodes.push(...outerNodes(child));
     }
   });
   return nodes;
