@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const openerScript = [
+const OPENER_SCRIPT = [
   '<script>',
   "for (const button of document.querySelectorAll('[data-opens]')) {",
   "  button.addEventListener('click', () => {",
@@ -36,7 +36,7 @@ test('a menu item and a button that opens a dialog share the title of the dialog
       '<button aria-haspopup="listbox" data-opens="zoom">Fruits</button>',
       '<div role="menu"><button data-opens="zoom" role="menuitem">Always open</button></div>',
       '</main>',
-      openerScript,
+      OPENER_SCRIPT,
     ].join(''),
   );
   await expect(dialogOpenerProblems(page)).resolves.toEqual([]);
@@ -56,7 +56,7 @@ test('a menu item or a button that names another operation is found', async () =
       '<dialog data-part="pick"><h2>Pick the pears</h2></dialog>',
       '<button aria-haspopup="dialog" aria-label="Choose" data-opens="pick">C</button>',
       '</main>',
-      openerScript,
+      OPENER_SCRIPT,
     ].join(''),
   );
   await expect(dialogOpenerProblems(page)).resolves.toEqual([

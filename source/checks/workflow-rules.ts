@@ -1,7 +1,7 @@
 import { isWorkflowFile } from '#source/checks/file-kinds';
 
-const allChecksJobName = 'all-checks';
-const draftCondition = 'github.event.pull_request.draft == false';
+const ALL_CHECKS_JOB_NAME = 'all-checks';
+const DRAFT_CONDITION = 'github.event.pull_request.draft == false';
 const EXPRESSION_PATTERN = /\$\{\{.*?\}\}/gu;
 const INLINE_CODE_PATTERN = /^\s*(?:- )?run: (?:[|>]|.*(?:&&|\|\||[;|`]|\$\())/u;
 const JOB_NAME_PATTERN = /^ {2}([a-z0-9-]+):\s*$/u;
@@ -28,7 +28,7 @@ export function workflowProblems(filePath: string, text: string): ReadonlyArray<
   }
   for (const [name, body] of jobBodies(text)) {
     problems.push(...unsortedStepProblems(filePath, name, body));
-    if (body.includes(draftCondition)) {
+    if (body.includes(DRAFT_CONDITION)) {
       continue;
     }
     problems.push(`${filePath} job ${name} runs on a draft pull request`);
@@ -51,16 +51,16 @@ function inlineCodeProblems(filePath: string, text: string): string[] {
 
 function uncountedJobProblems(filePath: string, text: string): ReadonlyArray<string> {
   const bodies = jobBodies(text);
-  const allChecksBody = bodies.get(allChecksJobName);
+  const allChecksBody = bodies.get(ALL_CHECKS_JOB_NAME);
   if (allChecksBody == null) {
     return [];
   }
   const problems: string[] = [];
   for (const name of bodies.keys()) {
-    if (name === allChecksJobName || allChecksBody.includes(`      - ${name}\n`)) {
+    if (name === ALL_CHECKS_JOB_NAME || allChecksBody.includes(`      - ${name}\n`)) {
       continue;
     }
-    problems.push(`${filePath} job ${allChecksJobName} does not wait for ${name}`);
+    problems.push(`${filePath} job ${ALL_CHECKS_JOB_NAME} does not wait for ${name}`);
   }
   return problems;
 }

@@ -2,14 +2,14 @@ import type { Page } from '@playwright/test';
 import { PageTheme } from '#source/pages/page-browser';
 import { settle } from '#source/pages/page-scroll';
 
-const toggleSelector = '[data-part="theme-toggle"]';
+const TOGGLE_SELECTOR = '[data-part="theme-toggle"]';
 const oppositeThemes = {
   [PageTheme.DARK]: PageTheme.LIGHT,
   [PageTheme.LIGHT]: PageTheme.DARK,
 } as const satisfies Record<PageTheme, PageTheme>;
 
 export async function themeProblems(page: Page): Promise<ReadonlyArray<string>> {
-  const toggle = page.locator(toggleSelector).first();
+  const toggle = page.locator(TOGGLE_SELECTOR).first();
   if ((await toggle.count()) === 0) {
     return [];
   }

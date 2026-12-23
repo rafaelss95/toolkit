@@ -7,30 +7,30 @@ import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { reportProblems } from '#source/checks/report';
 
-const root = process.cwd();
-const isCheckMode = process.argv.includes('--check');
-const packageRoot = join(import.meta.dirname, '..', '..');
+const ROOT = process.cwd();
+const IS_CHECK_MODE = process.argv.includes('--check');
+const PACKAGE_ROOT = join(import.meta.dirname, '..', '..');
 const formatterOptions =
-  (await resolveConfig(join(root, 'page.astro'))) ??
-  (await resolveConfig(join(packageRoot, 'page.astro')));
-const astroPluginPath = fileURLToPath(import.meta.resolve('prettier-plugin-astro'));
+  (await resolveConfig(join(ROOT, 'page.astro'))) ??
+  (await resolveConfig(join(PACKAGE_ROOT, 'page.astro')));
+const ASTRO_PLUGIN_PATH = fileURLToPath(import.meta.resolve('prettier-plugin-astro'));
 const problems: string[] = [];
-for (const { filePath, text } of readSourceTexts(root)) {
+for (const { filePath, text } of readSourceTexts(ROOT)) {
   if (!isAstroFile(filePath)) {
     continue;
   }
   const formatted = stripMarkupBlankLines(
     await format(text, {
       ...formatterOptions,
-      filepath: join(root, 'page.astro'),
+      filepath: join(ROOT, 'page.astro'),
       parser: 'astro',
-      plugins: [astroPluginPath],
+      plugins: [ASTRO_PLUGIN_PATH],
     }),
   );
   if (formatted === text) {
     continue;
   }
-  if (isCheckMode) {
+  if (IS_CHECK_MODE) {
     problems.push(`${filePath} is not formatted`);
     continue;
   }

@@ -7,7 +7,7 @@ const COMBINATOR_PATTERN = /\s+|>|\+|~/u;
 const HOVERED_PATTERN = /(?<!:not\():hover\b/u;
 const HOVER_DESCENDANT_PATTERN = /:hover\s+(.+)$/u;
 const moveProperties = new Set<string>(['rotate', 'scale', 'transform', 'translate']);
-const stillValue = 'none';
+const STILL_VALUE = 'none';
 
 export function componentHoverProblems(filePath: string, style: string): ReadonlyArray<string> {
   if (!isAstroFile(filePath)) {
@@ -29,7 +29,7 @@ export function hoverMoveProblems(filePath: string, style: string): ReadonlyArra
   const root = parse(style);
   const passThroughSelectors = new Set<string>();
   root.walkDecls('pointer-events', (declaration) => {
-    if (declaration.value.trim() !== stillValue) {
+    if (declaration.value.trim() !== STILL_VALUE) {
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
@@ -67,5 +67,5 @@ function isHovered(declaration: Declaration): boolean {
 }
 
 function isMove({ prop, value }: Declaration): boolean {
-  return moveProperties.has(prop) && value.trim() !== stillValue;
+  return moveProperties.has(prop) && value.trim() !== STILL_VALUE;
 }

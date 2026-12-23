@@ -31,7 +31,7 @@ const validConfiguration = {
     ['one-var', 'off'],
   ]),
 };
-const exceptions =
+const EXCEPTIONS =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
 test('the repository oxlint configuration keeps the recommended settings', () => {
@@ -147,7 +147,7 @@ test('every disabled rule has a reason and every reason names a disabled rule', 
 function problems(configuration: unknown): ReadonlyArray<string> {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify(configuration),
-    'docs/lint-exceptions.md': exceptions,
+    'docs/lint-exceptions.md': EXCEPTIONS,
   });
   return oxlintConfigurationProblems(root);
 }
@@ -176,7 +176,7 @@ test('the settings of an extended configuration count', () => {
 test('a reason goes when the project turns an inherited rule back on', () => {
   const root = writeTree({
     '.oxlintrc.json': JSON.stringify({ extends: ['./shared.json'], rules: { 'one-var': 'error' } }),
-    'docs/lint-exceptions.md': exceptions,
+    'docs/lint-exceptions.md': EXCEPTIONS,
     'shared.json': JSON.stringify(validConfiguration),
   });
   expect(oxlintConfigurationProblems(root)).toEqual([
@@ -191,7 +191,7 @@ test('a project answers for what it changes over the extended configuration', ()
       extends: ['./shared.json', './missing.json', 1],
       rules: { curly: 'off' },
     }),
-    'docs/lint-exceptions.md': exceptions,
+    'docs/lint-exceptions.md': EXCEPTIONS,
     'shared.json': JSON.stringify(validConfiguration),
   });
   expect(oxlintConfigurationProblems(root)).toEqual([

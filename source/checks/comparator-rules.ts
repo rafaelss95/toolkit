@@ -2,7 +2,7 @@ import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
 const COMPARATOR_NAME_PATTERN = /^compare(?:[A-Z]|$)/u;
-const comparatorParameters = 'one and other';
+const COMPARATOR_PARAMETERS = 'one and other';
 const PARAMETER_COUNT = 2;
 const sortMethodNames = new Set<string>(['sort', 'toSorted']);
 
@@ -19,11 +19,11 @@ export function comparatorProblems(
       continue;
     }
     const names = declared.parameterNames.join(' and ');
-    if (names === comparatorParameters) {
+    if (names === COMPARATOR_PARAMETERS) {
       continue;
     }
     problems.push(
-      `${filePath} names the parameters of ${declared.name} ${names} instead of ${comparatorParameters}`,
+      `${filePath} names the parameters of ${declared.name} ${names} instead of ${COMPARATOR_PARAMETERS}`,
     );
   }
   return problems;

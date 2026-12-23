@@ -1,11 +1,11 @@
 import type { CheckContext, PullRequest } from '#source/merge-readiness';
 import { listAt, numberAt, textAt, valueAt } from '#source/json-values';
 
-const completedStatusName = 'COMPLETED';
-const pendingStateName = 'PENDING';
-const pendingStates = new Set<string>(['EXPECTED', pendingStateName]);
+const COMPLETED_STATUS_NAME = 'COMPLETED';
+const PENDING_STATE_NAME = 'PENDING';
+const pendingStates = new Set<string>(['EXPECTED', PENDING_STATE_NAME]);
 const rollupKeys = ['commit', 'statusCheckRollup', 'contexts'] as const;
-export const openPullRequestsQuery = `query($name: String!, $owner: String!) {
+export const OPEN_PULL_REQUESTS_QUERY = `query($name: String!, $owner: String!) {
   repository(name: $name, owner: $owner) {
     pullRequests(baseRefName: "main", first: 100, orderBy: { direction: ASC, field: CREATED_AT }, states: OPEN) { totalCount nodes {
       body headRefName headRefOid isCrossRepository isDraft mergeable number title
@@ -75,7 +75,7 @@ function contextOf(context: unknown): CheckContext {
     conclusion: state,
     name: textAt(context, ['context']) ?? '',
     startedAt: null,
-    status: pendingStates.has(state) ? pendingStateName : completedStatusName,
+    status: pendingStates.has(state) ? PENDING_STATE_NAME : COMPLETED_STATUS_NAME,
     workflowName: null,
   };
 }

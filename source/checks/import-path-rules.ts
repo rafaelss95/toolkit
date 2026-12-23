@@ -3,13 +3,13 @@ import { join } from 'node:path';
 import typescript from 'typescript';
 import { isRecord } from '#source/json-values';
 
-const aliasPrefix = '#';
-const packageFileName = 'package.json';
-const typeScriptFileName = 'tsconfig.json';
+const ALIAS_PREFIX = '#';
+const PACKAGE_FILE_NAME = 'package.json';
+const TYPE_SCRIPT_FILE_NAME = 'tsconfig.json';
 
 export function importPathProblems(root: string): ReadonlyArray<string> {
-  const packageText = fileText(root, packageFileName);
-  const typeScriptText = fileText(root, typeScriptFileName);
+  const packageText = fileText(root, PACKAGE_FILE_NAME);
+  const typeScriptText = fileText(root, TYPE_SCRIPT_FILE_NAME);
   const paths = typeScriptText == null ? null : typeScriptPaths(typeScriptText);
   if (packageText == null || paths == null) {
     return [];
@@ -26,15 +26,15 @@ export function importPathProblems(root: string): ReadonlyArray<string> {
       continue;
     }
     problems.push(
-      `${typeScriptFileName} does not read ${key} from the same place as ${packageFileName}, set its path to ${expected}`,
+      `${TYPE_SCRIPT_FILE_NAME} does not read ${key} from the same place as ${PACKAGE_FILE_NAME}, set its path to ${expected}`,
     );
   }
   for (const key of Object.keys(paths)) {
-    if (!key.startsWith(aliasPrefix) || aliases.has(key)) {
+    if (!key.startsWith(ALIAS_PREFIX) || aliases.has(key)) {
       continue;
     }
     problems.push(
-      `${typeScriptFileName} has a path ${key} that ${packageFileName} does not import, add it to imports`,
+      `${TYPE_SCRIPT_FILE_NAME} has a path ${key} that ${PACKAGE_FILE_NAME} does not import, add it to imports`,
     );
   }
   return problems;
@@ -51,7 +51,7 @@ function packageImports(text: string): Readonly<Record<string, unknown>> {
 }
 
 function typeScriptPaths(text: string): Readonly<Record<string, unknown>> | null {
-  const parsed: unknown = typescript.parseConfigFileTextToJson(typeScriptFileName, text);
+  const parsed: unknown = typescript.parseConfigFileTextToJson(TYPE_SCRIPT_FILE_NAME, text);
   const settings = isRecord(parsed) ? parsed.config : null;
   const options = isRecord(settings) ? settings.compilerOptions : null;
   return isRecord(options) && isRecord(options.paths) ? options.paths : null;

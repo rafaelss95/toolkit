@@ -3,7 +3,7 @@ import { quoteProblems } from '#source/checks/quote-rules';
 
 const LEFT_DOUBLE_QUOTE_CODE_POINT = 8220;
 const RIGHT_DOUBLE_QUOTE_CODE_POINT = 8221;
-const curlyText = [
+const CURLY_TEXT = [
   'Use o ',
   String.fromCodePoint(LEFT_DOUBLE_QUOTE_CODE_POINT),
   'Salvar',
@@ -11,10 +11,10 @@ const curlyText = [
 ].join('');
 
 test('code writes straight quotes', () => {
-  expect(quoteProblems('source/copy.ts', `export const label = '${curlyText}';\n`)).toEqual([
+  expect(quoteProblems('source/copy.ts', `export const label = '${CURLY_TEXT}';\n`)).toEqual([
     `source/copy.ts uses a curly quote, write the straight quotes " and '`,
   ]);
   expect(quoteProblems('source/copy.ts', `export const label = '"Salvar"';\n`)).toEqual([]);
-  expect(quoteProblems('docs/notes.md', curlyText)).toEqual([]);
-  expect(quoteProblems('image.png', curlyText)).toEqual([]);
+  expect(quoteProblems('docs/notes.md', CURLY_TEXT)).toEqual([]);
+  expect(quoteProblems('image.png', CURLY_TEXT)).toEqual([]);
 });

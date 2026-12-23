@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 const ALLOWED_PIXEL_COUNT = 100;
-const imagePrefix = 'data:image/png;base64,';
+const IMAGE_PREFIX = 'data:image/png;base64,';
 
 export async function pictureDifference(
   page: Page,
@@ -12,8 +12,8 @@ export async function pictureDifference(
     return null;
   }
   const { differenceAddress, differingPixelCount, sizes } = await page.evaluate(comparedPictures, {
-    currentAddress: `${imagePrefix}${current.toString('base64')}`,
-    savedAddress: `${imagePrefix}${saved.toString('base64')}`,
+    currentAddress: `${IMAGE_PREFIX}${current.toString('base64')}`,
+    savedAddress: `${IMAGE_PREFIX}${saved.toString('base64')}`,
   });
   if (sizes.saved !== sizes.current) {
     return { image: null, text: `goes from ${sizes.saved} to ${sizes.current} pixels` };
@@ -21,7 +21,7 @@ export async function pictureDifference(
   return differingPixelCount <= ALLOWED_PIXEL_COUNT
     ? null
     : {
-        image: Buffer.from(differenceAddress.replace(imagePrefix, ''), 'base64'),
+        image: Buffer.from(differenceAddress.replace(IMAGE_PREFIX, ''), 'base64'),
         text: `changes in ${String(differingPixelCount)} pixels`,
       };
 }

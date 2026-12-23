@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { overrideProblems } from '#source/checks/css-override-rules';
 
-const breakpoints = [
+const BREAKPOINTS = [
   '@custom-media --large-screen (min-width: 64rem);',
   '@custom-media --medium-screen (min-width: 40rem);',
   '@custom-media --narrow-layout (width < 48rem) and (height >= 30rem), (orientation: portrait);',
@@ -15,7 +15,7 @@ const breakpoints = [
 ].join('\n');
 
 function problems(filePath: string, style: string): ReadonlyArray<string> {
-  return overrideProblems(filePath, `${breakpoints}${style}`);
+  return overrideProblems(filePath, `${BREAKPOINTS}${style}`);
 }
 
 test('a declaration may not override another one on the same element', () => {

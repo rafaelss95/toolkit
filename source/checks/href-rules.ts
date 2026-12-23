@@ -3,7 +3,7 @@ import { isMarkupFile } from '#source/checks/file-kinds';
 const externalPrefixes = ['http://', 'https://', 'mailto:', 'tel:'] as const;
 const PAGE_ANCHOR_PATTERN = /^\/(?:[a-z0-9-]+\/)*#[a-z][a-z0-9-]*$/u;
 const HREF_PATTERN = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|\{[^}]*\})/iu;
-const skipLinkTarget = '#content';
+const SKIP_LINK_TARGET = '#content';
 
 export function hrefProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isMarkupFile(filePath)) {
@@ -30,7 +30,7 @@ function hrefProblem(attributes: string): string | null {
     return null;
   }
   if (href.includes('#')) {
-    return href === skipLinkTarget && attributes.includes('skip-link') ? null : 'hash';
+    return href === SKIP_LINK_TARGET && attributes.includes('skip-link') ? null : 'hash';
   }
   return href.startsWith('/') ? null : 'relative';
 }

@@ -9,7 +9,7 @@ import {
   startLineNumber,
 } from '#source/checks/css-tree';
 
-const fadePrefix = 'fade-';
+const FADE_PREFIX = 'fade-';
 const motionProperties = new Set<string>([
   'animation',
   'animation-name',
@@ -30,7 +30,7 @@ const stillTransitionProperties = new Set<string>([
   'stroke',
   'text-decoration-color',
 ]);
-const stillValue = 'none';
+const STILL_VALUE = 'none';
 const TIMING_PATTERN =
   /\(|^(?:[-+]?[\d.]|(?:allow-discrete|ease|ease-in|ease-in-out|ease-out|linear|normal|step-end|step-start)$)/iu;
 
@@ -38,11 +38,11 @@ export function fadeProblems(filePath: string, style: string): ReadonlyArray<str
   const problems: string[] = [];
   parse(style).walkDecls((declaration) => {
     const name = keyframesName(declaration);
-    if (name?.startsWith(fadePrefix) !== true || declaration.prop === 'opacity') {
+    if (name?.startsWith(FADE_PREFIX) !== true || declaration.prop === 'opacity') {
       return;
     }
     problems.push(
-      `${filePath}:${String(startLineNumber(declaration))} changes ${declaration.prop} in ${name}, and a ${fadePrefix} animation only changes opacity`,
+      `${filePath}:${String(startLineNumber(declaration))} changes ${declaration.prop} in ${name}, and a ${FADE_PREFIX} animation only changes opacity`,
     );
   });
   return problems;
@@ -58,7 +58,7 @@ export function reducedMotionProblems(filePath: string, style: string): Readonly
     }
     const conditions = mediaConditions(declaration);
     if (
-      declaration.value.trim() === stillValue &&
+      declaration.value.trim() === STILL_VALUE &&
       conditions.some((condition) => isReducedMotion(condition))
     ) {
       for (const selector of closestRule(declaration)?.selectors ?? []) {
@@ -90,11 +90,11 @@ function isFade(animation: string): boolean {
   return animation
     .trim()
     .split(/\s+/u)
-    .some((word) => word.startsWith(fadePrefix));
+    .some((word) => word.startsWith(FADE_PREFIX));
 }
 
 function isMotion({ prop, value }: Declaration): boolean {
-  if (value.trim() === stillValue) {
+  if (value.trim() === STILL_VALUE) {
     return false;
   }
   if (!prop.startsWith('transition')) {

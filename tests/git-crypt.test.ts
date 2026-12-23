@@ -10,9 +10,9 @@ import { decryptedFile, encryptedFile, gitCryptKey, isEncryptedFile } from '#sou
 
 const KEY_VERSION_INDEX = 12;
 const TRUNCATED_KEY_LENGTH = 40;
-const fixtureFolder = join(import.meta.dirname, 'fixtures', 'git-crypt');
-const key = gitCryptKey(readFileSync(join(fixtureFolder, 'test.key')));
-const encrypted = readFileSync(join(fixtureFolder, 'grapes.encrypted'));
+const FIXTURE_FOLDER = join(import.meta.dirname, 'fixtures', 'git-crypt');
+const key = gitCryptKey(readFileSync(join(FIXTURE_FOLDER, 'test.key')));
+const encrypted = readFileSync(join(FIXTURE_FOLDER, 'grapes.encrypted'));
 
 test('opens a file that git-crypt encrypted', () => {
   expect(decryptedFile(encrypted, key).toString()).toBe('Grapes picked this morning\n');
@@ -35,9 +35,12 @@ test('refuses a plain file and a file of another key', () => {
 
 test('refuses a key file of another format', () => {
   expect(() => gitCryptKey(Buffer.from('pears'))).toThrow(KeyHeaderError);
-  const otherVersion = Buffer.from(readFileSync(join(fixtureFolder, 'test.key')));
+  const otherVersion = Buffer.from(readFileSync(join(FIXTURE_FOLDER, 'test.key')));
   otherVersion.writeUInt32BE(1, KEY_VERSION_INDEX);
   expect(() => gitCryptKey(otherVersion)).toThrow(KeyFormatError);
-  const truncated = readFileSync(join(fixtureFolder, 'test.key')).subarray(0, TRUNCATED_KEY_LENGTH);
+  const truncated = readFileSync(join(FIXTURE_FOLDER, 'test.key')).subarray(
+    0,
+    TRUNCATED_KEY_LENGTH,
+  );
   expect(() => gitCryptKey(truncated)).toThrow(IncompleteKeyError);
 });

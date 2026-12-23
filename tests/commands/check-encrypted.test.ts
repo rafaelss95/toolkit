@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 
 test('a secret file committed in plain text fails, and a project without secrets passes', () => {
   const root = writeTree({
@@ -13,7 +13,7 @@ test('a secret file committed in plain text fails, and a project without secrets
   });
   execFileSync('git', ['init', '--quiet'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
-  const failing = spawnSync(process.execPath, [cliPath, 'encrypted'], {
+  const failing = spawnSync(process.execPath, [CLI_PATH, 'encrypted'], {
     cwd: root,
     encoding: 'utf8',
   });
@@ -22,5 +22,5 @@ test('a secret file committed in plain text fails, and a project without secrets
   const plain = writeTree({ 'shop.txt': 'shop' });
   execFileSync('git', ['init', '--quiet'], { cwd: plain });
   execFileSync('git', ['add', '.'], { cwd: plain });
-  expect(spawnSync(process.execPath, [cliPath, 'encrypted'], { cwd: plain }).status).toBe(0);
+  expect(spawnSync(process.execPath, [CLI_PATH, 'encrypted'], { cwd: plain }).status).toBe(0);
 });

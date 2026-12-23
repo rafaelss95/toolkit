@@ -4,20 +4,20 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
 import { isRecord } from '#source/json-values';
-import { astroPath } from '#source/preview-server';
+import { ASTRO_PATH } from '#source/preview-server';
 
-const astroCheckFolder = 'node_modules/@astrojs/check';
-const projectCompilerPath = 'node_modules/typescript/bin/tsc';
-const duplicateConfigurationFileName = '.jscpd.json';
+const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
+const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
+const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
-const formatConfigurationFileName = '.oxfmtrc.json';
-const mainBranchName = 'main';
+const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
+const MAIN_BRANCH_NAME = 'main';
 const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
-const playwrightPath = 'node_modules/@playwright/test/cli.js';
-const typesConfigurationFileName = 'tsconfig.json';
+const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
+const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
 const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
-const isCheckMode = commandArguments.includes('--check');
+const IS_CHECK_MODE = commandArguments.includes('--check');
 
 export enum Command {
   ASSET_USAGE = 'asset-usage',
@@ -106,7 +106,7 @@ function commandFrom(text: string): Command | null {
 }
 
 function duplicateArguments(): ReadonlyArray<string> {
-  if (existsSync(duplicateConfigurationFileName)) {
+  if (existsSync(DUPLICATE_CONFIGURATION_FILE_NAME)) {
     return commandArguments;
   }
   const configurationPath = join(import.meta.dirname, '..', 'configs', 'jscpd.json');
@@ -177,25 +177,22 @@ function runChecks(): number {
 }
 
 function runAstroTypes(): number {
-  if (!existsSync(astroPath)) {
+  if (!existsSync(ASTRO_PATH)) {
     return 0;
   }
-  return existsSync(astroCheckFolder)
-    ? runTool(astroPath, ['check', '--minimumFailingSeverity', 'hint'])
+  return existsSync(ASTRO_CHECK_FOLDER)
+    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
     : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
 }
 
 function runFormatters(): number {
-  const checkOption = isCheckMode ? ['--check'] : [];
+  const checkOption = IS_CHECK_MODE ? ['--check'] : [];
   const oxfmtExitCode = runTool(
     packageFile('oxfmt/package.json', 'bin/oxfmt'),
     [checkOption, sharedFormatArguments()].flat(),
   );
   const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
-    runTool(join(import.meta.dirname, 'commands', script), checkOption, [
-      '--import',
-      import.meta.resolve('#bin/loader.js'),
-    ]),
+    runScript(script, checkOption),
   );
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
 }
@@ -228,28 +225,36 @@ function runNewTests(): number {
     ]);
   }
   const changeArguments = [`--only-changed=origin/${baseBranchName}`];
-  return runTool(playwrightPath, [newTestArguments, changeArguments, commandArguments].flat());
+  return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
 function runTypes(): number {
-  if (!existsSync(typesConfigurationFileName)) {
+  if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
     return 0;
   }
-  const compilerPath = existsSync(projectCompilerPath)
-    ? projectCompilerPath
+  const compilerPath = existsSync(COMPILER_PATH)
+    ? COMPILER_PATH
     : packageFile('typescript/package.json', 'bin/tsc');
   const astroExitCode = runAstroTypes();
-  return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
+  const compilerExitCode = runTool(compilerPath, ['--noEmit']);
+  return Math.max(astroExitCode, compilerExitCode, runScript('check-constant-names.ts'));
 }
 
 function targetBranchName(): string {
   const name = process.env.GITHUB_BASE_REF ?? '';
-  return name.length === 0 ? mainBranchName : name;
+  return name.length === 0 ? MAIN_BRANCH_NAME : name;
 }
 
 async function runModule(path: string): Promise<number> {
   await import(path);
   return Number(process.exitCode ?? 0);
+}
+
+function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): number {
+  return runTool(join(import.meta.dirname, 'commands', name), scriptArguments, [
+    '--import',
+    import.meta.resolve('#bin/loader.js'),
+  ]);
 }
 
 function runTool(
@@ -266,21 +271,21 @@ function runTool(
 }
 
 function sharedFormatArguments(): ReadonlyArray<string> {
-  if (existsSync(formatConfigurationFileName)) {
+  if (existsSync(FORMAT_CONFIGURATION_FILE_NAME)) {
     return [];
   }
-  const configurationPath = join(import.meta.dirname, '..', formatConfigurationFileName);
+  const configurationPath = join(import.meta.dirname, '..', FORMAT_CONFIGURATION_FILE_NAME);
   const shared: unknown = JSON.parse(readFileSync(configurationPath, 'utf8'));
   const patterns = isRecord(shared) ? shared.ignorePatterns : null;
   const ignored = Array.isArray(patterns) ? patterns.map((name) => `!**/${String(name)}`) : [];
   return [['--config', configurationPath, '.'], ignored].flat();
 }
 
-const current = commandFrom(command);
+const CURRENT = commandFrom(command);
 process.exitCode =
-  current == null
+  CURRENT == null
     ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
-    : await runWithPackages(current);
+    : await runWithPackages(CURRENT);
 
 type ModuleCommand = keyof typeof moduleCommands;
 

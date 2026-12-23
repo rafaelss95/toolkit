@@ -8,7 +8,7 @@ import { configuration } from '#source/configuration';
 const DIALOG_NAME_PATTERN = /dialog$/iu;
 const DIALOG_ROLE_PATTERN = /\srole="(?:alert)?dialog"/u;
 const HEADING_PATTERN = /<h[1-6]\b[^>]*>\s*\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
-const questionMark = '?';
+const QUESTION_MARK = '?';
 const TITLE_ATTRIBUTE_PATTERN =
   /<\w*Dialog\b[^>]*?\b(?:heading|title)=\{\s*\w+\.text\.(?<key>\w+)\s*\}/gu;
 const TITLE_KEY_PATTERN = /(?:dialog|modal)\w*(?:heading|title)$/iu;
@@ -58,7 +58,7 @@ function questionTextKeys({ filePath, text }: SourceText): ReadonlyArray<string>
     typescript.isPropertyAssignment(node) &&
     typescript.isIdentifier(node.name) &&
     typescript.isStringLiteralLike(node.initializer) &&
-    node.initializer.text.trim().endsWith(questionMark)
+    node.initializer.text.trim().endsWith(QUESTION_MARK)
       ? [node.name.text]
       : [],
   );

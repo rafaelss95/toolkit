@@ -2,12 +2,12 @@ import { expect, test } from 'vitest';
 import { skipLinkProblems } from '#source/pages/skip-link';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const hiddenStyle =
+const HIDDEN_STYLE =
   '.skip { left: 0; position: absolute; top: 0; } .skip:not(:focus) { left: -999px; }';
 
 test('the first Tab shows a link that takes the focus to the content', async () => {
   const page = await fixturePage(
-    hiddenStyle,
+    HIDDEN_STYLE,
     '<a class="skip" href="#content">Skip</a><a href="/">Home</a><main id="content" tabindex="-1"><p>Grapes</p></main>',
   );
   await expect(skipLinkProblems(page)).resolves.toEqual([]);
@@ -27,7 +27,7 @@ test('a page without the link, with a hidden one, or with one that leads nowhere
     'hides the skip link while it has the focus',
   ]);
   const lost = await fixturePage(
-    hiddenStyle,
+    HIDDEN_STYLE,
     '<a class="skip" href="#content">Skip</a><main id="content"><p>Grapes</p></main>',
   );
   await expect(skipLinkProblems(lost)).resolves.toEqual([

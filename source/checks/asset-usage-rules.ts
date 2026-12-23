@@ -6,7 +6,7 @@ const assetFolders = [
   { path: 'src/assets/', referencePrefix: 'assets/' },
 ] as const;
 const sourceFolders = ['source/', 'src/'] as const;
-const checkFolder = 'source/checks/';
+const CHECK_FOLDER = 'source/checks/';
 const GLOB_CALL_PATTERN = /import\.meta\.glob(?:<[^>]*>)?\(\s*['"]\/([^'"]+)['"]/gu;
 const GLOB_WILDCARD_PATTERN = /\*\*\/|\*+/gu;
 const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
@@ -19,17 +19,19 @@ const platformFilePaths = new Set<string>([
   'public/robots.txt',
   'public/sitemap.xml',
 ]);
-const siteConfigPath = 'astro.config.ts';
-const wellKnownFolder = 'public/.well-known/';
+const SITE_CONFIG_PATH = 'astro.config.ts';
+const WELL_KNOWN_FOLDER = 'public/.well-known/';
 
 export function isAssetUsageSource(filePath: string): boolean {
   if (MIGRATION_FILE_PATTERN.test(filePath)) {
     return true;
   }
-  if (filePath.startsWith(checkFolder) || !isModuleImportFile(filePath)) {
+  if (filePath.startsWith(CHECK_FOLDER) || !isModuleImportFile(filePath)) {
     return false;
   }
-  return filePath === siteConfigPath || sourceFolders.some((folder) => filePath.startsWith(folder));
+  return (
+    filePath === SITE_CONFIG_PATH || sourceFolders.some((folder) => filePath.startsWith(folder))
+  );
 }
 
 export function assetUsageProblems(
@@ -55,7 +57,7 @@ export function assetUsageProblems(
 function assetReference(filePath: string): string | null {
   if (
     isModuleImportFile(filePath) ||
-    filePath.startsWith(wellKnownFolder) ||
+    filePath.startsWith(WELL_KNOWN_FOLDER) ||
     platformFilePaths.has(filePath)
   ) {
     return null;

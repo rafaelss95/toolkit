@@ -6,11 +6,11 @@ import { startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const environment = { ...process.env, GENERATED_BASE_REF: 'HEAD' } as const;
 
 function generated(root: string, options: ReadonlyArray<string> = []): string {
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, 'generated', ...options], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'generated', ...options], {
     cwd: root,
     encoding: 'utf8',
     env: environment,

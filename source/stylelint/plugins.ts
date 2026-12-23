@@ -28,8 +28,8 @@ import { spacingProblems } from '#source/checks/spacing-rules';
 import { tokenSizeProblems } from '#source/checks/token-size-rules';
 import { userSelectProblems } from '#source/checks/user-select-rules';
 
-const pluginNamespace = 'toolkit';
-const ruleDocumentationUrl =
+const PLUGIN_NAMESPACE = 'toolkit';
+const RULE_DOCUMENTATION_URL =
   'https://github.com/rafaelss95/toolkit/blob/main/docs/testing.md#what-each-check-enforces';
 const styleChecks = [
   { check: breakpointProblems, name: 'breakpoint' },
@@ -71,7 +71,7 @@ export const stylelintPluginRules: Readonly<Record<string, true>> = Object.fromE
 );
 
 function pluginRuleName(name: string): string {
-  return `${pluginNamespace}/${name}`;
+  return `${PLUGIN_NAMESPACE}/${name}`;
 }
 
 function problemMessage(filePath: string, problem: string): StyleProblem {
@@ -115,7 +115,7 @@ function styleRule(ruleName: string, check: StyleCheckFunction): Rule {
   };
   rule.ruleName = ruleName;
   rule.messages = stylelint.utils.ruleMessages(ruleName, {});
-  rule.meta = { url: ruleDocumentationUrl };
+  rule.meta = { url: RULE_DOCUMENTATION_URL };
   return rule;
 }
 

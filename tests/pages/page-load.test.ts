@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { PageSettings } from '#source/configuration';
 import { budgetProblems, pageLoadProblems } from '#source/pages/page-load';
-import { emptyPage, fixtureAddress, fixtureDocument } from '#tests/pages/fixture-page';
+import { emptyPage, FIXTURE_ADDRESS, fixtureDocument } from '#tests/pages/fixture-page';
 
 const IMAGE_KILOBYTE_COUNT = 12.2;
 const TOTAL_KILOBYTE_COUNT = 19;
@@ -44,10 +44,10 @@ test('an error of the page is found, and a blocked outside file is not an error'
   const page = await emptyPage({ isPolicyOn: true });
   const body =
     '<main></main><script>console.error("Sour grapes");</script><script>throw new Error("No grapes");</script><script src="https://other.example/grapes.js"></script>';
-  await page.route(fixtureAddress, (route) =>
+  await page.route(FIXTURE_ADDRESS, (route) =>
     route.fulfill({ body: fixtureDocument('', body), contentType: 'text/html' }),
   );
-  await expect(pageLoadProblems(page, fixtureAddress, settings)).resolves.toEqual([
+  await expect(pageLoadProblems(page, FIXTURE_ADDRESS, settings)).resolves.toEqual([
     'writes an error in the console: Sour grapes',
     'throws in the page: No grapes',
     'asks https://other.example for a file, name it in outsideOrigins of toolkit.config.json',

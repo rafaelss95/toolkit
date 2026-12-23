@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
 import { abbreviationProblems } from '#source/checks/abbreviation-rules';
 
-const abbreviatedButton = ['b', 'tn'].join('');
-const abbreviatedStart = ['in', 'it'].join('');
+const ABBREVIATED_BUTTON = ['b', 'tn'].join('');
+const ABBREVIATED_START = ['in', 'it'].join('');
 
 test('names are written in full', () => {
   const text = [
-    `const ${abbreviatedButton}Label = 1;`,
-    `const ${abbreviatedButton}Label = 2;`,
-    `${abbreviatedStart}Sand();`,
+    `const ${ABBREVIATED_BUTTON}Label = 1;`,
+    `const ${ABBREVIATED_BUTTON}Label = 2;`,
+    `${ABBREVIATED_START}Sand();`,
     'const initial = new RequestInit();',
     "const image = '<img src=\"/a.png\">' + 'img';",
     'const policy = "img-src \'self\'";',
@@ -20,8 +20,8 @@ test('names are written in full', () => {
     '',
   ].join('\n');
   expect(abbreviationProblems('labels.ts', text)).toEqual([
-    `labels.ts uses the abbreviation ${abbreviatedButton}`,
-    `labels.ts uses the abbreviation ${abbreviatedStart}`,
+    `labels.ts uses the abbreviation ${ABBREVIATED_BUTTON}`,
+    `labels.ts uses the abbreviation ${ABBREVIATED_START}`,
   ]);
   expect(abbreviationProblems('source/copy.ts', text)).toEqual([]);
   expect(abbreviationProblems('notes.md', text)).toEqual([]);

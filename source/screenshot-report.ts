@@ -4,9 +4,9 @@ export enum ScreenshotStatus {
   REMOVED = 'removed',
 }
 
-export const sameLookText = 'No section changes its look.';
+export const SAME_LOOK_TEXT = 'No section changes its look.';
 const PICTURE_WIDTH_IN_PIXELS = 360;
-const screenshotFolder = 'tests/screenshots/';
+const SCREENSHOT_FOLDER = 'tests/screenshots/';
 
 export function screenshotReport(report: ScreenshotReport): string | null {
   const { afterRef, beforeRef, changes, repository } = report;
@@ -15,7 +15,7 @@ export function screenshotReport(report: ScreenshotReport): string | null {
   }
   const rows = changes.map(({ path, status }) => {
     const name = path
-      .replace(screenshotFolder, '')
+      .replace(SCREENSHOT_FOLDER, '')
       .replace(/\.png$/u, '')
       .replace('/', ', ');
     const before = picture(`${name}, before`, `${repository}/${beforeRef}/${path}`);

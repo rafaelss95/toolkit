@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, normalize, relative, sep } from 'node:path';
 import { isRecord } from '#source/json-values';
 
-const typeScriptExtension = '.ts';
+const TYPE_SCRIPT_EXTENSION = '.ts';
 const HASH_IMPORT_PATTERN = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](#[^"']+)["']/gu;
 
 export function importedFiles(
@@ -58,7 +58,7 @@ export function resolvedImport(
     }
     const mappedPath = alias.target.replace(/\*$/u, specifier.slice(alias.prefix.length));
     const basePath = normalize(join(root, mappedPath));
-    const candidate = [basePath, `${basePath}${typeScriptExtension}`].find((path) =>
+    const candidate = [basePath, `${basePath}${TYPE_SCRIPT_EXTENSION}`].find((path) =>
       existsSync(path),
     );
     if (candidate != null) {

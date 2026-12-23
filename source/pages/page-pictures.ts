@@ -4,17 +4,17 @@ import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 const FIRST_PART_NUMBER = 1;
 const MAXIMUM_PART_COUNT = 50;
 const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
-const sectionSelector = 'main > section';
+const SECTION_SELECTOR = 'main > section';
 
 export async function pagePictures(page: Page): Promise<ReadonlyArray<PagePicture>> {
-  const sections = await page.evaluate(shownSections, sectionSelector);
+  const sections = await page.evaluate(shownSections, SECTION_SELECTOR);
   if (sections.length === 0) {
     return screenPictures(page);
   }
   const pictures: PagePicture[] = [];
   for (const { name, sectionIndex } of sections) {
     for (let partNumber = FIRST_PART_NUMBER; partNumber <= MAXIMUM_PART_COUNT; partNumber += 1) {
-      const part = { partNumber, sectionIndex, selector: sectionSelector };
+      const part = { partNumber, sectionIndex, selector: SECTION_SELECTOR };
       await page.evaluate(showSectionPart, part);
       await settle(page);
       await page.evaluate(showEveryPicture, PICTURE_LIMIT_IN_MILLISECONDS);

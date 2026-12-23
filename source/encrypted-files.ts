@@ -5,7 +5,7 @@ import type { GitCryptKey } from '#source/git-crypt';
 import { decryptedFile, isEncryptedFile } from '#source/git-crypt';
 
 const ATTRIBUTE_PART_COUNT = 3;
-const encryptedFilter = 'git-crypt';
+const ENCRYPTED_FILTER = 'git-crypt';
 const NEW_LINE = 10;
 
 export function encryptedPaths(root: string): ReadonlyArray<string> {
@@ -25,7 +25,7 @@ export function encryptedPaths(root: string): ReadonlyArray<string> {
   const encrypted: string[] = [];
   for (let index = 0; index + ATTRIBUTE_PART_COUNT <= parts.length; index += ATTRIBUTE_PART_COUNT) {
     const [path = '', , value] = parts.slice(index, index + ATTRIBUTE_PART_COUNT);
-    if (value !== encryptedFilter) {
+    if (value !== ENCRYPTED_FILTER) {
       continue;
     }
     encrypted.push(path);

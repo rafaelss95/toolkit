@@ -3,10 +3,10 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'n
 import { join, resolve } from 'node:path';
 
 const EXECUTABLE_MODE = 0o755;
-const toolkitCommand = 'node_modules/.bin/toolkit';
+const TOOLKIT_COMMAND = 'node_modules/.bin/toolkit';
 const hooks = [
-  { name: 'commit-msg', text: `#!/bin/sh\nexec ${toolkitCommand} commit-message "$1"\n` },
-  { name: 'pre-commit', text: `#!/bin/sh\nexec ${toolkitCommand} check\n` },
+  { name: 'commit-msg', text: `#!/bin/sh\nexec ${TOOLKIT_COMMAND} commit-message "$1"\n` },
+  { name: 'pre-commit', text: `#!/bin/sh\nexec ${TOOLKIT_COMMAND} check\n` },
 ] as const;
 
 export function installHooks(root: string): ReadonlyArray<string> {
@@ -18,7 +18,7 @@ export function installHooks(root: string): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const { name, text } of hooks) {
     const path = join(folder, name);
-    if (existsSync(path) && !readFileSync(path, 'utf8').includes(toolkitCommand)) {
+    if (existsSync(path) && !readFileSync(path, 'utf8').includes(TOOLKIT_COMMAND)) {
       problems.push(`${name} already has a hook of its own, add the line "${commandLine(text)}"`);
       continue;
     }

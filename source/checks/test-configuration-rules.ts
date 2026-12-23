@@ -2,8 +2,8 @@ import { basename } from 'node:path';
 import typescript from 'typescript';
 
 const MINIMUM_COVERAGE_IN_PERCENT = 90;
-const playwrightConfigurationName = 'playwright.config.ts';
-const vitestConfigurationName = 'vitest.config.ts';
+const PLAYWRIGHT_CONFIGURATION_NAME = 'playwright.config.ts';
+const VITEST_CONFIGURATION_NAME = 'vitest.config.ts';
 const coverageKinds = ['branches', 'functions', 'lines', 'statements'] as const;
 const playwrightOptions = ['failOnFlakyTests', 'forbidOnly'] as const;
 
@@ -12,9 +12,9 @@ export function testConfigurationProblems(
   source: typescript.SourceFile,
 ): ReadonlyArray<string> {
   switch (basename(filePath)) {
-    case playwrightConfigurationName:
+    case PLAYWRIGHT_CONFIGURATION_NAME:
       return playwrightProblems(filePath, source);
-    case vitestConfigurationName:
+    case VITEST_CONFIGURATION_NAME:
       return vitestProblems(filePath, source);
   }
   return [];

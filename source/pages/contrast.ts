@@ -3,12 +3,12 @@ import type { LetterBackground, TextInk } from '#source/pages/contrast-ratio';
 import { MissingCanvasError } from '#source/errors/missing-canvas-error';
 import { weakLetterShare } from '#source/pages/contrast-ratio';
 
-const hiddenInk = 'transparent';
+const HIDDEN_INK = 'transparent';
 const LARGE_TEXT_CONTRAST_RATIO = 3;
-const markerInk = 'rgb(255 0 255)';
+const MARKER_INK = 'rgb(255 0 255)';
 const MAXIMUM_WEAK_SHARE_RATIO = 0.02;
-const measuredAttributeName = 'data-toolkit-measured';
-const overlayAttributeName = 'data-toolkit-overlay';
+const MEASURED_ATTRIBUTE_NAME = 'data-toolkit-measured';
+const OVERLAY_ATTRIBUTE_NAME = 'data-toolkit-overlay';
 const PERCENT_PER_SHARE = 100;
 const TEXT_CONTRAST_RATIO = 4.5;
 
@@ -26,10 +26,10 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
   if (ink.alpha === 0) {
     return null;
   }
-  await text.evaluate(markOverlays, overlayAttributeName);
+  await text.evaluate(markOverlays, OVERLAY_ATTRIBUTE_NAME);
   const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
-  const marked = await paintedLetters(text, markerInk);
-  const hidden = await paintedLetters(text, hiddenInk);
+  const marked = await paintedLetters(text, MARKER_INK);
+  const hidden = await paintedLetters(text, HIDDEN_INK);
   const backgrounds = await page.evaluate(letterBackgrounds, { hidden, marked });
   const weakShare = weakLetterShare(backgrounds, ink, requiredRatio);
   return weakShare > MAXIMUM_WEAK_SHARE_RATIO
@@ -40,14 +40,14 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
 async function paintedLetters(text: Locator, letterInk: string): Promise<string> {
   await text.evaluate((element, name) => {
     element.setAttribute(name, '');
-  }, measuredAttributeName);
+  }, MEASURED_ATTRIBUTE_NAME);
   const image = await text.screenshot({
     animations: 'disabled',
-    style: `[${measuredAttributeName}] { color: ${letterInk} !important; transition: none !important; } [${overlayAttributeName}] { visibility: hidden !important; }`,
+    style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; } [${OVERLAY_ATTRIBUTE_NAME}] { visibility: hidden !important; }`,
   });
   await text.evaluate((element, name) => {
     element.removeAttribute(name);
-  }, measuredAttributeName);
+  }, MEASURED_ATTRIBUTE_NAME);
   return `data:image/png;base64,${image.toString('base64')}`;
 }
 

@@ -1,8 +1,8 @@
 import { reportProblems } from '#source/checks/report';
 import { lintStyleFiles, styleFolderProblems, styleReportExitCode } from '#source/stylelint/lint';
 
-const root = process.cwd();
-const folderExitCode = reportProblems(styleFolderProblems(root));
+const ROOT = process.cwd();
+const FOLDER_EXIT_CODE = reportProblems(styleFolderProblems(ROOT));
 
 process.exitCode =
-  folderExitCode === 0 ? styleReportExitCode(await lintStyleFiles(root)) : folderExitCode;
+  FOLDER_EXIT_CODE === 0 ? styleReportExitCode(await lintStyleFiles(ROOT)) : FOLDER_EXIT_CODE;

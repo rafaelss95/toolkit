@@ -1,7 +1,7 @@
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 import { undoBranchName } from '#source/undo-branch';
 
-const issueTitle = 'The live site needs attention';
+const ISSUE_TITLE = 'The live site needs attention';
 const MAXIMUM_ATTEMPT_COUNT = 60;
 const PAUSE_IN_SECONDS = 10;
 
@@ -24,7 +24,7 @@ export function hasLiveIssue(root: string): boolean {
 export function openLiveIssue(root: string, body: string): void {
   const [number] = liveIssueNumbers(root);
   if (number == null) {
-    openIssue(root, issueTitle, body);
+    openIssue(root, ISSUE_TITLE, body);
     return;
   }
   gh(root, ['issue', 'edit', number, '--body', body]);
@@ -106,7 +106,7 @@ function lastCommit(root: string): string {
 }
 
 function liveIssueNumbers(root: string): ReadonlyArray<string> {
-  const filter = `.[] | select(.title == "${issueTitle}") | .number`;
+  const filter = `.[] | select(.title == "${ISSUE_TITLE}") | .number`;
   return commandLines({
     parameters: ['issue', 'list', '--json=number,title', '--limit=100', '--jq', filter],
     program: 'gh',

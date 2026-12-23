@@ -9,9 +9,9 @@ import {
 } from '#source/time-limit';
 
 const LIMIT_IN_SECONDS = 300;
-const ownRunnerName = 'runner of the time limit';
+const OWN_RUNNER_NAME = 'runner of the time limit';
 const WARNING_IN_SECONDS = 240;
-const reading = { ownRunnerName, readAt: timeOf('10:30') } as const;
+const reading = { ownRunnerName: OWN_RUNNER_NAME, readAt: timeOf('10:30') } as const;
 
 function jobAt(
   name: string,
@@ -109,7 +109,7 @@ test('a skipped job, a waiting job, and the job of the limit itself do not count
     summaryOf([
       { ...jobAt('skipped', ['10:00', '10:00', '10:09']), steps: [] },
       { ...jobAt('waiting', ['10:00', '10:00', null]), started_at: null },
-      { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: ownRunnerName },
+      { ...jobAt('time-limit', ['10:00', '10:00', '10:09']), runner_name: OWN_RUNNER_NAME },
     ]),
   ).toBe('CI took 0 s');
 });

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { usedCopyText } from '#source/copy-usage';
 
 const objectNames = ['bookCopy', 'copy'] as const;
-const copyText = [
+const COPY_TEXT = [
   'export const copy = {',
   '  text: {',
   "    giftHeading: 'Presentes',",
@@ -30,7 +30,7 @@ test('only the copy a consumer uses counts', () => {
     "const label = names['treeLabel'];",
     'show(giftCount(2));',
   ].join('\n');
-  const usedText = usedCopyText(copyText, consumerText, objectNames);
+  const usedText = usedCopyText(COPY_TEXT, consumerText, objectNames);
   expect(usedText).toContain("giftHeading: 'Presentes'");
   expect(usedText).toContain("treeLabel: 'Árvore'");
   expect(usedText).toContain('function giftCount');
@@ -41,12 +41,12 @@ test('only the copy a consumer uses counts', () => {
 
 test('editing copy that no consumer uses keeps the used copy the same', () => {
   const consumerText = 'show(bookCopy.text.coverTitle);';
-  const editedText = copyText.replace("snowLabel: 'Neve'", "snowLabel: 'Neve fofa'");
+  const editedText = COPY_TEXT.replace("snowLabel: 'Neve'", "snowLabel: 'Neve fofa'");
   expect(usedCopyText(editedText, consumerText, objectNames)).toBe(
-    usedCopyText(copyText, consumerText, objectNames),
+    usedCopyText(COPY_TEXT, consumerText, objectNames),
   );
-  const retitledText = copyText.replace("coverTitle: 'Capa'", "coverTitle: 'Capa nova'");
+  const retitledText = COPY_TEXT.replace("coverTitle: 'Capa'", "coverTitle: 'Capa nova'");
   expect(usedCopyText(retitledText, consumerText, objectNames)).not.toBe(
-    usedCopyText(copyText, consumerText, objectNames),
+    usedCopyText(COPY_TEXT, consumerText, objectNames),
   );
 });

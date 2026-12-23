@@ -20,7 +20,7 @@ const commonWords = new Set<string>([
   'text',
   'web',
 ]);
-const packageFileName = 'package.json';
+const PACKAGE_FILE_NAME = 'package.json';
 const SCOPE_PATTERN = /^@[^/]+\//u;
 const TOKEN_PATTERN = /(?:@property\s+|^|[\s;{])(?<name>--[a-z0-9-]+)\s*(?::|\{)/giu;
 
@@ -49,7 +49,9 @@ function projectPrefixes(
   root: string,
   sourceTexts: ReadonlyArray<SourceText>,
 ): ReadonlyArray<string> {
-  const file = sourceTexts.find(({ filePath }) => relativePath(root, filePath) === packageFileName);
+  const file = sourceTexts.find(
+    ({ filePath }) => relativePath(root, filePath) === PACKAGE_FILE_NAME,
+  );
   const manifest = file == null ? null : jsonRecord(file.text);
   const fullName = typeof manifest?.name === 'string' ? manifest.name : '';
   const name = fullName.replace(SCOPE_PATTERN, '');

@@ -4,7 +4,7 @@ import { isCopyFile } from '#source/checks/file-kinds';
 const NUMBER_PATTERN = /\d+(?:[.,:/]\d+)*/gu;
 const ALLOWED_AFTER_PATTERN = /^(?:[ºª]|%)/u;
 const ALLOWED_BEFORE_PATTERN = /(?:\bartigo\s|\p{L})$/u;
-const wholePercentText = '100';
+const WHOLE_PERCENT_TEXT = '100';
 
 export function copyNumberProblems(
   filePath: string,
@@ -41,7 +41,7 @@ function isAllowedNumber(number: string, before: string, after: string): boolean
   if (!ALLOWED_AFTER_PATTERN.test(after)) {
     return false;
   }
-  return !after.startsWith('%') || number === wholePercentText;
+  return !after.startsWith('%') || number === WHOLE_PERCENT_TEXT;
 }
 
 function literalParts(node: typescript.Node): ReadonlyArray<string> {

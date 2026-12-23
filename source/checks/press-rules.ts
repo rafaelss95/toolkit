@@ -3,7 +3,7 @@ import { closestRule, startLineNumber } from '#source/checks/css-tree';
 
 const PRESS_PATTERN = /(?<!:not\():active/u;
 const PSEUDO_ELEMENT_PATTERN = /::(?:after|before)$/u;
-const zeroWeightPrefix = ':where(';
+const ZERO_WEIGHT_PREFIX = ':where(';
 
 export function pressProblems(filePath: string, style: string): ReadonlyArray<string> {
   const root = parse(style);
@@ -26,7 +26,7 @@ export function pressProblems(filePath: string, style: string): ReadonlyArray<st
       const target = selector.replace(PSEUDO_ELEMENT_PATTERN, '');
       if (
         PRESS_PATTERN.test(selector) ||
-        target.startsWith(zeroWeightPrefix) ||
+        target.startsWith(ZERO_WEIGHT_PREFIX) ||
         pressedTargets.has(target)
       ) {
         continue;

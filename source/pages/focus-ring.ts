@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { ClipBox, Ring } from '#source/pages/ring-reach';
 import { isRingCut } from '#source/pages/ring-reach';
 
-const controlSelector =
+const CONTROL_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, textarea, [tabindex="0"]';
 const lookProperties = [
   'background-color',
@@ -44,10 +44,10 @@ export async function focusRingProblems(page: Page): Promise<ReadonlyArray<strin
   await page.keyboard.press('Tab');
   const names = await page.evaluate(controlsWithoutRing, {
     properties: lookProperties,
-    selector: controlSelector,
+    selector: CONTROL_SELECTOR,
   });
   const cutNames = new Map<string, string>();
-  const ringCount = await page.evaluate(markRingControls, controlSelector);
+  const ringCount = await page.evaluate(markRingControls, CONTROL_SELECTOR);
   for (let index = 0; index < ringCount; index += 1) {
     const ring = await page.evaluate(ringOf, index);
     if (ring == null || !ring.isFocused || cutNames.has(ring.look) || !isRingCut(ring)) {

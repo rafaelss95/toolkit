@@ -15,8 +15,8 @@ const NEGATION_PATTERN = /^not\s+/u;
 const ONLY_PATTERN = /^only\s+/u;
 const RANGE_PATTERN = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
 const sizeFeatureNames = new Set<string>(['height', 'orientation', 'width']);
-const booleanFeatureValue = 'true';
-const otherFeatureValue = '';
+const BOOLEAN_FEATURE_VALUE = 'true';
+const OTHER_FEATURE_VALUE = '';
 let projectDefinitions: ReadonlyMap<string, string> | null = null;
 
 export function customMediaDefinitions(text: string): ReadonlyMap<string, string> {
@@ -92,11 +92,11 @@ function expandedText(
 function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>> {
   const valuesByName = new Map<string, Set<string>>();
   for (const inner of conditionTexts(text)) {
-    const [, name = '', value = booleanFeatureValue] = FEATURE_PATTERN.exec(inner) ?? [];
+    const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
     if (name.length === 0 || sizeFeatureNames.has(name)) {
       continue;
     }
-    const values = valuesByName.get(name) ?? new Set<string>([otherFeatureValue]);
+    const values = valuesByName.get(name) ?? new Set<string>([OTHER_FEATURE_VALUE]);
     values.add(value);
     valuesByName.set(name, values);
   }
@@ -145,7 +145,7 @@ function matchesCondition(
     const sampleLength = size.dimension === 'height' ? sample.height : sample.width;
     return compared(sampleLength, size.operator, size.limitInRem);
   }
-  const [, name = '', value = booleanFeatureValue] = FEATURE_PATTERN.exec(inner) ?? [];
+  const [, name = '', value = BOOLEAN_FEATURE_VALUE] = FEATURE_PATTERN.exec(inner) ?? [];
   if (name === 'orientation') {
     return (value === 'portrait') === sample.height >= sample.width;
   }

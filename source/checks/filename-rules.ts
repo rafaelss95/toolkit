@@ -16,7 +16,7 @@ const KEBAB_CASE_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const PASCAL_CASE_PATTERN = /^[A-Z][A-Za-z0-9]*$/u;
 const platformFileNames = new Set<string>(['public/_headers']);
 const PORTUGUESE_PREPOSITION_PATTERN = /[-_](?:da|das|de|do|dos|para)[-_.]/iu;
-const routeFolder = 'src/pages/';
+const ROUTE_FOLDER = 'src/pages/';
 const ROUTE_SEGMENT_PATTERN = /^(?:\[(?:\.\.\.)?[a-z][a-zA-Z0-9]*\]|[a-z0-9]+(?:-[a-z0-9]+)*)$/u;
 
 export function filenameProblems(
@@ -41,7 +41,7 @@ export function filenameProblems(
     const baseName = segments.at(-1) ?? path;
     if (
       !englishCheckedRootNames.has(rootName) ||
-      path.startsWith(routeFolder) ||
+      path.startsWith(ROUTE_FOLDER) ||
       !PORTUGUESE_PREPOSITION_PATTERN.test(baseName)
     ) {
       continue;
@@ -75,7 +75,7 @@ function caseProblemFor(path: string, segments: ReadonlyArray<string>): string |
   );
   const isComponent =
     isAstroFile(path) && componentFolders.some((folder) => path.startsWith(folder));
-  const segmentPattern = path.startsWith(routeFolder) ? ROUTE_SEGMENT_PATTERN : KEBAB_CASE_PATTERN;
+  const segmentPattern = path.startsWith(ROUTE_FOLDER) ? ROUTE_SEGMENT_PATTERN : KEBAB_CASE_PATTERN;
   const fileProblem = fileNameProblem(path, names.at(-1) ?? '', isComponent, segmentPattern);
   if (fileProblem != null) {
     return fileProblem;

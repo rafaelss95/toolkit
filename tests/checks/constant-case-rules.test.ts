@@ -1,61 +1,81 @@
-import typescript from 'typescript';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { constantCaseProblems } from '#source/checks/constant-case-rules';
+import { writeTree } from '#tests/temporary-files';
 
-function problems(text: string): ReadonlyArray<string> {
-  const source = typescript.createSourceFile('values.ts', text, typescript.ScriptTarget.Latest);
-  return constantCaseProblems('values.ts', source);
+function problems(files: Readonly<Record<string, string>>): ReadonlyArray<string> {
+  const root = writeTree({
+    'tsconfig.json': '{ "compilerOptions": { "strict": true }, "include": ["*.ts"] }',
+    ...files,
+  });
+  return constantCaseProblems(root).map((problem) => problem.replace(join(root, '/'), ''));
 }
 
-test('a fixed number, a date, and a pattern are named in upper case', () => {
+test('a single value at the top level is named in upper case, also when it is worked out', () => {
   const text = [
-    'const DELAY_IN_MILLISECONDS = 300;',
-    "const LAUNCH_DATE = new Date('2026-12-01T00:00:00-03:00');",
-    'const SHIFT = -Math.trunc((DELAY_IN_MILLISECONDS * 2) / Math.PI);',
-    'const NAME_PATTERN = /^[a-z]+$/u;',
-    "const USER_PATTERN = new RegExp(userText, 'u');",
-    'const pageCount = 48;',
-    "const launchDate = new Date('2026-12-01T00:00:00-03:00');",
+    "export const SITE_ADDRESS = 'https://site.example';",
+    'export const pageCount = 48;',
+    'const isPreview = pageCount > 1;',
+    'const launchDate = new Date(0);',
     'const namePattern = /^[a-z]+$/u;',
-    "const userPattern = new RegExp(userText, 'u');",
+    'const sharePath = sharePathOf(SITE_ADDRESS);',
+    'function sharePathOf(address: string): string | null {',
+    '  return isPreview || namePattern.test(address) ? null : launchDate.toISOString();',
+    '}',
+    'export const shareText = String(sharePath);',
     '',
   ].join('\n');
-  expect(problems(text)).toEqual([
-    'values.ts names the number, date, or pattern pageCount in camelCase',
-    'values.ts names the number, date, or pattern launchDate in camelCase',
-    'values.ts names the number, date, or pattern namePattern in camelCase',
-    'values.ts names the number, date, or pattern userPattern in camelCase',
+  expect(problems({ 'values.ts': text })).toEqual([
+    'values.ts names the top level value pageCount in camelCase, write it in upper case',
+    'values.ts names the top level value isPreview in camelCase, write it in upper case',
+    'values.ts names the top level value launchDate in camelCase, write it in upper case',
+    'values.ts names the top level value namePattern in camelCase, write it in upper case',
+    'values.ts names the top level value sharePath in camelCase, write it in upper case',
+    'values.ts names the top level value shareText in camelCase, write it in upper case',
   ]);
 });
 
-test('a text is named in camelCase, written whole or built from another one', () => {
+test('an object, a list, a set, and a map are named in camelCase', () => {
   const text = [
-    "const siteAddress = 'https://site.example';",
-    ['const shareUrl = `$', '{siteAddress}/share.jpg`;'].join(''),
-    'const rawText = String.raw`\\d+`;',
-    "const CHECKOUT_URL = 'https://checkout.example';",
+    "export const store = { name: 'Shop' };",
+    "export const levels = ['simple', 'detailed'] as const;",
+    'export const SIZES = { large: 2, small: 1 };',
+    'export const NAMES = new Set<string>();',
+    'export const PRICES = new Map<string, number>();',
     '',
   ].join('\n');
-  expect(problems(text)).toEqual([
-    'values.ts names CHECKOUT_URL in upper case, which is for numbers, dates, and patterns',
+  expect(problems({ 'values.ts': text })).toEqual([
+    'values.ts names SIZES in upper case, which is not for a list, an object, or a function',
+    'values.ts names NAMES in upper case, which is not for a list, an object, or a function',
+    'values.ts names PRICES in upper case, which is not for a list, an object, or a function',
   ]);
 });
 
-test('a boolean, a list, an object, or a computed value is named in camelCase', () => {
+test('a name that a framework asks for and a value without a known type are left out', () => {
   const text = [
-    'const isPreview = false;',
-    "const levels = ['simple', 'detailed'] as const;",
-    "const rootFolder = join(process.cwd(), 'src');",
-    'const SIZES = { large: 2, small: 1 };',
-    'const VISIT_SEARCH = location.search;',
+    "import { settings } from 'missing-package';",
     'export const GET = () => new Response();',
-    'function inside(): void {',
-    '  const localCount = 2;',
+    'export const prerender = false;',
+    'export const mode = settings.mode;',
+    '',
+  ].join('\n');
+  expect(problems({ 'route.ts': text })).toEqual([]);
+});
+
+test('a constant inside a function or a component is named in camelCase', () => {
+  const script = [
+    'export function total(): number {',
+    '  const ITEM_COUNT = 2;',
+    '  const price = 3;',
+    '  return ITEM_COUNT * price;',
     '}',
     '',
   ].join('\n');
-  expect(problems(text)).toEqual([
-    'values.ts names SIZES in upper case, which is for numbers, dates, and patterns',
-    'values.ts names VISIT_SEARCH in upper case, which is for numbers, dates, and patterns',
+  const component = "---\nconst VIEW_BOX = '0 0 24 24';\nconst title = 'Star';\n---\n<svg />\n";
+  expect(
+    problems({ 'Plain.astro': '<p />\n', 'Star.astro': component, 'total.ts': script }),
+  ).toEqual([
+    'Star.astro names VIEW_BOX in upper case, but it is not at the top level of a module',
+    'total.ts names ITEM_COUNT in upper case, but it is not at the top level of a module',
   ]);
 });

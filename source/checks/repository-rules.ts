@@ -11,7 +11,7 @@ const lockFileNames = [
   'yarn.lock',
 ] as const;
 const MAXIMUM_FILE_LINE_COUNT = 1000;
-const packageFileName = 'package.json';
+const PACKAGE_FILE_NAME = 'package.json';
 
 export function repositoryProblems(
   root: string,
@@ -33,10 +33,10 @@ export function repositoryProblems(
     );
   }
   if (
-    hasDependencies(rootTexts.get(packageFileName)) &&
+    hasDependencies(rootTexts.get(PACKAGE_FILE_NAME)) &&
     !lockFileNames.some((name) => rootTexts.has(name))
   ) {
-    problems.push(`${root}/${packageFileName} has dependencies and no lockfile, commit it`);
+    problems.push(`${root}/${PACKAGE_FILE_NAME} has dependencies and no lockfile, commit it`);
   }
   return problems;
 }

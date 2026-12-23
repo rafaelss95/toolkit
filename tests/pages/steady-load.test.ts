@@ -5,12 +5,12 @@ import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
 const WORD_COUNT = 400;
-const style =
+const STYLE =
   '.bar { background: red; bottom: 0; height: 60px; left: 0; position: fixed; right: 0; } .note { height: 300px; }';
 
 async function loadProblems(body: string): Promise<ReadonlyArray<string>> {
   const address = await fixtureSite({
-    '/': { body: fixtureDocument(style, body), type: 'text/html' },
+    '/': { body: fixtureDocument(STYLE, body), type: 'text/html' },
   });
   const page = await emptyPage({ hasReducedMotion: false, screen: PageScreen.PHONE });
   return steadyLoadProblems(page, address);

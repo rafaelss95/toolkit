@@ -2,11 +2,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
-const astroExtension = '.astro';
-const cssExtension = '.css';
+const ASTRO_EXTENSION = '.astro';
+const CSS_EXTENSION = '.css';
 const CLASS_PATTERN = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
 const GLOBAL_ESCAPE_PATTERN = /:global\([^)]*\)/gu;
-const sharedStylesFolder = join('src', 'styles');
+const SHARED_STYLES_FOLDER = join('src', 'styles');
 const WORD_START_PATTERN = /(?<!^)(?=[A-Z])/gu;
 let loadedSharedClasses: ReadonlySet<string> | null = null;
 
@@ -17,7 +17,7 @@ export function componentClassProblems(
 ): ReadonlyArray<string> {
   const styledClasses = classNames(style);
   const problems = repeatedWordProblems(filePath, styledClasses);
-  if (extname(filePath) !== astroExtension) {
+  if (extname(filePath) !== ASTRO_EXTENSION) {
     return problems;
   }
   const name = componentClassName(filePath);
@@ -31,7 +31,7 @@ export function componentClassProblems(
 }
 
 export function componentClassName(filePath: string): string {
-  return basename(filePath, astroExtension).replaceAll(WORD_START_PATTERN, '-').toLowerCase();
+  return basename(filePath, ASTRO_EXTENSION).replaceAll(WORD_START_PATTERN, '-').toLowerCase();
 }
 
 function classNames(style: string): ReadonlySet<string> {
@@ -57,12 +57,12 @@ function sharedClassNames(): ReadonlySet<string> {
     return loadedSharedClasses;
   }
   const names = new Set<string>();
-  const files = existsSync(sharedStylesFolder) ? readdirSync(sharedStylesFolder) : [];
+  const files = existsSync(SHARED_STYLES_FOLDER) ? readdirSync(SHARED_STYLES_FOLDER) : [];
   for (const file of files) {
-    if (extname(file) !== cssExtension) {
+    if (extname(file) !== CSS_EXTENSION) {
       continue;
     }
-    for (const className of classNames(readFileSync(join(sharedStylesFolder, file), 'utf8'))) {
+    for (const className of classNames(readFileSync(join(SHARED_STYLES_FOLDER, file), 'utf8'))) {
       names.add(className);
     }
   }

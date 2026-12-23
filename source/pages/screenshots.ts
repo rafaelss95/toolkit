@@ -9,9 +9,9 @@ import { pagePictures } from '#source/pages/page-pictures';
 import { settle } from '#source/pages/page-scroll';
 import { pictureDifference } from '#source/pages/picture-comparison';
 
-const reportFolder = 'test-results/screenshots';
-export const screenshotFolder = 'tests/screenshots';
-const updateHint = 'run toolkit screenshots --update when the change is intended';
+const REPORT_FOLDER = 'test-results/screenshots';
+export const SCREENSHOT_FOLDER = 'tests/screenshots';
+const UPDATE_HINT = 'run toolkit screenshots --update when the change is intended';
 const looks = [
   { screen: PageScreen.DESKTOP, theme: PageTheme.LIGHT },
   { screen: PageScreen.DESKTOP, theme: PageTheme.DARK },
@@ -21,7 +21,7 @@ const looks = [
 ] as const;
 
 export function hasSavedScreenshots(root: string): boolean {
-  return existsSync(join(root, screenshotFolder));
+  return existsSync(join(root, SCREENSHOT_FOLDER));
 }
 
 export async function screenshotProblems(
@@ -36,7 +36,7 @@ export async function screenshotProblems(
     const savedPath = join(root, path);
     if (!existsSync(savedPath)) {
       writePicture(root, reportPath(path), image);
-      problems.push(`${path} is not saved yet, ${updateHint}`);
+      problems.push(`${path} is not saved yet, ${UPDATE_HINT}`);
       continue;
     }
     const difference = await pictureDifference(page, readFileSync(savedPath), image);
@@ -47,13 +47,13 @@ export async function screenshotProblems(
     if (difference.image != null) {
       writePicture(root, differencePath(reportPath(path)), difference.image);
     }
-    problems.push(`${path} ${difference.text}, look at it in ${reportFolder} and ${updateHint}`);
+    problems.push(`${path} ${difference.text}, look at it in ${REPORT_FOLDER} and ${UPDATE_HINT}`);
   }
   for (const path of savedPaths(root)) {
     if (pictures.has(path)) {
       continue;
     }
-    problems.push(`${path} shows a section that is gone, ${updateHint}`);
+    problems.push(`${path} shows a section that is gone, ${UPDATE_HINT}`);
   }
   await page.context().close();
   return problems;
@@ -98,7 +98,7 @@ async function lookPictures(
   { pages, siteAddress, time }: PicturedSite,
   { screen, theme }: Look,
 ): Promise<ReadonlyMap<string, Buffer>> {
-  const folder = join(screenshotFolder, screen.replaceAll(' ', '-'));
+  const folder = join(SCREENSHOT_FOLDER, screen.replaceAll(' ', '-'));
   const pictures = new Map<string, Buffer>();
   const [sharedName] = sharedPageNames(pages);
   if (sharedName != null) {
@@ -126,12 +126,12 @@ function pageName(path: string): string {
 }
 
 function reportPath(path: string): string {
-  return path.replace(screenshotFolder, reportFolder);
+  return path.replace(SCREENSHOT_FOLDER, REPORT_FOLDER);
 }
 
 function savedPaths(root: string): ReadonlyArray<string> {
   return hasSavedScreenshots(root)
-    ? listFiles(join(root, screenshotFolder)).map((path) => relative(root, path))
+    ? listFiles(join(root, SCREENSHOT_FOLDER)).map((path) => relative(root, path))
     : [];
 }
 

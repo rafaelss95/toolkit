@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { textFitProblems } from '#source/pages/text-fit';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const tagStyle = '.tag { background: silver; display: block; white-space: nowrap; }';
+const TAG_STYLE = '.tag { background: silver; display: block; white-space: nowrap; }';
 
 test('a text that wraps fits its box on every phone', async () => {
   const page = await fixturePage(
@@ -14,12 +14,12 @@ test('a text that wraps fits its box on every phone', async () => {
 
 test('a text that only fits with normal letters is found', async () => {
   const roomy = await fixturePage(
-    `${tagStyle} .tag { font: 20px/1.5 monospace; width: 200px; }`,
+    `${TAG_STYLE} .tag { font: 20px/1.5 monospace; width: 200px; }`,
     '<main><p class="tag">Ripe grapes</p></main>',
   );
   await expect(textFitProblems(roomy)).resolves.toEqual([]);
   const tight = await fixturePage(
-    `${tagStyle} .tag { font: 20px/1.5 monospace; width: 140px; }`,
+    `${TAG_STYLE} .tag { font: 20px/1.5 monospace; width: 140px; }`,
     '<main><p class="tag">Ripe grapes</p></main>',
   );
   await expect(textFitProblems(tight)).resolves.toEqual([

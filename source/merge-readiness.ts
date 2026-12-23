@@ -7,19 +7,19 @@ export enum CheckState {
   RUNNING = 'running',
 }
 
-const allChecksName = 'all-checks';
-const completedStatusName = 'COMPLETED';
-const latestStartText = '9999';
-const mergeableStateName = 'MERGEABLE';
-const mergeJobName = 'merge-ready-pull-request';
-const revertTitlePrefix = 'revert';
-const successConclusionName = 'SUCCESS';
-const passingConclusions = new Set<string>(['NEUTRAL', 'SKIPPED', successConclusionName]);
+const ALL_CHECKS_NAME = 'all-checks';
+const COMPLETED_STATUS_NAME = 'COMPLETED';
+const LATEST_START_TEXT = '9999';
+const MERGEABLE_STATE_NAME = 'MERGEABLE';
+const MERGE_JOB_NAME = 'merge-ready-pull-request';
+const REVERT_TITLE_PREFIX = 'revert';
+const SUCCESS_CONCLUSION_NAME = 'SUCCESS';
+const passingConclusions = new Set<string>(['NEUTRAL', 'SKIPPED', SUCCESS_CONCLUSION_NAME]);
 
 export function checkState(contexts: ReadonlyArray<CheckContext>): CheckState {
   let isRunning = false;
   for (const { conclusion, status } of latestContexts(contexts)) {
-    if (status !== completedStatusName) {
+    if (status !== COMPLETED_STATUS_NAME) {
       isRunning = true;
       continue;
     }
@@ -45,7 +45,7 @@ export function waitingReasons(
 ): ReadonlyArray<string> {
   const isUndo = headBranch === undoBranchName(commit);
   const hasPassedAllChecks = latestContexts(contexts).some(
-    ({ conclusion, name }) => name === allChecksName && conclusion === successConclusionName,
+    ({ conclusion, name }) => name === ALL_CHECKS_NAME && conclusion === SUCCESS_CONCLUSION_NAME,
   );
   const reasons = [
     { isWaiting: isDraft, text: 'it is a draft' },
@@ -55,7 +55,7 @@ export function waitingReasons(
       text: 'its title is not a Conventional Commit',
     },
     {
-      isWaiting: !isUndo && title.startsWith(revertTitlePrefix),
+      isWaiting: !isUndo && title.startsWith(REVERT_TITLE_PREFIX),
       text: 'a person decides on a revert',
     },
     {
@@ -66,9 +66,9 @@ export function waitingReasons(
       isWaiting: !isUndo && state !== CheckState.PASSED,
       text: `${workflowName} of main ${stateText(state)}`,
     })),
-    { isWaiting: mergeable !== mergeableStateName, text: 'it conflicts with main' },
+    { isWaiting: mergeable !== MERGEABLE_STATE_NAME, text: 'it conflicts with main' },
     { isWaiting: checkState(contexts) !== CheckState.PASSED, text: 'a check failed or still runs' },
-    { isWaiting: !hasPassedAllChecks, text: `${allChecksName} did not pass` },
+    { isWaiting: !hasPassedAllChecks, text: `${ALL_CHECKS_NAME} did not pass` },
     { isWaiting: hasUnreadPage, text: 'it has more checks or comments than one page' },
     { isWaiting: !isUndo && openThreadCount > 0, text: 'a review comment is open' },
   ].flat();
@@ -95,7 +95,7 @@ function latestContexts(contexts: ReadonlyArray<CheckContext>): ReadonlyArray<Ch
     const key = `${workflowName ?? ''} / ${name}`;
     const previous = latest.get(key);
     if (
-      name.split(' / ').at(-1) === mergeJobName ||
+      name.split(' / ').at(-1) === MERGE_JOB_NAME ||
       (previous != null && startOf(context) < startOf(previous))
     ) {
       continue;
@@ -120,7 +120,7 @@ function startOf({ startedAt, status }: CheckContext): string {
   if (startedAt != null) {
     return startedAt;
   }
-  return status === completedStatusName ? '' : latestStartText;
+  return status === COMPLETED_STATUS_NAME ? '' : LATEST_START_TEXT;
 }
 
 export type CheckContext = {

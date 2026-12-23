@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
 
-const timer = ['setTime', 'out(() => null, 1)'].join('');
+const TIMER = ['setTime', 'out(() => null, 1)'].join('');
 const habits = [
   ['Math', '.random()'].join(''),
   ["page.goto('/', { waitUntil: 'network", "idle' })"].join(''),
   ['test.on', "ly('focus', () => null)"].join(''),
   ['page.pa', 'use()'].join(''),
   ['test.describe.configure({ re', 'tries: 2 })'].join(''),
-  timer,
+  TIMER,
   ['page.waitForTime', 'out(100)'].join(''),
 ] as const;
 
@@ -25,14 +25,14 @@ test('a test file may not lean on time, chance, a focused test, or another try',
 });
 
 test('helpers under tests and unit tests beside their module are checked too', () => {
-  expect(flakyTestProblems('tests/browser/maps-steps.ts', timer)).toEqual([
+  expect(flakyTestProblems('tests/browser/maps-steps.ts', TIMER)).toEqual([
     'tests/browser/maps-steps.ts waits on a timer instead of a condition',
   ]);
-  expect(flakyTestProblems('brochure/diagram/kit/path.test.ts', timer)).toEqual([
+  expect(flakyTestProblems('brochure/diagram/kit/path.test.ts', TIMER)).toEqual([
     'brochure/diagram/kit/path.test.ts waits on a timer instead of a condition',
   ]);
 });
 
 test('code outside the tests may use timers', () => {
-  expect(flakyTestProblems('src/scripts/share.ts', timer)).toEqual([]);
+  expect(flakyTestProblems('src/scripts/share.ts', TIMER)).toEqual([]);
 });

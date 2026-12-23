@@ -5,7 +5,7 @@ import { solidImage } from '#tests/pages/fixture-image';
 import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
-const pictureType = 'image/png';
+const PICTURE_TYPE = 'image/png';
 const PHONE_DENSITY_NUMBER = 3;
 const picture = solidImage({ colorBytes: '78285a', heightInPixels: 100, widthInPixels: 200 });
 
@@ -20,11 +20,11 @@ async function openedPage(
       body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" />',
       type: 'image/svg+xml',
     },
-    '/figs.png': { body: picture, type: pictureType },
-    '/grapes.png': { body: picture, type: pictureType },
-    '/kiwis.png': { body: picture, type: pictureType },
-    '/pears.png': { body: picture, type: pictureType },
-    '/plums.png': { body: picture, type: pictureType },
+    '/figs.png': { body: picture, type: PICTURE_TYPE },
+    '/grapes.png': { body: picture, type: PICTURE_TYPE },
+    '/kiwis.png': { body: picture, type: PICTURE_TYPE },
+    '/pears.png': { body: picture, type: PICTURE_TYPE },
+    '/plums.png': { body: picture, type: PICTURE_TYPE },
   });
   const page = await emptyPage({ densityNumber });
   await page.goto(address, { waitUntil: 'load' });

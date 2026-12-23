@@ -11,8 +11,8 @@ import {
 } from '#source/checks/oxlint-layers';
 import { isRecord } from '#source/json-values';
 
-const lintExceptionsPath = 'docs/lint-exceptions.md';
-const oxlintConfigurationPath = '.oxlintrc.json';
+const LINT_EXCEPTIONS_PATH = 'docs/lint-exceptions.md';
+const OXLINT_CONFIGURATION_PATH = '.oxlintrc.json';
 const allowedMagicNumberIgnoreOptions = new Set<string>([
   'ignore',
   'ignoreArrayIndexes',
@@ -47,17 +47,17 @@ const requiredPlugins = [
 ] as const;
 
 export function oxlintConfigurationProblems(root: string): ReadonlyArray<string> {
-  const configurationPath = join(root, oxlintConfigurationPath);
+  const configurationPath = join(root, OXLINT_CONFIGURATION_PATH);
   if (!existsSync(configurationPath)) {
-    return [`${oxlintConfigurationPath} is missing`];
+    return [`${OXLINT_CONFIGURATION_PATH} is missing`];
   }
   const configuration = configurationAt(configurationPath);
   if (configuration == null) {
-    return [`${oxlintConfigurationPath} is not plain JSON without comments`];
+    return [`${OXLINT_CONFIGURATION_PATH} is not plain JSON without comments`];
   }
   const layers = [inheritedLayers(configurationPath, configuration), [configuration]].flat();
   const rules = mergedRecords(layers, 'rules') ?? {};
-  const exceptionsPath = join(root, lintExceptionsPath);
+  const exceptionsPath = join(root, LINT_EXCEPTIONS_PATH);
   const exceptionsText = existsSync(exceptionsPath) ? readFileSync(exceptionsPath, 'utf8') : '';
   return [
     categoryProblems(mergedRecords(layers, 'categories')),
@@ -71,7 +71,7 @@ export function oxlintConfigurationProblems(root: string): ReadonlyArray<string>
     ),
   ]
     .flat()
-    .map((problem) => `${oxlintConfigurationPath} ${problem}`);
+    .map((problem) => `${OXLINT_CONFIGURATION_PATH} ${problem}`);
 }
 
 function categoryProblems(categories: JsonRecord | null): ReadonlyArray<string> {
@@ -110,13 +110,13 @@ function disabledRuleProblems(
     if ((reasons.get(name) ?? '').length > 0) {
       continue;
     }
-    problems.push(`rule ${name} is off without a reason in ${lintExceptionsPath}`);
+    problems.push(`rule ${name} is off without a reason in ${LINT_EXCEPTIONS_PATH}`);
   }
   for (const name of reasons.keys()) {
     if (disabledRules.has(name)) {
       continue;
     }
-    problems.push(`rule ${name} has a reason in ${lintExceptionsPath} but is not off`);
+    problems.push(`rule ${name} has a reason in ${LINT_EXCEPTIONS_PATH} but is not off`);
   }
   return problems;
 }

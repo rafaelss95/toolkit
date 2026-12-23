@@ -5,7 +5,7 @@ import { startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 
 function builtAssets(files: Readonly<Record<string, string>>): string {
   const root = writeTree({
@@ -15,7 +15,7 @@ function builtAssets(files: Readonly<Record<string, string>>): string {
     ...files,
   });
   startRepository(root);
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, 'built-assets'], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'built-assets'], {
     cwd: root,
     encoding: 'utf8',
   });

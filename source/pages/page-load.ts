@@ -3,7 +3,7 @@ import type { PageSettings } from '#source/configuration';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 
 const BYTES_PER_KILOBYTE = 1024;
-const totalKind = 'total';
+const TOTAL_KIND = 'total';
 
 export async function pageErrorProblems(
   page: Page,
@@ -81,7 +81,7 @@ async function measuredLoad(requests: ReadonlyArray<Request>, origin: string): P
     }
     const { responseBodySize } = await request.sizes();
     requestCount += 1;
-    for (const kind of [request.resourceType(), totalKind]) {
+    for (const kind of [request.resourceType(), TOTAL_KIND]) {
       byteCounts.set(kind, (byteCounts.get(kind) ?? 0) + responseBodySize);
     }
   }

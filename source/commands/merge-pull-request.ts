@@ -8,7 +8,7 @@ import { lastingProblems } from '#source/live-request';
 import { hasSiteProblem } from '#source/live-site';
 import {
   mainCommitOf,
-  openPullRequestsQuery,
+  OPEN_PULL_REQUESTS_QUERY,
   openPullRequestCount,
   openPullRequests,
   workflowRuns,
@@ -62,7 +62,7 @@ async function hasMergedNow(
 async function readListing(repository: string, token: string): Promise<Listing> {
   const [owner = '', name = ''] = repository.split('/');
   const { statusNumber, value } = await gitHubAnswer({
-    fields: { query: openPullRequestsQuery, variables: { name, owner } },
+    fields: { query: OPEN_PULL_REQUESTS_QUERY, variables: { name, owner } },
     method: 'POST',
     path: 'graphql',
     token,

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { identifierProblems } from '#source/checks/identifier-rules';
 
-const elementLookup = ['document.getElement', "ById('hero')"].join('');
-const hashSelector = ["querySelector('", "#hero')"].join('');
+const ELEMENT_LOOKUP = ['document.getElement', "ById('hero')"].join('');
+const HASH_SELECTOR = ["querySelector('", "#hero')"].join('');
 
 test('an id is the skip target or the target of a reference', () => {
   const sourceTexts = [
@@ -20,7 +20,7 @@ test('an id is the skip target or the target of a reference', () => {
     },
     {
       filePath: 'menu.ts',
-      text: `${elementLookup};\n${hashSelector};\ndocument.querySelector('#menu');\n`,
+      text: `${ELEMENT_LOOKUP};\n${HASH_SELECTOR};\ndocument.querySelector('#menu');\n`,
     },
     { filePath: 'links.ts', text: 'export const faqHref = "/#faq";\n' },
     { filePath: 'style.css', text: '#menu { color: #fff; }\n#loose { color: #abcdef12; }\n' },

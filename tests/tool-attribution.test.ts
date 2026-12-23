@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { attributionLines, withoutAttribution } from '#source/tool-attribution';
 
-const message = [
+const MESSAGE = [
   'feat: add the price note',
   '',
   'Shows the last day of the offer.',
@@ -19,7 +19,7 @@ const message = [
 ].join('\n');
 
 test('the lines that credit a coding tool are found', () => {
-  expect(attributionLines(message)).toEqual([
+  expect(attributionLines(MESSAGE)).toEqual([
     'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
     'Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>',
     'Claude-Session: https://claude.ai/code/session_01',
@@ -29,7 +29,7 @@ test('the lines that credit a coding tool are found', () => {
 });
 
 test('removing them keeps people, issues, and the text, and drops the empty ending', () => {
-  expect(withoutAttribution(message)).toBe(
+  expect(withoutAttribution(MESSAGE)).toBe(
     [
       'feat: add the price note',
       '',

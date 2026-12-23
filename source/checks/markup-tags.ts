@@ -1,6 +1,6 @@
-const expressionText = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
-const valueText = `"[^"]*"|'[^']*'|${expressionText}`;
-export const ATTRIBUTE_VALUE_PATTERN = new RegExp(valueText, 'gu');
+const EXPRESSION_TEXT = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
+const VALUE_TEXT = `"[^"]*"|'[^']*'|${EXPRESSION_TEXT}`;
+export const ATTRIBUTE_VALUE_PATTERN = new RegExp(VALUE_TEXT, 'gu');
 const voidNames = new Set<string>([
   'area',
   'base',
@@ -17,7 +17,7 @@ const voidNames = new Set<string>([
   'wbr',
 ]);
 const OPENING_TAG_PATTERN = new RegExp(
-  `<(?<name>[A-Za-z][\\w.-]*)\\b(?:${valueText}|[^"'{}>])*>`,
+  `<(?<name>[A-Za-z][\\w.-]*)\\b(?:${VALUE_TEXT}|[^"'{}>])*>`,
   'gu',
 );
 
@@ -34,7 +34,7 @@ export function tagContent(text: string, { end, name, text: tag }: MarkupTag): s
   if (tag.endsWith('/>') || voidNames.has(name)) {
     return null;
   }
-  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${valueText}|[^"'{}>])*>`, 'giu');
+  const samePattern = new RegExp(`<(/?)${name}(?![\\w.-])(?:${VALUE_TEXT}|[^"'{}>])*>`, 'giu');
   samePattern.lastIndex = end;
   let depth = 1;
   for (const { 0: other, 1: slash = '', index } of text.matchAll(samePattern)) {

@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { formatterOptionProblems } from '#source/checks/formatter-rules';
 
-const settledOptions = '{ "objectWrap": "collapse", "singleQuote": true }';
+const SETTLED_OPTIONS = '{ "objectWrap": "collapse", "singleQuote": true }';
 
 test('both formatters write single quotes and collapse objects that fit', () => {
-  expect(formatterOptionProblems('.oxfmtrc.json', settledOptions)).toEqual([]);
-  expect(formatterOptionProblems('.prettierrc.json', settledOptions)).toEqual([]);
+  expect(formatterOptionProblems('.oxfmtrc.json', SETTLED_OPTIONS)).toEqual([]);
+  expect(formatterOptionProblems('.prettierrc.json', SETTLED_OPTIONS)).toEqual([]);
   expect(formatterOptionProblems('.oxfmtrc.json', '{}')).toEqual([
     '.oxfmtrc.json lets the formatter write double quotes',
     '.oxfmtrc.json lets the formatter keep an object wrapped the way it was typed',

@@ -6,18 +6,18 @@ import {
 } from '#source/pages/control-motion';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const buttonBody = '<main><button class="buy" type="button">Buy</button></main>';
-const movingStyle =
+const BUTTON_BODY = '<main><button class="buy" type="button">Buy</button></main>';
+const MOVING_STYLE =
   'main { padding: 40px; } .buy:hover { background: gold; translate: 0 -2px; } .buy:active { translate: 0 2px; }';
-const smoothStyle = `${movingStyle} .buy { transition: background-color 0.05s, translate 0.05s; }`;
+const SMOOTH_STYLE = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
 
 test('a control that eases into its hover and its press has no problem', async () => {
-  const page = await fixturePage(smoothStyle, buttonBody, { hasReducedMotion: false });
+  const page = await fixturePage(SMOOTH_STYLE, BUTTON_BODY, { hasReducedMotion: false });
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
 test('a hover and a press without a transition are found', async () => {
-  const page = await fixturePage(movingStyle, buttonBody, { hasReducedMotion: false });
+  const page = await fixturePage(MOVING_STYLE, BUTTON_BODY, { hasReducedMotion: false });
   await expect(controlMotionProblems(page)).resolves.toEqual([
     'the button "Buy" changes background-color, translate at once on hover, give it a transition',
     'the button "Buy" changes translate at once when pressed, give it a transition',
@@ -35,7 +35,7 @@ test('a control that ignores a press is found, and one that moves by script is n
   ]);
   const scripted = await fixturePage(
     'main { padding: 40px; }',
-    `${buttonBody}<script>document.querySelector('button').addEventListener('pointerdown', ({ currentTarget }) => currentTarget.animate([{ scale: 1 }, { scale: 0.9 }], 100));</script>`,
+    `${BUTTON_BODY}<script>document.querySelector('button').addEventListener('pointerdown', ({ currentTarget }) => currentTarget.animate([{ scale: 1 }, { scale: 0.9 }], 100));</script>`,
     { hasReducedMotion: false },
   );
   await expect(controlMotionProblems(scripted)).resolves.toEqual([]);
@@ -44,7 +44,7 @@ test('a control that ignores a press is found, and one that moves by script is n
 test('a decoration that never stops is not an answer to a press', async () => {
   const page = await fixturePage(
     'main { padding: 40px; } .buy { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
-    buttonBody,
+    BUTTON_BODY,
     { hasReducedMotion: false },
   );
   await expect(controlMotionProblems(page)).resolves.toEqual([
@@ -55,7 +55,7 @@ test('a decoration that never stops is not an answer to a press', async () => {
 test('the motion of a hover is not an answer to the press that follows', async () => {
   const page = await fixturePage(
     'main { padding: 40px; } .buy:hover { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
-    `${buttonBody}<script>document.querySelector('button').animate([{ outlineOffset: '1px' }], { duration: 100, fill: 'forwards' });</script>`,
+    `${BUTTON_BODY}<script>document.querySelector('button').animate([{ outlineOffset: '1px' }], { duration: 100, fill: 'forwards' });</script>`,
     { hasReducedMotion: false },
   );
   await expect(controlMotionProblems(page)).resolves.toEqual([
@@ -79,13 +79,13 @@ test('one control stands for every other with the same look, and a covered one i
 });
 
 test('with reduced motion a control stays in place', async () => {
-  const moving = await fixturePage(smoothStyle, buttonBody);
+  const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
   await expect(reducedMotionProblems(moving)).resolves.toEqual([
     'the button "Buy" moves under the pointer with reduced motion',
   ]);
   const still = await fixturePage(
     'main { padding: 40px; } .buy:hover { background: gold; }',
-    buttonBody,
+    BUTTON_BODY,
   );
   await expect(reducedMotionProblems(still)).resolves.toEqual([]);
 });

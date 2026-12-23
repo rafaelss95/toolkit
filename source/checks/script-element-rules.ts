@@ -6,7 +6,7 @@ const hiddenElementNames = new Set<string>(['a', 'canvas', 'link', 'script', 'st
 const MADE_ELEMENT_PATTERN = /\bcreateElement\(\s*['"`](?<name>[\w-]+)/gu;
 const MARKUP_TEXT_PATTERN = /\.(?:innerHTML|outerHTML)\s*\+?=(?!=)|\.insertAdjacentHTML\(/u;
 const OTHER_LOOKUP_PATTERN = /\.(?<name>getElementsByClassName|getElementsByTagName)\(/gu;
-const pageFolder = 'src/';
+const PAGE_FOLDER = 'src/';
 const SELECTOR_PATTERN =
   /\.(?:closest|matches|querySelector(?:All)?)\(\s*(?<quote>['"`])(?<selector>.*?)\k<quote>/gsu;
 
@@ -16,7 +16,7 @@ export function scriptElementProblems(
   text: string,
 ): ReadonlyArray<string> {
   if (
-    !relativePath(root, filePath).startsWith(pageFolder) ||
+    !relativePath(root, filePath).startsWith(PAGE_FOLDER) ||
     (!isAstroFile(filePath) && !isScriptFile(filePath))
   ) {
     return [];

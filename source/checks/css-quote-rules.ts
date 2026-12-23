@@ -1,14 +1,14 @@
 import { parse } from 'postcss';
 import { startLineNumber } from '#source/checks/css-tree';
 
-const charsetRuleName = 'charset';
+const CHARSET_RULE_NAME = 'charset';
 const STRING_PATTERN = /'(?:[^'\\]|\\.)*'|"(?<text>(?:[^"\\]|\\.)*)"/gu;
 
 export function cssQuoteProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];
   parse(style).walk((node) => {
     let text = '';
-    if (node.type === 'atrule' && node.name !== charsetRuleName) {
+    if (node.type === 'atrule' && node.name !== CHARSET_RULE_NAME) {
       ({ params: text } = node);
     } else if (node.type === 'decl') {
       ({ value: text } = node);

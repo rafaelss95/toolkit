@@ -5,7 +5,7 @@ import { callsOf, useFakePrograms } from '#tests/fake-programs';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const pullRequests = [
   { headRefName: 'fix/menu', isCrossRepository: false, isDraft: false, mergeable: 'CONFLICTING' },
   { headRefName: 'feat/pears', isCrossRepository: false, isDraft: false, mergeable: 'MERGEABLE' },
@@ -14,7 +14,7 @@ const pullRequests = [
 test('the update starts only on a pull request that conflicts with main', () => {
   const root = writeTree({ 'answer.json': JSON.stringify(pullRequests) });
   useFakePrograms(root, { gh: ['if [ "$2" = list ]; then cat answer.json; fi'] });
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, 'update-pull-requests'], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'update-pull-requests'], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, GITHUB_REPOSITORY: 'owner/shop' },

@@ -3,7 +3,7 @@ import { crc32, deflateSync } from 'node:zlib';
 const BIT_DEPTH_NUMBER = 8;
 const FILTER_BYTE_COUNT = 1;
 const INTEGER_BYTE_COUNT = 4;
-const signatureBytes = '89504e470d0a1a0a';
+const SIGNATURE_BYTES = '89504e470d0a1a0a';
 const TRUE_COLOR_NUMBER = 2;
 
 export function solidImage({ colorBytes, heightInPixels, widthInPixels }: SolidImage): Buffer {
@@ -18,7 +18,7 @@ export function solidImage({ colorBytes, heightInPixels, widthInPixels }: SolidI
   ];
   const pixels = Buffer.concat(Array.from({ length: heightInPixels }, () => line));
   return Buffer.concat([
-    Buffer.from(signatureBytes, 'hex'),
+    Buffer.from(SIGNATURE_BYTES, 'hex'),
     chunk('IHDR', Buffer.concat(header)),
     chunk('IDAT', deflateSync(pixels)),
     chunk('IEND', Buffer.alloc(0)),

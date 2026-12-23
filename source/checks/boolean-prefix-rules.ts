@@ -32,7 +32,7 @@ function booleanName(node: typescript.Node): string | null {
 }
 
 function hasBooleanPrefix(name: string): boolean {
-  const snakeName = name.replaceAll(/([A-Z])/gu, '_$1').toLowerCase();
+  const snakeName = name.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, '_').toLowerCase();
   return booleanPrefixes.some(
     (prefix) => snakeName === prefix || snakeName.startsWith(`${prefix}_`),
   );

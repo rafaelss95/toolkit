@@ -1,9 +1,9 @@
 import { isAstroFile, relativePath } from '#source/checks/file-kinds';
 import { markupTags } from '#source/checks/markup-tags';
 
-const componentFolder = 'src/components/';
+const COMPONENT_FOLDER = 'src/components/';
 const controlNames = new Set<string>(['button', 'input', 'select', 'textarea']);
-const pageFolder = 'src/';
+const PAGE_FOLDER = 'src/';
 
 export function nativeControlProblems(
   root: string,
@@ -11,7 +11,11 @@ export function nativeControlProblems(
   text: string,
 ): ReadonlyArray<string> {
   const path = relativePath(root, filePath);
-  if (!isAstroFile(filePath) || !path.startsWith(pageFolder) || path.startsWith(componentFolder)) {
+  if (
+    !isAstroFile(filePath) ||
+    !path.startsWith(PAGE_FOLDER) ||
+    path.startsWith(COMPONENT_FOLDER)
+  ) {
     return [];
   }
   const names = new Set<string>();
@@ -23,6 +27,6 @@ export function nativeControlProblems(
   }
   return Array.from(
     names,
-    (name) => `${filePath} writes a <${name}> of its own, use a component of ${componentFolder}`,
+    (name) => `${filePath} writes a <${name}> of its own, use a component of ${COMPONENT_FOLDER}`,
   );
 }

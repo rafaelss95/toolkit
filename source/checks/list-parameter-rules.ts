@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
-const listTypeName = 'Array';
+const LIST_TYPE_NAME = 'Array';
 const mutatingMethodNames = new Set<string>([
   'copyWithin',
   'fill',
@@ -63,7 +63,7 @@ function isMutableList(type: typescript.TypeNode | undefined): boolean {
   return (
     type != null &&
     (typescript.isArrayTypeNode(type) ||
-      (typescript.isTypeReferenceNode(type) && type.typeName.getText() === listTypeName))
+      (typescript.isTypeReferenceNode(type) && type.typeName.getText() === LIST_TYPE_NAME))
   );
 }
 

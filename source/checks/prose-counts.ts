@@ -1,8 +1,8 @@
 import { measureWords } from '#source/checks/measure-words';
 
-const countText =
+const COUNT_TEXT =
   '(?:three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|[3-9]|1[0-9]|20)';
-const knownSetText = String.raw`\b(?:all|the|these|those)\s+(?:two|2)`;
+const KNOWN_SET_TEXT = String.raw`\b(?:all|the|these|those)\s+(?:two|2)`;
 const LIMIT_PATTERN =
   /\b(?:at least|at most|every|fewer than|less than|more than|over|under|up to|within)\s+$/iu;
 const linkWords = [
@@ -26,9 +26,9 @@ const linkWords = [
   'to',
   'with',
 ] as const;
-const describingText = String.raw`(?:(?!(?:${linkWords.join('|')})\b)[a-z-]+\s+){0,2}?`;
+const DESCRIBING_TEXT = String.raw`(?:(?!(?:${linkWords.join('|')})\b)[a-z-]+\s+){0,2}?`;
 const COUNTED_PATTERN = new RegExp(
-  String.raw`(?<![\w.,-])(?:${knownSetText}|\b${countText})\s+${describingText}(?<thing>[a-z-]*[a-z](?<![isu])s|children|menus|people)\b`,
+  String.raw`(?<![\w.,-])(?:${KNOWN_SET_TEXT}|\b${COUNT_TEXT})\s+${DESCRIBING_TEXT}(?<thing>[a-z-]*[a-z](?<![isu])s|children|menus|people)\b`,
   'giu',
 );
 
