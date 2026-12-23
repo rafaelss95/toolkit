@@ -8,6 +8,26 @@ import { writeTree } from '#tests/temporary-files';
 
 const BROKEN_MODULE = "throw new Error('loaded the module of the project');\n";
 const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+const LINT_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*import\(extensions\)/gmu;
+const TYPE_PROBLEM_PATTERN = /^(\S+?)\((\d+),\d+\): error TS5097/gmu;
+
+function problemLines(
+  command: string,
+  files: Readonly<Record<string, string>>,
+  pattern: RegExp,
+): ReadonlyArray<string> {
+  const { stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
+    cwd: writeTree({
+      'package.json': '{ "imports": { "#source/*": "./source/*" }, "name": "grapes" }\n',
+      ...files,
+    }),
+    encoding: 'utf8',
+  });
+  return Array.from(
+    stdout.matchAll(pattern),
+    ([, path = '', line = '']) => `${path}:${line}`,
+  ).toSorted();
+}
 
 test('a project with the same import names never replaces the modules of the toolkit', () => {
   const root = writeTree({
@@ -72,6 +92,57 @@ test('a project without scripts passes the lint, and a path that matches nothing
       spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root }).status,
   );
   expect(statuses).toEqual([0, 1]);
+});
+
+test('the lint finds the extension of a TypeScript file in an import, and no other extension', () => {
+  const files = {
+    '.oxlintrc.json': JSON.stringify({ extends: [join(repositoryRoot(), '.oxlintrc.json')] }),
+    'src/Basket.astro': [
+      '---',
+      "import Grape from '#components/Grape.astro';",
+      "import { grape } from '#source/grape.ts';",
+      '---',
+      '<Grape name={grape} />',
+      '<script>',
+      "  import '#scripts/basket.ts';",
+      "  import '#scripts/grape';",
+      '</script>',
+      '',
+    ].join('\n'),
+    'src/basket.ts': [
+      "import '#styles/basket.css';",
+      "import type { Grape } from '#source/grape.ts';",
+      "import { grape } from '#source/grape';",
+      "import { vine } from '#source/vine.tsx';",
+      "export { stem } from '#source/stem.ts';",
+      '',
+    ].join('\n'),
+  };
+  expect(problemLines('lint', files, LINT_PROBLEM_PATTERN)).toEqual([
+    'src/Basket.astro:3',
+    'src/Basket.astro:7',
+    'src/basket.ts:2',
+    'src/basket.ts:4',
+    'src/basket.ts:5',
+  ]);
+});
+
+test('the compiler finds it in a dynamic import, also over a configuration that allows it', () => {
+  const files = {
+    'framework.json': '{ "compilerOptions": { "allowImportingTsExtensions": true } }\n',
+    'source/basket.ts': [
+      "export const grape = import('#source/grape');",
+      "export const sameGrape = import('#source/grape.ts');",
+      '',
+    ].join('\n'),
+    'source/grape.ts': 'export const color = 0;\n',
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: { types: [] },
+      extends: ['./framework.json', join(repositoryRoot(), 'configs/tsconfig.json')],
+      include: ['source/*.ts'],
+    }),
+  };
+  expect(problemLines('types', files, TYPE_PROBLEM_PATTERN)).toEqual(['source/basket.ts:2']);
 });
 
 test('the compiler reads the types that Astro generates first', () => {
