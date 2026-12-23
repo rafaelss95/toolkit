@@ -1,25 +1,5 @@
 import typescript from 'typescript';
 
-const CONST_DECLARATION_PATTERN = /^\s*(?:export\s+)?const\s/u;
-
-export function constGapProblems(filePath: string, text: string): ReadonlyArray<string> {
-  let isPreviousConst = false;
-  let isGapOpen = false;
-  for (const line of text.split('\n')) {
-    if (line.trim().length === 0) {
-      isGapOpen = isPreviousConst;
-      continue;
-    }
-    const isConst = CONST_DECLARATION_PATTERN.test(line);
-    if (isGapOpen && isConst) {
-      return [`${filePath} has a blank line between const declarations`];
-    }
-    isGapOpen = false;
-    isPreviousConst = isConst;
-  }
-  return [];
-}
-
 export function valueProblems(
   filePath: string,
   source: typescript.SourceFile,

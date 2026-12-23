@@ -50,7 +50,7 @@ test('a site file is checked by every rule that applies to it', () => {
     `${join(root, 'package.json')} does not check Astro formatting`,
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,
     `${join(root, 'src/components/Card.astro')} must keep a blank line after the import block`,
-    `${join(root, 'src/scripts/menu.ts')} has a blank line between const declarations`,
+    `${join(root, 'src/scripts/menu.ts')} has a blank line between const declarations at line 2`,
     'CSS animation glow has no keyframes',
   ]);
 });

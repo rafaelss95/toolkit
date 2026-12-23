@@ -2,7 +2,7 @@ import typescript from 'typescript';
 import type { ScriptSection } from '#source/checks/astro-sections';
 import { isPackageJsonFile } from '#source/checks/file-kinds';
 import { isFormatterChecked } from '#source/checks/formatter-scripts';
-import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
+import { descendants, parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 
 const TEST_GROUP_PATTERN = /^(?:\w+\.)*(?:describe|suite)(?:\.\w+)*$/u;
 
@@ -27,7 +27,16 @@ export function blankLineInsideFunctionProblems(
   return scriptTexts(filePath, text).flatMap((script) =>
     interiorBlankLineIndexes(script).map(
       (lineIndex) =>
-        `${filePath} has a blank line inside a function at line ${String(lineIndex + 1)}`,
+        `${filePath} has a blank line inside a function at line ${String(fileLineNumber(text, script, lineIndex))}`,
+    ),
+  );
+}
+
+export function constGapProblems(filePath: string, text: string): ReadonlyArray<string> {
+  return scriptTexts(filePath, text).flatMap((script) =>
+    constGapLineIndexes(script).map(
+      (lineIndex) =>
+        `${filePath} has a blank line between const declarations at line ${String(fileLineNumber(text, script, lineIndex))}`,
     ),
   );
 }
@@ -42,16 +51,77 @@ export function formatterBlankLineProblems(filePath: string, text: string): Read
   return [`${filePath} does not check blank lines inside functions`];
 }
 
-export function stripBlankLinesInsideFunctions(filePath: string, text: string): string {
+export function stripBlankLines(filePath: string, text: string): string {
   let stripped = text;
   for (const script of scriptTexts(filePath, text).toReversed()) {
-    const blankLineIndexes = new Set(interiorBlankLineIndexes(script));
+    const blankLineIndexes = new Set(
+      [constGapLineIndexes(script), interiorBlankLineIndexes(script)].flat(),
+    );
     const kept = script.text
       .split('\n')
       .filter((line, lineIndex) => line.trim().length > 0 || !blankLineIndexes.has(lineIndex));
     stripped = `${stripped.slice(0, script.start)}${kept.join('\n')}${stripped.slice(script.end)}`;
   }
   return stripped;
+}
+
+function constGapLineIndexes(script: ScriptSection): ReadonlyArray<number> {
+  const source = parsedSource('snippet.ts', script.text, script.kind);
+  return descendants(source).flatMap((node) =>
+    'statements' in node ? gapLineIndexes(source, childStatements(node)) : [],
+  );
+}
+
+function childStatements(node: typescript.Node): ReadonlyArray<typescript.Node> {
+  const statements: typescript.Node[] = [];
+  typescript.forEachChild(node, (child) => {
+    statements.push(child);
+  });
+  return statements;
+}
+
+function gapLineIndexes(
+  source: typescript.SourceFile,
+  statements: ReadonlyArray<typescript.Node>,
+): ReadonlyArray<number> {
+  return statements.flatMap((statement, index) => {
+    const previous = statements[index - 1];
+    if (previous == null || !isConst(previous) || !isConst(statement)) {
+      return [];
+    }
+    return blankLineIndexesBetween(source, previous, statement);
+  });
+}
+
+function blankLineIndexesBetween(
+  source: typescript.SourceFile,
+  previous: typescript.Node,
+  next: typescript.Node,
+): ReadonlyArray<number> {
+  const firstLineIndex = source.getLineAndCharacterOfPosition(previous.end).line + 1;
+  const nextLineIndex = source.getLineAndCharacterOfPosition(next.getStart(source)).line;
+  const lineIndexes: number[] = [];
+  for (const [offset, line] of source.text
+    .split('\n')
+    .slice(firstLineIndex, nextLineIndex)
+    .entries()) {
+    if (line.trim().length > 0) {
+      return [];
+    }
+    lineIndexes.push(firstLineIndex + offset);
+  }
+  return lineIndexes;
+}
+
+function isConst(statement: typescript.Node): boolean {
+  return (
+    typescript.isVariableStatement(statement) &&
+    (statement.declarationList.flags & typescript.NodeFlags.Const) !== 0
+  );
+}
+
+function fileLineNumber(text: string, script: ScriptSection, lineIndex: number): number {
+  return text.slice(0, script.start).split('\n').length + lineIndex;
 }
 
 function functionBlock(node: typescript.Node): typescript.Block | null {

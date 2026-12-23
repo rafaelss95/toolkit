@@ -3,8 +3,9 @@ import {
   blankLineAfterImportProblems,
   blankLineBetweenMemberProblems,
   blankLineInsideFunctionProblems,
+  constGapProblems,
   formatterBlankLineProblems,
-  stripBlankLinesInsideFunctions,
+  stripBlankLines,
 } from '#source/checks/blank-line-rules';
 
 test('a blank line after imports is required', () => {
@@ -64,17 +65,88 @@ test('a function body has no blank line and the formatter strips it', () => {
     'wrap.ts has a blank line inside a function at line 3',
     'wrap.ts has a blank line inside a function at line 5',
   ]);
-  const stripped = stripBlankLinesInsideFunctions('wrap.ts', text);
+  const stripped = stripBlankLines('wrap.ts', text);
   expect(blankLineInsideFunctionProblems('wrap.ts', stripped)).toEqual([]);
   expect(stripped).toContain('return `line\n\nline`;');
   const astro = `---\n${text}---\n<script>\n${text}</script>\n`;
   expect(
-    blankLineInsideFunctionProblems(
-      'page.astro',
-      stripBlankLinesInsideFunctions('page.astro', astro),
-    ),
+    blankLineInsideFunctionProblems('page.astro', stripBlankLines('page.astro', astro)),
   ).toEqual([]);
-  expect(stripBlankLinesInsideFunctions('notes.md', text)).toBe(text);
+  expect(stripBlankLines('notes.md', text)).toBe(text);
+});
+
+test('const declarations have no blank line between them and the formatter strips it', () => {
+  const text = [
+    'export const shop = {',
+    "  name: 'Fruit',",
+    '} as const;',
+    '',
+    "export const ADDRESS = 'https://example.com';",
+    '',
+    '',
+    'const TEXT = `one',
+    '',
+    'const other = 1;`;',
+    '',
+    'function open() {}',
+    '',
+  ].join('\n');
+  expect(constGapProblems('shop.ts', text)).toEqual([
+    'shop.ts has a blank line between const declarations at line 4',
+    'shop.ts has a blank line between const declarations at line 6',
+    'shop.ts has a blank line between const declarations at line 7',
+  ]);
+  const stripped = stripBlankLines('shop.ts', text);
+  expect(constGapProblems('shop.ts', stripped)).toEqual([]);
+  expect(stripped).toContain('} as const;\nexport const ADDRESS');
+  expect(stripped).toContain('const TEXT = `one\n\nconst other = 1;`;\n\nfunction open() {}');
+  const astro = `---\n${text}---\n<script>\n${text}</script>\n`;
+  expect(constGapProblems('page.astro', stripBlankLines('page.astro', astro))).toEqual([]);
+});
+
+test('a blank line in a script of a component is named by its line in the file', () => {
+  const component = [
+    '---',
+    'const one = 1;',
+    '',
+    'const other = 2;',
+    '---',
+    '<p>{one}</p>',
+    '<script>',
+    '  const third = 3;',
+    '',
+    '  const fourth = 4;',
+    '  function open() {',
+    '',
+    '  }',
+    '</script>',
+    '',
+  ].join('\n');
+  expect(constGapProblems('Card.astro', component)).toEqual([
+    'Card.astro has a blank line between const declarations at line 3',
+    'Card.astro has a blank line between const declarations at line 9',
+  ]);
+  expect(blankLineInsideFunctionProblems('Card.astro', component)).toEqual([
+    'Card.astro has a blank line inside a function at line 12',
+  ]);
+});
+
+test('a const next to a comment, a let, or a function keeps its blank line', () => {
+  const text = [
+    'let count = 0;',
+    '',
+    'const one = 1;',
+    '',
+    '// The second one',
+    'const other = 2;',
+    '',
+    'function open() {}',
+    '',
+    'const last = 3;',
+    '',
+  ].join('\n');
+  expect(constGapProblems('gap.ts', text)).toEqual([]);
+  expect(stripBlankLines('gap.ts', text)).toBe(text);
 });
 
 test('a group of tests keeps the blank lines between its tests and strips the ones inside them', () => {
@@ -90,7 +162,7 @@ test('a group of tests keeps the blank lines between its tests and strips the on
     '});',
     '',
   ].join('\n');
-  const stripped = stripBlankLinesInsideFunctions('grapes.spec.ts', text);
+  const stripped = stripBlankLines('grapes.spec.ts', text);
   expect(stripped).toBe(text.replace('const grape = 1;\n\n', 'const grape = 1;\n'));
   expect(blankLineInsideFunctionProblems('grapes.spec.ts', stripped)).toEqual([]);
   const groups = [
@@ -115,7 +187,7 @@ test('a group of tests keeps the blank lines between its tests and strips the on
     '});',
     '',
   ].join('\n');
-  expect(stripBlankLinesInsideFunctions('groups.spec.ts', groups)).toBe(groups);
+  expect(stripBlankLines('groups.spec.ts', groups)).toBe(groups);
 });
 
 test('the package scripts strip blank lines in check mode', () => {
