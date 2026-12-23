@@ -17,6 +17,7 @@ test('names are written in full', () => {
     "const hook = 'commit-msg';",
     'const { default: posthog } = await import("posthog-js");',
     'posthog.init(projectKey);',
+    'const options = { allowJs: true };',
     '',
   ].join('\n');
   expect(abbreviationProblems('labels.ts', text)).toEqual([

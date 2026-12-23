@@ -44,7 +44,7 @@ const forbiddenWords = new Set<string>([
   'wpp',
 ]);
 const HEX_PIECE_PATTERN = /^(?=.*\d)[0-9a-f]{3,8}$/iu;
-const fixedNames = new Set<string>(['commit-msg', 'img', 'img-src', 'nav']);
+const fixedNames = new Set<string>(['allowJs', 'commit-msg', 'img', 'img-src', 'nav']);
 const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 
 export function abbreviationProblems(filePath: string, text: string): ReadonlyArray<string> {

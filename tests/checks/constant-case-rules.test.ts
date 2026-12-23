@@ -79,3 +79,45 @@ test('a constant inside a function or a component is named in camelCase', () => 
     'total.ts names ITEM_COUNT in upper case, but it is not at the top level of a module',
   ]);
 });
+
+test('an enum member is a single value, and a constructor is not', () => {
+  const text = [
+    "enum Tone { PRIMARY = 'primary', SECONDARY = 'secondary' }",
+    "enum Level { SIMPLE = 'simple' }",
+    'enum Step { FIRST = 1, SECOND = String(1).length }',
+    'export const tone = Tone.PRIMARY;',
+    'export const level = Level.SIMPLE;',
+    'export const step = Step.SECOND;',
+    'export const DATE_CLASS = Date;',
+    'export const PATTERN_CLASS = RegExp;',
+    '',
+  ].join('\n');
+  expect(problems({ 'values.ts': text })).toEqual([
+    'values.ts names the top level value tone in camelCase, write it in upper case',
+    'values.ts names the top level value level in camelCase, write it in upper case',
+    'values.ts names the top level value step in camelCase, write it in upper case',
+    'values.ts names DATE_CLASS in upper case, which is not for a list, an object, or a function',
+    'values.ts names PATTERN_CLASS in upper case, which is not for a list, an object, or a function',
+  ]);
+});
+
+test('a script in JavaScript, outside the settings, or inside a component is read too', () => {
+  const component = [
+    '<p />',
+    '<script>',
+    '  const shopName = String(document.title);',
+    '</script>',
+    '',
+  ].join('\n');
+  expect(
+    problems({
+      'Shop.astro': component,
+      'counted.js': 'export const pageCount = 48;\n',
+      'scripts/other.ts': 'export const otherCount = 2;\n',
+    }),
+  ).toEqual([
+    'counted.js names the top level value pageCount in camelCase, write it in upper case',
+    'scripts/other.ts names the top level value otherCount in camelCase, write it in upper case',
+    'Shop.astro names the top level value shopName in camelCase, write it in upper case',
+  ]);
+});

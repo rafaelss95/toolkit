@@ -1,31 +1,28 @@
-import { join } from 'node:path';
 import typescript from 'typescript';
 import { frontmatterSection } from '#source/checks/astro-sections';
 import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { frameworkFunctionNames, frameworkValueNames } from '#source/checks/framework-names';
+import { projectScripts } from '#source/checks/project-program';
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 
 const UPPER_CASE_PATTERN = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
 const singleValueClassNames = new Set<string>(['Date', 'RegExp']);
 
 export function constantCaseProblems(root: string): ReadonlyArray<string> {
-  const problems = readSourceTexts(root).flatMap(({ filePath, text }) =>
+  const sourceTexts = readSourceTexts(root);
+  const problems = sourceTexts.flatMap(({ filePath, text }) =>
     isAstroFile(filePath) ? frontmatterProblems(filePath, text) : [],
   );
-  const program = projectProgram(root);
-  const checker = program.getTypeChecker();
-  for (const source of program.getSourceFiles()) {
-    if (source.isDeclarationFile || program.isSourceFileFromExternalLibrary(source)) {
-      continue;
-    }
+  const { checker, scripts } = projectScripts(root, sourceTexts);
+  for (const { filePath, source } of scripts) {
     for (const declaration of constantDeclarations(source)) {
       const { name } = declaration;
       const type = checker.getTypeAtLocation(name);
       if (!isTopLevel(declaration)) {
-        problems.push(...innerNameProblems(source.fileName, name.text));
+        problems.push(...innerNameProblems(filePath, name.text));
       } else if (!isUnknown(type) && !isFrameworkName(name.text)) {
-        problems.push(...topLevelNameProblems(source.fileName, name.text, type));
+        problems.push(...topLevelNameProblems(filePath, name.text, type));
       }
     }
   }
@@ -82,17 +79,6 @@ function isTopLevel(declaration: NamedDeclaration): boolean {
 
 function isUnknown(type: typescript.Type): boolean {
   return (type.flags & (typescript.TypeFlags.Any | typescript.TypeFlags.Unknown)) !== 0;
-}
-
-function projectProgram(root: string): typescript.Program {
-  const path = join(root, 'tsconfig.json');
-  const source = typescript.readJsonConfigFile(path, (file) => typescript.sys.readFile(file));
-  const { fileNames, options } = typescript.parseJsonSourceFileConfigFileContent(
-    source,
-    typescript.sys,
-    root,
-  );
-  return typescript.createProgram(fileNames, options);
 }
 
 function topLevelNameProblems(
