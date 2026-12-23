@@ -4,7 +4,7 @@ import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { frameworkFunctionNames, frameworkValueNames } from '#source/checks/framework-names';
 import { projectScripts } from '#source/checks/project-program';
-import { descendants, parsedSource } from '#source/checks/syntax-tree';
+import { descendants, isTopLevelVariable, parsedSource } from '#source/checks/syntax-tree';
 
 const UPPER_CASE_PATTERN = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
 const singleValueClassNames = new Set<string>(['Date', 'RegExp']);
@@ -19,7 +19,7 @@ export function constantCaseProblems(root: string): ReadonlyArray<string> {
     for (const declaration of constantDeclarations(source)) {
       const { name } = declaration;
       const type = checker.getTypeAtLocation(name);
-      if (!isTopLevel(declaration)) {
+      if (!isTopLevelVariable(declaration)) {
         problems.push(...innerNameProblems(filePath, name.text));
       } else if (!isUnknown(type) && !isFrameworkName(name.text)) {
         problems.push(...topLevelNameProblems(filePath, name.text, type));
@@ -70,11 +70,6 @@ function isSingleValue(type: typescript.Type): boolean {
       (part.flags & (emptyFlags | singleFlags)) !== 0 ||
       singleValueClassNames.has(part.getSymbol()?.name ?? ''),
   );
-}
-
-function isTopLevel(declaration: NamedDeclaration): boolean {
-  const statement = declaration.parent.parent;
-  return typescript.isVariableStatement(statement) && typescript.isSourceFile(statement.parent);
 }
 
 function isUnknown(type: typescript.Type): boolean {
