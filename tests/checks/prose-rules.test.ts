@@ -3,13 +3,13 @@ import { proseProblems } from '#source/checks/prose-rules';
 
 const EM_DASH_CODE_POINT = 0x20_14;
 const LONG_SENTENCE_COUNT = 10;
-const emDash = String.fromCodePoint(EM_DASH_CODE_POINT);
+const EM_DASH = String.fromCodePoint(EM_DASH_CODE_POINT);
 
 test('prose keeps short sentences and a calm voice', () => {
   const lines = [
     '# Harvest',
     '',
-    `The grapes are ripe ${emDash} pick them.`,
+    `The grapes are ripe ${EM_DASH} pick them.`,
     '',
     'The grapes are ripe; pick them.',
     '',
@@ -45,12 +45,12 @@ test('code, links, entities, labels, and other files are left alone', () => {
     '<!-- `pear`, `grape`, and `fig` -->',
     '',
     '```sh',
-    `pick; store ${emDash} **now**`,
+    `pick; store ${EM_DASH} **now**`,
     '```',
     '',
   ].join('\n');
   expect(proseProblems('docs/harvest.md', text)).toEqual([]);
-  expect(proseProblems('source/harvest.ts', `pick(); // ${emDash}`)).toEqual([]);
+  expect(proseProblems('source/harvest.ts', `pick(); // ${EM_DASH}`)).toEqual([]);
 });
 
 test('a paragraph or an item of a list stays under 500 characters', () => {

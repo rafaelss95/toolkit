@@ -6,7 +6,7 @@ import { encryptedFile, gitCryptKey } from '#source/git-crypt';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const keyFile = readFileSync(join(repositoryRoot(), 'tests/fixtures/git-crypt/test.key'));
 
 function lockedTree(): string {
@@ -21,7 +21,7 @@ function lockedTree(): string {
 }
 
 function open(root: string, environment: Readonly<Record<string, string>>): number | null {
-  return spawnSync(process.execPath, [cliPath, 'open'], {
+  return spawnSync(process.execPath, [CLI_PATH, 'open'], {
     cwd: root,
     env: { ...process.env, GITHUB_ACTIONS: '', GIT_CRYPT_KEY: '', ...environment },
   }).status;

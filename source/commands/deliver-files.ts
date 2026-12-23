@@ -8,7 +8,7 @@ import { isCommandSuccessful, runCommand } from '#source/shell';
 
 const DELIVERY_FOLDER = 'delivered';
 const MAXIMUM_ATTEMPT_COUNT = 3;
-const root = process.cwd();
+const ROOT = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
 function deliver({ files, repository }: DeliverySettings, token: string): void {
@@ -19,7 +19,7 @@ function deliver({ files, repository }: DeliverySettings, token: string): void {
     ]);
     return;
   }
-  const presentFiles = files.filter((file) => existsSync(join(root, file)));
+  const presentFiles = files.filter((file) => existsSync(join(ROOT, file)));
   if (presentFiles.length === 0) {
     process.stdout.write('no file to deliver was made in this run\n');
     return;
@@ -42,14 +42,14 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
     const isCloned = isCommandSuccessful({
       parameters: ['clone', '--depth=1', address, clone],
       program: 'git',
-      root,
+      root: ROOT,
     });
     if (!isCloned) {
       return false;
     }
     mkdirSync(join(clone, DELIVERY_FOLDER), { recursive: true });
     for (const file of files) {
-      copyFileSync(join(root, file), join(clone, DELIVERY_FOLDER, basename(file)));
+      copyFileSync(join(ROOT, file), join(clone, DELIVERY_FOLDER, basename(file)));
     }
     return pushDelivery(clone, repository);
   } finally {
@@ -91,7 +91,7 @@ function sharedFileNames(files: ReadonlyArray<string>): ReadonlyArray<string> {
   return [...shared];
 }
 
-const { delivery } = configurationAt(root);
+const { delivery } = configurationAt(ROOT);
 if (delivery == null) {
   process.stdout.write('toolkit.config.json sets no delivery\n');
 } else if (TOOLKIT_TOKEN == null || TOOLKIT_TOKEN.length === 0) {

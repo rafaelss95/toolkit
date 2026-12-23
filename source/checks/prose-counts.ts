@@ -26,15 +26,15 @@ const linkWords = [
   'to',
   'with',
 ] as const;
-const describingText = String.raw`(?:(?!(?:${linkWords.join('|')})\b)[a-z-]+\s+){0,2}?`;
-const countedPattern = new RegExp(
-  String.raw`(?<![\w.,-])(?:${KNOWN_SET_TEXT}|\b${COUNT_TEXT})\s+${describingText}(?<thing>[a-z-]*[a-z](?<![isu])s|children|menus|people)\b`,
+const DESCRIBING_TEXT = String.raw`(?:(?!(?:${linkWords.join('|')})\b)[a-z-]+\s+){0,2}?`;
+const COUNTED_PATTERN = new RegExp(
+  String.raw`(?<![\w.,-])(?:${KNOWN_SET_TEXT}|\b${COUNT_TEXT})\s+${DESCRIBING_TEXT}(?<thing>[a-z-]*[a-z](?<![isu])s|children|menus|people)\b`,
   'giu',
 );
 
 export function countedThings(line: string): ReadonlyArray<string> {
   const counted: string[] = [];
-  for (const { 0: phrase, groups, index } of line.matchAll(countedPattern)) {
+  for (const { 0: phrase, groups, index } of line.matchAll(COUNTED_PATTERN)) {
     if (
       measureWords.has((groups?.thing ?? '').toLowerCase()) ||
       LIMIT_PATTERN.test(line.slice(0, index))

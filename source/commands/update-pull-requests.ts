@@ -11,7 +11,7 @@ const MAXIMUM_ATTEMPT_COUNT = 12;
 const PAUSE_IN_SECONDS = 10;
 const { GITHUB_REPOSITORY: repository = '', UPDATE_WORKFLOW: workflow = 'update-branch.yml' } =
   process.env;
-const root = process.cwd();
+const ROOT = process.cwd();
 
 function readPullRequests(attemptNumber = 1): ReadonlyArray<ListedPullRequest> {
   const text = commandText({
@@ -24,13 +24,13 @@ function readPullRequests(attemptNumber = 1): ReadonlyArray<ListedPullRequest> {
       `--repo=${repository}`,
     ],
     program: 'gh',
-    root,
+    root: ROOT,
   });
   const pullRequests = listedPullRequests(JSON.parse(text));
   if (isMergeabilityKnown(pullRequests) || attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
     return pullRequests;
   }
-  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root });
+  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root: ROOT });
   return readPullRequests(attemptNumber + 1);
 }
 
@@ -49,7 +49,7 @@ if (repository.length === 0) {
         `--repo=${repository}`,
       ],
       program: 'gh',
-      root,
+      root: ROOT,
     });
   }
 }

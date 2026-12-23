@@ -4,8 +4,8 @@ import { parsedSource } from '#source/checks/syntax-tree';
 
 const BACKTICK = '`';
 const COPY_PATH = 'source/copy.ts';
-const countPlaceholder = ['$', "{countedText(dayCount, 'dia', 'dias')}"].join('');
-const dayPlaceholder = ['$', '{day}'].join('');
+const COUNT_PLACEHOLDER = ['$', "{countedText(dayCount, 'dia', 'dias')}"].join('');
+const DAY_PLACEHOLDER = ['$', '{day}'].join('');
 
 function problemsOf(filePath: string, text: string): ReadonlyArray<string> {
   return copyNumberProblems(filePath, parsedSource(filePath, text));
@@ -18,7 +18,7 @@ test('the copy takes every number it writes as a parameter', () => {
   expect(
     problemsOf(
       COPY_PATH,
-      `const note = ${BACKTICK}até ${dayPlaceholder} de dezembro de 2026${BACKTICK};`,
+      `const note = ${BACKTICK}até ${DAY_PLACEHOLDER} de dezembro de 2026${BACKTICK};`,
     ),
   ).toEqual([
     'source/copy.ts:1 writes the number 2026 in the copy, take it as a parameter so the caller passes the number from the module that owns it',
@@ -27,7 +27,7 @@ test('the copy takes every number it writes as a parameter', () => {
     'source/copy.ts:1 writes the number 50 in the copy, take it as a parameter so the caller passes the number from the module that owns it',
   ]);
   expect(
-    problemsOf(COPY_PATH, `const note = ${BACKTICK}Garantia de ${countPlaceholder}${BACKTICK};`),
+    problemsOf(COPY_PATH, `const note = ${BACKTICK}Garantia de ${COUNT_PLACEHOLDER}${BACKTICK};`),
   ).toEqual([]);
 });
 

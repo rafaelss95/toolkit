@@ -11,15 +11,15 @@ import { startPreviewServer } from '#source/preview-server';
 
 const PICTURE_PLATFORM = 'linux';
 const PREVIEW_PORT_NUMBER = 4331;
-const isUpdate = process.argv.includes('--update');
-const root = process.cwd();
+const IS_UPDATE = process.argv.includes('--update');
+const ROOT = process.cwd();
 
 async function comparedSite(siteAddress: string): Promise<ReadonlyArray<string>> {
   const { pages, screenshotTime } = configuration();
   const browser = await launchBrowser();
-  const site = { pages, root, siteAddress, time: screenshotTime };
+  const site = { pages, root: ROOT, siteAddress, time: screenshotTime };
   try {
-    if (!isUpdate) {
+    if (!IS_UPDATE) {
       return await screenshotProblems(browser, site);
     }
     const changedPaths = await updateScreenshots(browser, site);
@@ -41,10 +41,10 @@ async function runOnPreview(): Promise<ReadonlyArray<string>> {
   }
 }
 
-const lockedProblems = lockedSecretProblems(root);
+const lockedProblems = lockedSecretProblems(ROOT);
 if (lockedProblems.length > 0) {
   process.exitCode = reportProblems(lockedProblems);
-} else if (!isUpdate && !hasSavedScreenshots(root)) {
+} else if (!IS_UPDATE && !hasSavedScreenshots(ROOT)) {
   process.stdout.write(
     `there is no picture in ${SCREENSHOT_FOLDER} yet, toolkit screenshots --update takes the first ones\n`,
   );

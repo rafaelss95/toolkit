@@ -17,7 +17,7 @@ const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
 const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
 const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
-const isCheckMode = commandArguments.includes('--check');
+const IS_CHECK_MODE = commandArguments.includes('--check');
 
 export enum Command {
   ASSET_USAGE = 'asset-usage',
@@ -186,16 +186,13 @@ function runAstroTypes(): number {
 }
 
 function runFormatters(): number {
-  const checkOption = isCheckMode ? ['--check'] : [];
+  const checkOption = IS_CHECK_MODE ? ['--check'] : [];
   const oxfmtExitCode = runTool(
     packageFile('oxfmt/package.json', 'bin/oxfmt'),
     [checkOption, sharedFormatArguments()].flat(),
   );
   const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
-    runTool(join(import.meta.dirname, 'commands', script), checkOption, [
-      '--import',
-      import.meta.resolve('#bin/loader.js'),
-    ]),
+    runScript(script, checkOption),
   );
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
 }
@@ -239,7 +236,8 @@ function runTypes(): number {
     ? COMPILER_PATH
     : packageFile('typescript/package.json', 'bin/tsc');
   const astroExitCode = runAstroTypes();
-  return Math.max(astroExitCode, runTool(compilerPath, ['--noEmit']));
+  const compilerExitCode = runTool(compilerPath, ['--noEmit']);
+  return Math.max(astroExitCode, compilerExitCode, runScript('check-constant-names.ts'));
 }
 
 function targetBranchName(): string {
@@ -250,6 +248,13 @@ function targetBranchName(): string {
 async function runModule(path: string): Promise<number> {
   await import(path);
   return Number(process.exitCode ?? 0);
+}
+
+function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): number {
+  return runTool(join(import.meta.dirname, 'commands', name), scriptArguments, [
+    '--import',
+    import.meta.resolve('#bin/loader.js'),
+  ]);
 }
 
 function runTool(
@@ -276,11 +281,11 @@ function sharedFormatArguments(): ReadonlyArray<string> {
   return [['--config', configurationPath, '.'], ignored].flat();
 }
 
-const current = commandFrom(command);
+const CURRENT = commandFrom(command);
 process.exitCode =
-  current == null
+  CURRENT == null
     ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
-    : await runWithPackages(current);
+    : await runWithPackages(CURRENT);
 
 type ModuleCommand = keyof typeof moduleCommands;
 

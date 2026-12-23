@@ -4,7 +4,7 @@ import { copyProblems } from '#source/checks/copy-rules';
 import { defaultConfiguration } from '#source/configuration';
 
 const ROOT = '/repository';
-const copyText = [
+const COPY_TEXT = [
   'export const copy = {',
   "  pages: { home: { title: 'Site Exemplo' } },",
   '  text: {',
@@ -20,7 +20,7 @@ const copyText = [
 
 test('visitor copy keys are English camelCase, referenced, and free of icons', () => {
   const sourceTexts = [
-    file('source/copy.ts', copyText),
+    file('source/copy.ts', COPY_TEXT),
     file(
       'src/components/Grape.astro',
       '<h2>{copy.text.grapeHeading}</h2>\n<p>{copy.text.badgeLabel}</p>\n',

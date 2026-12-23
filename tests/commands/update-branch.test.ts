@@ -10,9 +10,9 @@ import { writeTree } from '#tests/temporary-files';
 const BRANCH = 'fix/menu';
 const EXECUTABLE_MODE = 0o755;
 const PICTURE_PATH = 'tests/screenshots/phone/light-home-hero.png';
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const botAuthor = { ...gitAuthor, GIT_AUTHOR_NAME: 'github-actions[bot]' } as const;
-const fakeToolkit = [
+const FAKE_TOOLKIT = [
   '#!/bin/sh',
   'if [ "$1" = generated ]; then cat art.txt > menu.txt; fi',
   `if [ "$1" = screenshots ]; then cat menu.txt > ${PICTURE_PATH}; fi`,
@@ -20,7 +20,7 @@ const fakeToolkit = [
 ].join('\n');
 
 function run(root: string, command: string): string {
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, command], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
     cwd: root,
     encoding: 'utf8',
     env: {
@@ -41,7 +41,7 @@ function conflictingRepository(): string {
     '.gitignore': `${['node_modules', ...fakeProgramPaths].join('\n')}\n`,
     'art.txt': 'grapes',
     'menu.txt': 'grapes',
-    'node_modules/.bin/toolkit': fakeToolkit,
+    'node_modules/.bin/toolkit': FAKE_TOOLKIT,
     'notes.txt': 'one\n',
     'tests/screenshots/phone/light-home-hero.png': 'grapes',
     'toolkit.config.json': JSON.stringify({
@@ -82,7 +82,7 @@ test('a branch that conflicts only in generated files gets main and new files', 
 
 test('a command that updates a branch asks for the branch', () => {
   const root = writeTree({});
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, 'update-branch'], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'update-branch'], {
     cwd: root,
     encoding: 'utf8',
   });

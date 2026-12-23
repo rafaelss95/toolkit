@@ -9,7 +9,7 @@ import { fixtureSite } from '#tests/pages/fixture-site';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 
 function siteThatBreaksAfter(answerCount: number): Promise<string> {
   let answeredCount = 0;
@@ -45,7 +45,7 @@ function mergedRepository(address: string): string {
 
 async function reportedOutput(root: string): Promise<string> {
   const environment = { ...process.env, ...gitAuthor, GITHUB_EVENT_NAME: 'push' };
-  const run = spawn(process.execPath, [cliPath, 'live-site', '--report'], {
+  const run = spawn(process.execPath, [CLI_PATH, 'live-site', '--report'], {
     cwd: root,
     env: environment,
   });

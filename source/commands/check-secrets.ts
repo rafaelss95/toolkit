@@ -39,7 +39,7 @@ function scan(archive: Buffer): number {
 
 const checksums = await download(CHECKSUMS_NAME);
 const archive = await download(ARCHIVE_NAME);
-const digest = createHash('sha256').update(archive).digest('hex');
-process.exitCode = checksums.toString('utf8').split('\n').includes(`${digest}  ${ARCHIVE_NAME}`)
+const DIGEST = createHash('sha256').update(archive).digest('hex');
+process.exitCode = checksums.toString('utf8').split('\n').includes(`${DIGEST}  ${ARCHIVE_NAME}`)
   ? scan(archive)
   : reportProblems([`${ARCHIVE_NAME} does not match the checksums of its release`]);

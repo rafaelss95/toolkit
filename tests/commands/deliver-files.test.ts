@@ -4,10 +4,10 @@ import { expect, test } from 'vitest';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
-const cliPath = join(repositoryRoot(), 'bin/toolkit.js');
+const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 
 function deliver(root: string, token: string): Delivery {
-  const { status, stdout } = spawnSync(process.execPath, [cliPath, 'deliver'], {
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'deliver'], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, TOOLKIT_TOKEN: token },

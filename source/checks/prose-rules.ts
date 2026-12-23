@@ -5,7 +5,7 @@ import { unsortedLists } from '#source/checks/prose-lists';
 const FENCE_PATTERN = /^```.*?^```|^<!--.*?-->|(?<=\s)<!--.*?-->/gmsu;
 const CODE_PATTERN = /^```.*?^```|`[^`]*`|<!--.*?-->/gmsu;
 const EM_DASH_CODE_POINT = 0x20_14;
-const emDash = String.fromCodePoint(EM_DASH_CODE_POINT);
+const EM_DASH = String.fromCodePoint(EM_DASH_CODE_POINT);
 const EMPHASIS_PATTERN = /[\p{L}\d,] (?:\*\*[^*]+\*\*|__[^_]+__)/u;
 const LINK_ADDRESS_PATTERN = /\]\([^)]*\)|https?:\S+/gu;
 const LOUD_WORD_PATTERN = /[\p{Ll}\d,] (?:ALWAYS|MUST|NEVER|NOT|NUNCA|NÃO|ONLY|SEMPRE|SOMENTE)\b/u;
@@ -25,7 +25,7 @@ export function proseProblems(filePath: string, text: string): ReadonlyArray<str
     .split('\n');
   for (const [index, line] of lines.entries()) {
     const place = `${filePath}:${String(index + 1)}`;
-    if (line.includes(emDash)) {
+    if (line.includes(EM_DASH)) {
       problems.push(`${place} uses an em dash, write two sentences or a comma`);
     }
     if (line.replaceAll(/&#?\w+;/gu, '').includes(';')) {

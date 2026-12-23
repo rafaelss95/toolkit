@@ -5,7 +5,7 @@ import {
   normalizeCssSpacing,
 } from '#source/checks/css-spacing-rules';
 
-const commentOpening = ['/', '*'].join('');
+const COMMENT_OPENING = ['/', '*'].join('');
 
 test('css keeps one blank line between rules', () => {
   const style =
@@ -16,10 +16,10 @@ test('css keeps one blank line between rules', () => {
   expect(cssSpacingProblems('style.css', style)).toEqual([
     'style.css must keep one blank line between CSS rules at line 4',
   ]);
-  const kept = `${commentOpening} note */\n.one {\n  content: "a;b{";\n}\n\n@media print {\n  .two { gap: 1rem }\n}\n`;
+  const kept = `${COMMENT_OPENING} note */\n.one {\n  content: "a;b{";\n}\n\n@media print {\n  .two { gap: 1rem }\n}\n`;
   expect(cssSpacingProblems('style.css', kept)).toEqual([]);
   expect(normalizeCssSpacing('.one{}  .two{}')).toBe('.one{}\n\n.two{}');
-  expect(normalizeCssSpacing(`${commentOpening} open`)).toBe(`${commentOpening} open`);
+  expect(normalizeCssSpacing(`${COMMENT_OPENING} open`)).toBe(`${COMMENT_OPENING} open`);
   const imports = '@import "#styles/reset.css";\n@import "#styles/theme.css";\n\n.one {}\n';
   expect(cssSpacingProblems('main.css', imports)).toEqual([]);
   expect(normalizeCssSpacing('@import "a.css";\n\n@import "b.css";\n.one {}\n')).toBe(

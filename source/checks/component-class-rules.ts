@@ -6,7 +6,7 @@ const ASTRO_EXTENSION = '.astro';
 const CSS_EXTENSION = '.css';
 const CLASS_PATTERN = /(?<!\d)\.([a-z][a-z0-9-]*)/gu;
 const GLOBAL_ESCAPE_PATTERN = /:global\([^)]*\)/gu;
-const sharedStylesFolder = join('src', 'styles');
+const SHARED_STYLES_FOLDER = join('src', 'styles');
 const WORD_START_PATTERN = /(?<!^)(?=[A-Z])/gu;
 let loadedSharedClasses: ReadonlySet<string> | null = null;
 
@@ -57,12 +57,12 @@ function sharedClassNames(): ReadonlySet<string> {
     return loadedSharedClasses;
   }
   const names = new Set<string>();
-  const files = existsSync(sharedStylesFolder) ? readdirSync(sharedStylesFolder) : [];
+  const files = existsSync(SHARED_STYLES_FOLDER) ? readdirSync(SHARED_STYLES_FOLDER) : [];
   for (const file of files) {
     if (extname(file) !== CSS_EXTENSION) {
       continue;
     }
-    for (const className of classNames(readFileSync(join(sharedStylesFolder, file), 'utf8'))) {
+    for (const className of classNames(readFileSync(join(SHARED_STYLES_FOLDER, file), 'utf8'))) {
       names.add(className);
     }
   }

@@ -6,7 +6,7 @@ import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
 import { maskCommand } from '#source/masked-texts';
 
-const root = process.cwd();
+const ROOT = process.cwd();
 const { GIT_CRYPT_KEY } = process.env;
 
 function hasGitCrypt(): boolean {
@@ -35,11 +35,11 @@ function unlock(key: string): void {
   try {
     const keyPath = join(folder, 'key');
     writeFileSync(keyPath, Buffer.from(key, 'base64'));
-    execFileSync('git-crypt', ['unlock', keyPath], { cwd: root, stdio: 'inherit' });
+    execFileSync('git-crypt', ['unlock', keyPath], { cwd: ROOT, stdio: 'inherit' });
   } finally {
     rmSync(folder, { force: true, recursive: true });
   }
-  for (const text of configurationAt(root).maskedTexts) {
+  for (const text of configurationAt(ROOT).maskedTexts) {
     process.stdout.write(maskCommand(text));
   }
 }

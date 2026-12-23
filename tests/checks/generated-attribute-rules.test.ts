@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
 import { writeTree } from '#tests/temporary-files';
 
-const configurationText = JSON.stringify({
+const CONFIGURATION_TEXT = JSON.stringify({
   generatedFiles: [
     { files: ['out/', 'public/menu.pdf', 'src/assets/pages/'], script: 'menu:build' },
   ],
@@ -12,7 +12,7 @@ const configurationText = JSON.stringify({
 function repositoryWith(files: Readonly<Record<string, string>>): string {
   const root = writeTree({
     '.gitignore': 'out\n',
-    'toolkit.config.json': configurationText,
+    'toolkit.config.json': CONFIGURATION_TEXT,
     ...files,
   });
   execFileSync('git', ['init', '--quiet'], { cwd: root });

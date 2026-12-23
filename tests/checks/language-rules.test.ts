@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { languageProblems } from '#source/checks/language-rules';
 
-const interpolation = ['$', "{'colour'}"].join('');
+const INTERPOLATION = ['$', "{'colour'}"].join('');
 
 test('code and docs are American English outside the copy file', () => {
   const portuguese = 'const botao = 1;\n';
@@ -15,7 +15,7 @@ test('code and docs are American English outside the copy file', () => {
   const stringsAndComments = [
     "const label = 'colour botão';",
     'const pattern = /colour/u;',
-    `const template = \`${interpolation} text\`;`,
+    `const template = \`${INTERPOLATION} text\`;`,
     ["test('keeps the behav", "iour', () => {});"].join(''),
     'const ratio = total / count / 2;',
     '',

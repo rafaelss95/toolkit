@@ -10,38 +10,38 @@ const PLAYWRIGHT_PATH = 'node_modules/.bin/playwright';
 const SCREENSHOT_FOLDER = 'tests/screenshots';
 const TOOLKIT_PATH = 'node_modules/.bin/toolkit';
 const { BRANCH: branch = '', GITHUB_EVENT_NAME: eventName = '' } = process.env;
-const branchRef = `origin/${branch}`;
-const root = process.cwd();
+const BRANCH_REF = `origin/${branch}`;
+const ROOT = process.cwd();
 
 function runTool(program: string, parameters: ReadonlyArray<string>): void {
-  runCommand({ parameters, program: join(root, program), root });
+  runCommand({ parameters, program: join(ROOT, program), root: ROOT });
 }
 
 function updateBranch(): void {
   runCommand({
-    parameters: ['switch', '--discard-changes', '--force-create', branch, branchRef],
+    parameters: ['switch', '--discard-changes', '--force-create', branch, BRANCH_REF],
     program: 'git',
-    root,
+    root: ROOT,
   });
-  bringMainIn(root);
-  installPackages(root);
-  if (existsSync(join(root, PLAYWRIGHT_PATH))) {
+  bringMainIn(ROOT);
+  installPackages(ROOT);
+  if (existsSync(join(ROOT, PLAYWRIGHT_PATH))) {
     runTool(PLAYWRIGHT_PATH, ['install', '--with-deps', 'chromium', 'webkit']);
   }
   if (configuration().generatedFiles.length > 0) {
     runTool(TOOLKIT_PATH, ['generated']);
-    commitChanges(root, '.', 'build: make the generated files again');
+    commitChanges(ROOT, '.', 'build: make the generated files again');
   }
-  if (existsSync(join(root, SCREENSHOT_FOLDER))) {
-    runPackageScript(root, 'build');
+  if (existsSync(join(ROOT, SCREENSHOT_FOLDER))) {
+    runPackageScript(ROOT, 'build');
     runTool(TOOLKIT_PATH, ['screenshots', '--update']);
-    commitChanges(root, SCREENSHOT_FOLDER, 'test: update the screenshots');
+    commitChanges(ROOT, SCREENSHOT_FOLDER, 'test: update the screenshots');
   }
 }
 
 if (branch.length === 0) {
   process.exitCode = reportProblems(['toolkit update-branch needs BRANCH']);
-} else if (eventName === 'pull_request' && lastAuthor(root, branchRef) === BOT_NAME) {
+} else if (eventName === 'pull_request' && lastAuthor(ROOT, BRANCH_REF) === BOT_NAME) {
   process.stdout.write('the last commit is already an update\n');
 } else {
   updateBranch();

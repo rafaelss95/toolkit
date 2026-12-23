@@ -2,7 +2,7 @@ import type { SourceText } from '#source/checks/files';
 import { blankedStrings } from '#source/checks/css-text';
 import { isCssFile, isMarkupFile, isScriptWithCommonModuleFile } from '#source/checks/file-kinds';
 
-const elementLookup = ['getElement', 'ById('].join('');
+const ELEMENT_LOOKUP = ['getElement', 'ById('].join('');
 const HEX_COLOR_PATTERN = /^(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/iu;
 const PAGE_ANCHOR_REFERENCE_PATTERN = /["'`]\/(?:[a-z0-9-]+\/)*#([a-z][a-z0-9-]*)["'`]/gu;
 const REFERENCE_PATTERN =
@@ -24,8 +24,8 @@ function fileIdentifierProblems(
   allowed: ReadonlySet<string>,
 ): ReadonlyArray<string> {
   const problems = isMarkupFile(file.filePath) ? [...markupIdProblems(file, allowed)] : [];
-  if (file.text.includes(elementLookup)) {
-    problems.push(`${file.filePath} uses ${elementLookup.slice(0, -1)}`);
+  if (file.text.includes(ELEMENT_LOOKUP)) {
+    problems.push(`${file.filePath} uses ${ELEMENT_LOOKUP.slice(0, -1)}`);
   }
   for (const [, name = ''] of file.text.matchAll(
     /querySelector(?:All)?\(\s*[`'"]#([A-Za-z_][\w-]*)/gu,
