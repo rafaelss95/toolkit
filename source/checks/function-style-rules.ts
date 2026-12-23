@@ -67,10 +67,38 @@ function hasOverload({ name, parent }: typescript.FunctionDeclaration): boolean 
 }
 
 function readsOwnContext(declaration: typescript.FunctionDeclaration): boolean {
-  return descendants(declaration).some(
-    (node) =>
-      node.kind === typescript.SyntaxKind.ThisKeyword ||
-      (typescript.isIdentifier(node) && node.text === 'arguments'),
+  const hasThisParameter = declaration.parameters.some(
+    ({ name }) => typescript.isIdentifier(name) && name.text === 'this',
+  );
+  return hasThisParameter || ownNodes(declaration).some((node) => isContext(node));
+}
+
+function isContext(node: typescript.Node): boolean {
+  if (node.kind === typescript.SyntaxKind.ThisKeyword) {
+    return true;
+  }
+  const isPropertyName =
+    (typescript.isPropertyAccessExpression(node.parent) ||
+      typescript.isPropertyAssignment(node.parent)) &&
+    node.parent.name === node;
+  return typescript.isIdentifier(node) && node.text === 'arguments' && !isPropertyName;
+}
+
+function ownNodes(node: typescript.Node): ReadonlyArray<typescript.Node> {
+  const nodes: typescript.Node[] = [];
+  typescript.forEachChild(node, (child) => {
+    nodes.push(child);
+    if (!hasOwnContext(child)) {
+      nodes.push(...ownNodes(child));
+    }
+  });
+  return nodes;
+}
+
+function hasOwnContext(node: typescript.Node): boolean {
+  return (
+    typescript.isClassLike(node) ||
+    (typescript.isFunctionLike(node) && !typescript.isArrowFunction(node))
   );
 }
 

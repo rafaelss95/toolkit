@@ -67,10 +67,26 @@ test('an inner function that an arrow function cannot replace passes', () => {
       '  function* numbers() { yield 1; }',
       '  function owner() { return this; }',
       '  function count() { return arguments.length; }',
+      '  function press(this: HTMLElement): void {}',
+      '  function delayed() { return () => this; }',
       '  function assertText(value: unknown): asserts value is string {}',
       '  function size(value: string): number;',
       '  function size(value: unknown): number { return String(value).length; }',
       '}',
     ]),
   ).toEqual([]);
+});
+
+test('a function whose nested parts read their own context is found', () => {
+  expect(
+    problems([
+      'function outer(): void {',
+      '  function owner() { return { read() { return this; } }; }',
+      '  function parts() { return call.arguments; }',
+      '}',
+    ]),
+  ).toEqual([
+    'menu.ts writes the inner function owner with function, keep an arrow function in a const',
+    'menu.ts writes the inner function parts with function, keep an arrow function in a const',
+  ]);
 });
