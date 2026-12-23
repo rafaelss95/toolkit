@@ -61,11 +61,9 @@ const styleChecks = [
   { check: userSelectProblems, name: 'user-select' },
   { check: cssProblems, name: 'values' },
 ] as const satisfies ReadonlyArray<StyleCheck>;
-
 export const stylelintPlugins: ReadonlyArray<Plugin> = styleChecks.map(({ check, name }) =>
   stylelint.createPlugin(pluginRuleName(name), styleRule(pluginRuleName(name), check)),
 );
-
 export const stylelintPluginRules: Readonly<Record<string, true>> = Object.fromEntries(
   styleChecks.map(({ name }) => [pluginRuleName(name), true]),
 );

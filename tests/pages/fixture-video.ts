@@ -13,5 +13,4 @@ const videoBytes = [
   '8802020275aa03f803fa020d4d1800fefec0ebfff1203eac75ffc485ffe96f7593a1fff4a400a3958101f400b1',
   '010001101000180018582ff4000800001c53bb6b91bb8fb38100b78af78101f182019ff08103',
 ] as const;
-
 export const purpleVideo = Buffer.from(videoBytes.join(''), 'hex');

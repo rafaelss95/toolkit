@@ -7,6 +7,7 @@ import {
   blankLineAfterImportProblems,
   blankLineBetweenMemberProblems,
   blankLineInsideFunctionProblems,
+  constGapProblems,
   formatterBlankLineProblems,
 } from '#source/checks/blank-line-rules';
 import { booleanPrefixProblems } from '#source/checks/boolean-prefix-rules';
@@ -78,7 +79,7 @@ import { testFileProblems, testRunnerProblems } from '#source/checks/test-file-r
 import { themeProblems } from '#source/checks/theme-rules';
 import { tokenNameProblems } from '#source/checks/token-name-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
-import { constGapProblems, valueProblems } from '#source/checks/value-rules';
+import { valueProblems } from '#source/checks/value-rules';
 import { vocabularyProblems } from '#source/checks/vocabulary-rules';
 import { workflowProblems } from '#source/checks/workflow-rules';
 
@@ -132,6 +133,7 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     classProblems(filePath, text),
     componentDialogProblems(filePath, text),
     componentPropProblems(filePath, text),
+    constGapProblems(filePath, text),
     fileExtensionProblems(filePath, text),
     flakyTestProblems(filePath, text),
     hrefProblems(filePath, text),
@@ -165,7 +167,6 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     booleanPrefixProblems(filePath, source),
     comparatorProblems(filePath, source),
     conditionProblems(filePath, source),
-    constGapProblems(filePath, text),
     controlFlowProblems(filePath, source),
     copyNumberProblems(filePath, source),
     conventionProblems(filePath, source),

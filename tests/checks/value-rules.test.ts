@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { parsedSource } from '#source/checks/syntax-tree';
-import { constGapProblems, valueProblems } from '#source/checks/value-rules';
+import { valueProblems } from '#source/checks/value-rules';
 
 test('absent values are null and object types are named', () => {
   const source = parsedSource(
@@ -29,14 +29,4 @@ test('absent values are null and object types are named', () => {
     'values.ts compares to undefined with a strict equality operator, use == null or != null instead',
     'values.ts compares to undefined with a strict equality operator, use == null or != null instead',
   ]);
-});
-
-test('consecutive const declarations have no blank line between them', () => {
-  expect(constGapProblems('gap.ts', 'const one = 1;\n\nconst other = 2;\n')).toEqual([
-    'gap.ts has a blank line between const declarations',
-  ]);
-  expect(
-    constGapProblems('gap.ts', 'const one = 1;\nconst other = 2;\n\nfunction run() {}\n'),
-  ).toEqual([]);
-  expect(constGapProblems('gap.ts', 'let one = 1;\n\nconst other = 2;\n')).toEqual([]);
 });
