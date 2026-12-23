@@ -1,5 +1,7 @@
 import { isAstroFile } from '#source/checks/file-kinds';
 
+const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---/u;
+const PROPS_TYPE_PATTERN = /type Props = \{([\s\S]*?)\};/u;
 const CLASS_PASS_PATTERN = /<([A-Z][A-Za-z0-9]*)\b[^>]*?\sclass(?::list)?=/gsu;
 const DYNAMIC_TAG_PATTERN = /const ([A-Z][A-Za-z0-9]*) = [^;\n]*\? '[a-z]+' : '[a-z]+';/gu;
 const RENAMED_TAG_PATTERN = /:\s*([A-Z][A-Za-z0-9]*)/gu;
@@ -28,8 +30,8 @@ export function componentPropProblems(filePath: string, text: string): ReadonlyA
 }
 
 function componentParts(text: string): ComponentParts {
-  const [frontmatterBlock = '', frontmatter = ''] = /^---\n([\s\S]*?)\n---/u.exec(text) ?? [];
-  const [, props = ''] = /type Props = \{([\s\S]*?)\};/u.exec(frontmatter) ?? [];
+  const [frontmatterBlock = '', frontmatter = ''] = FRONTMATTER_PATTERN.exec(text) ?? [];
+  const [, props = ''] = PROPS_TYPE_PATTERN.exec(frontmatter) ?? [];
   return { frontmatter, frontmatterBlock, props };
 }
 

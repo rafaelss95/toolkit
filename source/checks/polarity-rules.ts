@@ -1,6 +1,11 @@
 import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
 
+const CLASS_ATTRIBUTE_PATTERN = /\bclass="([^"]*)"/gu;
+const CLASS_SELECTOR_PATTERN = /(?:^|[^-\w])\.(-?[_a-z][\w-]*)/giu;
+const SPACE_PATTERN = /\s+/u;
+const WORD_CHANGE_PATTERN = /([a-z])([A-Z])/gu;
+const WORD_GAP_PATTERN = /[^a-z]+/u;
 const allowedNames = new Set<string>([
   'disabled',
   'node',
@@ -78,11 +83,11 @@ export function polarityScriptProblems(
 export function polarityStyleProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems = new Set<string>();
   const names: string[] = [];
-  for (const [, name = ''] of text.matchAll(/(?:^|[^-\w])\.(-?[_a-z][\w-]*)/giu)) {
+  for (const [, name = ''] of text.matchAll(CLASS_SELECTOR_PATTERN)) {
     names.push(name);
   }
-  for (const [, value = ''] of text.matchAll(/\bclass="([^"]*)"/gu)) {
-    names.push(...value.split(/\s+/u));
+  for (const [, value = ''] of text.matchAll(CLASS_ATTRIBUTE_PATTERN)) {
+    names.push(...value.split(SPACE_PATTERN));
   }
   for (const name of names) {
     if (name.length === 0 || !isNegativeName(name)) {
@@ -156,8 +161,8 @@ function isNegativeName(name: string): boolean {
 
 function nameSegments(name: string): ReadonlyArray<string> {
   const segments: string[] = [];
-  const spaced = name.replaceAll(/([a-z])([A-Z])/gu, '$1 $2').toLowerCase();
-  for (const segment of spaced.split(/[^a-z]+/u)) {
+  const spaced = name.replaceAll(WORD_CHANGE_PATTERN, '$1 $2').toLowerCase();
+  for (const segment of spaced.split(WORD_GAP_PATTERN)) {
     if (segment.length === 0) {
       continue;
     }

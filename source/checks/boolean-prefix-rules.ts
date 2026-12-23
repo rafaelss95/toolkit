@@ -1,6 +1,7 @@
 import typescript from 'typescript';
 import { formatList } from '#source/checks/format-list';
 
+const WORD_START_PATTERN = /(?<=[a-z\d])(?=[A-Z])/gu;
 const booleanPrefixes = ['can', 'has', 'is', 'should'] as const;
 
 export function booleanPrefixProblems(
@@ -32,7 +33,7 @@ function booleanName(node: typescript.Node): string | null {
 }
 
 function hasBooleanPrefix(name: string): boolean {
-  const snakeName = name.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, '_').toLowerCase();
+  const snakeName = name.replaceAll(WORD_START_PATTERN, '_').toLowerCase();
   return booleanPrefixes.some(
     (prefix) => snakeName === prefix || snakeName.startsWith(`${prefix}_`),
   );

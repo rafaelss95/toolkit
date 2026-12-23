@@ -1,5 +1,6 @@
 import { isMarkupFile } from '#source/checks/file-kinds';
 
+const OUTER_QUOTE_PATTERN = /^["']|["']$/gu;
 const FIELD_PATTERN = /<(?:input|select|textarea)\b[^>]*>/giu;
 const labelFreeInputTypes = new Set<string>(['button', 'hidden', 'image', 'reset', 'submit']);
 const LABEL_PATTERN = /<label\b([^>]*)>[\s\S]*?<\/label\s*>/giu;
@@ -36,7 +37,7 @@ export function labelProblems(filePath: string, text: string): ReadonlyArray<str
 function attributeValue(tag: string, name: string): string | null {
   const pattern = new RegExp(`\\s${name}=("[^"]*"|'[^']*'|\\{[^}]*\\})`, 'u');
   const [, value = null] = pattern.exec(` ${tag}`) ?? [];
-  return value?.replaceAll(/^["']|["']$/gu, '') ?? null;
+  return value?.replaceAll(OUTER_QUOTE_PATTERN, '') ?? null;
 }
 
 function isLabeled(field: string, labeledIds: ReadonlySet<string>): boolean {

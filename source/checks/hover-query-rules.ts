@@ -6,6 +6,7 @@ import {
   startLineNumber,
 } from '#source/checks/css-tree';
 
+const SPACE_PATTERN = /\s+/gu;
 const HOVER_PATTERN = /(?<!:not\()(?<!:not\([^)]*):hover\b/u;
 const DESKTOP_PART_PATTERN = /::-webkit-scrollbar/u;
 const HOVER_QUERY_PATTERN = /\(\s*hover\s*:/u;
@@ -26,7 +27,7 @@ export function hoverQueryProblems(filePath: string, style: string): ReadonlyArr
     }
     problems.set(
       selector,
-      `${filePath}:${String(startLineNumber(declaration))} styles ${selector.replaceAll(/\s+/gu, ' ')} outside (hover: hover), so a tap leaves a touch screen in that state`,
+      `${filePath}:${String(startLineNumber(declaration))} styles ${selector.replaceAll(SPACE_PATTERN, ' ')} outside (hover: hover), so a tap leaves a touch screen in that state`,
     );
   });
   return [...problems.values()];

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, normalize, relative, sep } from 'node:path';
 import { isRecord } from '#source/json-values';
 
+const WILDCARD_END_PATTERN = /\*$/u;
 const TYPE_SCRIPT_EXTENSION = '.ts';
 const HASH_IMPORT_PATTERN = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](#[^"']+)["']/gu;
 
@@ -41,7 +42,7 @@ export function packageImportAliases(packageText: string): ReadonlyArray<ImportA
     if (typeof target !== 'string') {
       continue;
     }
-    aliases.push({ prefix: key.replace(/\*$/u, ''), target });
+    aliases.push({ prefix: key.replace(WILDCARD_END_PATTERN, ''), target });
   }
   aliases.sort((one, other) => other.prefix.length - one.prefix.length);
   return aliases;
@@ -56,7 +57,10 @@ export function resolvedImport(
     if (!specifier.startsWith(alias.prefix)) {
       continue;
     }
-    const mappedPath = alias.target.replace(/\*$/u, specifier.slice(alias.prefix.length));
+    const mappedPath = alias.target.replace(
+      WILDCARD_END_PATTERN,
+      specifier.slice(alias.prefix.length),
+    );
     const basePath = normalize(join(root, mappedPath));
     const candidate = [basePath, `${basePath}${TYPE_SCRIPT_EXTENSION}`].find((path) =>
       existsSync(path),

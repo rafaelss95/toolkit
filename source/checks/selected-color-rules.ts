@@ -16,10 +16,8 @@ export function selectedColorProblems(filePath: string, style: string): Readonly
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {
       const plain = selector.replaceAll(NEGATION_PATTERN, '');
-      const isHover = HOVER_PATTERN.test(plain);
-      HOVER_PATTERN.lastIndex = 0;
-      const isSelected = SELECTED_PATTERN.test(plain);
-      SELECTED_PATTERN.lastIndex = 0;
+      const isHover = plain.search(HOVER_PATTERN) >= 0;
+      const isSelected = plain.search(SELECTED_PATTERN) >= 0;
       if (isHover === isSelected) {
         continue;
       }

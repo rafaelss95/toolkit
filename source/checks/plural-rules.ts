@@ -2,6 +2,7 @@ import typescript from 'typescript';
 import { measureWords } from '#source/checks/measure-words';
 import { descendants } from '#source/checks/syntax-tree';
 
+const SINGULAR_ENDING_PATTERN = /(?:is|ss|us)$/u;
 const MINIMUM_ITEM_COUNT = 2;
 const MEASURE_PATTERN = /In(?:[A-Z][a-z]+){1,2}$/u;
 const PARTICIPLE_PATTERN = /(?:ed|ing)$/u;
@@ -105,7 +106,8 @@ function numberNamedAsList(node: typescript.Node): string | null {
     return null;
   }
   const word = lastWord(name);
-  const isList = word.endsWith('s') && !/(?:is|ss|us)$/u.test(word) && !measureWords.has(word);
+  const isList =
+    word.endsWith('s') && !SINGULAR_ENDING_PATTERN.test(word) && !measureWords.has(word);
   return isList ? name : null;
 }
 

@@ -1,6 +1,9 @@
 import typescript from 'typescript';
 import { isNumericLiteralExpression } from '#source/checks/numeric-literals';
 
+const DIGIT_PATTERN = /\d/u;
+const VAGUE_START_PATTERN = /^(?:number|value)[A-Z]/u;
+const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+/gu;
 const lengthUnitWords = new Set<string>(['degrees', 'percent', 'pixels', 'rem']);
 const lengthWords = new Set<string>([
   'breakpoint',
@@ -83,7 +86,7 @@ export function quantityNameProblems(
 }
 
 function isDerivedFromValue(name: string, words: ReadonlyArray<string>): boolean {
-  if (/\d/u.test(name) || /^(?:number|value)[A-Z]/u.test(name)) {
+  if (DIGIT_PATTERN.test(name) || VAGUE_START_PATTERN.test(name)) {
     return true;
   }
   return words.every((word) => numberWords.has(word));
@@ -106,7 +109,7 @@ function nameProblems(filePath: string, name: string): ReadonlyArray<string> {
 
 function nameWords(name: string): ReadonlyArray<string> {
   const words: string[] = [];
-  for (const [word] of name.matchAll(/[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+/gu)) {
+  for (const [word] of name.matchAll(WORD_PATTERN)) {
     words.push(word.toLowerCase());
   }
   return words;

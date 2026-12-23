@@ -9,6 +9,10 @@ import { isAstroNode, nodeProperty, nodeType, stringProperty } from '#source/che
 import { isAstroFile, isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 
+const IMAGE_PATTERN = /<img\b/u;
+const KEPT_TEXT_PATTERN = /<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
+const LINE_BREAK_PATTERN = /<br\b/iu;
+const STYLE_ATTRIBUTE_PATTERN = /\bstyle\s*=/iu;
 const MINIMUM_ATTRIBUTE_COUNT = 2;
 const ATTRIBUTE_NAME_PATTERN = /(?:^|\s)([@A-Za-z_:][\w:.@-]*)(?=\s|=|$)/gu;
 const ARIA_DISABLED_PATTERN = /\saria-disabled="true"/u;
@@ -30,18 +34,18 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   const unsortedTag = firstUnsortedTag(markup);
   const findings = [
     { isFound: markup.includes('<!--'), problem: 'has a comment' },
-    { isFound: /\bstyle\s*=/iu.test(markup), problem: 'uses an inline style' },
+    { isFound: STYLE_ATTRIBUTE_PATTERN.test(markup), problem: 'uses an inline style' },
     {
       isFound: hasVisibleCopyNode(parse(markup).ast.body),
       problem: `has visible text outside ${configuration().copyFile}`,
     },
     { isFound: hasBlankLine(template), problem: 'has a blank line inside html' },
     {
-      isFound: /<br\b/iu.test(markup.replaceAll(/<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu, '')),
+      isFound: LINE_BREAK_PATTERN.test(markup.replaceAll(KEPT_TEXT_PATTERN, '')),
       problem: 'breaks a line with <br>, put each line in a block of its own',
     },
     {
-      isFound: isAstroFile(filePath) && /<img\b/u.test(markup),
+      isFound: isAstroFile(filePath) && IMAGE_PATTERN.test(markup),
       problem: 'uses img instead of the Astro Image component',
     },
     {

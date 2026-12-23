@@ -9,6 +9,9 @@ import { pagePictures } from '#source/pages/page-pictures';
 import { settle } from '#source/pages/page-scroll';
 import { pictureDifference } from '#source/pages/picture-comparison';
 
+const OUTER_DASH_PATTERN = /^-|-$/gu;
+const PICTURE_EXTENSION_PATTERN = /\.png$/u;
+const SEPARATOR_PATTERN = /[^a-z0-9]+/gu;
 const REPORT_FOLDER = 'test-results/screenshots';
 export const SCREENSHOT_FOLDER = 'tests/screenshots';
 const UPDATE_HINT = 'run toolkit screenshots --update when the change is intended';
@@ -90,7 +93,7 @@ export async function updateScreenshots(
 }
 
 function differencePath(path: string): string {
-  return path.replace(/\.png$/u, '-difference.png');
+  return path.replace(PICTURE_EXTENSION_PATTERN, '-difference.png');
 }
 
 async function lookPictures(
@@ -120,8 +123,8 @@ async function lookPictures(
 function pageName(path: string): string {
   const name = path
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/gu, '-')
-    .replaceAll(/^-|-$/gu, '');
+    .replaceAll(SEPARATOR_PATTERN, '-')
+    .replaceAll(OUTER_DASH_PATTERN, '');
   return name.length === 0 ? 'home' : name;
 }
 

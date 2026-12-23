@@ -1,6 +1,7 @@
 import { blankedStrings, withoutComments } from '#source/checks/css-text';
 import { relativePath } from '#source/checks/file-kinds';
 
+const COMBINATOR_PATTERN = /[\s+>~]/u;
 const ROOT_AND_FILE_SEGMENT_COUNT = 2;
 const checkedRootNames = new Set<string>([
   '.github',
@@ -72,7 +73,7 @@ function compoundCount(selector: string): number {
       bracketDepth += 1;
     } else if ((character === ')' || character === ']') && bracketDepth > 0) {
       bracketDepth -= 1;
-    } else if (bracketDepth === 0 && /[\s+>~]/u.test(character)) {
+    } else if (bracketDepth === 0 && COMBINATOR_PATTERN.test(character)) {
       count += buffer.trim().length > 0 ? 1 : 0;
       buffer = '';
       continue;

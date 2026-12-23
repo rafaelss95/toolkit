@@ -1,5 +1,6 @@
 import { measureWords } from '#source/checks/measure-words';
 
+const SPACE_PATTERN = /\s+/gu;
 const COUNT_TEXT =
   '(?:three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|[3-9]|1[0-9]|20)';
 const KNOWN_SET_TEXT = String.raw`\b(?:all|the|these|those)\s+(?:two|2)`;
@@ -41,7 +42,7 @@ export function countedThings(line: string): ReadonlyArray<string> {
     ) {
       continue;
     }
-    counted.push(phrase.replaceAll(/\s+/gu, ' '));
+    counted.push(phrase.replaceAll(SPACE_PATTERN, ' '));
   }
   return counted;
 }
