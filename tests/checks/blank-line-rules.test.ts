@@ -104,6 +104,33 @@ test('const declarations have no blank line between them and the formatter strip
   expect(constGapProblems('page.astro', stripBlankLines('page.astro', astro))).toEqual([]);
 });
 
+test('a blank line in a script of a component is named by its line in the file', () => {
+  const component = [
+    '---',
+    'const one = 1;',
+    '',
+    'const other = 2;',
+    '---',
+    '<p>{one}</p>',
+    '<script>',
+    '  const third = 3;',
+    '',
+    '  const fourth = 4;',
+    '  function open() {',
+    '',
+    '  }',
+    '</script>',
+    '',
+  ].join('\n');
+  expect(constGapProblems('Card.astro', component)).toEqual([
+    'Card.astro has a blank line between const declarations at line 3',
+    'Card.astro has a blank line between const declarations at line 9',
+  ]);
+  expect(blankLineInsideFunctionProblems('Card.astro', component)).toEqual([
+    'Card.astro has a blank line inside a function at line 12',
+  ]);
+});
+
 test('a const next to a comment, a let, or a function keeps its blank line', () => {
   const text = [
     'let count = 0;',

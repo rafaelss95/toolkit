@@ -27,7 +27,7 @@ export function blankLineInsideFunctionProblems(
   return scriptTexts(filePath, text).flatMap((script) =>
     interiorBlankLineIndexes(script).map(
       (lineIndex) =>
-        `${filePath} has a blank line inside a function at line ${String(lineIndex + 1)}`,
+        `${filePath} has a blank line inside a function at line ${String(fileLineNumber(text, script, lineIndex))}`,
     ),
   );
 }
@@ -36,7 +36,7 @@ export function constGapProblems(filePath: string, text: string): ReadonlyArray<
   return scriptTexts(filePath, text).flatMap((script) =>
     constGapLineIndexes(script).map(
       (lineIndex) =>
-        `${filePath} has a blank line between const declarations at line ${String(lineIndex + 1)}`,
+        `${filePath} has a blank line between const declarations at line ${String(fileLineNumber(text, script, lineIndex))}`,
     ),
   );
 }
@@ -118,6 +118,10 @@ function isConst(statement: typescript.Node): boolean {
     typescript.isVariableStatement(statement) &&
     (statement.declarationList.flags & typescript.NodeFlags.Const) !== 0
   );
+}
+
+function fileLineNumber(text: string, script: ScriptSection, lineIndex: number): number {
+  return text.slice(0, script.start).split('\n').length + lineIndex;
 }
 
 function functionBlock(node: typescript.Node): typescript.Block | null {
