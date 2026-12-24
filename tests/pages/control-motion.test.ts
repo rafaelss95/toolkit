@@ -4,9 +4,20 @@ import {
   controlMotionProblems,
   reducedMotionProblems,
 } from '#source/pages/control-motion';
-import { fixturePage } from '#tests/pages/fixture-page';
+import {
+  emptyPage,
+  FIXTURE_ADDRESS,
+  fixtureDocument,
+  fixturePage,
+} from '#tests/pages/fixture-page';
 
 const BUTTON_BODY = '<main><button class="buy" type="button">Buy</button></main>';
+const LATE_PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" height="2000" width="100"></svg>';
+const LATE_PICTURE_ADDRESS = 'http://localhost/late.svg';
+const LATE_PICTURE_DOCUMENT = fixtureDocument(
+  'div { height: 9000px; } img { display: block; }',
+  `<main><div></div><img alt="" loading="lazy" src="${LATE_PICTURE_ADDRESS}"><button type="button">Buy</button><div></div></main>`,
+);
 const MOVING_STYLE =
   'main { padding: 40px; } .buy:hover { background: gold; translate: 0 -2px; } .buy:active { translate: 0 2px; }';
 const SMOOTH_STYLE = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
@@ -89,6 +100,34 @@ test('one control stands for every other with the same look, and a covered one i
     document.body.insertAdjacentHTML('beforeend', '<div class="cover"></div>');
   });
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
+test('a control that a late picture pushes off the screen is checked too', async () => {
+  const page = await emptyPage({ hasReducedMotion: false });
+  await page.route(FIXTURE_ADDRESS, (route) =>
+    route.fulfill({ body: LATE_PICTURE_DOCUMENT, contentType: 'text/html' }),
+  );
+  await page.route(LATE_PICTURE_ADDRESS, (route) =>
+    route.fulfill({ body: LATE_PICTURE, contentType: 'image/svg+xml' }),
+  );
+  await page.goto(FIXTURE_ADDRESS);
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+  ]);
+});
+
+test('a picture that nobody scrolls to holds no control', { timeout: 10_000 }, async () => {
+  const picture = `<img alt="" loading="lazy" src="${LATE_PICTURE_ADDRESS}">`;
+  const page = await fixturePage(
+    'a, button { color: black; } .closed { display: none; } .row { overflow: hidden; width: 100px; } .far { margin-left: 5000px; width: 10px; }',
+    `<main><div class="closed">${picture}</div><div class="row"><div class="far">${picture}</div></div><button type="button">Buy</button><a href="/">Home</a><a class="help" href="/help">Help</a></main>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+    'the link "Home" does not answer a press',
+    'the link "Help" does not answer a press',
+  ]);
 });
 
 test('with reduced motion a control stays in place', async () => {

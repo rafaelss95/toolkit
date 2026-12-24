@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
+const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -105,6 +106,7 @@ async function forEachControl(
   share: ControlShare,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
+  await page.evaluate(loadPictures, PICTURE_LIMIT_IN_MILLISECONDS);
   const looks = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
   for (const [index, name] of looks.entries()) {
     if (shareOf(name, share.count) !== share.index) {
@@ -123,6 +125,26 @@ async function forEachControl(
     const look = await element.evaluate(readLook, lookProperties);
     await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
   }
+}
+
+async function loadPictures(limitInMilliseconds: number): Promise<void> {
+  const loads: Promise<unknown>[] = [];
+  for (const image of document.images) {
+    if (image.complete) {
+      continue;
+    }
+    loads.push(
+      new Promise((resolve) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+        image.loading = 'eager';
+      }),
+    );
+  }
+  const limit = new Promise((resolve) => {
+    globalThis.setTimeout(resolve, limitInMilliseconds);
+  });
+  await Promise.race([Promise.all(loads), limit]);
 }
 
 function markControls(attributeName: string): ReadonlyArray<string> {
