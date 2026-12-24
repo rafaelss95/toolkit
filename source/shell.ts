@@ -1,10 +1,27 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync } from 'node:fs';
 
 export function commandLines(command: ShellCommand): ReadonlyArray<string> {
   return commandText(command)
     .split('\n')
     .filter((line) => line.length > 0);
+}
+
+export async function commandResult({
+  parameters,
+  program,
+  root,
+}: ShellCommand): Promise<CommandResult> {
+  const child = spawn(program, [...parameters], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  const chunks: Buffer[] = [];
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+  }
+  await once(child, 'close');
+  return { exitCode: child.exitCode ?? 1, output: Buffer.concat(chunks).toString('utf8') };
 }
 
 export function commandText({ parameters, program, root }: ShellCommand): string {
@@ -26,5 +43,7 @@ export function setStepOutput(name: string, value: string): void {
   }
   appendFileSync(outputPath, `${name}=${value}\n`);
 }
+
+export type CommandResult = { exitCode: number; output: string };
 
 export type ShellCommand = { parameters: ReadonlyArray<string>; program: string; root: string };
