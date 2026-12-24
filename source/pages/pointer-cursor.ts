@@ -18,7 +18,8 @@ export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<s
     }
     const points = await controlPoints(control);
     const [middle] = points;
-    if (middle == null) {
+    const parts = await control.evaluate(touchedParts, points);
+    if (middle == null || parts.every(({ cursor }) => !silentCursors.has(cursor))) {
       continue;
     }
     await page.mouse.move(middle.leftInPixels, middle.topInPixels);
