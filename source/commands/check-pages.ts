@@ -11,6 +11,7 @@ import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
+import { emptyScrollProblems } from '#source/pages/empty-scroll';
 import { focusRingProblems } from '#source/pages/focus-ring';
 import { footerLinkProblems } from '#source/pages/footer-links';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
@@ -23,6 +24,7 @@ import {
   PageScreen,
   PageTheme,
 } from '#source/pages/page-browser';
+import { pageEndProblems } from '#source/pages/page-end';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
 import { settle } from '#source/pages/page-scroll';
@@ -54,6 +56,7 @@ const pageChecks = [
   { check: disabledControlProblems, options: {} },
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
   { check: earlyVideoProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
+  { check: emptyScrollProblems, options: {} },
   { check: focusRingProblems, options: {} },
   { check: focusRingProblems, options: { theme: PageTheme.DARK } },
   { check: footerLinkProblems, options: {} },
@@ -64,6 +67,8 @@ const pageChecks = [
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
+  { check: pageEndProblems, options: { hasReducedMotion: false } },
+  { check: pageEndProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },

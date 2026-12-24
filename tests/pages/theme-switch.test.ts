@@ -66,7 +66,7 @@ test('what gets another size with the theme is found with what it pushes', async
   const style = '.shop { overflow: auto; } [data-theme="dark"] h1 { padding-bottom: 12px; }';
   const content = `${TEXTS}<section>Figs</section><section>Kiwis</section><a href="/">Home</a>`;
   await expect(switchProblems(style, content)).resolves.toEqual([
-    'moves .shop by 12 pixels, h1 by 12 pixels, section by 12 pixels and 2 more when the theme changes, give each part the same size in both themes',
+    'moves .shop by 12 pixels, h1 by 12 pixels, p by 12 pixels and 3 more when the theme changes, give each part the same size in both themes',
   ]);
 });
 

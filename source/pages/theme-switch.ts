@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test';
+import type { PagePlaces, PartPlace } from '#source/pages/part-places';
 import type { TextBlink } from '#source/pages/text-blinks';
 import { scrollMain, SCROLLER_SELECTOR } from '#source/pages/page-scroll';
-import { passEveryScreen, skipMotion } from '#source/pages/skip-motion';
+import { markParts, readPlaces } from '#source/pages/part-places';
+import { quotedText } from '#source/pages/quoted-text';
+import { passEveryScreen } from '#source/pages/skip-motion';
 import { switchBlinks } from '#source/pages/text-blinks';
 import { TOGGLE_SELECTOR } from '#source/pages/theme';
 
 const LISTED_PART_COUNT = 3;
-const TEXT_LETTER_COUNT = 40;
 const TOLERANCE_IN_PIXELS = 1;
 
 export async function themeSwitchProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -16,7 +18,7 @@ export async function themeSwitchProblems(page: Page): Promise<ReadonlyArray<str
   }
   await passEveryScreen(page);
   await scrollToMiddle(page);
-  await toggle.evaluate(markParts);
+  await markParts(page, `[aria-hidden="true"], ${TOGGLE_SELECTOR}`);
   const before = await readPlaces(page);
   const still = await readPlaces(page);
   const blinks = await switchBlinks(page, toggle);
@@ -27,11 +29,7 @@ export async function themeSwitchProblems(page: Page): Promise<ReadonlyArray<str
 function blinkProblems(blinks: ReadonlyArray<TextBlink>): ReadonlyArray<string> {
   const groups = Map.groupBy(blinks, ({ cause }) => cause);
   return Array.from(groups, ([cause, texts]) => {
-    const names = new Set(
-      texts.map(({ text }) =>
-        text.length > TEXT_LETTER_COUNT ? `"${text.slice(0, TEXT_LETTER_COUNT)}..."` : `"${text}"`,
-      ),
-    );
+    const names = new Set(texts.map(({ text }) => quotedText(text)));
     const lowest = Math.min(...texts.map(({ contrast }) => contrast));
     return `hides ${[...names].join(', ')} for a moment when the theme changes, since the contrast falls to ${lowest.toFixed(1)} during the transition of ${cause}, finish the color transitions that the theme starts`;
   });
@@ -80,44 +78,6 @@ function distanceBetween(
   return Math.max(side, Math.min(onScreen, inContent));
 }
 
-function markParts(toggle: Element): void {
-  const selector =
-    'a[href], button, footer, h1, h2, h3, h4, header, input, main, section, select, summary, textarea';
-  for (const animation of document.getAnimations()) {
-    if (animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) {
-      continue;
-    }
-    animation.pause();
-  }
-  for (const element of document.querySelectorAll('body *')) {
-    const isPart =
-      element.matches(selector) || ['fixed', 'sticky'].includes(getComputedStyle(element).position);
-    const isLeftOut = toggle.contains(element) || element.closest('[aria-hidden="true"]') != null;
-    element.toggleAttribute('data-toolkit-part', isPart && !isLeftOut);
-  }
-}
-
-async function readPlaces(page: Page): Promise<PagePlaces> {
-  await skipMotion(page);
-  return page.evaluate(partPlaces, SCROLLER_SELECTOR);
-}
-
-function partPlaces(scrollerSelector: string): PagePlaces {
-  return {
-    parts: Array.from(document.querySelectorAll('[data-toolkit-part]'), (element) => {
-      const { bottom, left, right, top } = element.getBoundingClientRect();
-      const className = [...element.classList].find((name) => !name.startsWith('astro-'));
-      const isVisible = element.checkVisibility({
-        opacityProperty: true,
-        visibilityProperty: true,
-      });
-      const name = className == null ? element.localName : `.${className}`;
-      return { bottom, isVisible, left, name, right, top };
-    }),
-    scrollTop: document.querySelector(scrollerSelector)?.scrollTop ?? 0,
-  };
-}
-
 async function scrollToMiddle(page: Page): Promise<void> {
   await page.evaluate(scrollMain, 0);
   await page.locator(SCROLLER_SELECTOR).evaluate((scroller) => {
@@ -126,16 +86,5 @@ async function scrollToMiddle(page: Page): Promise<void> {
     scroller.scrollTo({ behavior: 'instant', top });
   });
 }
-
-type PagePlaces = { parts: ReadonlyArray<PartPlace>; scrollTop: number };
-
-type PartPlace = {
-  bottom: number;
-  isVisible: boolean;
-  left: number;
-  name: string;
-  right: number;
-  top: number;
-};
 
 type SwitchPlaces = { after: PagePlaces; before: PagePlaces; still: PagePlaces };
