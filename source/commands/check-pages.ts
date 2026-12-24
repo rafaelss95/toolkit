@@ -82,6 +82,8 @@ const pageChecks = [
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
+  { check: pageEndProblems, options: { hasReducedMotion: false } },
+  { check: pageEndProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: openDialogProblems, options: {} },
   { check: openDialogProblems, options: { theme: PageTheme.DARK } },
   { check: openDialogProblems, options: { screen: PageScreen.PHONE } },
