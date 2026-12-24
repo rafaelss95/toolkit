@@ -129,7 +129,7 @@ test('the install of packages does not count, and a slow one is told', () => {
     steps: [
       {
         completed_at: dateText('10:12'),
-        name: 'Run rafaelss95/toolkit/.github/actions/install-browsers@main',
+        name: 'Run rafaelss95/toolkit/.github/actions/install-packages@main',
         started_at: dateText('10:00'),
       },
       { completed_at: dateText('10:15'), name: 'Run pages', started_at: dateText('10:12') },

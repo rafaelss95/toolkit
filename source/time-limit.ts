@@ -1,7 +1,7 @@
 import { listAt, textAt } from '#source/json-values';
 
 const CREATION_DELAY_IN_MILLISECONDS = 10_000;
-const INSTALL_STEP_PATTERN = /install-browsers|install-packages|playwright install/u;
+const INSTALL_STEP_PATTERN = /install-packages|playwright install/u;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
 const MEASURE_STEP_PATTERN = /toolkit(?:\.js)? time-limit/u;

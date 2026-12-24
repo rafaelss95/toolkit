@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
 import { isRecord } from '#source/json-values';
+import { newTestOption } from '#source/new-tests';
 import { ASTRO_PATH } from '#source/preview-server';
 
 const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
@@ -11,7 +12,6 @@ const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
-const MAIN_BRANCH_NAME = 'main';
 const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
 const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
 const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
@@ -32,6 +32,7 @@ export enum Command {
   FORMAT = 'format',
   GENERATED = 'generated',
   HOOKS = 'hooks',
+  INSTALL_PACKAGES = 'install-packages',
   LIGHTHOUSE = 'lighthouse',
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
@@ -76,6 +77,7 @@ const moduleCommands = {
   [Command.ENCRYPTED]: '#source/commands/check-encrypted',
   [Command.GENERATED]: '#source/commands/check-generated',
   [Command.HOOKS]: '#source/commands/install-hooks',
+  [Command.INSTALL_PACKAGES]: '#source/commands/install-packages',
   [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
   [Command.LINE_ENDINGS]: '#source/commands/check-line-endings',
   [Command.LIVE_SITE]: '#source/commands/check-live-site',
@@ -207,24 +209,8 @@ function runLint(): number {
   );
 }
 
-function hasBranch(name: string): boolean {
-  const reference = `refs/remotes/origin/${name}`;
-  const verificationArguments = ['rev-parse', '--quiet', '--verify', reference];
-  if (spawnSync('git', verificationArguments, { stdio: 'ignore' }).status === 0) {
-    return true;
-  }
-  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `${name}:${reference}`];
-  return spawnSync('git', downloadArguments, { stdio: 'inherit' }).status === 0;
-}
-
 function runNewTests(): number {
-  const baseBranchName = targetBranchName();
-  if (!hasBranch(baseBranchName)) {
-    return reportProblems([
-      `toolkit new-tests needs the ${baseBranchName} branch of origin to compare with`,
-    ]);
-  }
-  const changeArguments = [`--only-changed=origin/${baseBranchName}`];
+  const changeArguments = [newTestOption(process.cwd())];
   return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
@@ -238,11 +224,6 @@ function runTypes(): number {
   const astroExitCode = runAstroTypes();
   const compilerExitCode = runTool(compilerPath, ['--noEmit']);
   return Math.max(astroExitCode, compilerExitCode, runScript('check-constant-names.ts'));
-}
-
-function targetBranchName(): string {
-  const name = process.env.GITHUB_BASE_REF ?? '';
-  return name.length === 0 ? MAIN_BRANCH_NAME : name;
 }
 
 async function runModule(path: string): Promise<number> {

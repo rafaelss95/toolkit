@@ -41,7 +41,9 @@ jobs:
           cache: pnpm
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/install-browsers
+      - uses: ./.github/actions/install-packages
+        with:
+          browsers: chromium webkit
       - run: pnpm run check
         timeout-minutes: 5
 
