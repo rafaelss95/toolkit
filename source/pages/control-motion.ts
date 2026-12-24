@@ -24,7 +24,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
     const hover = await changeOf(page, control);
     await page.mouse.down();
     const press = await changeOf(page, { ...control, look: hover.look, motions: hover.motions });
-    await release(page);
+    await release(page, control.index);
     for (const [moment, { abruptProperties }] of [
       ['on hover', hover],
       ['when pressed', press],
@@ -50,9 +50,9 @@ export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<s
     const rest = await element.boundingBox();
     await page.mouse.move(leftInPixels, topInPixels);
     await page.mouse.down();
-    await settle(page);
+    await settle(page, controlSelector(index));
     const pressed = await element.boundingBox();
-    await release(page);
+    await release(page, index);
     if (JSON.stringify(rest) !== JSON.stringify(pressed)) {
       problems.push(`${label} moves under the pointer with reduced motion`);
     }
@@ -77,7 +77,7 @@ async function changeOf(page: Page, { index, look, motions }: Control): Promise<
   const element = page.locator(controlSelector(index));
   const currentMotions = await element.evaluate(readMotions);
   const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
-  await settle(page);
+  await settle(page, controlSelector(index));
   const after = await element.evaluate(readLook, lookProperties);
   const transitioned = await page.evaluate(takeTransitions);
   const changed = changedProperties(look, after);
@@ -105,7 +105,7 @@ async function forEachControl(
     await element.evaluate((control) => {
       control.scrollIntoView({ behavior: 'instant', block: 'center' });
     });
-    await settle(page);
+    await settle(page, controlSelector(index));
     const point = await element.evaluate(reachablePoint);
     if (point == null) {
       continue;
@@ -180,10 +180,10 @@ function readMotions(control: Element): ReadonlyArray<string> {
   return motions;
 }
 
-async function release(page: Page): Promise<void> {
+async function release(page: Page, index: number): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
-  await settle(page);
+  await settle(page, controlSelector(index));
 }
 
 function takeTransitions(): ReadonlyArray<string> {

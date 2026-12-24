@@ -54,3 +54,30 @@ test('a motion that ends is waited for, and one that starts over does not hang t
   });
   await expect(settle(page)).resolves.toBeUndefined();
 });
+
+test('a control is still while something far from it moves, and not while its parent moves', async () => {
+  const page = await fixturePage(
+    'aside { left: 0; position: fixed; top: 400px; }',
+    '<main><p><button type="button">Buy</button></p><aside>Snow</aside></main>',
+  );
+  await page.evaluate(() => {
+    document.querySelector('aside')?.animate([{ opacity: 0 }], { duration: 60_000, id: 'far' });
+    document.querySelector('p')?.animate([{ translate: '0 20px' }], { duration: 200, id: 'near' });
+  });
+  await settle(page, 'button');
+  await expect(page.evaluate(() => document.getAnimations().map(({ id }) => id))).resolves.toEqual([
+    'far',
+  ]);
+});
+
+test('a control that something covers waits for it to leave', async () => {
+  const page = await fixturePage(
+    'aside { height: 100px; left: 0; position: fixed; top: 0; width: 100px; }',
+    '<main><button type="button">Buy</button><aside></aside></main>',
+  );
+  await page.evaluate(() => {
+    document.querySelector('aside')?.animate([{ translate: '0 200px' }], { duration: 200 });
+  });
+  await settle(page, 'button');
+  await expect(page.evaluate(() => document.getAnimations().length)).resolves.toBe(0);
+});
