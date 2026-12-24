@@ -76,6 +76,24 @@ test('a fixed bar over the last text is found', async () => {
   ]);
 });
 
+test('a bar that lets the clicks through still covers the last text', async () => {
+  await expect(endProblems('.bar { pointer-events: none; }', `${BODY}${BAR}`)).resolves.toEqual([
+    expect.stringMatching(/^keeps "Grapes" under \.bar at its end, /u),
+  ]);
+  const snow = '<canvas class="snow"></canvas>';
+  const snowStyle =
+    '.snow { height: 100%; inset: 0; pointer-events: none; position: fixed; width: 100%; }';
+  await expect(endProblems(snowStyle, `${BODY}${snow}`)).resolves.toEqual([]);
+});
+
+test('a fixed text covers what is under its letters, not what is beside them', async () => {
+  const style = '.bar { background: none; height: 20px; text-align: right; } p { margin: 0; }';
+  await expect(endProblems(style, `${BODY}${BAR}`)).resolves.toEqual([]);
+  await expect(
+    endProblems(`${style} .bar { text-align: left; }`, `${BODY}${BAR}`),
+  ).resolves.toEqual([expect.stringMatching(/^keeps "Grapes" under \.bar at its end, /u)]);
+});
+
 test('an empty layer, a notice that closes, and a bar at the top cover nothing', async () => {
   await expect(
     endProblems('.bar { background: none; }', `${BODY}<div class="bar"></div>`),

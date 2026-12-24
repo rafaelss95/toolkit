@@ -6,6 +6,7 @@ const POINT_STEP_IN_PIXELS = 8;
 
 export async function coveredContentProblems(page: Page): Promise<ReadonlyArray<string>> {
   await page.evaluate(markFloating);
+  await page.evaluate(openCoversToPoints);
   const lines = await page.evaluate(contentLines, POINT_STEP_IN_PIXELS);
   const namesByCover = new Map<string, Set<string>>();
   for (const [lineNumber, { points, text }] of lines.entries()) {
@@ -59,15 +60,23 @@ function coversOf({ lineNumber, points }: CoverSearch): ReadonlyArray<string> {
   const content = document.querySelector(`[data-toolkit-line="${String(lineNumber)}"]`);
   const covers: string[] = [];
   for (const { leftInPixels, topInPixels } of points) {
+    const hasLetter = (layer: Element): boolean =>
+      [...layer.childNodes].some((node) => {
+        const letters = document.createRange();
+        letters.selectNode(node);
+        const boxes = node instanceof Text ? [...letters.getClientRects()] : [];
+        return boxes.some(
+          ({ bottom, left, right, top }) =>
+            Math.min(leftInPixels - left, right - leftInPixels) >= 0 &&
+            Math.min(topInPixels - top, bottom - topInPixels) >= 0,
+        );
+      });
     const stack = document.elementsFromPoint(leftInPixels, topInPixels);
     const contentIndex = stack.findIndex((layer) => content?.contains(layer) === true);
     const cover = stack.slice(0, Math.max(contentIndex, 0)).find((layer) => {
       const { backgroundColor, backgroundImage } = getComputedStyle(layer);
-      const hasText = [...layer.childNodes].some(
-        (node) => node instanceof Text && node.data.trim().length > 0,
-      );
       const hasSurface =
-        !/^rgba\(.* 0\)$/u.test(backgroundColor) || backgroundImage !== 'none' || hasText;
+        !/^rgba\(.* 0\)$/u.test(backgroundColor) || backgroundImage !== 'none' || hasLetter(layer);
       const holder = layer.closest('[data-toolkit-cover]');
       return (
         holder?.contains(content) === false &&
@@ -105,6 +114,22 @@ function markFloating(): void {
     }
     const className = [...element.classList].find((name) => !name.startsWith('astro-'));
     element.dataset.toolkitCover = className == null ? element.localName : `.${className}`;
+  }
+}
+
+function openCoversToPoints(): void {
+  const sideCount = 2;
+  for (const cover of document.querySelectorAll<HTMLElement>('[data-toolkit-cover]')) {
+    const isScenery =
+      getComputedStyle(cover).pointerEvents === 'none' &&
+      cover.getBoundingClientRect().top <= innerHeight / sideCount;
+    if (isScenery) {
+      delete cover.dataset.toolkitCover;
+      continue;
+    }
+    for (const layer of [[cover], [...cover.querySelectorAll<HTMLElement>('*')]].flat()) {
+      layer.style.setProperty('pointer-events', 'auto', 'important');
+    }
   }
 }
 
