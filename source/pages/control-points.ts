@@ -37,21 +37,28 @@ function centeredPoints(
     return [];
   }
   control.scrollIntoView({ behavior: 'instant', block: 'center' });
+  const pointsOf = (line: DOMRect): ReadonlyArray<ControlPoint> => {
+    const points = sharesOfBox.map(({ leftShare, topShare }) => ({
+      leftInPixels: Math.floor(line.left + line.width * leftShare),
+      topInPixels: Math.floor(line.top + line.height * topShare),
+    }));
+    return points.filter(
+      ({ leftInPixels, topInPixels }, index) =>
+        index === 0 || document.elementFromPoint(leftInPixels, topInPixels) != null,
+    );
+  };
+  const isWhole = (points: ReadonlyArray<ControlPoint>): boolean =>
+    points.every(({ leftInPixels, topInPixels }) =>
+      document
+        .elementsFromPoint(leftInPixels, topInPixels)
+        .some((element) => control.contains(element)),
+    );
   const lines = [...control.getClientRects()]
     .filter((line) => line.height * line.width > 0)
-    .toSorted((one, other) => other.height * other.width - one.height * one.width);
-  const points: ControlPoint[] = [];
-  for (const { height: lineHeight, left, top, width: lineWidth } of lines) {
-    for (const { leftShare, topShare } of sharesOfBox) {
-      const leftInPixels = Math.floor(left + lineWidth * leftShare);
-      const topInPixels = Math.floor(top + lineHeight * topShare);
-      const isOnScreen = document.elementFromPoint(leftInPixels, topInPixels) != null;
-      if (isOnScreen || points.length === 0) {
-        points.push({ leftInPixels, topInPixels });
-      }
-    }
-  }
-  return points;
+    .toSorted((one, other) => other.height * other.width - one.height * one.width)
+    .map((line) => pointsOf(line));
+  const wholeLines = lines.filter((points) => isWhole(points));
+  return (wholeLines.length === 0 ? lines.slice(0, 1) : wholeLines).flat();
 }
 
 function readControl(control: HTMLElement): NamedControl {
