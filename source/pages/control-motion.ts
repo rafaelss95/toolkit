@@ -3,8 +3,7 @@ import { createHash } from 'node:crypto';
 import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
-const MAXIMUM_SCROLL_COUNT = 3;
-const PICTURE_LIMIT_IN_MILLISECONDS = 5000;
+const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -107,47 +106,38 @@ async function forEachControl(
   share: ControlShare,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
+  await page.evaluate(loadPictures, PICTURE_LIMIT_IN_MILLISECONDS);
   const looks = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
   for (const [index, name] of looks.entries()) {
     if (shareOf(name, share.count) !== share.index) {
       continue;
     }
-    const point = await shownPoint(page, index);
+    const element = page.locator(controlSelector(index));
+    await element.evaluate((control) => {
+      control.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+    await settle(page);
+    const point = await element.evaluate(reachablePoint);
     if (point == null) {
       continue;
     }
-    const element = page.locator(controlSelector(index));
     await page.evaluate(takeTransitions);
     const look = await element.evaluate(readLook, lookProperties);
     await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
   }
 }
 
-async function loadShownPictures(limitInMilliseconds: number): Promise<number> {
-  const pictures = [...document.images].filter((image) => !image.complete);
-  if (pictures.length === 0) {
-    return 0;
-  }
-  const entries = await new Promise<ReadonlyArray<IntersectionObserverEntry>>((resolve) => {
-    const observer = new IntersectionObserver((seenEntries) => {
-      for (const { target } of seenEntries) {
-        observer.unobserve(target);
-      }
-      resolve(seenEntries);
-    });
-    for (const picture of pictures) {
-      observer.observe(picture);
-    }
-  });
+async function loadPictures(limitInMilliseconds: number): Promise<void> {
   const loads: Promise<unknown>[] = [];
-  for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting || !(target instanceof HTMLImageElement) || target.complete) {
+  for (const image of document.images) {
+    if (image.complete) {
       continue;
     }
     loads.push(
       new Promise((resolve) => {
-        target.addEventListener('load', resolve, { once: true });
-        target.addEventListener('error', resolve, { once: true });
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+        image.loading = 'eager';
       }),
     );
   }
@@ -155,7 +145,6 @@ async function loadShownPictures(limitInMilliseconds: number): Promise<number> {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.all(loads), limit]);
-  return loads.length;
 }
 
 function markControls(attributeName: string): ReadonlyArray<string> {
@@ -230,23 +219,6 @@ async function release(page: Page): Promise<void> {
 
 function shareOf(name: string, count: number): number {
   return createHash('sha256').update(name).digest().readUInt32BE() % count;
-}
-
-async function shownPoint(page: Page, index: number): Promise<ControlPoint | null> {
-  const element = page.locator(controlSelector(index));
-  let point: ControlPoint | null = null;
-  for (let scrollCount = 0; scrollCount < MAXIMUM_SCROLL_COUNT; scrollCount += 1) {
-    await element.evaluate((control) => {
-      control.scrollIntoView({ behavior: 'instant', block: 'center' });
-    });
-    const loadedCount = await page.evaluate(loadShownPictures, PICTURE_LIMIT_IN_MILLISECONDS);
-    await settle(page);
-    point = await element.evaluate(reachablePoint);
-    if (loadedCount === 0 && point != null) {
-      break;
-    }
-  }
-  return point;
 }
 
 function takeTransitions(): ReadonlyArray<string> {
