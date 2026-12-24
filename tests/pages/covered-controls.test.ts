@@ -87,3 +87,17 @@ test('a notice that leaves with an answer has no problem, and a bar that stays h
     'no click reaches <button> "Buy", <div class="notice"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
+
+test('a notice that takes its own controls away does not mix up the others', async () => {
+  const page = await fixturePage(
+    `${STYLE} .notice { background: gold; height: 80px; inset: 0 0 auto; position: fixed; } .notice .holder { height: 40px; }`,
+    [
+      '<div class="notice"><div class="holder"><a href="/more">More</a><i class="cover"></i></div>',
+      '<button onclick="this.parentElement.remove()" type="button">Accept</button></div>',
+      '<main><button type="button">Buy</button><div class="holder"><button type="button">Free</button><span class="cover"></span></div></main>',
+    ].join(''),
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    'no click reaches <button> "Free", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
+  ]);
+});

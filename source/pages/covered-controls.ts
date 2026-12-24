@@ -6,6 +6,7 @@ import { withoutLeaving } from '#source/pages/page-visit';
 
 const CONTROL_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, textarea, [role="button"], [role="tab"]';
+const COVERED_ATTRIBUTE_NAME = 'data-toolkit-covered';
 const NOTICE_SELECTOR = '[data-toolkit-notice]';
 
 export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -16,12 +17,15 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
     if (cover == null) {
       continue;
     }
-    covered.push({ control, cover });
+    const mark = { index: String(covered.length), name: COVERED_ATTRIBUTE_NAME };
+    await control.evaluate(markControl, mark);
+    covered.push({ control: page.locator(`[${mark.name}="${mark.index}"]`), cover });
   }
   await withoutLeaving(page, () => answerNotices(page));
   const problems = new Set<string>();
   for (const { control, cover } of covered) {
-    if ((await coverOf(page, control)) == null) {
+    const isGone = (await control.count()) === 0;
+    if (isGone || (await coverOf(page, control)) == null) {
       continue;
     }
     problems.add(
@@ -95,6 +99,10 @@ function isOtherSlide(cover: Element, control: Element | null): boolean {
   return ownPlace === otherPlace && names.some((name) => other.classList.contains(name));
 }
 
+function markControl(control: Element, { index, name }: ControlMark): void {
+  control.setAttribute(name, index);
+}
+
 function readCover(cover: Element): PagePart {
   let layer: Element | null = cover;
   while (layer != null && !/fixed|sticky/u.test(getComputedStyle(layer).position)) {
@@ -104,5 +112,7 @@ function readCover(cover: Element): PagePart {
   const { classList, localName } = cover.closest('[class]') ?? cover;
   return { classNames: [...classList], localName };
 }
+
+type ControlMark = { index: string; name: string };
 
 type CoveredControl = { control: Locator; cover: PagePart };
