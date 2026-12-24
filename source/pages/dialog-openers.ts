@@ -1,47 +1,38 @@
-import type { Page, Route } from '@playwright/test';
-import { settle } from '#source/pages/page-scroll';
+import type { Page } from '@playwright/test';
+import {
+  dialogSelectors,
+  openTarget,
+  reload,
+  targetTrigger,
+  visitWithoutLeaving,
+} from '#source/pages/dialog-triggers';
 
 const MAXIMUM_TRIGGER_COUNT = 100;
 const menuPopups = new Set<string>(['menu', 'true']);
-const selectors = {
-  dialog: 'dialog[open], [role="dialog"], [role="alertdialog"]',
-  menu: '[role="menu"]',
-  menuItem: '[role="menuitem"]',
-  open: 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
-  trigger: '[aria-haspopup]:not([aria-haspopup="false"])',
-} as const;
+const menuSelectors = { menu: '[role="menu"]', menuItem: '[role="menuitem"]' } as const;
 const TRAILING_MARK_PATTERN = /(?:\.{3}|…|:)$/u;
 
 export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<string>> {
   const address = page.url();
-  page.context().on('page', (popup) => {
-    void popup.close();
-  });
-  const stayOnPage = (route: Route): Promise<void> =>
-    route.request().isNavigationRequest() &&
-    withoutHash(route.request().url()) !== withoutHash(address)
-      ? route.abort('aborted')
-      : route.fallback();
-  await page.route('**/*', stayOnPage);
   const problems: string[] = [];
-  for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
-    const popup = await page.evaluate(targetTrigger, { index, selectors });
-    if (popup == null) {
-      break;
+  await visitWithoutLeaving(page, async () => {
+    for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
+      const popup = await page.evaluate(targetTrigger, { index, trigger: dialogSelectors.trigger });
+      if (popup == null) {
+        break;
+      }
+      if (popup !== 'dialog' && !menuPopups.has(popup)) {
+        continue;
+      }
+      const name = await openTarget(page);
+      problems.push(
+        ...(popup === 'dialog'
+          ? titleProblems(name, await page.evaluate(openedDialogTitle, dialogSelectors.dialog))
+          : await menuProblems(page, index, address)),
+      );
+      await reload(page, address);
     }
-    if (popup !== 'dialog' && !menuPopups.has(popup)) {
-      continue;
-    }
-    const name = await page.evaluate(pressTarget, selectors.open);
-    await settle(page);
-    problems.push(
-      ...(popup === 'dialog'
-        ? titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog))
-        : await menuProblems(page, index, address)),
-    );
-    await reload(page, address);
-  }
-  await page.unroute('**/*', stayOnPage);
+  });
   return [...new Set(problems)];
 }
 
@@ -54,19 +45,23 @@ async function menuProblems(
   index: number,
   address: string,
 ): Promise<ReadonlyArray<string>> {
-  const itemCount = await page.evaluate(targetMenuItem, { index: -1, selectors });
+  const itemCount = await page.evaluate(targetMenuItem, { ...menuSelectors, index: -1 });
   const problems: string[] = [];
   for (let itemIndex = 0; itemIndex < itemCount; itemIndex += 1) {
     await reload(page, address);
-    await page.evaluate(targetTrigger, { index, selectors });
-    await page.evaluate(pressTarget, selectors.open);
-    await settle(page);
-    if (itemIndex >= (await page.evaluate(targetMenuItem, { index: itemIndex, selectors }))) {
+    await page.evaluate(targetTrigger, { index, trigger: dialogSelectors.trigger });
+    await openTarget(page);
+    const currentCount = await page.evaluate(targetMenuItem, {
+      ...menuSelectors,
+      index: itemIndex,
+    });
+    if (itemIndex >= currentCount) {
       continue;
     }
-    const name = await page.evaluate(pressTarget, selectors.open);
-    await settle(page);
-    problems.push(...titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog)));
+    const name = await openTarget(page);
+    problems.push(
+      ...titleProblems(name, await page.evaluate(openedDialogTitle, dialogSelectors.dialog)),
+    );
   }
   return problems;
 }
@@ -94,30 +89,7 @@ function openedDialogTitle(selector: string): string | null {
   return null;
 }
 
-function pressTarget(openSelector: string): string | null {
-  for (const element of document.querySelectorAll<HTMLElement>(openSelector)) {
-    delete element.dataset.toolkitBefore;
-    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
-      continue;
-    }
-    element.dataset.toolkitBefore = '';
-  }
-  const target = document.querySelector<HTMLElement>('[data-toolkit-target]');
-  if (target == null) {
-    return null;
-  }
-  delete target.dataset.toolkitTarget;
-  const name = (target.ariaLabel ?? target.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
-  target.click();
-  return name;
-}
-
-async function reload(page: Page, address: string): Promise<void> {
-  await page.goto(address, { waitUntil: 'load' });
-  await settle(page);
-}
-
-function targetMenuItem({ index, selectors: { menu, menuItem } }: Target): number {
+function targetMenuItem({ index, menu, menuItem }: MenuSearch): number {
   const items: HTMLElement[] = [];
   for (const list of document.querySelectorAll<HTMLElement>(menu)) {
     if (
@@ -140,21 +112,6 @@ function targetMenuItem({ index, selectors: { menu, menuItem } }: Target): numbe
   return items.length;
 }
 
-function targetTrigger({ index, selectors: { trigger } }: Target): string | null {
-  const control = document.querySelectorAll<HTMLElement>(trigger)[index];
-  if (control == null) {
-    return null;
-  }
-  const isPressable =
-    control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-    !control.matches(':disabled, [aria-disabled="true"]');
-  if (!isPressable) {
-    return 'none';
-  }
-  control.dataset.toolkitTarget = '';
-  return control.getAttribute('aria-haspopup') ?? 'none';
-}
-
 function titleProblems(name: string | null, title: string | null): ReadonlyArray<string> {
   if (
     title == null ||
@@ -167,10 +124,4 @@ function titleProblems(name: string | null, title: string | null): ReadonlyArray
   return [`"${name}" opens the dialog "${title}", give both the same title`];
 }
 
-function withoutHash(address: string): string {
-  const url = new URL(address);
-  url.hash = '';
-  return url.href;
-}
-
-type Target = { index: number; selectors: typeof selectors };
+type MenuSearch = { index: number; menu: string; menuItem: string };

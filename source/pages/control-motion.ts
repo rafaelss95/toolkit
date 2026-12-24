@@ -139,7 +139,7 @@ function markControls(attributeName: string): number {
   return looks.size;
 }
 
-function reachablePoint(control: Element): ControlPoint | null {
+export function reachablePoint(control: Element): ControlPoint | null {
   const { height, left, top, width } = control.getBoundingClientRect();
   const sideCount = 2;
   const leftInPixels = left + width / sideCount;

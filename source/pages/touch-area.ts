@@ -8,10 +8,13 @@ const startShares = shares.flatMap(({ share: topShare }) =>
   shares.map(({ share: leftShare }) => ({ leftShare, topShare })),
 );
 
-export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+export async function touchAreaProblems(
+  page: Page,
+  container = 'body',
+): Promise<ReadonlyArray<string>> {
   await settle(page);
   const problems: string[] = [];
-  for (const control of await page.locator(CONTROL_SELECTOR).all()) {
+  for (const control of await page.locator(container).locator(CONTROL_SELECTOR).all()) {
     const { areas, name } = await control.evaluate(touchAreas, {
       minimum: minimumArea,
       starts: startShares,

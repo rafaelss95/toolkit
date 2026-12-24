@@ -16,6 +16,7 @@ import { footerLinkProblems } from '#source/pages/footer-links';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import { largeLettersProblems } from '#source/pages/large-letters';
+import { openDialogProblems } from '#source/pages/open-dialogs';
 import {
   launchBrowser,
   newPage,
@@ -63,6 +64,9 @@ const pageChecks = [
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
+  { check: openDialogProblems, options: {} },
+  { check: openDialogProblems, options: { theme: PageTheme.DARK } },
+  { check: openDialogProblems, options: { screen: PageScreen.PHONE } },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },
