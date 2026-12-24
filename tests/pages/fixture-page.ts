@@ -24,12 +24,22 @@ export async function fixturePage(
 ): Promise<Page> {
   const page = await emptyPage(options);
   await page.addInitScript({ content: FAST_FRAME_SCRIPT });
+  await openFixture(page, style, body);
+  return page;
+}
+
+export async function realFramePage(style: string, body: string): Promise<Page> {
+  const page = await emptyPage();
+  await openFixture(page, style, body);
+  return page;
+}
+
+async function openFixture(page: Page, style: string, body: string): Promise<void> {
   await page.route(FIXTURE_ADDRESS, (route) =>
     route.fulfill({ body: fixtureDocument(style, body), contentType: 'text/html' }),
   );
   await page.goto(FIXTURE_ADDRESS);
   await settle(page);
-  return page;
 }
 
 export function emptyPage(options: Parameters<typeof newPage>[1] = {}): Promise<Page> {
