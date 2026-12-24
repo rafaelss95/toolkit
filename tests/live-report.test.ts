@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -11,19 +10,13 @@ import {
   undoLastMerge,
 } from '#source/live-report';
 import { callsOf, fakeProgramPaths, useFakePrograms } from '#tests/fake-programs';
+import { commitAll, git, startRepository, useGitAuthor } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
 beforeEach(() => {
   vi.stubEnv('GITHUB_REPOSITORY_OWNER', 'owner');
-  for (const role of ['AUTHOR', 'COMMITTER']) {
-    vi.stubEnv(`GIT_${role}_EMAIL`, 'someone@example.com');
-    vi.stubEnv(`GIT_${role}_NAME`, 'Someone');
-  }
+  useGitAuthor();
 });
-
-function git(root: string, parameters: ReadonlyArray<string>): string {
-  return execFileSync('git', [...parameters], { cwd: root, encoding: 'utf8' });
-}
 
 function gitHubCommands(root: string): ReadonlyArray<string> {
   return Array.from(
@@ -56,11 +49,9 @@ function repository(answers: GitHubAnswers): string {
       'esac',
     ],
   });
-  git(root, ['init', '--initial-branch', 'main']);
-  git(root, ['add', '--all']);
-  git(root, ['commit', '--message', 'start']);
+  startRepository(root);
   writeFileSync(join(root, 'page.txt'), 'broken\n');
-  git(root, ['commit', '--all', '--message', 'feat: a new page (#9)']);
+  commitAll(root, 'feat: a new page (#9)');
   return root;
 }
 

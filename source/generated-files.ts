@@ -3,14 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GeneratedSettings } from '#source/configuration';
 import type { FileIdentity } from '#source/file-identities';
+import { relativePath } from '#source/checks/file-kinds';
+import { listFiles } from '#source/checks/files';
 import { configurationAt } from '#source/configuration';
 import { usedCopyText } from '#source/copy-usage';
-import {
-  baseFileIdentities,
-  currentFileIdentities,
-  gitText,
-  repositoryPaths,
-} from '#source/file-identities';
+import { baseFileIdentities, currentFileIdentities, gitText } from '#source/file-identities';
 import { importedFiles } from '#source/import-graph';
 
 const STATUS_PREFIX_LENGTH = 3;
@@ -95,7 +92,8 @@ function fingerprintOf({
 }: FingerprintSource): string {
   const { copyFile } = configurationAt(root);
   const importedPaths = importedFiles(root, output.entries);
-  const paths = [...new Set([repositoryPaths(root), extraPaths].flat())];
+  const currentPaths = listFiles(root).map((path) => relativePath(root, path));
+  const paths = [...new Set([currentPaths, extraPaths].flat())];
   const readPaths = new Set(
     [
       inputPaths(output, paths, importedPaths),

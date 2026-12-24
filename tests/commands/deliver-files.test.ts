@@ -1,17 +1,9 @@
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
-
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+import { runToolkit } from '#tests/toolkit-command';
 
 function deliver(root: string, token: string): Delivery {
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'deliver'], {
-    cwd: root,
-    encoding: 'utf8',
-    env: { ...process.env, TOOLKIT_TOKEN: token },
-  });
+  const { status, stdout } = runToolkit(root, ['deliver'], { TOOLKIT_TOKEN: token });
   return { output: stdout, status };
 }
 

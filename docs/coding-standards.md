@@ -4,7 +4,7 @@ These rules apply to every project that uses the toolkit. They are the rules no 
 
 ## Language
 
-Write code, file names, test titles, docs, commits, and logs in American English.
+Write code, file and folder names, test titles, docs, commits, and logs in American English.
 
 Text shown to people lives in the copy file, `source/copy.ts` unless `toolkit.config.json` names another, and is written in the language of the site. Route files in `src/pages` and the URLs they publish may use that language too. A dynamic segment such as `[slug]` is a name in code, so it stays in English, like everything else.
 
@@ -30,7 +30,7 @@ Use an `enum` for a fixed set of values.
 
 Fuse a chain of array methods into one pass when the intermediate array is thrown away. Use a `for` loop with `push` when the fused callback would be hard to read.
 
-Name things in full. A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `can`, `has`, `is`, or `should`.
+A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `can`, `has`, `is`, or `should`.
 
 A numeric constant is named for what it measures. Two concepts that share a value still get two constants.
 
@@ -86,8 +86,6 @@ A line height token is unitless and named by how tight or loose it is, such as `
 
 The override check reads the `@custom-media` definitions, so it knows which breakpoints exclude each other. Pair a breakpoint that starts at a width with one that ends there, so two queries split the widths into bands that never overlap.
 
-Choose animation behavior by interaction.
-
 Hover motion lives in shared classes of one style sheet, so every card moves the same way. A surface inside a card moves with its card and does not move on its own.
 
 Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press.
@@ -99,8 +97,6 @@ A component that follows the state of an element outside it reads an inherited c
 Cards placed side by side line up, so let the shorter card stretch and center its content instead of leaving a gap. A decorative card that floats out of line on purpose sits inside an `aria-hidden` element.
 
 ## Files
-
-Name files and folders in English, except the Portuguese route files in `src/pages`.
 
 Pick the image format by what the image is:
 
@@ -131,16 +127,4 @@ The pictures in the description of a pull request show before and after, on the 
 
 ## Automatic rules
 
-Tools enforce every other rule. These files hold them.
-
-<!-- sort:automatic-rules -->
-
-- [`.oxfmtrc.json`](../.oxfmtrc.json) and [`.prettierrc.json`](../.prettierrc.json) format scripts and Astro files and sort imports
-- [`.oxlintrc.json`](../.oxlintrc.json) lints scripts, with branches per function, magic numbers, nesting, file length, parameters, and sorted keys, and [lint-exceptions.md](lint-exceptions.md) says why a rule is off
-- [`.stylelintrc.json`](../.stylelintrc.json) lints style sheets and `<style>` blocks, and [`source/stylelint/plugins.ts`](../source/stylelint/plugins.ts) adds the rules for tokens, order, margins, motion, presses, and overrides
-- [`configs/jscpd.json`](../configs/jscpd.json) sets the size of a duplicated block that `toolkit duplicates` fails on
-- [`docs/testing.md`](testing.md) lists every check and the rule it enforces
-- [`source/checks`](../source/checks) holds the checks for names, copy, markup, styles, files, sorting, tests, and commits
-- [`source/pages`](../source/pages) holds the checks that `toolkit pages` runs on the built site, for accessibility, contrast, alignment, text size, motion, and the weight of a page
-
-<!-- /sort:automatic-rules -->
+Tools enforce every other rule. [testing.md](testing.md) lists every check and the rule it enforces, and [lint-exceptions.md](lint-exceptions.md) says why a lint rule is off.

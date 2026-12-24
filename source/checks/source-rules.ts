@@ -41,6 +41,7 @@ import { importCycleProblems, relativeImportProblems } from '#source/checks/impo
 import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
+import { lineEndingProblems } from '#source/checks/line-ending-rules';
 import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
 import { nativeControlProblems } from '#source/checks/native-control-rules';
@@ -123,6 +124,7 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     keyNumberProblems(root, filePath, text),
     labelProblems(filePath, text),
     languageProblems(filePath, text),
+    lineEndingProblems(filePath, text),
     markupProblems(filePath, text),
     nativeControlProblems(root, filePath, text),
     packageProblems(filePath, text),

@@ -1,4 +1,4 @@
-import type { LivePageSettings, LiveSiteSettings } from '#source/configuration';
+import type { LivePageSettings } from '#source/configuration';
 
 export enum LiveProblemKind {
   DEPLOY = 'deploy',
@@ -14,16 +14,6 @@ const SUCCESS_STATUS_NUMBER = 200;
 
 export function hasSiteProblem(problems: ReadonlyArray<LiveProblem>): boolean {
   return problems.some(({ kind }) => kind === LiveProblemKind.SITE);
-}
-
-export async function liveProblems(
-  { address, pages }: LiveSiteSettings,
-  answerOf: (address: string) => Promise<LiveAnswer>,
-): Promise<ReadonlyArray<LiveProblem>> {
-  const problems = await Promise.all(
-    pages.map(async (page) => pageProblems(page, await answerOf(new URL(page.path, address).href))),
-  );
-  return problems.flat();
 }
 
 export function pageProblems(

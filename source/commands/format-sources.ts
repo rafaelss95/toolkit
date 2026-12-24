@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { stripMarkupBlankLines } from '#source/checks/astro-format';
+import { stripBlankLines } from '#source/checks/blank-line-rules';
 import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { reportProblems } from '#source/checks/report';
@@ -14,12 +15,9 @@ const formatterOptions =
   (await resolveConfig(join(ROOT, 'page.astro'))) ??
   (await resolveConfig(join(PACKAGE_ROOT, 'page.astro')));
 const ASTRO_PLUGIN_PATH = fileURLToPath(import.meta.resolve('prettier-plugin-astro'));
-const problems: string[] = [];
-for (const { filePath, text } of readSourceTexts(ROOT)) {
-  if (!isAstroFile(filePath)) {
-    continue;
-  }
-  const formatted = stripMarkupBlankLines(
+
+async function astroText(text: string): Promise<string> {
+  return stripMarkupBlankLines(
     await format(text, {
       ...formatterOptions,
       filepath: join(ROOT, 'page.astro'),
@@ -27,6 +25,11 @@ for (const { filePath, text } of readSourceTexts(ROOT)) {
       plugins: [ASTRO_PLUGIN_PATH],
     }),
   );
+}
+
+const problems: string[] = [];
+for (const { filePath, text } of readSourceTexts(ROOT)) {
+  const formatted = stripBlankLines(filePath, isAstroFile(filePath) ? await astroText(text) : text);
   if (formatted === text) {
     continue;
   }

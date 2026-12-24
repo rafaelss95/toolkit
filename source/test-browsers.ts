@@ -9,11 +9,11 @@ export function browsersOfTests(
   testArguments: ReadonlyArray<string>,
 ): ReadonlyArray<string> {
   const listArguments = ['test', '--list', '--pass-with-no-tests', `--reporter=${REPORTER_PATH}`];
-  const lines = commandLines({
-    parameters: [listArguments, testArguments].flat(),
-    program: join(root, PLAYWRIGHT_PATH),
+  const lines = commandLines(
     root,
-  });
+    join(root, PLAYWRIGHT_PATH),
+    [listArguments, testArguments].flat(),
+  );
   const names: unknown = JSON.parse(lines.at(-1) ?? '[]');
   return Array.isArray(names) ? names.map(String) : [];
 }

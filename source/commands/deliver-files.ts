@@ -40,11 +40,7 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
   try {
     const clone = join(folder, 'repository');
     const address = `https://x-access-token:${token}@github.com/${repository}.git`;
-    const isCloned = isCommandSuccessful({
-      parameters: ['clone', '--depth=1', address, clone],
-      program: 'git',
-      root: ROOT,
-    });
+    const isCloned = isCommandSuccessful(ROOT, 'git', ['clone', '--depth=1', address, clone]);
     if (!isCloned) {
       return false;
     }
@@ -59,24 +55,14 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
 }
 
 function pushDelivery(clone: string, repository: string): boolean {
-  runCommand({ parameters: ['add', DELIVERY_FOLDER], program: 'git', root: clone });
-  if (
-    isCommandSuccessful({
-      parameters: ['diff', '--cached', '--quiet'],
-      program: 'git',
-      root: clone,
-    })
-  ) {
+  runCommand(clone, 'git', ['add', DELIVERY_FOLDER]);
+  if (isCommandSuccessful(clone, 'git', ['diff', '--cached', '--quiet'])) {
     process.stdout.write(`${repository} already has these files\n`);
     return true;
   }
   const message = `feat: deliver the files of ${BRANCH ?? 'main'}`;
-  runCommand({ parameters: ['commit', '--message', message], program: 'git', root: clone });
-  return isCommandSuccessful({
-    parameters: ['push', 'origin', 'HEAD'],
-    program: 'git',
-    root: clone,
-  });
+  runCommand(clone, 'git', ['commit', '--message', message]);
+  return isCommandSuccessful(clone, 'git', ['push', 'origin', 'HEAD']);
 }
 
 const { delivery } = configurationAt(ROOT);

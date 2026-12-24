@@ -51,12 +51,12 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 
 Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/ci.yml`. It calls one reusable workflow that runs everything the toolkit checks, with npm or pnpm, whichever lockfile the project has:
 
-<!-- sorted -->
+<!-- sort:jobs -->
 
 - `browser` runs the Playwright tests of the project, in two jobs for each name in `playwright-projects`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
-- `new-tests` runs the Playwright tests that changed three times each
+- `new-tests`, on a pull request, runs `toolkit new-tests` in two jobs for each name in `playwright-projects`
 - `pages`, with `has-site: true`, builds the site and runs `toolkit pages`
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
@@ -64,18 +64,18 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 - `time-limit` runs `toolkit time-limit` after the other jobs, and a private project needs `actions: read` in the permissions of the job that calls them
 - `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
 
-<!-- end sorted -->
+<!-- /sort:jobs -->
 
 What the jobs need from the project:
 
-<!-- sorted -->
+<!-- sort:job-needs -->
 
+- `.node-version`, for every job
 - `@astrojs/check`, in an Astro project, for `check`
 - `@playwright/test`, for `browser`, `new-tests`, `pages`, and `site`
 - `lighthouse`, for `site`
-- `.node-version`, for every job
 
-<!-- end sorted -->
+<!-- /sort:job-needs -->
 
 A command that misses one of these packages says which one to install. A project without a site leaves `has-site` out, and one without browser tests leaves `playwright-projects` out.
 
@@ -85,48 +85,47 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 
 ## Commands
 
-<!-- sorted -->
+<!-- sort:commands -->
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
 - `toolkit browser-tests [names]` builds the site and runs the Playwright tests of the project, or only the files named, such as `toolkit browser-tests faq header`. It runs with the browsers the machine has, and skips a file that already passed on the same code
-- `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
-- `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, asset-usage, and encrypted
+- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
+- `toolkit check` runs types, lint, styles, format with `--check`, sorted, source, duplicates, dead-code, asset-usage, and encrypted
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
 - `toolkit dead-code` runs knip, which finds unused files, exports, and dependencies
-- `toolkit deliver`, in CI, sends the files of `delivery` that the run made to a private repository
-- `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
+- `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
+- `toolkit duplicates` runs jscpd, with the project `.jscpd.json` when there is one and otherwise with a limit of 5 lines and 50 tokens, and fails on a block that appears twice
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order. `--check` only reports
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule for function bodies and `const` declarations, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order, except in a style with a comment or a `@layer`. `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
 - `toolkit install-packages`, in CI, installs the browsers and system packages of a job, or puts back the files of an earlier install
-- `toolkit lighthouse` runs Lighthouse on the built site
-- `toolkit line-endings` checks that text files use LF and end with a newline
+- `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit lint` runs oxlint with type information
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
-- `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`
+- `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
-- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
+- `toolkit pull-request`, in CI, removes the lines that credit a coding tool from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
 - `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
 - `toolkit screenshots` compares each section of the pages with its saved picture, and `--update` saves the new ones
-- `toolkit secrets`, in CI, scans the Git history with gitleaks
-- `toolkit sorted` checks the sorted lists
-- `toolkit source` runs the source rules
+- `toolkit secrets`, in CI, downloads gitleaks, compares it with the checksum of its release, and scans every commit of the Git history
+- `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
+- `toolkit source` checks TypeScript, markup, CSS, names, language, copy, line endings, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
-- `toolkit types` runs `astro check` in an Astro project, then the TypeScript compiler
+- `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and checks the case of the constants
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
-<!-- end sorted -->
+<!-- /sort:commands -->
 
 ## Page checks
 
-`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
+`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`.
 
 To repeat one part after a fix, name the pages and the checks, as in `toolkit pages home focus-ring`. An unknown name fails and lists the ones that exist, and the run without names covers everything.
 
@@ -159,7 +158,7 @@ A file that a script makes, such as a PDF or a drawing in another size, goes sta
 }
 ```
 
-<!-- sorted -->
+<!-- sort:generated-files -->
 
 - `entries` are the scripts whose imports count as inputs, followed file by file. Of the copy file, only the texts they use count
 - `files` are the files or folders it makes. `toolkit source` asks for their line in `.gitattributes`, so Git never mixes two versions of one
@@ -167,7 +166,7 @@ A file that a script makes, such as a PDF or a drawing in another size, goes sta
 - `inputs` are the other files or folders it reads
 - `script` is the script in `package.json` that makes them
 
-<!-- end sorted -->
+<!-- /sort:generated-files -->
 
 A picture or a video made again that looks the same keeps the committed file, when the machine has `ffmpeg`.
 
@@ -196,14 +195,14 @@ It is off until a project sets `liveSite` and copies `templates/live-site.yml` t
 }
 ```
 
-<!-- sorted -->
+<!-- sort:live-site -->
 
 - `address` is where the site is published
 - `deployCheck` is how the name of the check that publishes a commit starts. The workflow waits up to 10 minutes for it
 - `pages` are the pages that have to answer, by their final address, since a redirect counts as broken, each with the texts it has to contain
 - `script`, optional, is a script of the project with a check of its own, such as the price another service charges. Each line it prints when it fails is a problem
 
-<!-- end sorted -->
+<!-- /sort:live-site -->
 
 A problem that stays for three tries opens an issue, which closes by itself once everything is right.
 

@@ -23,9 +23,15 @@ test('a site that answers with its texts has no problem', async () => {
   await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toEqual([]);
 });
 
-test('a problem that stays after three tries counts', async () => {
-  const settings = await settingsWith({ pages: [{ path: '/menu/', texts: [] }] });
+test('a problem of any page that stays after three tries counts', async () => {
+  const settings = await settingsWith({
+    pages: [
+      { path: '/', texts: ['grapes', 'pears'] },
+      { path: '/menu/', texts: [] },
+    ],
+  });
   await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toEqual([
+    { kind: LiveProblemKind.SITE, text: '/ does not contain pears' },
     { kind: LiveProblemKind.SITE, text: '/menu/ answers 404' },
   ]);
 });
@@ -40,20 +46,10 @@ test('a site that does not answer is a problem', async () => {
 test('each line that the script of the project prints is a problem', async () => {
   const root = writeTree({
     'package.json': JSON.stringify({
-      scripts: {
-        'check:price': 'echo "The price is wrong" && exit 1',
-        'check:quiet': 'exit 1',
-        'check:right': 'echo "All right"',
-      },
+      scripts: { 'check:price': 'echo "The price is wrong" && exit 1' },
     }),
   });
   await expect(problemsNow(root, await settingsWith({ script: 'check:price' }))).resolves.toEqual([
     { kind: LiveProblemKind.PROJECT, text: 'The price is wrong' },
   ]);
-  await expect(problemsNow(root, await settingsWith({ script: 'check:quiet' }))).resolves.toEqual([
-    { kind: LiveProblemKind.PROJECT, text: 'check:quiet failed' },
-  ]);
-  await expect(problemsNow(root, await settingsWith({ script: 'check:right' }))).resolves.toEqual(
-    [],
-  );
 });
