@@ -6,7 +6,7 @@ const DRAWING_PATTERN = /\.svg|^data:image\/svg/u;
 const MAXIMUM_ICON_SIDE_IN_PIXELS = 80;
 const MIDDLE_SHARE_RATIO = 0.5;
 
-export async function holdPictures(page: Page): Promise<() => Promise<void>> {
+export async function holdPictures(page: Page): Promise<() => Promise<boolean>> {
   const routes: Route[] = [];
   const hold = async (route: Route): Promise<void> => {
     if (route.request().resourceType() === 'image') {
@@ -21,6 +21,7 @@ export async function holdPictures(page: Page): Promise<() => Promise<void>> {
     const addresses = await Promise.all(routes.map((route) => loadedAddress(route)));
     await page.evaluate(waitForPictures, addresses);
     await settle(page);
+    return addresses.length > 0;
   };
 }
 

@@ -51,6 +51,35 @@ test('a control that a late picture pushes down is found', async () => {
   ]);
 });
 
+test('a part that scrolls inside the dialog is not taken for one that moved', async () => {
+  const page = await dialogPage(
+    '.inner { height: 200px; overflow: auto; } .late { aspect-ratio: 2; } .space { height: 900px; }',
+    dialog(
+      `<div class="inner"><h3>Ripe</h3>${LATE_PICTURE}<div class="space"></div><button type="button">Buy</button></div>`,
+    ),
+  );
+  await expect(openDialogProblems(page)).resolves.toEqual([]);
+});
+
+test('a dialog that changes with no late picture is left out', async () => {
+  const script =
+    "<script>let width = 300; const grow = () => { width += 1; document.querySelector('.note').style.width = width + 'px'; requestAnimationFrame(grow); }; grow();</script>";
+  const page = await dialogPage('', `${dialog('<p class="note">Ripe</p>')}${script}`);
+  await expect(openDialogProblems(page)).resolves.toEqual([]);
+});
+
+test('a dialog that closes when the window changes does not answer for the page', async () => {
+  const body = [
+    '<p class="wide">Ripe grapes of the valley</p><p>Vinyl NaN</p>',
+    dialog(''),
+    "<script>addEventListener('resize', () => { document.querySelector('dialog').close(); });</script>",
+  ].join('');
+  const style = '.wide { background: silver; width: 500px; }';
+  const phone = await dialogPage(style, body, { screen: PageScreen.PHONE });
+  await expect(openDialogProblems(phone)).resolves.toEqual([]);
+  await expect(openDialogProblems(await dialogPage(style, body))).resolves.toEqual([]);
+});
+
 test('a focus ring that the mouse leaves on a button of the dialog is found', async () => {
   const page = await dialogPage('', dialog('', { attributes: '' }));
   await expect(openDialogProblems(page)).resolves.toEqual([

@@ -44,7 +44,9 @@ function phraseGroups({
   };
   const ownerOf = (node: Node): Element | null => {
     if (node instanceof Element) {
-      return node.matches(picture) ? node : null;
+      const isStyledIcon =
+        node.matches(':empty:not(svg *)') && node.getBoundingClientRect().width > 0;
+      return isStyledIcon || node.matches(picture) ? node : null;
     }
     return node.parentElement?.closest(leftOut) == null ? node.parentElement : null;
   };
@@ -56,7 +58,11 @@ function phraseGroups({
     }
     lastBlock = block;
   };
-  const walker = document.createTreeWalker(document.querySelector(container) ?? document.body);
+  const root = document.querySelector(container);
+  if (root == null) {
+    return [];
+  }
+  const walker = document.createTreeWalker(root);
   while (walker.nextNode() != null) {
     const { currentNode: node } = walker;
     if (node instanceof Element && node.matches('br')) {
@@ -133,7 +139,8 @@ function readPhrases(groups: ReadonlyArray<ReadonlyArray<PhraseNode>>): Readonly
       text,
     };
   };
-  return groups.map((nodes) => {
+  const phrases: Phrase[] = [];
+  for (const nodes of groups) {
     const parts: PhrasePart[] = [];
     let phrase = '';
     for (const node of nodes) {
@@ -145,14 +152,16 @@ function readPhrases(groups: ReadonlyArray<ReadonlyArray<PhraseNode>>): Readonly
       }
       parts.push(partOf(node, parent, text));
     }
-    return { parts, text: phrase.replaceAll(/\s+/gu, ' ').trim() };
-  });
+    if (parts.length > 0) {
+      phrases.push({ parts, text: phrase.replaceAll(/\s+/gu, ' ').trim() });
+    }
+  }
+  return phrases;
 }
 
 function valuesOf({ attributes, container, leftOut }: ValueSearch): ReadonlyArray<PageValue> {
-  const root = document.querySelector(container) ?? document.body;
   const values: PageValue[] = [];
-  for (const element of [[root], [...root.querySelectorAll('*')]].flat()) {
+  for (const element of document.querySelectorAll(`${container}, ${container} *`)) {
     const tagName = element.localName;
     for (const attribute of attributes) {
       const text = element.getAttribute(attribute);

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
-const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
+export const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
 const minimumArea = { heightInPixels: 44, widthInPixels: 24 } as const;
 const shares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
 const startShares = shares.flatMap(({ share: topShare }) =>

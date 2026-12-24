@@ -14,11 +14,11 @@ import {
 } from '#source/pages/dialog-triggers';
 import { settle } from '#source/pages/page-scroll';
 import { dialogTextFitProblems } from '#source/pages/text-fit';
-import { touchAreaProblems } from '#source/pages/touch-area';
+import { CONTROL_SELECTOR, touchAreaProblems } from '#source/pages/touch-area';
 
 const TOLERANCE_IN_PIXELS = 1;
 const selectors = {
-  control: 'a[href], button, summary, [role="button"], [role="tab"]',
+  control: CONTROL_SELECTOR,
   dialog: 'dialog, [role="dialog"], [role="alertdialog"]',
   opened: `:is(${dialogSelectors.dialog}):not([data-toolkit-before])`,
   opener: '[aria-haspopup="dialog"], [aria-controls]',
@@ -64,7 +64,8 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   const parts = await page.evaluateHandle(dialogParts, selectors);
   const before = await parts.evaluate(readParts);
   const ringName = await page.evaluate(ringOnControl, selectors);
-  await showPictures();
+  const hasLatePictures = await showPictures();
+  const after = await parts.evaluate(readParts);
   const insideProblems = [await accessibilityProblems(page, selectors.opened)];
   if (isDark) {
     const dialogPictures = await pictureLooks(page, selectors.opened);
@@ -75,7 +76,6 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
       insideDialog(name, insideProblems),
     ].flat();
   }
-  const movedProblem = movedPartProblem(name, before, await parts.evaluate(readParts));
   if (isPhone) {
     insideProblems.push(
       await touchAreaProblems(page, selectors.opened),
@@ -85,7 +85,7 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
     insideProblems.push(await brokenPhraseProblems(page, selectors.opened));
   }
   return [
-    movedProblem ?? [],
+    (hasLatePictures ? movedPartProblem(name, before, after) : null) ?? [],
     ringName == null
       ? []
       : `the mouse opens the dialog of "${name}" with a focus ring on "${ringName}", give the focus to the dialog itself`,

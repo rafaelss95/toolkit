@@ -66,6 +66,10 @@ function markEdgeBoxes(container: string): void {
 }
 
 function textsOutOfTheirBox({ container, toleranceInPixels }: TextSearch): ReadonlyArray<string> {
+  const root = document.querySelector<HTMLElement>(container);
+  if (root == null) {
+    return [];
+  }
   const halfRatio = 0.5;
   const isOutside = (range: Range, box: HTMLElement): boolean => {
     const letters = range.getBoundingClientRect();
@@ -83,7 +87,6 @@ function textsOutOfTheirBox({ container, toleranceInPixels }: TextSearch): Reado
     return isCut || isWider;
   };
   const texts: string[] = [];
-  const root = document.querySelector<HTMLElement>(container) ?? document.body;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
     const { currentNode: node } = walker;

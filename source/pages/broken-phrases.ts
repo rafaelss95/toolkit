@@ -21,7 +21,6 @@ const PICTURE_PATTERN = /\u{FFFC}/gu;
 const SAME_LINE_SHARE_RATIO = 0.5;
 const SEAM_WORD_COUNT = 3;
 const SPACE_PATTERN = /\s+/gu;
-const TOLERANCE_IN_PIXELS = 1;
 const measureParts = {
   currency: String.raw`(?:US|R)?\$|€|£`,
   number: String.raw`\d+(?:[.,]\d+)*`,
@@ -71,12 +70,14 @@ export async function brokenPhraseProblems(
 
 export function gluedTexts({ parts, text }: Phrase): ReadonlyArray<string> {
   const texts: string[] = [];
+  let textBefore = '';
   for (const [index, part] of parts.entries()) {
+    textBefore += part.text;
     const next = parts[index + 1];
     if (next == null || !isTouching(part, next)) {
       continue;
     }
-    const seam = `${part.text.trimEnd()}␟${next.text.trimStart()}`;
+    const seam = `${textBefore.trimEnd()}␟${next.text.trimStart()}`;
     const isGlued =
       GLUED_PATTERN.test(seam) || (GLUED_WORD_PATTERN.test(seam) && text.includes(' '));
     if (isGlued) {
@@ -122,13 +123,8 @@ function firstWords(text: string): string {
   return text.trim().split(SPACE_PATTERN).slice(0, SEAM_WORD_COUNT).join(' ');
 }
 
-function isBeside(left: PartBox | undefined, right: PartBox | undefined): boolean {
-  return (
-    left != null &&
-    right != null &&
-    isOnOneLine(left, right) &&
-    left.right <= right.left + TOLERANCE_IN_PIXELS
-  );
+function isBeside(one: PartBox | undefined, other: PartBox | undefined): boolean {
+  return one != null && other != null && isOnOneLine(one, other);
 }
 
 function isLoose(phrase: Phrase, before?: Phrase, after?: Phrase): boolean {

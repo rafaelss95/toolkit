@@ -129,6 +129,7 @@ test('texts apart by a space, a gap, a picture, or a line are left out', async (
       '<p><i>Inclui:</i><svg height="16" width="16"></svg><span>3 unidades</span></p>',
       '<p>Natal <span>pint</span>ura, <span>4</span>cm, <s>R$ 29</s><i>,90</i> and <u>shop</u>, open</p>',
       '<p>Kit pequeno<sup>1</sup> e grande</p>',
+      '<p>Das <b>12</b>:<i>30</i>, por R$ <b>32</b>,<i>90</i></p>',
       '<p><i>Natal</i><span>Colorido</span></p>',
       '</main>',
     ].join(''),
@@ -157,7 +158,7 @@ test('a separator with nothing beside it is found', async () => {
 
 test('a separator between two values, also of other blocks, is left out', async () => {
   const page = await fixturePage(
-    '.row { display: flex; flex-wrap: wrap; } .row span { white-space: nowrap; } .block { display: block; }',
+    '.row { display: flex; flex-wrap: wrap; } .row span { white-space: nowrap; } .block { display: block; } .icon { background: black; display: inline-block; height: 16px; width: 16px; }',
     [
       '<main>',
       '<p>Pix ou cartão · Garantia de 7 dias</p>',
@@ -165,7 +166,11 @@ test('a separator between two values, also of other blocks, is left out', async 
       '<p class="row"><span>Kit</span><span>·</span><span>40 etiquetas</span></p>',
       '<p class="row"><svg height="16" width="16"></svg><span>· 4,9</span></p>',
       '<p><svg height="16" width="16"></svg> · 4,9</p>',
+      '<p class="row" dir="rtl"><span>Kit grande</span><span>· 60 etiquetas</span></p>',
+      '<p><i class="icon"></i> · 4,9</p>',
       '<ul><li>· Vinil</li><li>· Papel</li></ul>',
+      '<ul class="row">\n<li><a href="/">Kits</a> |</li>\n<li>Kit pequeno</li>\n</ul>',
+      '<ul>\n<li>· Cola</li>\n<li>· Tesoura</li>\n</ul>',
       '<h1><span class="block">Para a mochila,</span><span class="block">o caderno e mais</span></h1>',
       '</main>',
     ].join(''),
