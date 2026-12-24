@@ -23,9 +23,7 @@ if (existsSync(BUILD_FOLDER)) {
   process.exitCode = reportProblems(
     [
       problems,
-      unshownAssetProblems(listFiles('.'), builtTexts, (assetPath) =>
-        readFileSync(assetPath, 'base64'),
-      ),
+      unshownAssetProblems(listFiles('.'), builtTexts, (assetPath) => readFileSync(assetPath)),
     ].flat(),
   );
 } else {
