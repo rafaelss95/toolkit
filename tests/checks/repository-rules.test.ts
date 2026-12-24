@@ -20,6 +20,22 @@ test('a project with dependencies commits its lockfile', () => {
   expect(repositoryProblems('/shop', [])).toEqual([]);
 });
 
+test('a project with the toolkit writes its commit hooks at the install', () => {
+  const lockFile = { filePath: '/shop/pnpm-lock.yaml', text: '' };
+  const problemsOf = (scripts: Readonly<Record<string, string>>): ReadonlyArray<string> => {
+    const text = JSON.stringify({ devDependencies: { '@rafaelss95/toolkit': '1.0.0' }, scripts });
+    return repositoryProblems('/shop', [{ filePath: '/shop/package.json', text }, lockFile]);
+  };
+  const problem =
+    '/shop/package.json installs no commit hook, so a commit that fails the check reaches CI, add the script "prepare": "toolkit hooks"';
+  expect(problemsOf({ check: 'toolkit check' })).toEqual([problem]);
+  expect(problemsOf({ prepare: 'astro sync' })).toEqual([problem]);
+  expect(problemsOf({ prepare: 'toolkit hooks' })).toEqual([]);
+  expect(problemsOf({ prepare: 'astro sync && toolkit hooks' })).toEqual([]);
+  expect(problemsOf({ prepare: 'husky' })).toEqual([]);
+  expect(repositoryProblems('/shop', [packageFile, lockFile])).toEqual([]);
+});
+
 test('a style sheet or a doc stays within 1000 lines', () => {
   const longText = 'line\n'.repeat(MAXIMUM_LINE_COUNT + 1);
   const files = [

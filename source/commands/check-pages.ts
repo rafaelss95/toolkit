@@ -28,9 +28,9 @@ import {
   PageScreen,
   PageTheme,
 } from '#source/pages/page-browser';
+import { loadedPage, problemsOf, problemsOnPage, readAndClose } from '#source/pages/page-check';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
-import { settle } from '#source/pages/page-scroll';
 import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
@@ -128,36 +128,37 @@ async function checkedProblems(
   address: string,
   { check, options, share }: SharedCheck,
 ): Promise<ReadonlyArray<string>> {
-  const page = await openPage(browser, address, options);
   const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
-  const problems = await check(page, share);
-  await page.context().close();
+  const problems = await problemsOnPage({
+    check: (page) => check(page, share),
+    name: checkName(check),
+    open: () => openPage(browser, address, options),
+  });
   return problems.map((problem) => `${problem}, on the ${screen} in the ${theme} theme`);
 }
 
-async function firstLoadProblems(
+function firstLoadProblems(
   browser: Browser,
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
-  const page = await newPage(browser, { isPolicyOn: true });
-  const problems = await pageLoadProblems(page, address, settings);
-  await page.context().close();
-  return problems;
+  return problemsOnPage({
+    check: (page) => pageLoadProblems(page, address, settings),
+    name: `${checkName(pageLoadProblems)} on the ${PageScreen.DESKTOP}`,
+    open: () => newPage(browser, { isPolicyOn: true }),
+  });
 }
 
 function inSafari(problems: ReadonlyArray<string>): ReadonlyArray<string> {
   return problems.map((problem) => `${problem}, in Safari`);
 }
 
-async function safariLoadProblems(
-  browser: Browser,
-  address: string,
-): Promise<ReadonlyArray<string>> {
-  const page = await newPage(browser, { isPolicyOn: true, screen: PageScreen.PHONE });
-  const problems = await pageErrorProblems(page, address);
-  await page.context().close();
-  return problems;
+function safariLoadProblems(browser: Browser, address: string): Promise<ReadonlyArray<string>> {
+  return problemsOnPage({
+    check: (page) => pageErrorProblems(page, address),
+    name: `${checkName(pageErrorProblems)} on the ${PageScreen.PHONE}`,
+    open: () => newPage(browser, { isPolicyOn: true, screen: PageScreen.PHONE }),
+  });
 }
 
 async function unsteadyLoadProblems(
@@ -165,9 +166,11 @@ async function unsteadyLoadProblems(
   address: string,
   screen: PageScreen,
 ): Promise<ReadonlyArray<string>> {
-  const page = await newPage(browser, { hasReducedMotion: false, screen });
-  const problems = await steadyLoadProblems(page, address);
-  await page.context().close();
+  const problems = await problemsOnPage({
+    check: (page) => steadyLoadProblems(page, address),
+    name: checkName(steadyLoadProblems),
+    open: () => newPage(browser, { hasReducedMotion: false, screen }),
+  });
   return problems.map((problem) => `${problem}, on the ${screen}`);
 }
 
@@ -176,10 +179,7 @@ async function openPage(
   address: string,
   options: PageOptions = {},
 ): Promise<Page> {
-  const page = await newPage(browser, options);
-  await page.goto(address, { waitUntil: 'load' });
-  await settle(page);
-  return page;
+  return loadedPage(await newPage(browser, options), address);
 }
 
 function pageTasks({ chromium, safari }: PageBrowsers, address: string): ReadonlyArray<PageTask> {
@@ -213,11 +213,14 @@ function selectedChecks(pageChecksOfEngine: ReadonlyArray<PageCheck>): ReadonlyA
 async function listedPaths(browser: Browser, siteAddress: string): Promise<ReadonlyArray<string>> {
   const paths: string[] = [];
   for (const { path } of configuration().pages) {
-    const page = await openPage(browser, new URL(path, siteAddress).href);
-    if (await isListedInSearch(page)) {
-      paths.push(new URL(page.url()).pathname);
+    const listed = await openPage(browser, new URL(path, siteAddress).href);
+    const { isListed, pathname } = await readAndClose(listed, async (page) => ({
+      isListed: await isListedInSearch(page),
+      pathname: new URL(page.url()).pathname,
+    }));
+    if (isListed) {
+      paths.push(pathname);
     }
-    await page.context().close();
   }
   return paths;
 }
@@ -232,8 +235,11 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   }
   const problems: string[] = [];
   if (isSelected(searchFileProblems) && selection.pages.length === configuration().pages.length) {
-    const paths = await listedPaths(chromium, siteAddress);
-    problems.push(...(await searchFileProblems(siteAddress, paths)));
+    problems.push(
+      ...(await problemsOf(checkName(searchFileProblems), async () =>
+        searchFileProblems(siteAddress, await listedPaths(chromium, siteAddress)),
+      )),
+    );
   }
   const loads: PageResult[] = [];
   for (const settings of selection.pages) {
