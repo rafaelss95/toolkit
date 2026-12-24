@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
-import {
-  changedProperties,
-  controlMotionProblems,
-  reducedMotionProblems,
-} from '#source/pages/control-motion';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { changedProperties } from '#source/pages/control-look';
+import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
+import { FIXTURE_ADDRESS, fixturePage } from '#tests/pages/fixture-page';
 
 const BUTTON_BODY = '<main><button class="buy" type="button">Buy</button></main>';
+const CHOICE_STYLE =
+  'main { padding: 40px; } label { display: block; position: relative; width: 200px; } input { appearance: none; inset: 0; margin: 0; opacity: 0; position: absolute; } .face { border: 2px solid silver; display: block; } label:hover .face { border-color: gold; } input:active + .face { scale: 0.9; } input:checked + .face { background: pink; }';
+const CHOICES_BODY =
+  '<main><label><input checked name="size" type="radio"><span class="face">Small</span></label><label><input name="size" type="radio"><span class="face">Large</span></label></main>';
 const MOVING_STYLE =
   'main { padding: 40px; } .buy:hover { background: gold; translate: 0 -2px; } .buy:active { translate: 0 2px; }';
 const SMOOTH_STYLE = `${MOVING_STYLE} .buy { transition: background-color 0.05s, translate 0.05s; }`;
@@ -78,6 +79,68 @@ test('one control stands for every other with the same look, and a covered one i
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('a choice paints its face in a child, and each change of it needs a transition', async () => {
+  const abrupt = await fixturePage(CHOICE_STYLE, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(abrupt)).resolves.toEqual([
+    'the choice "Large" changes border-top-color at once on hover, give it a transition',
+    'the choice "Large" changes scale at once when pressed, give it a transition',
+    'the choice "Large" changes background-color, scale at once when chosen, give it a transition',
+  ]);
+  const smooth = await fixturePage(
+    `${CHOICE_STYLE} .face { transition: background-color 0.05s, border-color 0.05s, scale 0.05s; }`,
+    CHOICES_BODY,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(smooth)).resolves.toEqual([]);
+});
+
+test('a choice that ignores a press is found, and one that the browser draws is not', async () => {
+  const ignoring = await fixturePage(
+    'main { padding: 40px; } input { appearance: none; opacity: 0; position: absolute; }',
+    CHOICES_BODY,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(ignoring)).resolves.toEqual([
+    'the choice "Large" does not answer a press',
+  ]);
+  const native = await fixturePage(
+    'main { padding: 40px; }',
+    '<main><input id="terms" type="checkbox"><label for="terms">Accept</label><label>Name <input></label></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(native)).resolves.toEqual([]);
+});
+
+test('a choice that sends its form or holds a link does not leave the page', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } label { display: block; } a { transition: color 0.05s; } a:active { color: gold; }',
+    '<main><form action="/grapes"><label><input onchange="this.form.submit()" type="checkbox">Send</label><label class="terms"><input type="checkbox"><a href="/terms">Terms</a></label></form></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+  expect(page.url()).toBe(FIXTURE_ADDRESS);
+});
+
+test('a choice painted in its input or in a mark of its own is measured there', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } input { appearance: none; border: 2px solid silver; height: 20px; margin: 0; transition: border-color 0.05s; width: 20px; } input::before { background: gold; content: ""; display: block; height: 10px; transition: opacity 0.05s; } input:active { border-color: gold; } input:checked { background: pink; } input:not(:checked)::before { opacity: 0; }',
+    '<main><input id="terms" type="checkbox"><label for="terms">Accept</label></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the choice "Accept" changes background-color at once when chosen, give it a transition',
+  ]);
+});
+
+test('a text that follows the color of its choice and a part nobody sees need no transition', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } label { display: block; position: relative; transition: color 0.05s, scale 0.05s; } input { appearance: none; opacity: 0; position: absolute; } input:checked { background: gold; } label:hover { color: gold; } label:active { scale: 0.9; } .hint { opacity: 0; } label:active .hint { background: gold; } .mark { opacity: 0; transition: opacity 0.05s; } input:checked ~ .mark { background: gold; opacity: 1; }',
+    '<main><label><input type="checkbox"><span>Accept <b>all</b></span><i class="hint">Hint</i><i class="mark">Mark</i></label></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
 test('with reduced motion a control stays in place', async () => {
   const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
   await expect(reducedMotionProblems(moving)).resolves.toEqual([
@@ -88,6 +151,10 @@ test('with reduced motion a control stays in place', async () => {
     BUTTON_BODY,
   );
   await expect(reducedMotionProblems(still)).resolves.toEqual([]);
+  const choice = await fixturePage(CHOICE_STYLE, CHOICES_BODY);
+  await expect(reducedMotionProblems(choice)).resolves.toEqual([
+    'the choice "Large" moves under the pointer with reduced motion',
+  ]);
 });
 
 test('a border that follows the color of the text is not a change of its own', () => {

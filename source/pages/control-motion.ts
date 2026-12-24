@@ -1,34 +1,32 @@
 import type { Page } from '@playwright/test';
-import { settle } from '#source/pages/page-scroll';
+import type { Look } from '#source/pages/control-look';
+import type { PagePoint } from '#source/pages/page-point';
+import { controlLook, lookChanges, markControls } from '#source/pages/control-look';
+import { showAround, skipMotionAround } from '#source/pages/motion-around';
+import { reachableCenter } from '#source/pages/page-point';
+import { stayOnPage } from '#source/pages/stay-on-page';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
-const lookProperties = [
-  'background-color',
-  'border-top-color',
-  'box-shadow',
-  'color',
-  'fill',
-  'opacity',
-  'rotate',
-  'scale',
-  'stroke',
-  'text-decoration-color',
-  'transform',
-  'translate',
-] as const;
 
 export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
+  await stayOnPage(page);
   await forEachControl(page, async (control) => {
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(page, control);
     await page.mouse.down();
     const press = await changeOf(page, { ...control, look: hover.look, motions: hover.motions });
+    const changes = [
+      { abruptProperties: hover.abruptProperties, moment: 'on hover' },
+      { abruptProperties: press.abruptProperties, moment: 'when pressed' },
+    ];
+    if (control.canBeChosen) {
+      await page.mouse.up();
+      const { abruptProperties } = await changeOf(page, { ...control, ...press });
+      changes.push({ abruptProperties, moment: 'when chosen' });
+    }
     await release(page);
-    for (const [moment, { abruptProperties }] of [
-      ['on hover', hover],
-      ['when pressed', press],
-    ] as const) {
+    for (const { abruptProperties, moment } of changes) {
       if (abruptProperties.length === 0) {
         continue;
       }
@@ -36,7 +34,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
         `${control.label} changes ${abruptProperties.join(', ')} at once ${moment}, give it a transition`,
       );
     }
-    if (!press.hasChanged) {
+    if (!press.hasChanged && !control.isDrawnByBrowser) {
       problems.push(`${control.label} does not answer a press`);
     }
   });
@@ -47,45 +45,37 @@ export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<s
   const problems: string[] = [];
   await forEachControl(page, async ({ index, label, leftInPixels, topInPixels }) => {
     const element = page.locator(controlSelector(index));
-    const rest = await element.boundingBox();
+    const rest = await element.evaluate(readBoxes);
     await page.mouse.move(leftInPixels, topInPixels);
     await page.mouse.down();
-    await settle(page);
-    const pressed = await element.boundingBox();
+    await skipMotionAround(page, controlSelector(index));
+    const pressed = await element.evaluate(readBoxes);
     await release(page);
-    if (JSON.stringify(rest) !== JSON.stringify(pressed)) {
+    if (rest !== pressed) {
       problems.push(`${label} moves under the pointer with reduced motion`);
     }
   });
   return problems;
 }
 
-export function changedProperties(before: Look, after: Look): ReadonlyArray<string> {
-  const changed: string[] = [];
-  for (const [property, value] of Object.entries(after)) {
-    const followsText =
-      property !== 'color' && before[property] === before.color && value === after.color;
-    if (before[property] === value || followsText) {
-      continue;
-    }
-    changed.push(property);
-  }
-  return changed;
-}
-
 async function changeOf(page: Page, { index, look, motions }: Control): Promise<ControlChange> {
   const element = page.locator(controlSelector(index));
   const currentMotions = await element.evaluate(readMotions);
   const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
-  await settle(page);
-  const after = await element.evaluate(readLook, lookProperties);
+  await skipMotionAround(page, controlSelector(index));
+  const after = await controlLook(element);
   const transitioned = await page.evaluate(takeTransitions);
-  const changed = changedProperties(look, after);
+  const changes = lookChanges(look, after);
+  const abruptProperties = new Set<string>();
+  for (const { name, property } of hasNewMotion ? [] : changes) {
+    if (transitioned.includes(`${name}/${property}`)) {
+      continue;
+    }
+    abruptProperties.add(property);
+  }
   return {
-    abruptProperties: hasNewMotion
-      ? []
-      : changed.filter((property) => !transitioned.includes(property)),
-    hasChanged: hasNewMotion || changed.length > 0,
+    abruptProperties: [...abruptProperties],
+    hasChanged: hasNewMotion || changes.length > 0,
     look: after,
     motions: await element.evaluate(readMotions),
   };
@@ -99,75 +89,50 @@ async function forEachControl(
   page: Page,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
-  const controlCount = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
+  const controlCount = await markControls(page, CONTROL_ATTRIBUTE_NAME);
   for (let index = 0; index < controlCount; index += 1) {
     const element = page.locator(controlSelector(index));
-    await element.evaluate((control) => {
-      control.scrollIntoView({ behavior: 'instant', block: 'center' });
-    });
-    await settle(page);
-    const point = await element.evaluate(reachablePoint);
+    await showAround(page, controlSelector(index));
+    const point = await reachableCenter(element);
     if (point == null) {
       continue;
     }
     await page.evaluate(takeTransitions);
-    const look = await element.evaluate(readLook, lookProperties);
-    await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
+    await visit({
+      ...point,
+      ...(await element.evaluate(readControl)),
+      index,
+      look: await controlLook(element),
+      motions: await element.evaluate(readMotions),
+    });
   }
 }
 
-function markControls(attributeName: string): number {
-  const looks = new Set<string>();
-  const selector = 'a[href], button, summary, [role="button"], [role="tab"]';
-  for (const control of document.querySelectorAll(selector)) {
-    const look = [control.tagName, ...[...control.classList].toSorted()].join('.');
-    if (
-      looks.has(look) ||
-      !control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
-      control.matches(':disabled, [aria-disabled="true"]')
-    ) {
-      continue;
-    }
-    control.setAttribute(attributeName, String(looks.size));
-    looks.add(look);
-  }
-  document.addEventListener('transitionrun', ({ propertyName, target }) => {
-    if (target instanceof Element && target.hasAttribute(attributeName)) {
-      document.documentElement.dataset.toolkitTransitions = `${document.documentElement.dataset.toolkitTransitions ?? ''} ${propertyName}`;
-    }
-  });
-  return looks.size;
+function readBoxes(control: Element): string {
+  const parts = control.matches('label') ? [control, ...control.querySelectorAll('*')] : [control];
+  return JSON.stringify(parts.map((part) => part.getBoundingClientRect()));
 }
 
-function reachablePoint(control: Element): ControlPoint | null {
-  const { height, left, top, width } = control.getBoundingClientRect();
-  const sideCount = 2;
-  const leftInPixels = left + width / sideCount;
-  const topInPixels = top + height / sideCount;
-  const hit = document.elementFromPoint(leftInPixels, topInPixels);
-  if (hit == null || !control.contains(hit)) {
-    return null;
-  }
-  const name = (control.getAttribute('aria-label') ?? control.textContent ?? '')
+function readControl(control: Element): NamedControl {
+  const field = control instanceof HTMLLabelElement ? control.control : null;
+  const name = (control.getAttribute('aria-label') ?? control.textContent)
     .replaceAll(/\s+/gu, ' ')
     .trim();
+  const isDrawnByBrowser =
+    field != null &&
+    getComputedStyle(field).appearance !== 'none' &&
+    field.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const word = control.matches('a') ? 'link' : 'button';
   return {
-    label: `the ${control.matches('a') ? 'link' : 'button'} "${name}"`,
-    leftInPixels,
-    topInPixels,
+    canBeChosen: field != null && control.querySelector('a[href], button') == null,
+    isDrawnByBrowser,
+    label: `the ${field == null ? word : 'choice'} "${name}"`,
   };
-}
-
-function readLook(control: Element, properties: ReadonlyArray<string>): Look {
-  const style = getComputedStyle(control);
-  return Object.fromEntries(
-    properties.map((property) => [property, style.getPropertyValue(property)]),
-  );
 }
 
 function readMotions(control: Element): ReadonlyArray<string> {
   const motions: string[] = [];
-  for (const animation of control.getAnimations()) {
+  for (const animation of control.getAnimations({ subtree: control.matches('label') })) {
     if (animation instanceof CSSTransition) {
       continue;
     }
@@ -183,7 +148,6 @@ function readMotions(control: Element): ReadonlyArray<string> {
 async function release(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
-  await settle(page);
 }
 
 function takeTransitions(): ReadonlyArray<string> {
@@ -192,7 +156,7 @@ function takeTransitions(): ReadonlyArray<string> {
   return toolkitTransitions.split(' ');
 }
 
-type Control = ControlPoint & MeasuredLook;
+type Control = MeasuredLook & NamedControl & PagePoint;
 
 type ControlChange = {
   abruptProperties: ReadonlyArray<string>;
@@ -201,8 +165,6 @@ type ControlChange = {
   motions: ReadonlyArray<string>;
 };
 
-type ControlPoint = { label: string; leftInPixels: number; topInPixels: number };
-
-type Look = Readonly<Record<string, string>>;
-
 type MeasuredLook = { index: number; look: Look; motions: ReadonlyArray<string> };
+
+type NamedControl = { canBeChosen: boolean; isDrawnByBrowser: boolean; label: string };
