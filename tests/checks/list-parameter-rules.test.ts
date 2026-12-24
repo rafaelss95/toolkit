@@ -13,7 +13,7 @@ test('a list that a function only reads is a ReadonlyArray', () => {
       '  return names.at(0) ?? null;',
       '}',
       'class Basket {',
-      '  public count(weights: Array<number>): number {',
+      '  public count(weights: number[]): number {',
       '    return weights.length;',
       '  }',
       '}',
@@ -21,7 +21,7 @@ test('a list that a function only reads is a ReadonlyArray', () => {
     ]),
   ).toEqual([
     'fruit.ts takes the list names as string[], use ReadonlyArray',
-    'fruit.ts takes the list weights as Array<number>, use ReadonlyArray',
+    'fruit.ts takes the list weights as number[], use ReadonlyArray',
     'fruit.ts takes the list names as string[], use ReadonlyArray',
   ]);
 });

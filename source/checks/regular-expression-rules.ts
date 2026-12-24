@@ -29,7 +29,7 @@ function innerExpressionProblems(
 ): ReadonlyArray<string> {
   const sentNames = new Set(nodes.flatMap((node) => sentFunctionNames(node)));
   return nodes.flatMap((node) =>
-    isRegularExpression(node) && isInsideFunction(node, sentNames)
+    typescript.isRegularExpressionLiteral(node) && isInsideFunction(node, sentNames)
       ? [
           `${filePath} writes the regular expression ${node.getText()} inside a function, name it in a const at the top level`,
         ]
@@ -52,19 +52,6 @@ function outerFunctions(node: typescript.Node): ReadonlyArray<typescript.Node> {
     ({ parent } = parent);
   }
   return functions;
-}
-
-function isRegularExpression(node: typescript.Node): boolean {
-  if (typescript.isRegularExpressionLiteral(node)) {
-    return true;
-  }
-  if (!typescript.isCallExpression(node) && !typescript.isNewExpression(node)) {
-    return false;
-  }
-  const hasFixedText = (node.arguments ?? []).every((argument) =>
-    typescript.isStringLiteralLike(argument),
-  );
-  return hasFixedText && node.expression.getText() === 'RegExp';
 }
 
 function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): boolean {

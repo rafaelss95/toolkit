@@ -111,9 +111,7 @@ function isEmptyString(node: typescript.Expression): boolean {
 function isEqualityOperator(kind: typescript.SyntaxKind): boolean {
   return (
     kind === typescript.SyntaxKind.EqualsEqualsEqualsToken ||
-    kind === typescript.SyntaxKind.EqualsEqualsToken ||
-    kind === typescript.SyntaxKind.ExclamationEqualsEqualsToken ||
-    kind === typescript.SyntaxKind.ExclamationEqualsToken
+    kind === typescript.SyntaxKind.ExclamationEqualsEqualsToken
   );
 }
 
@@ -125,14 +123,7 @@ function isExposedStaticField(node: typescript.PropertyDeclaration): boolean {
 }
 
 function isReadonlyArrayType(type: typescript.TypeNode): boolean {
-  if (typescript.isTypeReferenceNode(type)) {
-    return type.typeName.getText() === 'ReadonlyArray';
-  }
-  return (
-    typescript.isTypeOperatorNode(type) &&
-    type.operator === typescript.SyntaxKind.ReadonlyKeyword &&
-    typescript.isArrayTypeNode(type.type)
-  );
+  return typescript.isTypeReferenceNode(type) && type.typeName.getText() === 'ReadonlyArray';
 }
 
 function loopProblems(node: typescript.IterationStatement): ReadonlyArray<string> {

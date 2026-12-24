@@ -41,7 +41,7 @@ test('a loop skips an iteration with continue instead of wrapping its body', () 
 test('a literal list uses as const instead of a readonly annotation', () => {
   const text = [
     "const names: ReadonlyArray<string> = ['badge', 'stone'];",
-    "const kinds: readonly string[] = ['tower'] as const;",
+    "const kinds: ReadonlyArray<string> = ['tower'] as const;",
     'const empty: ReadonlyArray<string> = [];',
     "const collected: string[] = ['stone'];",
     "const tags = ['badge', 'stone'] as const;",

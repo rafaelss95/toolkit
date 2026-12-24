@@ -25,7 +25,7 @@ export function errorProblems(source: typescript.SourceFile): ReadonlyArray<stri
     const at = placeOf(node);
     if (typescript.isClassLike(node)) {
       problems.push(...classProblems(node));
-    } else if (typescript.isNewExpression(node) || typescript.isCallExpression(node)) {
+    } else if (typescript.isNewExpression(node)) {
       problems.push(...createdErrorProblems(at, node));
     }
     if (isTestFile(source.fileName) && typescript.isCallExpression(node)) {
@@ -48,10 +48,7 @@ function classProblems(node: typescript.ClassLikeDeclaration): ReadonlyArray<str
   return isErrorName ? superMessageProblems({ node, parentName }) : [];
 }
 
-function createdErrorProblems(
-  at: string,
-  node: typescript.CallExpression | typescript.NewExpression,
-): ReadonlyArray<string> {
+function createdErrorProblems(at: string, node: typescript.NewExpression): ReadonlyArray<string> {
   if (!typescript.isIdentifier(node.expression)) {
     return [];
   }

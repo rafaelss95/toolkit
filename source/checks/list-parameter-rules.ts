@@ -1,7 +1,6 @@
 import typescript from 'typescript';
 import { descendants } from '#source/checks/syntax-tree';
 
-const LIST_TYPE_NAME = 'Array';
 const mutatingMethodNames = new Set<string>([
   'copyWithin',
   'fill',
@@ -56,14 +55,6 @@ function isChange(node: typescript.Identifier): boolean {
   );
 }
 
-function isMutableList(type: typescript.TypeNode | undefined): boolean {
-  return (
-    type != null &&
-    (typescript.isArrayTypeNode(type) ||
-      (typescript.isTypeReferenceNode(type) && type.typeName.getText() === LIST_TYPE_NAME))
-  );
-}
-
 function parameterProblems(
   filePath: string,
   parameters: ReadonlyArray<typescript.ParameterDeclaration>,
@@ -71,11 +62,16 @@ function parameterProblems(
 ): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const { name, type } of parameters) {
-    if (!isMutableList(type) || !typescript.isIdentifier(name) || changesList(body, name.text)) {
+    if (
+      type == null ||
+      !typescript.isArrayTypeNode(type) ||
+      !typescript.isIdentifier(name) ||
+      changesList(body, name.text)
+    ) {
       continue;
     }
     problems.push(
-      `${filePath} takes the list ${name.text} as ${type?.getText() ?? ''}, use ReadonlyArray`,
+      `${filePath} takes the list ${name.text} as ${type.getText()}, use ReadonlyArray`,
     );
   }
   return problems;

@@ -13,16 +13,6 @@ import { isRecord } from '#source/json-values';
 
 const LINT_EXCEPTIONS_PATH = 'docs/lint-exceptions.md';
 const OXLINT_CONFIGURATION_PATH = '.oxlintrc.json';
-const allowedMagicNumberIgnoreOptions = new Set<string>([
-  'ignore',
-  'ignoreArrayIndexes',
-  'ignoreClassFieldInitialValues',
-  'ignoreDefaultValues',
-  'ignoreEnums',
-  'ignoreNumericLiteralTypes',
-  'ignoreReadonlyClassProperties',
-  'ignoreTypeIndexes',
-]);
 const EXCEPTION_ROW_PATTERN = /^\|\s*`([^`]+)`\s*\|\s*([^|]*?)\s*\|\s*$/u;
 const ignoredMagicNumbers = [-1, 0, 1] as const;
 const recommendedCategories = ['correctness', 'pedantic', 'perf', 'style', 'suspicious'] as const;
@@ -160,11 +150,7 @@ function magicNumberProblems(rule: unknown): ReadonlyArray<string> {
     );
   }
   for (const [option, value] of Object.entries(options)) {
-    if (
-      !option.startsWith('ignore') ||
-      allowedMagicNumberIgnoreOptions.has(option) ||
-      value !== true
-    ) {
+    if (!option.startsWith('ignore') || requiredMagicNumberOptions.has(option) || value !== true) {
       continue;
     }
     problems.push(`no-magic-numbers enables ${option}`);
