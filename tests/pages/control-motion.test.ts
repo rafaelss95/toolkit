@@ -30,13 +30,11 @@ test('the shares of a page check each of its controls once', async () => {
     `${BUTTON_BODY}<a href="/">Home</a><a class="help" href="/help">Help</a>`,
     { hasReducedMotion: false },
   );
-  await expect(controlMotionProblems(page, { count: 2, index: 0 })).resolves.toEqual([
-    'the button "Buy" does not answer a press',
-    'the link "Help" does not answer a press',
-  ]);
-  await expect(controlMotionProblems(page, { count: 2, index: 1 })).resolves.toEqual([
-    'the link "Home" does not answer a press',
-  ]);
+  const problems = await controlMotionProblems(page);
+  const first = await controlMotionProblems(page, { count: 2, index: 0 });
+  const second = await controlMotionProblems(page, { count: 2, index: 1 });
+  expect([first.length, second.length]).not.toContain(0);
+  expect([first, second].flat().toSorted()).toEqual(problems.toSorted());
 });
 
 test('a control that ignores a press is found, and one that moves by script is not', async () => {

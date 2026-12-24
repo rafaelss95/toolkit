@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
@@ -104,8 +105,11 @@ async function forEachControl(
   share: ControlShare,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
-  const controlCount = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
-  for (let { index } = share; index < controlCount; index += share.count) {
+  const looks = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
+  for (const [index, name] of looks.entries()) {
+    if (shareOf(name, share.count) !== share.index) {
+      continue;
+    }
     const element = page.locator(controlSelector(index));
     await element.evaluate((control) => {
       control.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -121,7 +125,7 @@ async function forEachControl(
   }
 }
 
-function markControls(attributeName: string): number {
+function markControls(attributeName: string): ReadonlyArray<string> {
   const looks = new Set<string>();
   const selector = 'a[href], button, summary, [role="button"], [role="tab"]';
   for (const control of document.querySelectorAll(selector)) {
@@ -141,7 +145,7 @@ function markControls(attributeName: string): number {
       document.documentElement.dataset.toolkitTransitions = `${document.documentElement.dataset.toolkitTransitions ?? ''} ${propertyName}`;
     }
   });
-  return looks.size;
+  return [...looks];
 }
 
 function reachablePoint(control: Element): ControlPoint | null {
@@ -189,6 +193,10 @@ async function release(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
   await settle(page);
+}
+
+function shareOf(name: string, count: number): number {
+  return createHash('sha256').update(name).digest().readUInt32BE() % count;
 }
 
 function takeTransitions(): ReadonlyArray<string> {

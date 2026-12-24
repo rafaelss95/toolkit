@@ -239,18 +239,19 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   for (const settings of selection.pages) {
     const address = new URL(settings.path, siteAddress).href;
     const found = await loadProblems(chromium, address, settings);
-    loads.push({ address, found, label: pageName(settings) });
+    loads.push({ address, found, settings });
   }
-  const tasks = loads.flatMap(({ address, label }) =>
+  const tasks = loads.flatMap(({ address, settings }) =>
     pageTasks({ chromium, safari }, address).map((task) => async () => ({
       address,
       found: await task(),
-      label,
+      settings,
     })),
   );
   const results = [loads, await concurrentResults(tasks, availableParallelism())].flat();
-  for (const { address, label } of loads) {
-    const found = results.flatMap((result) => (result.address === address ? result.found : []));
+  for (const { settings } of loads) {
+    const label = pageName(settings);
+    const found = results.flatMap((result) => (result.settings === settings ? result.found : []));
     problems.push(...found.map((problem) => `${label} ${problem}`));
     process.stdout.write(`${label} checked, ${String(found.length)} problems\n`);
   }
@@ -280,7 +281,7 @@ type PageCheck = {
   shareCount?: number;
 };
 
-type PageResult = { address: string; found: ReadonlyArray<string>; label: string };
+type PageResult = { address: string; found: ReadonlyArray<string>; settings: PageSettings };
 
 type PageTask = ConcurrentTask<ReadonlyArray<string>>;
 
