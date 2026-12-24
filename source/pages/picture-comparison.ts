@@ -34,21 +34,8 @@ async function comparedPictures({
   const markedInk = { alpha: 255, blue: 90, green: 0, red: 255 } as const;
   const paleAlpha = 60;
   const visibleDifference = 8;
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  const pixelsOf = async (address: string): Promise<ImageData> => {
-    const response = await fetch(address);
-    const bitmap = await createImageBitmap(await response.blob());
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    context?.drawImage(bitmap, 0, 0);
-    return (
-      context?.getImageData(0, 0, bitmap.width, bitmap.height) ??
-      new ImageData(bitmap.width, bitmap.height)
-    );
-  };
-  const saved = await pixelsOf(savedAddress);
-  const current = await pixelsOf(currentAddress);
+  const saved = await pageTools.pixelsOf(await fetch(savedAddress));
+  const current = await pageTools.pixelsOf(await fetch(currentAddress));
   const sizes = {
     current: `${String(current.width)}x${String(current.height)}`,
     saved: `${String(saved.width)}x${String(saved.height)}`,
@@ -69,7 +56,10 @@ async function comparedPictures({
     }
     current.data[offset + channelCount - 1] = paleAlpha;
   }
-  context?.putImageData(current, 0, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = current.width;
+  canvas.height = current.height;
+  canvas.getContext('2d')?.putImageData(current, 0, 0);
   return { differenceAddress: canvas.toDataURL('image/png'), differingPixelCount, sizes };
 }
 
