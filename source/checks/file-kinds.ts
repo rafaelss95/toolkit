@@ -2,6 +2,7 @@ import { basename, extname } from 'node:path';
 import { configuration } from '#source/configuration';
 
 const abbreviationCheckedExtensions = new Set<string>(['.astro', '.css', '.js', '.ts']);
+const dataExtensions = new Set<string>(['.json', '.sql']);
 const imageExtensions = new Set<string>([
   '.avif',
   '.gif',
@@ -52,6 +53,7 @@ const typeScriptExtensions = new Set<string>(['.ts', '.tsx']);
 const workflowExtensions = new Set<string>(['.yaml', '.yml']);
 const BROWSER_TEST_PATTERN = /\.spec\.[jt]s$/u;
 const TEST_FILE_PATTERN = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]s$/u;
+const UNIT_TEST_PATTERN = /\.test\.[jt]s$/u;
 
 export function isAbbreviationCheckedFile(filePath: string): boolean {
   return abbreviationCheckedExtensions.has(extname(filePath));
@@ -75,6 +77,10 @@ export function isCopyFile(filePath: string): boolean {
 
 export function isCssFile(filePath: string): boolean {
   return extname(filePath) === '.css';
+}
+
+export function isDataFile(filePath: string): boolean {
+  return dataExtensions.has(extname(filePath));
 }
 
 export function isHtmlFile(filePath: string): boolean {
@@ -147,6 +153,10 @@ export function isTsxFile(filePath: string): boolean {
 
 export function isTypeScriptSourceFile(filePath: string): boolean {
   return typeScriptExtensions.has(extname(filePath));
+}
+
+export function isUnitTestFile(filePath: string): boolean {
+  return UNIT_TEST_PATTERN.test(filePath);
 }
 
 export function isWorkflowFile(filePath: string): boolean {

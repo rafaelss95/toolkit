@@ -3,10 +3,10 @@ import { comparatorProblems } from '#source/checks/comparator-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return comparatorProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return comparatorProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
-test('a comparator declared as its own function takes one and other', () => {
+test('a comparator takes one and other', () => {
   expect(
     problemsOf([
       'function bySize(left: number, right: number): number { return left - right; }',
@@ -14,11 +14,13 @@ test('a comparator declared as its own function takes one and other', () => {
       'function compareFruits(apple: string, pear: string): number { return 0; }',
       'sizes.toSorted(bySize);',
       'names.sort(byName);',
+      'sizes.sort((left, right) => left - right);',
     ]),
   ).toEqual([
     'fruit.ts names the parameters of bySize left and right instead of one and other',
     'fruit.ts names the parameters of byName first and second instead of one and other',
     'fruit.ts names the parameters of compareFruits apple and pear instead of one and other',
+    'fruit.ts names the parameters of the comparator left and right instead of one and other',
   ]);
 });
 

@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { enlargeLetters } from '#source/pages/letter-size';
 import { settle } from '#source/pages/page-scroll';
 
-const TOLERANCE_IN_PIXELS = 1;
 const letterSizes = [
   { name: 'normal letters', ratio: 1 },
   { name: 'letters 1.3 times as large', ratio: 1.3 },
@@ -17,29 +16,60 @@ export async function textFitProblems(page: Page): Promise<ReadonlyArray<string>
       await page.reload();
       await enlargeLetters(page, ratio);
       await settle(page);
-      await page.evaluate(markEdgeBoxes);
-      for (const text of await page.evaluate(textsOutOfTheirBox, TOLERANCE_IN_PIXELS)) {
-        problems.push(`"${text}" leaves its box with ${name} at ${String(width)} pixels`);
-      }
+      problems.push(...(await fitProblems(page, 'body', `${name} at ${String(width)} pixels`)));
     }
   }
   return problems;
 }
 
-function markEdgeBoxes(): void {
-  for (const box of document.querySelectorAll<HTMLElement>('body *')) {
+export async function dialogTextFitProblems(
+  page: Page,
+  dialog: string,
+): Promise<ReadonlyArray<string>> {
+  const problems: string[] = [];
+  const [{ width: smallestWidth }] = screens;
+  const viewport = page.viewportSize();
+  for (const { name, ratio } of letterSizes) {
+    await page.setViewportSize({ height: 740, width: smallestWidth });
+    await enlargeLetters(page, ratio);
+    for (const { width } of screens) {
+      await page.setViewportSize({ height: 740, width });
+      await settle(page);
+      problems.push(...(await fitProblems(page, dialog, `${name} at ${String(width)} pixels`)));
+    }
+  }
+  if (viewport != null) {
+    await page.setViewportSize(viewport);
+  }
+  return problems;
+}
+
+async function fitProblems(
+  page: Page,
+  container: string,
+  place: string,
+): Promise<ReadonlyArray<string>> {
+  await page.evaluate(markEdgeBoxes, container);
+  const texts = await page.evaluate(textsOutOfTheirBox, { container, toleranceInPixels: 1 });
+  return texts.map((text) => `"${text}" leaves its box with ${place}`);
+}
+
+function markEdgeBoxes(container: string): void {
+  for (const box of document.querySelectorAll(`${container}, ${container} *`)) {
     const { backgroundColor, backgroundImage, display, overflowX } = getComputedStyle(box);
     const hasEdge =
       overflowX !== 'visible' ||
       backgroundImage !== 'none' ||
       !/(?:, | \/ )0\)$/u.test(backgroundColor);
-    if (hasEdge && display !== 'inline') {
-      box.dataset.toolkitEdge = '';
-    }
+    box.toggleAttribute('data-toolkit-edge', hasEdge && display !== 'inline');
   }
 }
 
-function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
+function textsOutOfTheirBox({ container, toleranceInPixels }: TextSearch): ReadonlyArray<string> {
+  const root = document.querySelector<HTMLElement>(container);
+  if (root == null) {
+    return [];
+  }
   const halfRatio = 0.5;
   const isOutside = (range: Range, box: HTMLElement): boolean => {
     const letters = range.getBoundingClientRect();
@@ -57,13 +87,13 @@ function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
     return isCut || isWider;
   };
   const texts: string[] = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
     const { currentNode: node } = walker;
-    const text = node.textContent?.trim() ?? '';
+    const text = (node.textContent ?? '').trim();
     const range = document.createRange();
     range.selectNodeContents(node);
-    const box = node.parentElement?.closest<HTMLElement>('[data-toolkit-edge]') ?? document.body;
+    const box = node.parentElement?.closest<HTMLElement>('[data-toolkit-edge]') ?? root;
     if (
       text.length === 0 ||
       range.getBoundingClientRect().width === 0 ||
@@ -77,3 +107,5 @@ function textsOutOfTheirBox(toleranceInPixels: number): ReadonlyArray<string> {
   }
   return texts;
 }
+
+type TextSearch = { container: string; toleranceInPixels: number };

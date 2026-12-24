@@ -11,11 +11,11 @@ const PNPM_LOCK_FILE_NAME = 'pnpm-lock.yaml';
 
 export function installPackages(root: string): void {
   const program = packageManagerOf(root);
-  runCommand({ parameters: installParameters[program], program, root });
+  runCommand(root, program, installParameters[program]);
 }
 
 export function runPackageScript(root: string, script: string): void {
-  runCommand({ parameters: ['run', script], program: packageManagerOf(root), root });
+  runCommand(root, packageManagerOf(root), ['run', script]);
 }
 
 export function scriptProblems(root: string, script: string): ReadonlyArray<string> {

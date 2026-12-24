@@ -1,8 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
 import { expect, test } from 'vitest';
 import { hashImports, importedFiles, packageImportAliases } from '#source/import-graph';
+import { writeTree } from '#tests/temporary-files';
 
 test('hash imports are found in static, side effect, and dynamic imports', () => {
   const text = [
@@ -22,8 +20,7 @@ test('the longest alias wins', () => {
 });
 
 test('the files a page imports are followed through layouts and components', () => {
-  const root = mkdtempSync(join(tmpdir(), 'import-graph-'));
-  const files = {
+  const root = writeTree({
     'package.json': JSON.stringify({
       imports: {
         '#layouts/*': './src/layouts/*',
@@ -45,13 +42,8 @@ test('the files a page imports are followed through layouts and components', () 
     ].join('\n'),
     'src/sections/CanvasPanel.astro': '<canvas></canvas>\n',
     'src/sections/Order.astro': '<p></p>\n',
-  };
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
-  }
+  });
   const imported = importedFiles(root, ['src/pages/maps.astro']);
-  rmSync(root, { force: true, recursive: true });
   expect(imported).toContain('src/layouts/PageLayout.astro');
   expect(imported).toContain('src/sections/CanvasPanel.astro');
   expect(imported).toContain('source/copy.ts');

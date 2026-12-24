@@ -41,16 +41,16 @@ test('visitor copy keys are English camelCase, referenced, and free of icons', (
 });
 
 test('copy text is not concatenated or interpolated', () => {
-  const plus = ['show(copy.text.grapeHeading + ', "'!' + name);"].join('');
-  const template = ['show(`', '$', '{copy.text.grapeHeading} now`);'].join('');
+  const plus = "show(copy.text.grapeHeading + '!' + name);";
+  const template = `show(\`\${copy.text.grapeHeading} now\`);`;
   const astro = [
     '---',
-    `const heading = ${['copy.text.grapeHeading + ', "'!'"].join('')};`,
+    "const heading = copy.text.grapeHeading + '!';",
     '---',
-    `<h2 title={${['`', '$', '{copy.text.grapeHeading}`'].join('')}}>{heading}</h2>`,
-    `<p>{${['copy.text.grapeHeading + ', 'name'].join('')}}</p>`,
+    `<h2 title={\`\${copy.text.grapeHeading}\`}>{heading}</h2>`,
+    '<p>{copy.text.grapeHeading + name}</p>',
     '<p>{copy.text.grapeHeading}</p>',
-    `<script>show(${['copy.text.grapeHeading + ', 'name'].join('')});</script>`,
+    '<script>show(copy.text.grapeHeading + name);</script>',
     '',
   ].join('\n');
   const sourceTexts = [
@@ -83,7 +83,7 @@ test('brochure copy keys count as copy and are checked the same way', () => {
     '} as const;',
     '',
   ].join('\n');
-  const template = ['show(`', '$', '{brochureCopy.text.coverTitle} now`);'].join('');
+  const template = `show(\`\${brochureCopy.text.coverTitle} now\`);`;
   const sourceTexts = [
     file('source/copy.ts', brochureCopyText),
     file('brochure/build/cover.ts', `show(brochureCopy.text.coverTitleLine);\n${template}\n`),

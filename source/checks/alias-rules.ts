@@ -1,88 +1,38 @@
 import typescript from 'typescript';
+import {
+  descendants,
+  isConst,
+  isNamedVariable,
+  isTopLevelVariable,
+  placeOf,
+} from '#source/checks/syntax-tree';
 
-export function aliasProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
-  const moduleNames = moduleConstantNames(source);
+export function aliasProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  const nodes = descendants(source);
+  const moduleNames = new Set(nodes.flatMap((node) => moduleConstantName(node) ?? []));
   const problems: string[] = [];
-  const visit = (node: typescript.Node): void => {
-    const renamed = renamedConstant(node, moduleNames);
-    if (renamed != null) {
-      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-      problems.push(
-        `${filePath}:${String(line + 1)} renames ${renamed.original} to ${renamed.name}, use ${renamed.original} directly`,
-      );
+  for (const node of nodes) {
+    if (!isNamedVariable(node) || !isConst(node) || node.initializer == null) {
+      continue;
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+    const { initializer, name } = node;
+    if (!typescript.isIdentifier(initializer) || !moduleNames.has(initializer.text)) {
+      continue;
+    }
+    problems.push(
+      `${placeOf(node)} renames ${initializer.text} to ${name.text}, use ${initializer.text} directly`,
+    );
+  }
   return problems;
 }
 
-function renamedConstant(
-  node: typescript.Node,
-  moduleNames: ReadonlySet<string>,
-): RenamedConstant | null {
+function moduleConstantName(node: typescript.Node): string | null {
   if (
-    !typescript.isVariableDeclaration(node) ||
-    !typescript.isIdentifier(node.name) ||
-    !isConstDeclaration(node)
+    typescript.isImportClause(node) ||
+    typescript.isImportSpecifier(node) ||
+    typescript.isNamespaceImport(node)
   ) {
-    return null;
+    return node.name?.text ?? null;
   }
-  const { initializer } = node;
-  if (initializer == null || !typescript.isIdentifier(initializer)) {
-    return null;
-  }
-  return moduleNames.has(initializer.text)
-    ? { name: node.name.text, original: initializer.text }
-    : null;
+  return isNamedVariable(node) && isConst(node) && isTopLevelVariable(node) ? node.name.text : null;
 }
-
-function importedNames(statement: typescript.ImportDeclaration): ReadonlyArray<string> {
-  const clause = statement.importClause;
-  if (clause == null) {
-    return [];
-  }
-  const names = clause.name == null ? [] : [clause.name.text];
-  const bindings = clause.namedBindings;
-  if (bindings == null) {
-    return names;
-  }
-  if (typescript.isNamespaceImport(bindings)) {
-    return [names, [bindings.name.text]].flat();
-  }
-  return [names, bindings.elements.map((element) => element.name.text)].flat();
-}
-
-function isConstDeclaration(node: typescript.VariableDeclaration): boolean {
-  return (node.parent.flags & typescript.NodeFlags.Const) !== 0;
-}
-
-function moduleConstantNames(source: typescript.SourceFile): ReadonlySet<string> {
-  const names = new Set<string>();
-  for (const statement of source.statements) {
-    if (typescript.isImportDeclaration(statement)) {
-      for (const name of importedNames(statement)) {
-        names.add(name);
-      }
-      continue;
-    }
-    if (
-      !typescript.isVariableStatement(statement) ||
-      (statement.declarationList.flags & typescript.NodeFlags.Const) === 0
-    ) {
-      continue;
-    }
-    for (const declaration of statement.declarationList.declarations) {
-      if (!typescript.isIdentifier(declaration.name)) {
-        continue;
-      }
-      names.add(declaration.name.text);
-    }
-  }
-  return names;
-}
-
-type RenamedConstant = { name: string; original: string };

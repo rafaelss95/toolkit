@@ -4,25 +4,21 @@ import { BOT_NAME, bringMainIn, commitChanges, lastAuthor } from '#source/branch
 import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 import { installPackages, runPackageScript } from '#source/package-scripts';
+import { hasSavedScreenshots, SCREENSHOT_FOLDER } from '#source/screenshot-report';
 import { runCommand } from '#source/shell';
 
 const PLAYWRIGHT_PATH = 'node_modules/.bin/playwright';
-const SCREENSHOT_FOLDER = 'tests/screenshots';
 const TOOLKIT_PATH = 'node_modules/.bin/toolkit';
 const { BRANCH: branch = '', GITHUB_EVENT_NAME: eventName = '' } = process.env;
 const BRANCH_REF = `origin/${branch}`;
 const ROOT = process.cwd();
 
 function runTool(program: string, parameters: ReadonlyArray<string>): void {
-  runCommand({ parameters, program: join(ROOT, program), root: ROOT });
+  runCommand(ROOT, join(ROOT, program), parameters);
 }
 
 function updateBranch(): void {
-  runCommand({
-    parameters: ['switch', '--discard-changes', '--force-create', branch, BRANCH_REF],
-    program: 'git',
-    root: ROOT,
-  });
+  runCommand(ROOT, 'git', ['switch', '--discard-changes', '--force-create', branch, BRANCH_REF]);
   bringMainIn(ROOT);
   installPackages(ROOT);
   if (existsSync(join(ROOT, PLAYWRIGHT_PATH))) {
@@ -32,7 +28,7 @@ function updateBranch(): void {
     runTool(TOOLKIT_PATH, ['generated']);
     commitChanges(ROOT, '.', 'build: make the generated files again');
   }
-  if (existsSync(join(ROOT, SCREENSHOT_FOLDER))) {
+  if (hasSavedScreenshots(ROOT)) {
     runPackageScript(ROOT, 'build');
     runTool(TOOLKIT_PATH, ['screenshots', '--update']);
     commitChanges(ROOT, SCREENSHOT_FOLDER, 'test: update the screenshots');

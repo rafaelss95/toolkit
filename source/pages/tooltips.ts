@@ -37,7 +37,7 @@ function buttonsWithoutTooltip(): ReadonlyArray<string> {
     return false;
   };
   const isLoneIcon = (button: Element): boolean =>
-    button.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    pageTools.isVisible(button) &&
     !hasText(button) &&
     (button.matches('svg') || button.querySelector('img, svg') != null);
   const hasTooltip = (button: Element): boolean =>

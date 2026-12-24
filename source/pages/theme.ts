@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { PageTheme } from '#source/pages/page-browser';
 import { settle } from '#source/pages/page-scroll';
 
-const TOGGLE_SELECTOR = '[data-part="theme-toggle"]';
+export const TOGGLE_SELECTOR = '[data-part="theme-toggle"]';
 const oppositeThemes = {
   [PageTheme.DARK]: PageTheme.LIGHT,
   [PageTheme.LIGHT]: PageTheme.DARK,

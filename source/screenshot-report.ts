@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 const PICTURE_EXTENSION_PATTERN = /\.png$/u;
 
 export enum ScreenshotStatus {
@@ -8,7 +11,11 @@ export enum ScreenshotStatus {
 
 export const SAME_LOOK_TEXT = 'No section changes its look.';
 const PICTURE_WIDTH_IN_PIXELS = 360;
-const SCREENSHOT_FOLDER = 'tests/screenshots/';
+export const SCREENSHOT_FOLDER = 'tests/screenshots';
+
+export function hasSavedScreenshots(root: string): boolean {
+  return existsSync(join(root, SCREENSHOT_FOLDER));
+}
 
 export function screenshotReport(report: ScreenshotReport): string | null {
   const { afterRef, beforeRef, changes, repository } = report;
@@ -17,7 +24,7 @@ export function screenshotReport(report: ScreenshotReport): string | null {
   }
   const rows = changes.map(({ path, status }) => {
     const name = path
-      .replace(SCREENSHOT_FOLDER, '')
+      .replace(`${SCREENSHOT_FOLDER}/`, '')
       .replace(PICTURE_EXTENSION_PATTERN, '')
       .replace('/', ', ');
     const before = picture(`${name}, before`, `${repository}/${beforeRef}/${path}`);

@@ -1,13 +1,9 @@
 import { reportProblems } from '#source/checks/report';
 import { configuration, lockedSecretProblems } from '#source/configuration';
 import { launchBrowser } from '#source/pages/page-browser';
-import {
-  hasSavedScreenshots,
-  SCREENSHOT_FOLDER,
-  screenshotProblems,
-  updateScreenshots,
-} from '#source/pages/screenshots';
+import { screenshotProblems, updateScreenshots } from '#source/pages/screenshots';
 import { startPreviewServer } from '#source/preview-server';
+import { hasSavedScreenshots, SCREENSHOT_FOLDER } from '#source/screenshot-report';
 
 const PICTURE_PLATFORM = 'linux';
 const PREVIEW_PORT_NUMBER = 4331;

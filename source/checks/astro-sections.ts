@@ -1,7 +1,5 @@
 import typescript from 'typescript';
 
-const WHOLE_SCRIPT_PATTERN = /<script\b[^>]*>[\s\S]*?<\/script>/giu;
-const WHOLE_STYLE_PATTERN = /<style\b[^>]*>[\s\S]*?<\/style>/giu;
 const FRONTMATTER_CLOSING_FENCE = '\n---';
 const FRONTMATTER_FENCE = '---';
 const SCRIPT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script>/giu;
@@ -21,10 +19,6 @@ export function frontmatterSection(text: string): ScriptSection | null {
     start: FRONTMATTER_FENCE.length,
     text: text.slice(FRONTMATTER_FENCE.length, end),
   };
-}
-
-export function hasUnclosedFrontmatter(text: string): boolean {
-  return text.startsWith(FRONTMATTER_FENCE) && frontmatterSection(text) == null;
 }
 
 export function scriptSections(text: string): ReadonlyArray<ScriptSection> {
@@ -63,7 +57,13 @@ export function templateText(text: string): string | null {
 }
 
 export function withoutEmbeddedBlocks(text: string): string {
-  return text.replaceAll(WHOLE_SCRIPT_PATTERN, '').replaceAll(WHOLE_STYLE_PATTERN, '');
+  return text.replaceAll(SCRIPT_PATTERN, '').replaceAll(STYLE_PATTERN, '');
+}
+
+export function withStyles(text: string, change: (style: string) => string): string {
+  return text.replaceAll(STYLE_PATTERN, (whole: string, body: string) =>
+    whole.replace(body, () => change(body)),
+  );
 }
 
 export type ScriptSection = {

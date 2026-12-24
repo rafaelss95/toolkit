@@ -1,21 +1,18 @@
 import { expect, test } from 'vitest';
 import { markupProblems } from '#source/checks/markup-rules';
 
-const COMMENT_OPENING = ['<', '!--'].join('');
-const INTERPOLATION = ['$', '{label}'].join('');
-
 test('markup has no comment, inline style, literal copy, or blank line', () => {
   const text = [
     '---',
     'const label = copy.text.label;',
     '---',
-    `${COMMENT_OPENING} note -->`,
+    '<!-- note -->',
     '<section class="hero" style="color: red">',
     '  Welcome aboard',
     '',
     "  <img alt='Sand' src='/sand.png'>",
     "  <p title={label}>{'Hello there'}</p>",
-    `  <p aria-label={\`Grape ${INTERPOLATION}\`}>{label}</p>`,
+    `  <p aria-label={\`Grape \${label}\`}>{label}</p>`,
     "  <p data-label='Kept'>{label}</p>",
     '  <style>',
     '',

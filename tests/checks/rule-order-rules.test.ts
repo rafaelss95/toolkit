@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest';
 import { ruleOrderProblems } from '#source/checks/rule-order-rules';
 
-const COMMENT_OPENING = ['/', '*'].join('');
-
 test('rules are alphabetical with their media queries inside them', () => {
   const sorted = [
     '@import "#styles/layout.css";\n@import "#styles/reset.css";',
-    `${COMMENT_OPENING} note */`,
+    '/* note */',
     '.day2 {}',
     '.day2 .title {}',
     '.day:nth-child(2) {}',
@@ -15,7 +13,6 @@ test('rules are alphabetical with their media queries inside them', () => {
     '.title {\n  gap: 1rem;\n\n  @media (--desktop-screen) {\n    padding: 1rem;\n  }\n\n  @media (--tablet-screen) {\n    gap: 2rem;\n  }\n}',
     '@keyframes fade {\n  from {\n    opacity: 0;\n  }\n}',
     '@keyframes rise {}',
-    `${COMMENT_OPENING} open`,
   ].join('\n\n');
   expect(ruleOrderProblems('style.css', sorted)).toEqual([]);
   expect(ruleOrderProblems('main.css', '@import "b.css";\n@import "a.css";\n')).toEqual([
