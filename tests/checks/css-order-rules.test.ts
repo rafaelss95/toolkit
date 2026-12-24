@@ -5,8 +5,6 @@ import {
   sortStyleOrder,
 } from '#source/checks/css-order-rules';
 
-const COMMENT_OPENING = ['/', '*'].join('');
-
 test('custom properties are alphabetical', () => {
   const sorted = ':root {\n  --color-gold: gold;\n  --color-red: red;\n}\n';
   expect(customPropertyOrderProblems('style.css', sorted)).toEqual([]);
@@ -39,9 +37,9 @@ test('properties are alphabetical only where the cascade stays the same', () => 
   expect(sortStyleOrder(repeated)).toBe(
     '.card {\n  color: var(--a);\n  width: 1rem;\n  width: 2rem;\n}\n',
   );
-  const nested = `@media print {\n  .card {\n    top: 0;\n    left: 0;\n  }\n}\n${COMMENT_OPENING} end */\n`;
+  const nested = '@media print {\n  .card {\n    top: 0;\n    left: 0;\n  }\n}\n/* end */\n';
   expect(sortStyleOrder(nested)).toBe(
-    `@media print {\n  .card {\n    left: 0;\n    top: 0;\n  }\n}\n${COMMENT_OPENING} end */\n`,
+    '@media print {\n  .card {\n    left: 0;\n    top: 0;\n  }\n}\n/* end */\n',
   );
   expect(sortStyleOrder(".card { content: 'b;a'; color: var(--x); }")).toBe(
     ".card { color: var(--x); content: 'b;a'; }",

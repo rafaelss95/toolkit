@@ -1,4 +1,4 @@
-import { isAstroFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
+import { relativePath } from '#source/checks/file-kinds';
 import { scriptTexts } from '#source/checks/syntax-tree';
 
 const CLASS_TOKEN_PATTERN = /(?:^|[\s()+,>\]~])[\w-]*\.[A-Za-z]/u;
@@ -15,10 +15,7 @@ export function scriptElementProblems(
   filePath: string,
   text: string,
 ): ReadonlyArray<string> {
-  if (
-    !relativePath(root, filePath).startsWith(PAGE_FOLDER) ||
-    (!isAstroFile(filePath) && !isScriptFile(filePath))
-  ) {
+  if (!relativePath(root, filePath).startsWith(PAGE_FOLDER)) {
     return [];
   }
   const script = scriptTexts(filePath, text)

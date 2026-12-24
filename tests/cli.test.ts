@@ -10,6 +10,13 @@ import { writeTree } from '#tests/temporary-files';
 const BLOCKED_NETWORK = "globalThis.fetch = () => Promise.reject(new Error('no network'));\n";
 const BROKEN_MODULE = "throw new Error('loaded the module of the project');\n";
 const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+const FAKE_ASTRO = [
+  "import { writeFileSync } from 'node:fs';",
+  "const isSync = process.argv.includes('sync');",
+  "if (isSync) writeFileSync('types.d.ts', 'declare const grape: string;');",
+  'process.exitCode = isSync || process.argv.includes("--noSync") ? 0 : 1;',
+  '',
+].join('\n');
 const LINT_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*import\(extensions\)/gmu;
 const TYPE_PROBLEM_PATTERN = /^(\S+?)\((\d+),\d+\): error TS5097/gmu;
 
@@ -47,6 +54,19 @@ test('a project with the same import names never replaces the modules of the too
     });
     expect([stderr, stdout].join('')).not.toContain('loaded the module of the project');
   }
+});
+
+test('the format check reports a blank line that the formatter removes', () => {
+  const root = writeTree({
+    'basket.ts': 'export function basket(): number {\n  const count = 1;\n\n  return count;\n}\n',
+    'package.json': '{ "name": "grapes" }\n',
+  });
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'format', '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  expect(status).toBe(1);
+  expect(stdout).toContain('basket.ts has a blank line that the formatter removes');
 });
 
 test('the commands of the small CI jobs run before any package is installed', () => {
@@ -151,6 +171,21 @@ test('the lint finds the extension of a TypeScript file in an import, and no oth
     'src/basket.ts:4',
     'src/basket.ts:5',
   ]);
+});
+
+test('the types of Astro are written before anything reads them', () => {
+  const root = writeTree({
+    'node_modules/@astrojs/check/package.json': '{}\n',
+    'node_modules/astro/bin/astro.mjs': FAKE_ASTRO,
+    'package.json': '{ "name": "grapes" }\n',
+    'source/basket.ts': 'export const BASKET = grape;\n',
+    'tsconfig.json': '{ "compilerOptions": { "noEmit": true, "types": [] } }\n',
+  });
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'types'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  expect(`${String(status)}${stdout}`).toBe('0');
 });
 
 test('the compiler finds it in a dynamic import, also over a configuration that allows it', () => {

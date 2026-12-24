@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import { isBrowserStorageFile, relativePath } from '#source/checks/file-kinds';
-import { scriptTexts, parsedSource } from '#source/checks/syntax-tree';
+import { descendants, parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const SITE_FOLDER = 'src/';
@@ -16,15 +16,10 @@ export function browserStorageProblems(
     return [];
   }
   return scriptTexts(path, text).some((script) =>
-    isStorageRead(parsedSource(path, script.text, script.kind)),
+    descendants(parsedSource(path, script.text, script.kind)).some(
+      (node) => typescript.isIdentifier(node) && node.text === STORAGE_NAME,
+    ),
   )
     ? [`${path} uses ${STORAGE_NAME}, go through ${configuration().browserStorageFile}`]
     : [];
-}
-
-function isStorageRead(node: typescript.Node): boolean {
-  if (typescript.isIdentifier(node) && node.text === STORAGE_NAME) {
-    return true;
-  }
-  return typescript.forEachChild(node, isStorageRead) ?? false;
 }

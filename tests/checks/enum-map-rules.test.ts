@@ -3,7 +3,7 @@ import { enumMapProblems } from '#source/checks/enum-map-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return enumMapProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return enumMapProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('a map of an enum fails the type check when a member is missing', () => {

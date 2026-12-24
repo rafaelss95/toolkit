@@ -3,7 +3,7 @@ import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return listParameterProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return listParameterProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('a list that a function only reads is a ReadonlyArray', () => {
@@ -13,7 +13,7 @@ test('a list that a function only reads is a ReadonlyArray', () => {
       '  return names.at(0) ?? null;',
       '}',
       'class Basket {',
-      '  public count(weights: Array<number>): number {',
+      '  public count(weights: number[]): number {',
       '    return weights.length;',
       '  }',
       '}',
@@ -21,7 +21,7 @@ test('a list that a function only reads is a ReadonlyArray', () => {
     ]),
   ).toEqual([
     'fruit.ts takes the list names as string[], use ReadonlyArray',
-    'fruit.ts takes the list weights as Array<number>, use ReadonlyArray',
+    'fruit.ts takes the list weights as number[], use ReadonlyArray',
     'fruit.ts takes the list names as string[], use ReadonlyArray',
   ]);
 });

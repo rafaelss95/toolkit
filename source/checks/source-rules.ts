@@ -3,13 +3,7 @@ import type { SourceText } from '#source/checks/files';
 import { abbreviationProblems } from '#source/checks/abbreviation-rules';
 import { aliasProblems } from '#source/checks/alias-rules';
 import { styleSections } from '#source/checks/astro-sections';
-import {
-  blankLineAfterImportProblems,
-  blankLineBetweenMemberProblems,
-  blankLineInsideFunctionProblems,
-  constGapProblems,
-  formatterBlankLineProblems,
-} from '#source/checks/blank-line-rules';
+import { blankLineBetweenMemberProblems } from '#source/checks/blank-line-rules';
 import { booleanPrefixProblems } from '#source/checks/boolean-prefix-rules';
 import { breakpointFileProblems } from '#source/checks/breakpoint-rules';
 import { browserStorageProblems } from '#source/checks/browser-storage-rules';
@@ -43,7 +37,7 @@ import {
 import { filenameProblems } from '#source/checks/filename-rules';
 import { readSourceTexts } from '#source/checks/files';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
-import { formatterOptionProblems } from '#source/checks/formatter-rules';
+import { formatterOptionProblems, formatterScriptProblems } from '#source/checks/formatter-rules';
 import { functionStyleProblems } from '#source/checks/function-style-rules';
 import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
 import { hexColorProblems } from '#source/checks/hex-color-rules';
@@ -122,19 +116,15 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
   return [
     isModuleImportFile(filePath) ? relativeImportProblems(filePath, text) : [],
     abbreviationProblems(filePath, text),
-    blankLineAfterImportProblems(filePath, text),
-    blankLineBetweenMemberProblems(filePath, text),
-    blankLineInsideFunctionProblems(filePath, text),
-    formatterBlankLineProblems(filePath, text),
     formatterCssProblems(filePath, text),
     formatterOptionProblems(filePath, text),
+    formatterScriptProblems(filePath, text),
     browserStorageProblems(root, filePath, text),
     browserTestProblems(filePath, text),
     buttonOrderProblems(filePath, text),
     classProblems(filePath, text),
     componentDialogProblems(filePath, text),
     componentPropProblems(filePath, text),
-    constGapProblems(filePath, text),
     fileExtensionProblems(filePath, text),
     flakyTestProblems(filePath, text),
     hrefProblems(filePath, text),
@@ -164,25 +154,26 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
 function scriptProblems(filePath: string, { kind, text }: ScriptSection): ReadonlyArray<string> {
   const source = parsedSource(filePath, text, kind);
   return [
-    aliasProblems(filePath, source),
-    booleanPrefixProblems(filePath, source),
-    comparatorProblems(filePath, source),
-    conditionProblems(filePath, source),
-    controlFlowProblems(filePath, source),
-    copyNumberProblems(filePath, source),
-    conventionProblems(filePath, source),
-    emptyResultProblems(filePath, source),
-    enumMapProblems(filePath, source),
-    errorProblems(filePath, source),
-    functionStyleProblems(filePath, source),
-    listParameterProblems(filePath, source),
-    pluralProblems(filePath, source),
-    polarityScriptProblems(filePath, source),
-    quantityNameProblems(filePath, source),
-    regularExpressionProblems(filePath, source),
-    testConfigurationProblems(filePath, source),
-    typescriptProblems(filePath, source),
-    valueProblems(filePath, source),
+    blankLineBetweenMemberProblems(source),
+    aliasProblems(source),
+    booleanPrefixProblems(source),
+    comparatorProblems(source),
+    conditionProblems(source),
+    controlFlowProblems(source),
+    copyNumberProblems(source),
+    conventionProblems(source),
+    emptyResultProblems(source),
+    enumMapProblems(source),
+    errorProblems(source),
+    functionStyleProblems(source),
+    listParameterProblems(source),
+    pluralProblems(source),
+    polarityScriptProblems(source),
+    quantityNameProblems(source),
+    regularExpressionProblems(source),
+    testConfigurationProblems(source),
+    typescriptProblems(source),
+    valueProblems(source),
   ].flat();
 }
 

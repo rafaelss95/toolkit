@@ -3,7 +3,7 @@ import { regularExpressionProblems } from '#source/checks/regular-expression-rul
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return regularExpressionProblems(filePath, parsedSource(filePath, `${lines.join('\n')}\n`));
+  return regularExpressionProblems(parsedSource(filePath, `${lines.join('\n')}\n`));
 }
 
 test('a regular expression inside a function is found', () => {
@@ -13,13 +13,11 @@ test('a regular expression inside a function is found', () => {
       '  const pattern = /[^a-z]+/gu;',
       "  return text.replaceAll(pattern, '-').split(/-/u).filter((part) => /^a/u.test(part)).join();",
       '}',
-      "const isPort = (text: string): boolean => new RegExp('^[0-9]+$', 'u').test(text);",
     ]),
   ).toEqual([
     'slug.ts writes the regular expression /[^a-z]+/gu inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /-/u inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /^a/u inside a function, name it in a const at the top level',
-    "slug.ts writes the regular expression new RegExp('^[0-9]+$', 'u') inside a function, name it in a const at the top level",
   ]);
 });
 

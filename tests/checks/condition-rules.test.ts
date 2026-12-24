@@ -3,7 +3,7 @@ import { conditionProblems } from '#source/checks/condition-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return conditionProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return conditionProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('an expression joins at most four conditions', () => {
