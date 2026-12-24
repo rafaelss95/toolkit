@@ -1,5 +1,6 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
+import { appendFileSync } from 'node:fs';
 
 export function commandLines(
   root: string,
@@ -45,6 +46,14 @@ export function isCommandSuccessful(
 
 export function runCommand(root: string, program: string, parameters: ReadonlyArray<string>): void {
   execFileSync(program, [...parameters], { cwd: root, stdio: 'inherit' });
+}
+
+export function setStepOutput(name: string, value: string): void {
+  const outputPath = process.env.GITHUB_OUTPUT ?? '';
+  if (outputPath.length === 0) {
+    return;
+  }
+  appendFileSync(outputPath, `${name}=${value}\n`);
 }
 
 export type CommandResult = { exitCode: number; output: string };
