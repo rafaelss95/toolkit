@@ -57,7 +57,7 @@ test('a motion that ends is waited for, and one that starts over does not hang t
 
 test('a control is still while a decoration far from it moves, and not while its parent moves', async () => {
   const page = await fixturePage(
-    'aside { left: 0; position: absolute; top: 400px; }',
+    'aside { left: 0; position: absolute; top: 400px; } main { inset: 0; position: fixed; }',
     '<main><p><button type="button">Buy</button></p><aside>Snow</aside></main>',
   );
   await page.evaluate(() => {

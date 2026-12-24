@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { EndlessPageError } from '#source/errors/endless-page-error';
 
 const decorationKeys = [
+  'clipPath',
   'composite',
   'computedOffset',
   'easing',
@@ -43,6 +44,7 @@ export async function settle(page: Page, selector = PAGE_SELECTOR): Promise<void
     stillRoundCount < NEEDED_STILL_ROUND_COUNT && roundCount < MAXIMUM_ROUND_COUNT;
     roundCount += 1
   ) {
+    await page.evaluate(nextFrames);
     const hadMotion = await page.evaluate(finishMotion, {
       allowedKeys: decorationKeys,
       limitInMilliseconds: 5000,
@@ -61,9 +63,18 @@ async function finishMotion(wait: MotionWait): Promise<boolean> {
     const isBeside = box.left >= right || box.right <= left;
     return isBeside || box.top >= bottom || box.bottom <= top;
   };
-  const isLoose = (element: Element | null): boolean =>
-    element != null &&
-    (/fixed|sticky/u.test(getComputedStyle(element).position) || isLoose(element.parentElement));
+  const isLoose = (element: Element): boolean => {
+    let part: Element | null = element;
+    while (part != null && !part.contains(subject)) {
+      const { overflowY, position } = getComputedStyle(part);
+      const isScroller = part !== element && /auto|scroll/u.test(overflowY);
+      if (isScroller || /fixed|sticky/u.test(position)) {
+        return !isScroller;
+      }
+      part = part.parentElement;
+    }
+    return false;
+  };
   const isDecoration = (effect: AnimationEffect | null): boolean => {
     if (!(effect instanceof KeyframeEffect) || effect.target == null) {
       return false;
@@ -78,27 +89,23 @@ async function finishMotion(wait: MotionWait): Promise<boolean> {
       parts.every((part) => isAway(part) && !isLoose(part))
     );
   };
-  await new Promise((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(resolve);
-    });
+  const endings = document.getAnimations().flatMap(({ effect, finished, playState }) => {
+    const isEndless = effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY;
+    return playState !== 'running' || isEndless || isDecoration(effect) ? [] : [finished];
   });
-  const endings: Promise<unknown>[] = [];
-  for (const { effect, finished, playState } of document.getAnimations()) {
-    if (
-      playState !== 'running' ||
-      effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY ||
-      isDecoration(effect)
-    ) {
-      continue;
-    }
-    endings.push(finished);
-  }
   const limit = new Promise((resolve) => {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.allSettled(endings), limit]);
   return endings.length > 0;
+}
+
+async function nextFrames(): Promise<void> {
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(resolve);
+    });
+  });
 }
 
 function scrollMain(stepRatio: number): boolean {
