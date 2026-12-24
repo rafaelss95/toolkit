@@ -12,10 +12,18 @@ const coveredTextReasons = new Set<string>([
   'outsideViewport',
 ]);
 
-export async function accessibilityProblems(
+export function accessibilityProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, null);
+}
+
+export function dialogAccessibilityProblems(
   page: Page,
-  dialog: string | null = null,
+  dialog: string,
 ): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+async function problemsInside(page: Page, dialog: string | null): Promise<ReadonlyArray<string>> {
   await page.evaluate(axe.source);
   if (dialog != null) {
     await page.evaluate(openBoxesAround, dialog);

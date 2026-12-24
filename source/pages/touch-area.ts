@@ -8,10 +8,18 @@ const startShares = shares.flatMap(({ share: topShare }) =>
   shares.map(({ share: leftShare }) => ({ leftShare, topShare })),
 );
 
-export async function touchAreaProblems(
+export function dialogTouchAreaProblems(
   page: Page,
-  container = 'body',
+  dialog: string,
 ): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+export function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, 'body');
+}
+
+async function problemsInside(page: Page, container: string): Promise<ReadonlyArray<string>> {
   await settle(page);
   const problems: string[] = [];
   for (const control of await page.locator(container).locator(CONTROL_SELECTOR).all()) {

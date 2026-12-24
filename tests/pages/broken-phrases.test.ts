@@ -15,7 +15,6 @@ test('a number that leaves its unit on another line is found', async () => {
       '<p>Paper <span>500</span> g</p>',
       '<p>Price R$ 32,90</p>',
       '<p>Up to 10 % off</p>',
-      '<p>Ready: 3 dias</p>',
       '</main>',
     ].join(''),
   );
@@ -27,7 +26,6 @@ test('a number that leaves its unit on another line is found', async () => {
     `"500 g" ${advice}`,
     `"R$ 32,90" ${advice}`,
     `"10 %" ${advice}`,
-    `"3 dias" ${advice}`,
   ]);
 });
 
@@ -42,7 +40,8 @@ test('a whole measure, a count, and a number of another block are left out', asy
       '<p>Kit de 40 etiquetas</p>',
       '<p>Kit of 12<br>g and more</p>',
       '<p class="row"><span>12</span> cm</p>',
-      '<p class="reader">Ready in 3 dias</p>',
+      '<p>Ready in 3 dias</p>',
+      '<p class="reader">Vinyl 5x5 cm</p>',
       '<pre>const size = 4\ncm</pre>',
       '</main>',
     ].join(''),

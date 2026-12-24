@@ -28,8 +28,12 @@ export async function fixturePage(
   return page;
 }
 
-export async function realFramePage(style: string, body: string): Promise<Page> {
-  const page = await emptyPage();
+export async function realFramePage(
+  style: string,
+  body: string,
+  options: Parameters<typeof newPage>[1] = {},
+): Promise<Page> {
+  const page = await emptyPage(options);
   await openFixture(page, style, body);
   return page;
 }

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { openDialogProblems } from '#source/pages/open-dialogs';
 import { PageScreen, PageTheme } from '#source/pages/page-browser';
 import { solidImage } from '#tests/pages/fixture-image';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 const DIM_STYLE = '@media (prefers-color-scheme: dark) { .dim { filter: brightness(0.8); } }';
 const LATE_PICTURE = '<img alt="Grapes" class="late" loading="lazy" src="/late.png">';
@@ -244,9 +244,9 @@ function dialog(content: string, { attributes = 'tabindex="-1"' } = {}): string 
 async function dialogPage(
   style: string,
   body: string,
-  options: Parameters<typeof fixturePage>[2] = {},
+  options: Parameters<typeof realFramePage>[2] = {},
 ): Promise<Page> {
-  const page = await fixturePage(
+  const page = await realFramePage(
     `${STYLE} ${style}`,
     `<main>${body}</main>${OPENER_SCRIPT}`,
     options,

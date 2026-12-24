@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Box } from '#source/pages/dialog-pictures';
-import { accessibilityProblems } from '#source/pages/accessibility';
-import { brokenPhraseProblems } from '#source/pages/broken-phrases';
+import { dialogAccessibilityProblems } from '#source/pages/accessibility';
+import { dialogPhraseProblems } from '#source/pages/broken-phrases';
 import { reachablePoint } from '#source/pages/control-motion';
 import { holdPictures, isBrighterThanPage, pictureLooks } from '#source/pages/dialog-pictures';
 import {
@@ -14,7 +14,7 @@ import {
 } from '#source/pages/dialog-triggers';
 import { settle } from '#source/pages/page-scroll';
 import { dialogTextFitProblems } from '#source/pages/text-fit';
-import { CONTROL_SELECTOR, touchAreaProblems } from '#source/pages/touch-area';
+import { CONTROL_SELECTOR, dialogTouchAreaProblems } from '#source/pages/touch-area';
 
 const TOLERANCE_IN_PIXELS = 1;
 const selectors = {
@@ -66,7 +66,7 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   const ringName = await page.evaluate(ringOnControl, selectors);
   const hasLatePictures = await showPictures();
   const after = await parts.evaluate(readParts);
-  const insideProblems = [await accessibilityProblems(page, selectors.opened)];
+  const insideProblems = [await dialogAccessibilityProblems(page, selectors.opened)];
   if (isDark) {
     const dialogPictures = await pictureLooks(page, selectors.opened);
     return [
@@ -78,11 +78,11 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   }
   if (isPhone) {
     insideProblems.push(
-      await touchAreaProblems(page, selectors.opened),
+      await dialogTouchAreaProblems(page, selectors.opened),
       await dialogTextFitProblems(page, selectors.opened),
     );
   } else {
-    insideProblems.push(await brokenPhraseProblems(page, selectors.opened));
+    insideProblems.push(await dialogPhraseProblems(page, selectors.opened));
   }
   return [
     (hasLatePictures ? movedPartProblem(name, before, after) : null) ?? [],

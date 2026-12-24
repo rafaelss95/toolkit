@@ -25,7 +25,7 @@ const measureParts = {
   currency: String.raw`(?:US|R)?\$|€|£`,
   number: String.raw`\d+(?:[.,]\d+)*`,
   times: String.raw`\s*[x×]\s*`,
-  unit: 'cm|mm|km|m|kg|mg|g|ml|mL|l|L|px|h|min|%|°C|dias?|horas?|minutos?|semanas?|mês|meses|anos?|days?|hours?|minutes?|weeks?|months?|years?',
+  unit: 'cm|mm|km|m|kg|mg|g|ml|mL|l|L|px|h|min|%|°C',
 } as const;
 const { currency, number, times, unit } = measureParts;
 const MEASURE_SOURCE = [
@@ -41,10 +41,15 @@ const screens = [
   { width: 1440 },
 ] as const;
 
-export async function brokenPhraseProblems(
-  page: Page,
-  container = 'body',
-): Promise<ReadonlyArray<string>> {
+export function brokenPhraseProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, 'body');
+}
+
+export function dialogPhraseProblems(page: Page, dialog: string): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+async function problemsInside(page: Page, container: string): Promise<ReadonlyArray<string>> {
   const viewport = page.viewportSize();
   const readings: Reading[] = [];
   for (const { width } of screens) {
