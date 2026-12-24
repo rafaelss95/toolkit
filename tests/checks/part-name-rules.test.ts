@@ -50,6 +50,19 @@ test('a script, a style, and a browser test look for a part under the name the m
   ]);
 });
 
+test('a selector in a comment looks for nothing, and the lines after it keep their numbers', () => {
+  expect(
+    problemsOf({
+      'src/components/Notice.astro':
+        "---\n---\n<style>\n  /* [data-part='old']\n   */\n  [data-part='menu'] {\n  }\n</style>\n",
+      'src/styles/menu.css': '/*\n[data-part=old] {\n}\n*/\n[data-part=menu] {\n}\n',
+    }),
+  ).toEqual([
+    problemText('src/components/Notice.astro:6', 'menu'),
+    problemText('src/styles/menu.css:5', 'menu'),
+  ]);
+});
+
 test('a part gets its name from a prop, a script, a drawing, a template, or the data', () => {
   const lookups = [
     'card-row',

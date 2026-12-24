@@ -1,3 +1,4 @@
+const CHARACTER_PATTERN = /[^\n]/gu;
 const COMMENT_PATTERN = /\/\*[\s\S]*?\*\//gu;
 
 export function blankedStrings(text: string): string {
@@ -40,5 +41,5 @@ export function splitOutsideGroups(text: string, pattern: RegExp): ReadonlyArray
 }
 
 export function withoutComments(text: string): string {
-  return text.replaceAll(COMMENT_PATTERN, ' ');
+  return text.replaceAll(COMMENT_PATTERN, (comment) => comment.replaceAll(CHARACTER_PATTERN, ' '));
 }

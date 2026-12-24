@@ -1,6 +1,7 @@
 import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
 import { templateText, withoutEmbeddedBlocks } from '#source/checks/astro-sections';
+import { withoutComments } from '#source/checks/css-text';
 import {
   isCssFile,
   isDataFile,
@@ -197,13 +198,13 @@ function selectorValue(node: typescript.Node): typescript.Node | null {
 
 function styleLookups({ filePath, text }: SourceText): ReadonlyArray<PartLookup> {
   if (isCssFile(filePath)) {
-    return lookupsIn(text, filePath, 1);
+    return lookupsIn(withoutComments(text), filePath, 1);
   }
   if (!isMarkupFile(filePath)) {
     return [];
   }
   return [...text.matchAll(STYLE_BLOCK_PATTERN)].flatMap(({ 0: block, index }) =>
-    lookupsIn(block, filePath, lineIndex(text, index) + 1),
+    lookupsIn(withoutComments(block), filePath, lineIndex(text, index) + 1),
   );
 }
 

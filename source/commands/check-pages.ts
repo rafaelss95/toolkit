@@ -28,10 +28,9 @@ import {
   PageScreen,
   PageTheme,
 } from '#source/pages/page-browser';
-import { problemsOf, problemsOnPage } from '#source/pages/page-check';
+import { loadedPage, problemsOf, problemsOnPage, readAndClose } from '#source/pages/page-check';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
-import { settle } from '#source/pages/page-scroll';
 import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
@@ -180,10 +179,7 @@ async function openPage(
   address: string,
   options: PageOptions = {},
 ): Promise<Page> {
-  const page = await newPage(browser, options);
-  await page.goto(address, { waitUntil: 'load' });
-  await settle(page);
-  return page;
+  return loadedPage(await newPage(browser, options), address);
 }
 
 function pageTasks({ chromium, safari }: PageBrowsers, address: string): ReadonlyArray<PageTask> {
@@ -217,11 +213,14 @@ function selectedChecks(pageChecksOfEngine: ReadonlyArray<PageCheck>): ReadonlyA
 async function listedPaths(browser: Browser, siteAddress: string): Promise<ReadonlyArray<string>> {
   const paths: string[] = [];
   for (const { path } of configuration().pages) {
-    const page = await openPage(browser, new URL(path, siteAddress).href);
-    if (await isListedInSearch(page)) {
-      paths.push(new URL(page.url()).pathname);
+    const listed = await openPage(browser, new URL(path, siteAddress).href);
+    const { isListed, pathname } = await readAndClose(listed, async (page) => ({
+      isListed: await isListedInSearch(page),
+      pathname: new URL(page.url()).pathname,
+    }));
+    if (isListed) {
+      paths.push(pathname);
     }
-    await page.context().close();
   }
   return paths;
 }

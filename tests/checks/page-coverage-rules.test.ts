@@ -70,6 +70,32 @@ test('an address with a page of its own does not open the page with brackets bes
   expect(others).toEqual([]);
 });
 
+test('an address opens only the most exact page that fits it', () => {
+  const [problem, ...others] = problemsOf({
+    'src/pages/[...path].astro': PAGE,
+    'src/pages/labels/[slug].astro': PAGE,
+    'src/pages/labels/kit-[size].astro': PAGE,
+    'toolkit.config.json': settingsOf(['/labels/basic', '/labels/kit-small']),
+  });
+  expect(problem).toContain('src/pages/[...path].astro is a page that no check opens');
+  expect(others).toEqual([]);
+});
+
+test('a page in Markdown or plain HTML needs an address too', () => {
+  expect(
+    problemsOf({
+      'src/pages/404.md': '# Lost\n',
+      'src/pages/care.mdx': '# Care\n',
+      'src/pages/map.html': PAGE,
+      'src/pages/terms.md': '---\ntitle: Terms\n---\n# Terms\n',
+      'toolkit.config.json': settingsOf(['/map']),
+    }),
+  ).toEqual([
+    'src/pages/care.mdx is a page that no check opens, add its address /care to pages in toolkit.config.json',
+    'src/pages/terms.md is a page that no check opens, add its address /terms to pages in toolkit.config.json',
+  ]);
+});
+
 test('a redirect, an error page, a private file, and another file are no pages to open', () => {
   expect(
     problemsOf({
