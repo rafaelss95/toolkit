@@ -3,7 +3,7 @@ import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return listParameterProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return listParameterProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('a list that a function only reads is a ReadonlyArray', () => {

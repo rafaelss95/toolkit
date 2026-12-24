@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatterOptionProblems } from '#source/checks/formatter-rules';
+import { formatterOptionProblems, formatterScriptProblems } from '#source/checks/formatter-rules';
 
 const SETTLED_OPTIONS = '{ "objectWrap": "collapse", "singleQuote": true }';
 
@@ -23,4 +23,16 @@ test('both formatters write single quotes and collapse objects that fit', () => 
 
 test('other files are left alone', () => {
   expect(formatterOptionProblems('package.json', '{}')).toEqual([]);
+  expect(formatterScriptProblems('tsconfig.json', '{}')).toEqual([]);
+});
+
+test('a script of the package checks the format', () => {
+  for (const command of ['toolkit check', 'node bin/toolkit.js check', 'toolkit format --check']) {
+    expect(formatterScriptProblems('package.json', `{ "check": "${command}" }`)).toEqual([]);
+  }
+  for (const command of ['toolkit format', 'toolkit lint']) {
+    expect(formatterScriptProblems('package.json', `{ "check": "${command}" }`)).toEqual([
+      'package.json does not check the format, run toolkit check in a script',
+    ]);
+  }
 });

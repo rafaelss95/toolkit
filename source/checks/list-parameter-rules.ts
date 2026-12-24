@@ -14,16 +14,13 @@ const mutatingMethodNames = new Set<string>([
   'unshift',
 ]);
 
-export function listParameterProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function listParameterProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
     if (!typescript.isFunctionLike(node) || !('body' in node) || node.body == null) {
       continue;
     }
-    problems.push(...parameterProblems(filePath, node.parameters, node.body));
+    problems.push(...parameterProblems(source.fileName, node.parameters, node.body));
   }
   return problems;
 }

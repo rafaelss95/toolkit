@@ -3,7 +3,7 @@ import { functionStyleProblems } from '#source/checks/function-style-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problems(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return functionStyleProblems('menu.ts', parsedSource('menu.ts', `${lines.join('\n')}\n`));
+  return functionStyleProblems(parsedSource('menu.ts', `${lines.join('\n')}\n`));
 }
 
 test('a top level function kept in a const is found', () => {

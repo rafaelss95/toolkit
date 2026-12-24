@@ -14,7 +14,7 @@ test('a boolean needs a can, has, is, or should prefix', () => {
       '',
     ].join('\n'),
   );
-  expect(booleanPrefixProblems('flags.ts', source)).toEqual([
+  expect(booleanPrefixProblems(source)).toEqual([
     'flags.ts names the boolean open without one of the prefixes can, has, is, or should',
     'flags.ts names the boolean visible without one of the prefixes can, has, is, or should',
     'flags.ts names the boolean animate without one of the prefixes can, has, is, or should',

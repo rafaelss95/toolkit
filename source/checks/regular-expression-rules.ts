@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
-import { descendants, isTopLevelVariable } from '#source/checks/syntax-tree';
+import { descendants, isNamedVariable, isTopLevelVariable } from '#source/checks/syntax-tree';
 
 const POSITION_FLAG_PATTERN = /[gy]/u;
 const pageMethodNames = new Set([
@@ -14,10 +14,8 @@ const pageMethodNames = new Set([
 ]);
 const positionMethodNames = new Set(['exec', 'test']);
 
-export function regularExpressionProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function regularExpressionProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  const { fileName: filePath } = source;
   const nodes = descendants(source);
   return [
     isTestFile(filePath) ? [] : innerExpressionProblems(filePath, nodes),
@@ -136,11 +134,7 @@ function positionProblems(
 }
 
 function positionPatternNames(node: typescript.Node): ReadonlyArray<string> {
-  if (
-    !typescript.isVariableDeclaration(node) ||
-    !typescript.isIdentifier(node.name) ||
-    !isTopLevelVariable(node)
-  ) {
+  if (!isNamedVariable(node) || !isTopLevelVariable(node)) {
     return [];
   }
   const { initializer, name } = node;

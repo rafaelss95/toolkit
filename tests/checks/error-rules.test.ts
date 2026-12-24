@@ -3,7 +3,7 @@ import { errorProblems } from '#source/checks/error-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return errorProblems(filePath, parsedSource(filePath, lines.join('\n')));
+  return errorProblems(parsedSource(filePath, lines.join('\n')));
 }
 
 test('a failure throws a subclass of Error, never Error itself', () => {

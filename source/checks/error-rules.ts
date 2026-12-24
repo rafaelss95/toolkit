@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
-import { descendants } from '#source/checks/syntax-tree';
+import { descendants, placeOf } from '#source/checks/syntax-tree';
 
 const AGGREGATE_ERROR_NAME = 'AggregateError';
 const BASE_ERROR_NAME = 'Error';
@@ -19,40 +19,33 @@ const builtInErrorNames = new Set<string>([
 const THROW_MATCHER_NAME = 'toThrow';
 const throwMatcherNames = new Set<string>([THROW_MATCHER_NAME, 'toThrowError']);
 
-export function errorProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function errorProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
-    const at = placeOf(filePath, source, node);
+    const at = placeOf(node);
     if (typescript.isClassLike(node)) {
-      problems.push(...classProblems(filePath, node, source));
+      problems.push(...classProblems(node));
     } else if (typescript.isNewExpression(node) || typescript.isCallExpression(node)) {
       problems.push(...createdErrorProblems(at, node));
     }
-    if (isTestFile(filePath) && typescript.isCallExpression(node)) {
+    if (isTestFile(source.fileName) && typescript.isCallExpression(node)) {
       problems.push(...matcherProblems(at, node));
     }
   }
   return problems;
 }
 
-function classProblems(
-  filePath: string,
-  node: typescript.ClassLikeDeclaration,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+function classProblems(node: typescript.ClassLikeDeclaration): ReadonlyArray<string> {
   const name = node.name?.text;
   if (name == null) {
     return [];
   }
-  const parentName = parentClassName(node, source);
+  const parentName = parentClassName(node);
   const isErrorName = name.endsWith(ERROR_SUFFIX);
   if (isErrorName !== (parentName?.endsWith(ERROR_SUFFIX) ?? false)) {
-    return [namingProblem(placeOf(filePath, source, node), name, parentName)];
+    return [namingProblem(placeOf(node), name, parentName)];
   }
-  return isErrorName ? superMessageProblems(filePath, { node, parentName }, source) : [];
+  return isErrorName ? superMessageProblems({ node, parentName }) : [];
 }
 
 function createdErrorProblems(
@@ -132,11 +125,6 @@ function messageTexts(message: typescript.Expression): MessageTexts | null {
   return { end: lastSpan?.literal.text ?? '', start: message.head.text };
 }
 
-function placeOf(filePath: string, source: typescript.SourceFile, node: typescript.Node): string {
-  const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-  return `${filePath}:${String(line + 1)}`;
-}
-
 function namingProblem(at: string, name: string, parentName: string | null): string {
   if (name.endsWith(ERROR_SUFFIX)) {
     return `${at} names the class ${name} after an error, so it extends Error`;
@@ -144,22 +132,15 @@ function namingProblem(at: string, name: string, parentName: string | null): str
   return `${at} extends ${parentName ?? ''} with ${name}, end the name of the class with Error`;
 }
 
-function parentClassName(
-  node: typescript.ClassLikeDeclaration,
-  source: typescript.SourceFile,
-): string | null {
+function parentClassName(node: typescript.ClassLikeDeclaration): string | null {
   const heritage = node.heritageClauses?.find(
     (clause) => clause.token === typescript.SyntaxKind.ExtendsKeyword,
   );
   const [parent] = heritage?.types ?? [];
-  return parent == null ? null : parent.expression.getText(source);
+  return parent == null ? null : parent.expression.getText();
 }
 
-function superMessageProblems(
-  filePath: string,
-  { node, parentName }: ErrorClass,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+function superMessageProblems({ node, parentName }: ErrorClass): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const child of descendants(node)) {
     if (
@@ -169,8 +150,7 @@ function superMessageProblems(
       continue;
     }
     const message = messageArgument(parentName ?? BASE_ERROR_NAME, child.arguments);
-    const at = placeOf(filePath, source, child);
-    problems.push(...(message == null ? [] : messageProblems(at, message)));
+    problems.push(...(message == null ? [] : messageProblems(placeOf(child), message)));
   }
   return problems;
 }

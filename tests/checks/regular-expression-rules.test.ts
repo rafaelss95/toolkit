@@ -3,7 +3,7 @@ import { regularExpressionProblems } from '#source/checks/regular-expression-rul
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return regularExpressionProblems(filePath, parsedSource(filePath, `${lines.join('\n')}\n`));
+  return regularExpressionProblems(parsedSource(filePath, `${lines.join('\n')}\n`));
 }
 
 test('a regular expression inside a function is found', () => {

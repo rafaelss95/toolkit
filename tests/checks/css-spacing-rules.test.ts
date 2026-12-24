@@ -37,9 +37,5 @@ test('the formatter leaves css and astro blank lines alone', () => {
   expect(formatterCssProblems('.oxfmtrc.json', '{}')).toEqual([
     '.oxfmtrc.json lets the formatter change CSS blank lines',
   ]);
-  expect(formatterCssProblems('package.json', '"tsx scripts/format-astro.ts --check"')).toEqual([]);
-  expect(formatterCssProblems('package.json', '{}')).toEqual([
-    'package.json does not check Astro formatting',
-  ]);
   expect(formatterCssProblems('tsconfig.json', '{}')).toEqual([]);
 });

@@ -8,7 +8,7 @@ const COUNT_PLACEHOLDER = ['$', "{countedText(dayCount, 'dia', 'dias')}"].join('
 const DAY_PLACEHOLDER = ['$', '{day}'].join('');
 
 function problemsOf(filePath: string, text: string): ReadonlyArray<string> {
-  return copyNumberProblems(filePath, parsedSource(filePath, text));
+  return copyNumberProblems(parsedSource(filePath, text));
 }
 
 test('the copy takes every number it writes as a parameter', () => {

@@ -39,18 +39,14 @@ test('a site file is checked by every rule that applies to it', () => {
       '</style>',
       '',
     ].join('\n'),
-    'src/scripts/menu.ts': 'const isOpen = true;\n\nconst COUNT = 1;\n',
     'src/styles/main.css':
       ':root {\n  --color-gold: gold;\n}\n\n@media (max-width: 45rem) {\n  .a .b .c .d {}\n}\n',
   });
   expect(checkSourceRules(root)).toEqual([
     '.oxlintrc.json is missing',
     '.github/pull_request_template.md must ask for pictures before and after, copy it from templates of @rafaelss95/toolkit',
-    `${join(root, 'package.json')} does not check blank lines inside functions`,
-    `${join(root, 'package.json')} does not check Astro formatting`,
+    `${join(root, 'package.json')} does not check the format, run toolkit check in a script`,
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,
-    `${join(root, 'src/components/Card.astro')} must keep a blank line after the import block`,
-    `${join(root, 'src/scripts/menu.ts')} has a blank line between const declarations at line 2`,
     'CSS animation glow has no keyframes',
   ]);
 });

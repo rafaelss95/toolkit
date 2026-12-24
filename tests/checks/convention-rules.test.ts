@@ -53,17 +53,13 @@ test('a literal list uses as const instead of a readonly annotation', () => {
   ]);
 });
 
-test('callbacks use the conventional parameter names', () => {
+test('the first parameter of a reduce callback is the accumulator', () => {
   const text = [
-    'items.sort((left, right) => left - right);',
-    'items.toSorted((one, other) => one - other);',
-    'items.sort(compare);',
     'items.reduce((total, item) => total + item, 0);',
     'items.reduce(function sum(accumulator, item) { return accumulator + item; }, 0);',
     '',
   ].join('\n');
   expect(problems('callbacks.ts', text)).toEqual([
-    'callbacks.ts names the comparator parameters left and right instead of one and other',
     'callbacks.ts names the reduce accumulator total instead of accumulator',
   ]);
 });
@@ -151,7 +147,7 @@ test('names spell out maximum and minimum', () => {
 });
 
 function problems(filePath: string, text: string): ReadonlyArray<string> {
-  return conventionProblems(filePath, parsedSource(filePath, text));
+  return conventionProblems(parsedSource(filePath, text));
 }
 
 test('a key that is a valid name is read with dot notation', () => {
