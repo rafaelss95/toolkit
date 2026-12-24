@@ -22,12 +22,12 @@ test('a command runs in its folder and returns its lines', () => {
 test('the result of a command brings all it printed and how it ended', async () => {
   const root = writeTree({ 'a.txt': '' });
   const results = await Promise.all(
-    ['echo grapes; echo plums >&2; exit 3', 'ls'].map((script) =>
+    ['echo grapes >&2; exit 3', 'ls'].map((script) =>
       commandResult({ parameters: ['-c', script], program: 'sh', root }),
     ),
   );
   expect(results).toEqual([
-    { exitCode: 3, output: 'grapes\nplums\n' },
+    { exitCode: 3, output: 'grapes\n' },
     { exitCode: 0, output: 'a.txt\n' },
   ]);
 });

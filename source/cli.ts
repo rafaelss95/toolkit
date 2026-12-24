@@ -12,6 +12,7 @@ import { commandResult } from '#source/shell';
 const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
 const COMMAND_FOLDER = join(import.meta.dirname, 'commands');
 const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
+const CURRENT_TYPES_OPTION = '--with-current-types';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
@@ -60,7 +61,7 @@ export enum Command {
 }
 
 const checkCommands = [
-  [Command.TYPES],
+  [Command.TYPES, CURRENT_TYPES_OPTION],
   [Command.LINT],
   [Command.STYLES],
   [Command.FORMAT, '--check'],
@@ -170,10 +171,24 @@ function runWithPackages(current: Command): number | Promise<number> {
       ]);
 }
 
-function runChecks(): Promise<number> {
-  return runTogether(
+async function runChecks(): Promise<number> {
+  const typesExitCode = writeAstroTypes();
+  const checksExitCode = await runTogether(
     checkCommands.map(([current, ...options]) => [[cliPath, current], options].flat()),
   );
+  return Math.max(typesExitCode, checksExitCode);
+}
+
+function astroTypeRuns(): ReadonlyArray<ReadonlyArray<string>> {
+  return existsSync(ASTRO_PATH) && existsSync(ASTRO_CHECK_FOLDER)
+    ? [[ASTRO_PATH, 'check', '--minimumFailingSeverity', 'hint', '--noSync']]
+    : [];
+}
+
+function astroTypeProblems(): ReadonlyArray<string> {
+  return existsSync(ASTRO_PATH) && !existsSync(ASTRO_CHECK_FOLDER)
+    ? ['toolkit types needs @astrojs/check to read the types in Astro files']
+    : [];
 }
 
 function runFormatters(): number {
@@ -219,22 +234,21 @@ function runNewTests(): number {
   return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
-function runTypes(): number | Promise<number> {
+async function runTypes(): Promise<number> {
   if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
     return 0;
-  }
-  const hasAstro = existsSync(ASTRO_PATH);
-  if (hasAstro && !existsSync(ASTRO_CHECK_FOLDER)) {
-    return reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
   }
   const compilerPath = existsSync(COMPILER_PATH)
     ? COMPILER_PATH
     : packageFile('typescript/package.json', 'bin/tsc');
-  return runTogether([
-    ...(hasAstro ? [[ASTRO_PATH, 'check', '--minimumFailingSeverity', 'hint']] : []),
+  const writeExitCode = commandArguments.includes(CURRENT_TYPES_OPTION) ? 0 : writeAstroTypes();
+  const astroExitCode = reportProblems(astroTypeProblems());
+  const typesExitCode = await runTogether([
+    ...astroTypeRuns(),
     [compilerPath, '--noEmit'],
     [...loaderOptions, join(COMMAND_FOLDER, 'check-constant-names.ts')],
   ]);
+  return Math.max(writeExitCode, astroExitCode, typesExitCode);
 }
 
 function targetBranchName(): string {
@@ -285,6 +299,10 @@ function sharedFormatArguments(): ReadonlyArray<string> {
   const patterns = isRecord(shared) ? shared.ignorePatterns : null;
   const ignored = Array.isArray(patterns) ? patterns.map((name) => `!**/${String(name)}`) : [];
   return [['--config', configurationPath, '.'], ignored].flat();
+}
+
+function writeAstroTypes(): number {
+  return existsSync(ASTRO_PATH) ? runTool(ASTRO_PATH, ['sync']) : 0;
 }
 
 const CURRENT = commandFrom(command);
