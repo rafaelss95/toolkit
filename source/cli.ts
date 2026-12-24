@@ -205,9 +205,10 @@ function runFormatters(): number {
     packageFile('oxfmt/package.json', 'bin/oxfmt'),
     [checkOption, sharedFormatArguments()].flat(),
   );
-  const scriptExitCodes = ['format-astro.ts', 'strip-function-blank-lines.ts'].map((script) =>
-    runScript(script, checkOption),
-  );
+  const scripts = ['format-astro.ts', 'strip-function-blank-lines.ts'];
+  const scriptExitCodes = [IS_CHECK_MODE ? [] : ['sort-styles.ts'], scripts]
+    .flat()
+    .map((script) => runScript(script, checkOption));
   return Math.max(oxfmtExitCode, ...scriptExitCodes);
 }
 

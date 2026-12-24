@@ -133,6 +133,9 @@ export function withoutComments(text: string): string {
 }
 
 function skippedQuoteOrComment(text: string, index: number, end: number): number {
+  if (text.charAt(index) === '\\') {
+    return Math.min(index + ESCAPED_PAIR_LENGTH, end);
+  }
   if (text.startsWith('/*', index)) {
     const commentEnd = text.indexOf('*/', index + COMMENT_MARK_LENGTH);
     return commentEnd === -1 ? end : commentEnd + COMMENT_MARK_LENGTH;
