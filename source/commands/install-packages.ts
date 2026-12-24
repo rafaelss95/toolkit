@@ -6,7 +6,7 @@ import { openMachineFiles, recordMachineFiles } from '#source/machine-files';
 import { cacheKeys, sortedWords } from '#source/machine-packages';
 import { newTestOptions } from '#source/new-tests';
 import { runCommand, setStepOutput } from '#source/shell';
-import { browsersOfTests } from '#source/test-browsers';
+import { testProjects } from '#source/test-projects';
 
 const ARCHIVE_FOLDER = join(homedir(), '.cache', 'system-packages');
 const FILES_FOLDER = join(homedir(), '.cache', 'machine-files');
@@ -76,7 +76,8 @@ function testBrowsers(): ReadonlyArray<string> {
     return [];
   }
   const options = newTestText === 'true' ? newTestOptions(ROOT) : [];
-  return browsersOfTests(ROOT, [testArguments, options].flat());
+  const projects = testProjects(ROOT, [testArguments, options].flat());
+  return projects.map(({ browserName }) => browserName);
 }
 
 const machineFolders = { folder: FILES_FOLDER, root: SYSTEM_ROOT };
