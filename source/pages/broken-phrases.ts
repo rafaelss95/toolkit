@@ -153,7 +153,10 @@ function isOnOneLine(one: PartBox, other: PartBox): boolean {
 }
 
 function isTouching(part: PhrasePart, next: PhrasePart): boolean {
-  const gapInPixels = Math.abs(next.firstBox.left - part.lastBox.right);
+  const gapInPixels = Math.min(
+    Math.abs(next.firstBox.left - part.lastBox.right),
+    Math.abs(part.lastBox.left - next.firstBox.right),
+  );
   const isSameText = part.parentIndex === next.parentIndex;
   const isRaised = part.isRaised || next.isRaised;
   return (
