@@ -31,8 +31,8 @@ test('typescript uses types, enums, and no comments', () => {
 });
 
 test('a comment anywhere in typescript fails', () => {
-  const leading = parsedSource('leading.ts', ['/', '/ note', '\nconst one = 1;\n'].join(''));
+  const leading = parsedSource('leading.ts', '// note\nconst one = 1;\n');
   expect(typescriptProblems(leading)).toEqual(['leading.ts has a comment']);
-  const trailing = parsedSource('trailing.ts', ['const one = 1; /', '* note *', '/\n'].join(''));
+  const trailing = parsedSource('trailing.ts', 'const one = 1; /* note */\n');
   expect(typescriptProblems(trailing)).toEqual(['trailing.ts has a comment']);
 });

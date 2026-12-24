@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest';
 import { cssProblems, missingKeyframeNames } from '#source/checks/css-rules';
 
-const COMMENT_OPENING = ['/', '*'].join('');
-
 test('a style sheet uses rem and variables', () => {
   const style = [
-    `.card { margin: 0.5rem; }`,
-    `${COMMENT_OPENING} note */`,
+    '.card { margin: 0.5rem; }',
+    '/* note */',
     '.title { padding: 4px; font-size: 1em; }',
     '.stone { color: red; background: var(--color-gold); fill: currentColor; }',
     ".tower { background: url('tower.svg'); border-color: rgb(0 0 0); }",

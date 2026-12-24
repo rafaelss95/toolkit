@@ -1,9 +1,9 @@
 import typescript from 'typescript';
-import { formatList } from '#source/checks/format-list';
 import { descendants } from '#source/checks/syntax-tree';
 
 const WORD_START_PATTERN = /(?<=[a-z\d])(?=[A-Z])/gu;
 const booleanPrefixes = ['can', 'has', 'is', 'should'] as const;
+const listFormat = new Intl.ListFormat('en', { type: 'disjunction' });
 
 export function booleanPrefixProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems = new Set<string>();
@@ -13,7 +13,7 @@ export function booleanPrefixProblems(source: typescript.SourceFile): ReadonlyAr
       continue;
     }
     problems.add(
-      `${source.fileName} names the boolean ${name} without one of the prefixes ${formatList(booleanPrefixes)}`,
+      `${source.fileName} names the boolean ${name} without one of the prefixes ${listFormat.format(booleanPrefixes)}`,
     );
   }
   return [...problems];

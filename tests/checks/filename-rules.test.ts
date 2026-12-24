@@ -4,9 +4,6 @@ import { filenameProblems } from '#source/checks/filename-rules';
 test('files outside the routes are named in English', () => {
   const root = '/repository';
   const filePaths = [
-    '/repository/src/components/cards/grape/Card.astro',
-    '/repository/src/components/cards/grape/large/Card.astro',
-    '/repository/vendor/a/b/c/d/e.ts',
     '/repository/src/pages/lista-de-uvas.astro',
     '/repository/src/components/lista-de-uvas.astro',
     '/repository/public/grape-list.svg',

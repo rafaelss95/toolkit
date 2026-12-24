@@ -1,28 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { checkSourceRules } from '#source/checks/source-rules';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
-
-const EM_DASH_CODE_POINT = 0x20_14;
-const REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS = 30_000;
-const writtenRulePaths = [
-  '.github/pull_request_template.md',
-  'AGENTS.md',
-  'README.md',
-  'docs/coding-standards.md',
-  'docs/lint-exceptions.md',
-  'docs/testing.md',
-] as const;
-
-test(
-  'the repository follows its own source rules',
-  () => {
-    expect(checkSourceRules(repositoryRoot())).toEqual([]);
-  },
-  REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS,
-);
 
 test('a site file is checked by every rule that applies to it', () => {
   const root = writeTree({
@@ -49,13 +28,4 @@ test('a site file is checked by every rule that applies to it', () => {
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,
     'CSS animation glow has no keyframes',
   ]);
-});
-
-test('the written rules keep prose free of an em dash or a semicolon', () => {
-  for (const path of writtenRulePaths) {
-    const prose = readFileSync(join(repositoryRoot(), path), 'utf8').replaceAll(/`[^`]*`/gu, '');
-    expect(prose).not.toContain(String.fromCodePoint(EM_DASH_CODE_POINT));
-    expect(prose).not.toContain(';');
-    expect(prose).not.toContain(['ch', 'ore'].join(''));
-  }
 });

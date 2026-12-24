@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
 
-const EXTENSION_TEST = ['.endsWith(".', 'css")'].join('');
+const EXTENSION_TEST = '.endsWith(".css")';
 
 test('a check uses the file kind helpers instead of a raw extension test', () => {
   expect(fileExtensionProblems('/repository/source/checks/sample.ts', EXTENSION_TEST)).toEqual([

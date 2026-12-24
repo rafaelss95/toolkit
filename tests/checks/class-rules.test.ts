@@ -14,9 +14,7 @@ test('interactive state is a data attribute instead of a class', () => {
   expect(classProblems('card.ts', `const markup = '<div ${STATE_CLASS}></div>';\n`)).toEqual([
     'card.ts uses a state class',
   ]);
-  expect(classProblems('card.css', ['.card', '.is-open {}'].join(''))).toEqual([
-    'card.css uses a state class',
-  ]);
+  expect(classProblems('card.css', '.card.is-open {}')).toEqual(['card.css uses a state class']);
   expect(classProblems('card.css', '.card[data-open] {}')).toEqual([]);
   expect(classProblems('notes.md', `<div ${STATE_CLASS}></div>\n`)).toEqual([]);
 });
@@ -24,7 +22,7 @@ test('interactive state is a data attribute instead of a class', () => {
 test('a class name is never built from a value', () => {
   const message =
     'card.astro builds a class name from a value, map each value to its own class instead';
-  const interpolation = ['`card-', '$', '{size}`'].join('');
+  const interpolation = `\`card-\${size}\``;
   expect(
     classProblems('card.astro', `<div class:list={['card', ${interpolation}]}></div>\n`),
   ).toEqual([message]);

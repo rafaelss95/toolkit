@@ -2,8 +2,6 @@ import { expect, test } from 'vitest';
 import { conventionProblems } from '#source/checks/convention-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
-const LIMIT_NAME = ['ma', 'xCount'].join('');
-
 test('a loop skips an iteration with continue instead of wrapping its body', () => {
   const text = [
     'for (const item of items) {',
@@ -133,7 +131,7 @@ test('a switch has sorted cases and no default', () => {
 
 test('names spell out maximum and minimum', () => {
   const text = [
-    `const ${LIMIT_NAME} = 1;`,
+    'const maxCount = 1;',
     'const maximumCount = 1;',
     'Math.max(1, 2);',
     'const options = { maxDiffPixelRatio: 1 };',
@@ -142,7 +140,7 @@ test('names spell out maximum and minimum', () => {
     '',
   ].join('\n');
   expect(problems('limits.ts', text)).toEqual([
-    `limits.ts names ${LIMIT_NAME} with max instead of maximum or minimum`,
+    'limits.ts names maxCount with max instead of maximum or minimum',
   ]);
 });
 
