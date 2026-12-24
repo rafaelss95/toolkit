@@ -5,6 +5,8 @@ import { settle } from '#source/pages/page-scroll';
 import { MissingFixtureError } from '#tests/pages/missing-fixture-error';
 
 export const FIXTURE_ADDRESS = 'http://localhost/';
+export const FAST_FRAME_SCRIPT =
+  'globalThis.requestAnimationFrame = (step) => { queueMicrotask(step); return 0; };';
 const browsers: Browser[] = [];
 
 beforeAll(async () => {
@@ -21,6 +23,7 @@ export async function fixturePage(
   options: Parameters<typeof newPage>[1] = {},
 ): Promise<Page> {
   const page = await emptyPage(options);
+  await page.addInitScript({ content: FAST_FRAME_SCRIPT });
   await page.route(FIXTURE_ADDRESS, (route) =>
     route.fulfill({ body: fixtureDocument(style, body), contentType: 'text/html' }),
   );

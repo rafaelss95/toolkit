@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import type { DeliverySettings } from '#source/configuration';
 import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
+import { repeatedValues } from '#source/repeated-values';
 import { isCommandSuccessful, runCommand } from '#source/shell';
 
 const DELIVERY_FOLDER = 'delivered';
@@ -12,7 +13,7 @@ const ROOT = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
 function deliver({ files, repository }: DeliverySettings, token: string): void {
-  const sharedNames = sharedFileNames(files);
+  const sharedNames = repeatedValues(files.map((file) => basename(file)));
   if (sharedNames.length > 0) {
     process.exitCode = reportProblems([
       `delivery names ${sharedNames.join(', ')} more than once, give each file its own name`,
@@ -76,19 +77,6 @@ function pushDelivery(clone: string, repository: string): boolean {
     program: 'git',
     root: clone,
   });
-}
-
-function sharedFileNames(files: ReadonlyArray<string>): ReadonlyArray<string> {
-  const seen = new Set<string>();
-  const shared = new Set<string>();
-  for (const file of files) {
-    const name = basename(file);
-    if (seen.has(name)) {
-      shared.add(name);
-    }
-    seen.add(name);
-  }
-  return [...shared];
 }
 
 const { delivery } = configurationAt(ROOT);

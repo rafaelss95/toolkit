@@ -2,13 +2,12 @@ import type { ScreenshotChange } from '#source/screenshot-report';
 import { isConventionalCommitSubject } from '#source/checks/commit-type';
 import { CommitSubjectError } from '#source/errors/commit-subject-error';
 import { MainConflictError } from '#source/errors/main-conflict-error';
-import { ScreenshotStatus } from '#source/screenshot-report';
+import { SCREENSHOT_FOLDER, ScreenshotStatus } from '#source/screenshot-report';
 import { commandLines, commandText, isCommandSuccessful, runCommand } from '#source/shell';
 
 export const BOT_NAME = 'github-actions[bot]';
 const MAIN_MERGE_MESSAGE = 'build: merge main';
 const MAIN_REF = 'origin/main';
-const SCREENSHOT_FOLDER = 'tests/screenshots';
 const screenshotStatuses = new Map<string, ScreenshotStatus>([
   ['A', ScreenshotStatus.ADDED],
   ['D', ScreenshotStatus.REMOVED],
