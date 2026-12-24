@@ -1,28 +1,24 @@
 import typescript from 'typescript';
+import { descendants } from '#source/checks/syntax-tree';
 
-export function valueProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function valueProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
-  const visit = (node: typescript.Node): void => {
+  for (const node of descendants(source)) {
     if (typescript.isReturnStatement(node) && isUndefined(node.expression)) {
-      problems.push(`${filePath} returns undefined where null is required`);
+      problems.push(`${source.fileName} returns undefined where null is required`);
     }
     if (assignsUndefined(node)) {
-      problems.push(`${filePath} assigns undefined where null is required`);
+      problems.push(`${source.fileName} assigns undefined where null is required`);
     }
     if (typescript.isTypeLiteralNode(node) && !typescript.isTypeAliasDeclaration(node.parent)) {
-      problems.push(`${filePath} uses an inline object type where a named type is required`);
+      problems.push(`${source.fileName} uses an inline object type where a named type is required`);
     }
     if (typescript.isBinaryExpression(node) && isStrictUndefinedComparison(node)) {
       problems.push(
-        `${filePath} compares to undefined with a strict equality operator, use == null or != null instead`,
+        `${source.fileName} compares to undefined with a strict equality operator, use == null or != null instead`,
       );
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+  }
   return problems;
 }
 

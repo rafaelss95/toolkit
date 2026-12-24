@@ -1,23 +1,26 @@
 import typescript from 'typescript';
 import { frameworkFunctionNames } from '#source/checks/framework-names';
-import { descendants, isTopLevelVariable } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  isFunctionValue,
+  isNamedVariable,
+  isTopLevelVariable,
+  withoutWrapper,
+} from '#source/checks/syntax-tree';
 
-export function functionStyleProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function functionStyleProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
     const topLevelName = topLevelConstantName(node);
     if (topLevelName != null) {
       problems.push(
-        `${filePath} keeps the top level function ${topLevelName} in a const, write it with function`,
+        `${source.fileName} keeps the top level function ${topLevelName} in a const, write it with function`,
       );
     }
     const innerName = innerFunctionName(node);
     if (innerName != null) {
       problems.push(
-        `${filePath} writes the inner function ${innerName} with function, keep an arrow function in a const`,
+        `${source.fileName} writes the inner function ${innerName} with function, keep an arrow function in a const`,
       );
     }
   }
@@ -30,18 +33,8 @@ function innerFunctionName(node: typescript.Node): string | null {
 }
 
 function isFunction(initializer: typescript.Expression | undefined): boolean {
-  let value = initializer;
-  while (
-    value != null &&
-    (typescript.isAsExpression(value) ||
-      typescript.isParenthesizedExpression(value) ||
-      typescript.isSatisfiesExpression(value))
-  ) {
-    ({ expression: value } = value);
-  }
-  return (
-    value != null && (typescript.isArrowFunction(value) || typescript.isFunctionExpression(value))
-  );
+  const value = initializer == null ? null : withoutWrapper(initializer);
+  return value != null && isFunctionValue(value);
 }
 
 function needsFunctionKeyword(declaration: typescript.FunctionDeclaration): boolean {
@@ -117,7 +110,7 @@ function hasOwnContext(node: typescript.Node): boolean {
 }
 
 function topLevelConstantName(node: typescript.Node): string | null {
-  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
+  if (!isNamedVariable(node)) {
     return null;
   }
   const isOwnName = !frameworkFunctionNames.has(node.name.text);

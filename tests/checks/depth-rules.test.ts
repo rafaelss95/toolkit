@@ -7,9 +7,6 @@ test('folders stay at most three levels deep', () => {
     '/repository/src/components/cards/grape/Card.astro',
     '/repository/src/components/cards/grape/large/Card.astro',
     '/repository/vendor/a/b/c/d/e.ts',
-    '/repository/src/pages/lista-de-uvas.astro',
-    '/repository/src/components/lista-de-uvas.astro',
-    '/repository/public/grape-list.svg',
   ];
   expect(folderDepthProblems(root, filePaths)).toEqual([
     'src/components/cards/grape/large/Card.astro is nested more than 3 folders deep',

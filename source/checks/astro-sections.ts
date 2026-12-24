@@ -1,7 +1,5 @@
 import typescript from 'typescript';
 
-const WHOLE_SCRIPT_PATTERN = /<script\b[^>]*>[\s\S]*?<\/script>/giu;
-const WHOLE_STYLE_PATTERN = /<style\b[^>]*>[\s\S]*?<\/style>/giu;
 const FRONTMATTER_CLOSING_FENCE = '\n---';
 const FRONTMATTER_FENCE = '---';
 const SCRIPT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script>/giu;
@@ -63,7 +61,7 @@ export function templateText(text: string): string | null {
 }
 
 export function withoutEmbeddedBlocks(text: string): string {
-  return text.replaceAll(WHOLE_SCRIPT_PATTERN, '').replaceAll(WHOLE_STYLE_PATTERN, '');
+  return text.replaceAll(SCRIPT_PATTERN, '').replaceAll(STYLE_PATTERN, '');
 }
 
 export function withStyles(text: string, change: (style: string) => string): string {

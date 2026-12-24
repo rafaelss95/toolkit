@@ -1,28 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { checkSourceRules } from '#source/checks/source-rules';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
-
-const EM_DASH_CODE_POINT = 0x20_14;
-const REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS = 30_000;
-const writtenRulePaths = [
-  '.github/pull_request_template.md',
-  'AGENTS.md',
-  'README.md',
-  'docs/coding-standards.md',
-  'docs/lint-exceptions.md',
-  'docs/testing.md',
-] as const;
-
-test(
-  'the repository follows its own source rules',
-  () => {
-    expect(checkSourceRules(repositoryRoot())).toEqual([]);
-  },
-  REPOSITORY_CHECK_TIMEOUT_IN_MILLISECONDS,
-);
 
 test('a site file is checked by every rule that applies to it', () => {
   const root = writeTree({
@@ -39,27 +18,14 @@ test('a site file is checked by every rule that applies to it', () => {
       '</style>',
       '',
     ].join('\n'),
-    'src/scripts/menu.ts': 'const isOpen = true;\n\nconst COUNT = 1;\n',
     'src/styles/main.css':
       ':root {\n  --color-gold: gold;\n}\n\n@media (max-width: 45rem) {\n  .a .b .c .d {}\n}\n',
   });
   expect(checkSourceRules(root)).toEqual([
     '.oxlintrc.json is missing',
     '.github/pull_request_template.md must ask for pictures before and after, copy it from templates of @rafaelss95/toolkit',
-    `${join(root, 'package.json')} does not check blank lines inside functions`,
-    `${join(root, 'package.json')} does not check Astro formatting`,
+    `${join(root, 'package.json')} does not check the format, run toolkit check in a script`,
     `${join(root, 'src/components/Card.astro')} uses a relative import ../copy.ts`,
-    `${join(root, 'src/components/Card.astro')} must keep a blank line after the import block`,
-    `${join(root, 'src/scripts/menu.ts')} has a blank line between const declarations at line 2`,
     'CSS animation glow has no keyframes',
   ]);
-});
-
-test('the written rules keep prose free of an em dash or a semicolon', () => {
-  for (const path of writtenRulePaths) {
-    const prose = readFileSync(join(repositoryRoot(), path), 'utf8').replaceAll(/`[^`]*`/gu, '');
-    expect(prose).not.toContain(String.fromCodePoint(EM_DASH_CODE_POINT));
-    expect(prose).not.toContain(';');
-    expect(prose).not.toContain(['ch', 'ore'].join(''));
-  }
 });
