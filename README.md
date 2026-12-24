@@ -106,6 +106,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit lint` runs oxlint with type information
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
+- `toolkit new-test-parts`, in CI, counts the Playwright tests that `toolkit new-tests` repeats and splits each project of `PLAYWRIGHT_PROJECTS` into parts of about the same time
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves

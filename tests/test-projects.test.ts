@@ -1,8 +1,8 @@
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
-import BrowserReporter from '#source/browser-reporter';
-import { browsersOfTests } from '#source/test-browsers';
+import ProjectReporter from '#source/project-reporter';
+import { testProjects } from '#source/test-projects';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
@@ -30,24 +30,25 @@ function project(files: Readonly<Record<string, string>>): string {
   return root;
 }
 
-test('a run of repeated tests has a browser in each part that repeats one', () => {
+test('a run tells the projects of its tests, and none when it has no test', () => {
   const root = project({ 'grapes.spec.ts': GRAPES_TEST });
-  const parts = ['--shard=1/2', '--shard=2/2'].map((shard) =>
-    browsersOfTests(root, [shard, '--project=desktop', '--repeat-each=3']),
-  );
-  expect(parts).toEqual([['chromium'], ['chromium']]);
+  const projects = [
+    ['--project=desktop', '--project=iphone', '--repeat-each=3'],
+    ['--project=desktop', '--repeat-each=3', '--shard=2/2'],
+    ['plums'],
+  ].map((testArguments) => testProjects(root, testArguments));
+  expect(projects).toEqual([
+    [
+      { browserName: 'chromium', name: 'desktop', testCount: 3 },
+      { browserName: 'webkit', name: 'iphone', testCount: 3 },
+    ],
+    [{ browserName: 'chromium', name: 'desktop', testCount: 1 }],
+    [],
+  ]);
 });
 
 test('a test file that does not load tells the reason', () => {
   const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
-  new BrowserReporter().onError({ message: 'grapes is not defined' });
+  new ProjectReporter().onError({ message: 'grapes is not defined' });
   expect(write).toHaveBeenCalledWith('grapes is not defined\n');
-});
-
-test('a run tells the browsers of its tests, and none when it has no test', () => {
-  const root = project({ 'grapes.spec.ts': GRAPES_TEST });
-  const browsers = [['--project=desktop'], ['--project=iphone'], ['--shard=1/3'], ['plums']].map(
-    (testArguments) => browsersOfTests(root, testArguments),
-  );
-  expect(browsers).toEqual([['chromium'], ['webkit'], ['chromium'], []]);
 });

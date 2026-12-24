@@ -3,7 +3,7 @@
   "entry": [
     "bin/toolkit.js",
     "helpers/*.d.ts",
-    "source/browser-reporter.ts",
+    "source/project-reporter.ts",
     "source/commands/*.ts"
   ],
   "ignoreBinaries": ["ffmpeg", "git-crypt", "toolkit"],

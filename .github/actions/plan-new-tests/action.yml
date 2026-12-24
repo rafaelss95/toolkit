@@ -1,0 +1,21 @@
+name: Plan new tests
+description: Counts the tests that a pull request changed and splits them into parts
+
+inputs:
+  playwright-projects:
+    description: The names of the Playwright projects, as a JSON list
+    required: true
+
+outputs:
+  parts:
+    description: The project and the shard of each part, as a JSON list, empty when no test changed
+    value: ${{ steps.plan.outputs.parts }}
+
+runs:
+  using: composite
+  steps:
+    - id: plan
+      env:
+        PLAYWRIGHT_PROJECTS: ${{ inputs.playwright-projects }}
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" new-test-parts
+      shell: bash
