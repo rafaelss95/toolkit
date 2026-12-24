@@ -24,6 +24,7 @@ const REST_MARK = '[...';
 const REST_PART_START = '/[';
 const ROUTE_MARK_PATTERN = /\/\[\.{3}[^\]]+\]|\[[^\]]+\]|[$()*+.?\\^{|}]/gu;
 const TRAILING_SLASH_PATTERN = /\/$/u;
+const WHOLE_PART_PATTERN = /^\[[^\]]+\]$/u;
 
 export function pageCoverageProblems(
   root: string,
@@ -124,7 +125,7 @@ function partOrder(part: string): string {
   if (part.includes(REST_MARK)) {
     return '3';
   }
-  if (part.startsWith(DYNAMIC_MARK)) {
+  if (WHOLE_PART_PATTERN.test(part)) {
     return '2';
   }
   return isDynamic(part) ? '1' : '0';
