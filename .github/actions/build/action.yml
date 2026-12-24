@@ -14,7 +14,7 @@ runs:
       uses: actions/cache@v4
       with:
         key: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
-        path: node_modules/.astro
+        path: node_modules/.astro/assets
         restore-keys: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
     - run: npm run build --if-present
       shell: bash
