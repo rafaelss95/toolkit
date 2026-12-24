@@ -72,6 +72,24 @@ test('the mouse goes to a place where it touches the control, not to its covered
   await expect(pointerCursorProblems(page)).resolves.toEqual([]);
 });
 
+test('a drawing with a role inside a control is a part of it', async () => {
+  const page = await fixturePage(
+    `${STYLE} .art { cursor: default; display: block; height: 60px; width: 60px; }`,
+    '<main><button type="button"><span aria-label="Grapes" class="art" role="img"></span></button></main>',
+  );
+  await expect(pointerCursorProblems(page)).resolves.toEqual([
+    expect.stringMatching(/ shows cursor: default over <span class="art">, /u),
+  ]);
+});
+
+test('each part is measured with the mouse over it', async () => {
+  const page = await fixturePage(
+    `${STYLE} button { padding: 0; } i { cursor: default; display: inline-block; height: 60px; width: 100px; } i:hover { cursor: pointer; }`,
+    '<main><button type="button"><i></i><i class="end"></i></button></main>',
+  );
+  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+});
+
 test('a part inside a control counts, and a link over two lines is measured on its text', async () => {
   const page = await fixturePage(
     `${STYLE} .buy { padding: 0; } .price { cursor: default; display: block; height: 40px; width: 80px; } p { width: 120px; }`,
