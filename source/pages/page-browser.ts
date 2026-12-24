@@ -1,9 +1,9 @@
 import type { Browser, Page } from '@playwright/test';
 import { chromium, webkit } from '@playwright/test';
+import { PAGE_TOOLS_SCRIPT } from '#source/pages/page-tools';
 
 const CLOSED_PROXY_ADDRESS = 'http://127.0.0.1:9';
 const LOCAL_HOSTS = 'localhost,127.0.0.1';
-const NAME_HELPER_SCRIPT = 'globalThis.__name ??= (value) => value;';
 
 export enum PageEngine {
   CHROMIUM = 'Chromium',
@@ -61,7 +61,7 @@ export async function newPage(
     reducedMotion: hasReducedMotion ? 'reduce' : 'no-preference',
     timezoneId: 'UTC',
   });
-  await context.addInitScript({ content: NAME_HELPER_SCRIPT });
+  await context.addInitScript({ content: PAGE_TOOLS_SCRIPT });
   return context.newPage();
 }
 

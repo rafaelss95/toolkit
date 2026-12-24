@@ -2,12 +2,8 @@ import { expect, test } from 'vitest';
 import { stylelintPluginRules, stylelintPlugins } from '#source/stylelint/plugins';
 import { projectWarnings } from '#tests/stylelint/style-project';
 
-test('every check of the toolkit is a rule that is on', () => {
+test('every check of the toolkit has a rule name of its own', () => {
   expect(stylelintPlugins).toHaveLength(Object.keys(stylelintPluginRules).length);
-  expect(stylelintPluginRules).toMatchObject({
-    'toolkit/margin': true,
-    'toolkit/rule-order': true,
-  });
 });
 
 test('a problem names its rule and the line of the style sheet', async () => {

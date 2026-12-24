@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { listFiles } from '#source/checks/files';
+import { git } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
 test('files are listed outside generated folders', () => {
@@ -23,7 +23,7 @@ test('files are listed outside generated folders', () => {
 test('a link to a folder is not a file of the repository', () => {
   const root = writeTree({ 'a.txt': 'a' });
   const elsewhere = writeTree({ 'b.txt': 'b' });
-  execFileSync('git', ['init', '--quiet'], { cwd: root });
+  git(root, ['init', '--quiet']);
   symlinkSync(elsewhere, join(root, 'linked'));
   expect(listFiles(root)).toEqual([join(root, 'a.txt')]);
 });

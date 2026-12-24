@@ -4,11 +4,11 @@ import { join } from 'node:path';
 
 export function baseFileIdentities(root: string, baseRef: string): ReadonlyMap<string, string> {
   const identities = new Map<string, string>();
-  const listing = gitText(root, ['ls-tree', '-r', '--full-tree', baseRef]);
+  const listing = gitText(root, ['ls-tree', '-r', '-z', '--full-tree', baseRef]);
   if (listing == null) {
     return identities;
   }
-  for (const line of listing.split('\n')) {
+  for (const line of listing.split('\0')) {
     const [details = '', path] = line.split('\t');
     const identity = details.slice(details.lastIndexOf(' ') + 1);
     if (path == null) {
@@ -45,14 +45,6 @@ export function gitText(root: string, gitArguments: ReadonlyArray<string>): stri
   } catch {
     return null;
   }
-}
-
-export function repositoryPaths(root: string): ReadonlyArray<string> {
-  const output = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
-  return output.split('\n').filter((path) => path.length > 0 && existsSync(join(root, path)));
 }
 
 export type FileIdentity = { identity: string; path: string };

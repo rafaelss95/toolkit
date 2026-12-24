@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from 'vitest';
 import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
+import { git } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
 const CONFIGURATION_TEXT = JSON.stringify({
@@ -15,7 +15,7 @@ function repositoryWith(files: Readonly<Record<string, string>>): string {
     'toolkit.config.json': CONFIGURATION_TEXT,
     ...files,
   });
-  execFileSync('git', ['init', '--quiet'], { cwd: root });
+  git(root, ['init', '--quiet']);
   return root;
 }
 

@@ -1,5 +1,11 @@
 import { basename } from 'node:path';
 import typescript from 'typescript';
+import {
+  descendants,
+  isNamedVariable,
+  isTopLevelVariable,
+  withoutWrapper,
+} from '#source/checks/syntax-tree';
 
 const MINIMUM_COVERAGE_IN_PERCENT = 90;
 const PLAYWRIGHT_CONFIGURATION_NAME = 'playwright.config.ts';
@@ -7,47 +13,37 @@ const VITEST_CONFIGURATION_NAME = 'vitest.config.ts';
 const coverageKinds = ['branches', 'functions', 'lines', 'statements'] as const;
 const playwrightOptions = ['failOnFlakyTests', 'forbidOnly'] as const;
 
-export function testConfigurationProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
-  switch (basename(filePath)) {
+export function testConfigurationProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  switch (basename(source.fileName)) {
     case PLAYWRIGHT_CONFIGURATION_NAME:
-      return playwrightProblems(filePath, source);
+      return playwrightProblems(source);
     case VITEST_CONFIGURATION_NAME:
-      return vitestProblems(filePath, source);
+      return vitestProblems(source);
   }
   return [];
 }
 
 function assignedValues(node: typescript.Node, name: string): ReadonlyArray<typescript.Expression> {
-  const values: typescript.Expression[] = [];
-  const visit = (child: typescript.Node): void => {
-    if (
-      typescript.isPropertyAssignment(child) &&
-      typescript.isIdentifier(child.name) &&
-      child.name.text === name
-    ) {
-      values.push(child.initializer);
-    }
-    typescript.forEachChild(child, visit);
-  };
-  visit(node);
-  return values;
+  return descendants(node).flatMap((child) => valueNamed(child, name) ?? []);
+}
+
+function valueNamed(node: typescript.Node, name: string): typescript.Expression | null {
+  return typescript.isPropertyAssignment(node) &&
+    typescript.isIdentifier(node.name) &&
+    node.name.text === name
+    ? node.initializer
+    : null;
 }
 
 function constantNumbers(source: typescript.SourceFile): ReadonlyMap<string, number> {
   const numbers = new Map<string, number>();
-  for (const statement of source.statements) {
-    if (!typescript.isVariableStatement(statement)) {
+  for (const node of descendants(source)) {
+    if (!isNamedVariable(node) || !isTopLevelVariable(node) || node.initializer == null) {
       continue;
     }
-    for (const { initializer, name } of statement.declarationList.declarations) {
-      const value = initializer == null ? null : withoutWrapper(initializer);
-      if (value == null || !typescript.isNumericLiteral(value) || !typescript.isIdentifier(name)) {
-        continue;
-      }
-      numbers.set(name.text, Number(value.text));
+    const value = withoutWrapper(node.initializer);
+    if (typescript.isNumericLiteral(value)) {
+      numbers.set(node.name.text, Number(value.text));
     }
   }
   return numbers;
@@ -65,26 +61,17 @@ function ownValues(
   name: string,
 ): ReadonlyArray<typescript.Expression> {
   return typescript.isObjectLiteralExpression(node)
-    ? node.properties.flatMap((property) =>
-        typescript.isPropertyAssignment(property) &&
-        typescript.isIdentifier(property.name) &&
-        property.name.text === name
-          ? [property.initializer]
-          : [],
-      )
+    ? node.properties.flatMap((property) => valueNamed(property, name) ?? [])
     : [];
 }
 
-function playwrightProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+function playwrightProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   return playwrightOptions.flatMap((option) =>
-    isTrue(source, option) ? [] : [`${filePath} must set ${option} to true`],
+    isTrue(source, option) ? [] : [`${source.fileName} must set ${option} to true`],
   );
 }
 
-function vitestProblems(filePath: string, source: typescript.SourceFile): ReadonlyArray<string> {
+function vitestProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   const constants = constantNumbers(source);
   const thresholds = assignedValues(source, 'thresholds');
@@ -101,19 +88,11 @@ function vitestProblems(filePath: string, source: typescript.SourceFile): Readon
       continue;
     }
     problems.push(
-      `${filePath} must fail under ${String(MINIMUM_COVERAGE_IN_PERCENT)}% coverage of ${kind}`,
+      `${source.fileName} must fail under ${String(MINIMUM_COVERAGE_IN_PERCENT)}% coverage of ${kind}`,
     );
   }
   if (!assignedValues(source, 'sequence').some((sequence) => isTrue(sequence, 'shuffle'))) {
-    problems.push(`${filePath} must shuffle the order of the tests`);
+    problems.push(`${source.fileName} must shuffle the order of the tests`);
   }
   return problems;
-}
-
-function withoutWrapper(expression: typescript.Expression): typescript.Expression {
-  return typescript.isAsExpression(expression) ||
-    typescript.isParenthesizedExpression(expression) ||
-    typescript.isSatisfiesExpression(expression)
-    ? withoutWrapper(expression.expression)
-    : expression;
 }

@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { gitText } from '#source/file-identities';
 
 const EXECUTABLE_MODE = 0o755;
 const TOOLKIT_COMMAND = 'node_modules/.bin/toolkit';
@@ -34,14 +34,6 @@ function commandLine(text: string): string {
 }
 
 function hooksFolder(root: string): string | null {
-  try {
-    const folder = execFileSync('git', ['rev-parse', '--git-path', 'hooks'], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    return resolve(root, folder.trim());
-  } catch {
-    return null;
-  }
+  const folder = gitText(root, ['rev-parse', '--git-path', 'hooks']);
+  return folder == null ? null : resolve(root, folder.trim());
 }

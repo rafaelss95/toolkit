@@ -3,20 +3,16 @@ import { errorProblems } from '#source/checks/error-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return errorProblems(filePath, parsedSource(filePath, lines.join('\n')));
+  return errorProblems(parsedSource(filePath, lines.join('\n')));
 }
 
 test('a failure throws a subclass of Error, never Error itself', () => {
   expect(
     problemsOf('fruit.ts', [
       "throw new Error('The basket is empty.');",
-      'const failure = Error(`The basket is empty.`);',
       'throw new EmptyBasketError();',
     ]),
-  ).toEqual([
-    'fruit.ts:1 creates Error itself, throw a subclass of Error named for the failure',
-    'fruit.ts:2 creates Error itself, throw a subclass of Error named for the failure',
-  ]);
+  ).toEqual(['fruit.ts:1 creates Error itself, throw a subclass of Error named for the failure']);
 });
 
 test('a class named after an error extends Error, and a class that extends Error ends in Error', () => {

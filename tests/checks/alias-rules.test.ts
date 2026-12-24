@@ -3,7 +3,7 @@ import { aliasProblems } from '#source/checks/alias-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(text: string): ReadonlyArray<string> {
-  return aliasProblems('source/sample.ts', parsedSource('source/sample.ts', text));
+  return aliasProblems(parsedSource('source/sample.ts', text));
 }
 
 test('a constant that only renames an import or a module constant fails', () => {

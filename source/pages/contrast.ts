@@ -114,15 +114,8 @@ async function letterBackgrounds({
 }: LetterImages): Promise<ReadonlyArray<LetterBackground>> {
   const channelCount = 4;
   const visibleDifference = 24;
-  const [hiddenPixels = [], markedPixels = []] = await Promise.all(
-    [hidden, marked].map(async (address) => {
-      const response = await fetch(address);
-      const bitmap = await createImageBitmap(await response.blob());
-      const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
-      context?.drawImage(bitmap, 0, 0);
-      return context?.getImageData(0, 0, bitmap.width, bitmap.height).data ?? [];
-    }),
-  );
+  const { data: hiddenPixels } = await pageTools.pixelsOf(await fetch(hidden));
+  const { data: markedPixels } = await pageTools.pixelsOf(await fetch(marked));
   const pixelCounts = new Map<string, number>();
   for (let offset = 0; offset < hiddenPixels.length; offset += channelCount) {
     const [red = 0, green = 0, blue = 0] = hiddenPixels.slice(offset, offset + channelCount);

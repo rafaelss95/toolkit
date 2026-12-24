@@ -7,13 +7,20 @@ const PAUSE_IN_SECONDS = 10;
 
 export function closeLiveIssue(root: string): void {
   for (const number of liveIssueNumbers(root)) {
-    gh(root, ['issue', 'close', number, '--comment', 'The site is right again.']);
+    runCommand(root, 'gh', ['issue', 'close', number, '--comment', 'The site is right again.']);
   }
 }
 
 export function closeUndo(root: string): void {
   for (const number of undoNumbers(root)) {
-    gh(root, ['pr', 'close', number, '--comment', 'The site works again.', '--delete-branch']);
+    runCommand(root, 'gh', [
+      'pr',
+      'close',
+      number,
+      '--comment',
+      'The site works again.',
+      '--delete-branch',
+    ]);
   }
 }
 
@@ -27,46 +34,47 @@ export function openLiveIssue(root: string, body: string): void {
     openIssue(root, ISSUE_TITLE, body);
     return;
   }
-  gh(root, ['issue', 'edit', number, '--body', body]);
+  runCommand(root, 'gh', ['issue', 'edit', number, '--body', body]);
 }
 
 export function isDeployed(root: string, deployCheck: string): boolean {
   const filter = `.check_runs[] | select(.name | startswith("${deployCheck}")) | .status`;
   const address = `repos/{owner}/{repo}/commits/${lastCommit(root)}/check-runs?per_page=100`;
   const parameters = ['api', address, '--jq', filter];
-  const states = commandLines({ parameters, program: 'gh', root });
+  const states = commandLines(root, 'gh', parameters);
   return states.length > 0 && states.every((state) => state === 'completed');
 }
 
 export function undoLastMerge(root: string, body: string): void {
   const commit = lastCommit(root);
   const branch = undoBranchName(commit);
-  const [mainReference = ''] = commandLines({
-    parameters: ['ls-remote', 'origin', 'refs/heads/main'],
-    program: 'git',
-    root,
-  });
+  const [mainReference = ''] = commandLines(root, 'git', [
+    'ls-remote',
+    'origin',
+    'refs/heads/main',
+  ]);
   if (undoNumbers(root).length > 0 || !mainReference.startsWith(commit)) {
     process.stdout.write('the undo is already open, or main moved on\n');
     return;
   }
-  const subject = commandText({ parameters: ['log', '-1', '--format=%s'], program: 'git', root });
+  const subject = commandText(root, 'git', ['log', '-1', '--format=%s']);
   const title = `revert: ${subject}`;
-  const hasBranch = isGitSuccessful(root, ['ls-remote', '--exit-code', 'origin', branch]);
+  const hasBranch = isCommandSuccessful(root, 'git', [
+    'ls-remote',
+    '--exit-code',
+    'origin',
+    branch,
+  ]);
   const hasOpened =
     (hasBranch || hasPushedUndo(root, branch, title)) &&
-    isCommandSuccessful({
-      parameters: [
-        'pr',
-        'create',
-        '--base=main',
-        `--body=${body}`,
-        `--head=${branch}`,
-        `--title=${title}`,
-      ],
-      program: 'gh',
-      root,
-    });
+    isCommandSuccessful(root, 'gh', [
+      'pr',
+      'create',
+      '--base=main',
+      `--body=${body}`,
+      `--head=${branch}`,
+      `--title=${title}`,
+    ]);
   if (!hasOpened) {
     openIssue(root, 'Undo the last merge by hand', `${commit} broke the site.\n\n${body}`);
     return;
@@ -82,58 +90,58 @@ export function hasDeployEnded(root: string, deployCheck: string, attemptNumber 
   } else if (attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
     return false;
   }
-  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root });
+  runCommand(root, 'sleep', [String(PAUSE_IN_SECONDS)]);
   return hasDeployEnded(root, deployCheck, attemptNumber + 1);
 }
 
-function gh(root: string, parameters: ReadonlyArray<string>): void {
-  runCommand({ parameters, program: 'gh', root });
-}
-
 function hasPushedUndo(root: string, branch: string, title: string): boolean {
-  runCommand({ parameters: ['switch', '--create', branch], program: 'git', root });
-  runCommand({ parameters: ['revert', '--no-commit', 'HEAD'], program: 'git', root });
-  runCommand({ parameters: ['commit', '--message', title], program: 'git', root });
-  return isGitSuccessful(root, ['push', 'origin', branch]);
-}
-
-function isGitSuccessful(root: string, parameters: ReadonlyArray<string>): boolean {
-  return isCommandSuccessful({ parameters, program: 'git', root });
+  runCommand(root, 'git', ['switch', '--create', branch]);
+  runCommand(root, 'git', ['revert', '--no-commit', 'HEAD']);
+  runCommand(root, 'git', ['commit', '--message', title]);
+  return isCommandSuccessful(root, 'git', ['push', 'origin', branch]);
 }
 
 function lastCommit(root: string): string {
-  return commandText({ parameters: ['rev-parse', 'HEAD'], program: 'git', root });
+  return commandText(root, 'git', ['rev-parse', 'HEAD']);
 }
 
 function liveIssueNumbers(root: string): ReadonlyArray<string> {
   const filter = `.[] | select(.title == "${ISSUE_TITLE}") | .number`;
-  return commandLines({
-    parameters: ['issue', 'list', '--json=number,title', '--limit=100', '--jq', filter],
-    program: 'gh',
-    root,
-  });
+  return commandLines(root, 'gh', [
+    'issue',
+    'list',
+    '--json=number,title',
+    '--limit=100',
+    '--jq',
+    filter,
+  ]);
 }
 
 function openIssue(root: string, title: string, body: string): void {
   const owner = process.env.GITHUB_REPOSITORY_OWNER ?? '@me';
-  gh(root, ['issue', 'create', `--assignee=${owner}`, `--body=${body}`, `--title=${title}`]);
+  runCommand(root, 'gh', [
+    'issue',
+    'create',
+    `--assignee=${owner}`,
+    `--body=${body}`,
+    `--title=${title}`,
+  ]);
 }
 
 function startChecks(root: string, branch: string): void {
   const message = 'ci: start the checks of the undo';
-  runCommand({
-    parameters: ['commit', '--allow-empty', '--message', message],
-    program: 'git',
-    root,
-  });
-  runCommand({ parameters: ['push', 'origin', branch], program: 'git', root });
+  runCommand(root, 'git', ['commit', '--allow-empty', '--message', message]);
+  runCommand(root, 'git', ['push', 'origin', branch]);
 }
 
 function undoNumbers(root: string): ReadonlyArray<string> {
   const filter = `.[] | select(.headRefName | test("^revert/[0-9a-f]{40}$")) | .number`;
-  return commandLines({
-    parameters: ['pr', 'list', '--json=headRefName,number', '--limit=100', '--jq', filter],
-    program: 'gh',
-    root,
-  });
+  return commandLines(root, 'gh', [
+    'pr',
+    'list',
+    '--json=headRefName,number',
+    '--limit=100',
+    '--jq',
+    filter,
+  ]);
 }

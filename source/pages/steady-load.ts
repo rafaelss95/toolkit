@@ -64,11 +64,7 @@ function watchFloatingParts(): void {
     const names: string[] = [];
     for (const element of floating) {
       const { bottom, height, top } = element.getBoundingClientRect();
-      const isVisible = element.checkVisibility({
-        opacityProperty: true,
-        visibilityProperty: true,
-      });
-      if (isVisible && height > 0 && bottom > 0 && top < innerHeight) {
+      if (pageTools.isVisible(element) && height > 0 && bottom > 0 && top < innerHeight) {
         continue;
       }
       names.push(element.classList.item(0) ?? element.localName);

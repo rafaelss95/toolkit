@@ -50,10 +50,9 @@ function siteLinks(): ReadonlyArray<SiteLink> {
     if (link.origin !== location.origin) {
       continue;
     }
-    const name = (link.ariaLabel ?? link.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
     links.set(link.href, {
       address: `${link.origin}${link.pathname}${link.search}`,
-      name,
+      name: pageTools.nameOf(link),
       target: link.hash.slice(1),
     });
   }

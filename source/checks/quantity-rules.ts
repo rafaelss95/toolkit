@@ -1,9 +1,10 @@
-import typescript from 'typescript';
+import type typescript from 'typescript';
+import { nameWords } from '#source/checks/name-words';
 import { isNumericLiteralExpression } from '#source/checks/numeric-literals';
+import { descendants, isConst, isNamedVariable } from '#source/checks/syntax-tree';
 
 const DIGIT_PATTERN = /\d/u;
 const VAGUE_START_PATTERN = /^(?:number|value)[A-Z]/u;
-const WORD_PATTERN = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+/gu;
 const lengthUnitWords = new Set<string>(['degrees', 'percent', 'pixels', 'rem']);
 const lengthWords = new Set<string>([
   'breakpoint',
@@ -69,20 +70,12 @@ const timeWords = new Set<string>([
   'wait',
 ]);
 
-export function quantityNameProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
-  const problems: string[] = [];
-  const visit = (node: typescript.Node): void => {
-    const name = numericConstantName(node);
-    if (name != null) {
-      problems.push(...nameProblems(filePath, name));
-    }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
-  return problems;
+export function quantityNameProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  return descendants(source).flatMap((node) =>
+    isNamedVariable(node) && isConst(node) && isNumericLiteralExpression(node.initializer)
+      ? nameProblems(source.fileName, node.name.text)
+      : [],
+  );
 }
 
 function isDerivedFromValue(name: string, words: ReadonlyArray<string>): boolean {
@@ -105,24 +98,6 @@ function nameProblems(filePath: string, name: string): ReadonlyArray<string> {
     return [`${filePath} quantity ${name} does not name its unit`];
   }
   return [];
-}
-
-function nameWords(name: string): ReadonlyArray<string> {
-  const words: string[] = [];
-  for (const [word] of name.matchAll(WORD_PATTERN)) {
-    words.push(word.toLowerCase());
-  }
-  return words;
-}
-
-function numericConstantName(node: typescript.Node): string | null {
-  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
-    return null;
-  }
-  const isConst =
-    typescript.isVariableDeclarationList(node.parent) &&
-    (node.parent.flags & typescript.NodeFlags.Const) !== 0;
-  return isConst && isNumericLiteralExpression(node.initializer) ? node.name.text : null;
 }
 
 function unitWord(words: ReadonlyArray<string>): string | null {

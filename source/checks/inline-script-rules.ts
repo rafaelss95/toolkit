@@ -1,4 +1,5 @@
 import typescript from 'typescript';
+import { descendants, parsedSource } from '#source/checks/syntax-tree';
 
 const codeTypes = new Set<string>(['', 'module', 'text/javascript']);
 const SCRIPT_PATTERN = /<script\b(?<attributes>[^>]*)>(?<code>.*?)<\/script>/gisu;
@@ -27,22 +28,14 @@ function isInlineCode(attributes: string): boolean {
 }
 
 function codeWithoutTemplates(code: string): string {
-  const source = typescript.createSourceFile(
-    'inline.js',
-    code,
-    typescript.ScriptTarget.Latest,
-    true,
-  );
   const parts: string[] = [];
   let startIndex = 0;
-  const visit = (node: typescript.Node): void => {
-    if (typescript.isTemplateLiteralToken(node)) {
-      parts.push(code.slice(startIndex, node.getStart(source)));
-      startIndex = node.getEnd();
-      return;
+  for (const node of descendants(parsedSource('inline.js', code))) {
+    if (!typescript.isTemplateLiteralToken(node)) {
+      continue;
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+    parts.push(code.slice(startIndex, node.getStart()));
+    startIndex = node.getEnd();
+  }
   return [...parts, code.slice(startIndex)].join('');
 }

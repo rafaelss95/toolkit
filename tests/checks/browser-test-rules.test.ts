@@ -1,13 +1,10 @@
 import { expect, test } from 'vitest';
 import { browserTestProblems } from '#source/checks/browser-test-rules';
 
-const FORCED_CLICK = ['click({ for', 'ce: true })'].join('');
-const SYNTHETIC_EVENT = ['dispatch', "Event(new Event('x'))"].join('');
-
 test('browser tests drive the page like a person', () => {
   const text = [
-    `await page.getByRole('button').${FORCED_CLICK};`,
-    `await page.getByRole('button').${SYNTHETIC_EVENT};`,
+    "await page.getByRole('button').click({ force: true });",
+    "await page.getByRole('button').dispatchEvent(new Event('x'));",
     "await page.locator('.card').click();",
     "await page.getByRole('main').evaluate((element) => element.scrollWidth);",
     "await page.getByRole('main').evaluate((element) => element.click());",

@@ -27,7 +27,7 @@ async function cleanPullRequest(path: string, token: string): Promise<ReadonlyAr
   }
   const commits = await gitHubAnswer({ path: `${path}/commits?per_page=100`, token });
   return [
-    listAt({ commits: commits.value }, ['commits']).flatMap((entry) => commitProblems(entry)),
+    listAt(commits.value, []).flatMap((entry) => commitProblems(entry)),
     pullRequestPictureProblems({
       changedPaths: await changedPathsOf(path, token),
       description: body,
@@ -44,7 +44,7 @@ async function changedPathsOf(path: string, token: string): Promise<ReadonlyArra
       path: `${path}/files?page=${String(pageNumber)}&per_page=${String(FILES_PER_PAGE_COUNT)}`,
       token,
     });
-    const files = listAt({ files: value }, ['files']);
+    const files = listAt(value, []);
     for (const file of files) {
       changedPaths.push(textAt(file, ['filename']) ?? '');
     }
