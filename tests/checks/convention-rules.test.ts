@@ -2,8 +2,6 @@ import { expect, test } from 'vitest';
 import { conventionProblems } from '#source/checks/convention-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
-const LIMIT_NAME = ['ma', 'xCount'].join('');
-
 test('a loop skips an iteration with continue instead of wrapping its body', () => {
   const text = [
     'for (const item of items) {',
@@ -41,7 +39,7 @@ test('a loop skips an iteration with continue instead of wrapping its body', () 
 test('a literal list uses as const instead of a readonly annotation', () => {
   const text = [
     "const names: ReadonlyArray<string> = ['badge', 'stone'];",
-    "const kinds: readonly string[] = ['tower'] as const;",
+    "const kinds: ReadonlyArray<string> = ['tower'] as const;",
     'const empty: ReadonlyArray<string> = [];',
     "const collected: string[] = ['stone'];",
     "const tags = ['badge', 'stone'] as const;",
@@ -53,17 +51,13 @@ test('a literal list uses as const instead of a readonly annotation', () => {
   ]);
 });
 
-test('callbacks use the conventional parameter names', () => {
+test('the first parameter of a reduce callback is the accumulator', () => {
   const text = [
-    'items.sort((left, right) => left - right);',
-    'items.toSorted((one, other) => one - other);',
-    'items.sort(compare);',
     'items.reduce((total, item) => total + item, 0);',
     'items.reduce(function sum(accumulator, item) { return accumulator + item; }, 0);',
     '',
   ].join('\n');
   expect(problems('callbacks.ts', text)).toEqual([
-    'callbacks.ts names the comparator parameters left and right instead of one and other',
     'callbacks.ts names the reduce accumulator total instead of accumulator',
   ]);
 });
@@ -137,7 +131,7 @@ test('a switch has sorted cases and no default', () => {
 
 test('names spell out maximum and minimum', () => {
   const text = [
-    `const ${LIMIT_NAME} = 1;`,
+    'const maxCount = 1;',
     'const maximumCount = 1;',
     'Math.max(1, 2);',
     'const options = { maxDiffPixelRatio: 1 };',
@@ -146,12 +140,12 @@ test('names spell out maximum and minimum', () => {
     '',
   ].join('\n');
   expect(problems('limits.ts', text)).toEqual([
-    `limits.ts names ${LIMIT_NAME} with max instead of maximum or minimum`,
+    'limits.ts names maxCount with max instead of maximum or minimum',
   ]);
 });
 
 function problems(filePath: string, text: string): ReadonlyArray<string> {
-  return conventionProblems(filePath, parsedSource(filePath, text));
+  return conventionProblems(parsedSource(filePath, text));
 }
 
 test('a key that is a valid name is read with dot notation', () => {

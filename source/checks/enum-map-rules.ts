@@ -1,20 +1,12 @@
 import typescript from 'typescript';
-import { descendants } from '#source/checks/syntax-tree';
+import { descendants, isNamedVariable } from '#source/checks/syntax-tree';
 
 const ENUM_MEMBER_PATTERN = /^(?<name>[A-Z][A-Za-z\d]*)\.[A-Z][A-Z\d_]*$/u;
 
-export function enumMapProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function enumMapProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
-    if (
-      !typescript.isVariableDeclaration(node) ||
-      node.type != null ||
-      node.initializer == null ||
-      !typescript.isIdentifier(node.name)
-    ) {
+    if (!isNamedVariable(node) || node.type != null || node.initializer == null) {
       continue;
     }
     const enumName = mappedEnumName(node.initializer);
@@ -22,7 +14,7 @@ export function enumMapProblems(
       continue;
     }
     problems.push(
-      `${filePath} maps ${enumName} in ${node.name.text} without a check, end it with satisfies Record<${enumName}, ...>`,
+      `${source.fileName} maps ${enumName} in ${node.name.text} without a check, end it with satisfies Record<${enumName}, ...>`,
     );
   }
   return problems;

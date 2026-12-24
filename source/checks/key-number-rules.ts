@@ -4,14 +4,20 @@ import type { AstroNode } from '#source/checks/astro-tree';
 import {
   frontmatterSection,
   hasUnclosedFrontmatter,
-  scriptSections,
   templateText,
   withoutEmbeddedBlocks,
 } from '#source/checks/astro-sections';
 import { isAstroNode, nodeProperty, nodeType, stringProperty } from '#source/checks/astro-tree';
-import { isAstroFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
+import { relativePath } from '#source/checks/file-kinds';
 import { isNumericLiteralExpression } from '#source/checks/numeric-literals';
-import { parsedSource } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  isConst,
+  isNamedVariable,
+  isTopLevelVariable,
+  parsedSource,
+  scriptTexts,
+} from '#source/checks/syntax-tree';
 
 const checkedRootNames = new Set<string>(['scripts', 'source', 'src', 'tests']);
 
@@ -22,24 +28,16 @@ export function keyNumberProblems(
 ): ReadonlyArray<string> {
   const path = relativePath(root, filePath);
   const [rootName = ''] = path.split('/');
-  if (!checkedRootNames.has(rootName)) {
+  if (!checkedRootNames.has(rootName) || hasUnclosedFrontmatter(text)) {
     return [];
   }
-  if (isScriptFile(path)) {
-    return constantProblems(path, parsedSource(path, text), []);
-  }
-  if (!isAstroFile(path) || hasUnclosedFrontmatter(text)) {
-    return [];
-  }
-  const problems = scriptSections(text).flatMap((section) =>
-    constantProblems(path, parsedSource(path, section.text, section.kind), []),
-  );
   const frontmatter = frontmatterSection(text);
-  if (frontmatter != null) {
-    const source = parsedSource(path, frontmatter.text, frontmatter.kind);
-    problems.push(...constantProblems(path, source, templateUses(text)));
-  }
-  return problems;
+  return scriptTexts(path, text).flatMap((script) =>
+    constantProblems(
+      parsedSource(path, script.text, script.kind),
+      script.start === frontmatter?.start ? templateUses(text) : [],
+    ),
+  );
 }
 
 function attributeKey(identifier: AstroNode, attribute: AstroNode | null): string | null {
@@ -51,7 +49,6 @@ function attributeKey(identifier: AstroNode, attribute: AstroNode | null): strin
 }
 
 function constantProblems(
-  path: string,
   source: typescript.SourceFile,
   outsideUses: ReadonlyArray<KeyedUse>,
 ): ReadonlyArray<string> {
@@ -64,18 +61,15 @@ function constantProblems(
       continue;
     }
     problems.push(
-      `${path} names ${declarationName.text} only for the ${use.key} key, write ${value} on the key instead`,
+      `${source.fileName} names ${declarationName.text} only for the ${use.key} key, write ${value} on the key instead`,
     );
   }
   return problems;
 }
 
-function isExported(statement: typescript.VariableStatement): boolean {
-  return (
-    statement.modifiers?.some(
-      (modifier) => modifier.kind === typescript.SyntaxKind.ExportKeyword,
-    ) === true
-  );
+function isExported(declaration: typescript.VariableDeclaration): boolean {
+  const flags = typescript.getCombinedModifierFlags(declaration);
+  return (flags & typescript.ModifierFlags.Export) !== 0;
 }
 
 function isScriptMemberName(identifier: typescript.Identifier): boolean {
@@ -104,22 +98,12 @@ function isTemplateMemberName(field: string, ancestors: ReadonlyArray<AstroNode>
 
 function numericConstants(source: typescript.SourceFile): ReadonlyArray<NumericConstant> {
   const constants: NumericConstant[] = [];
-  for (const statement of source.statements) {
-    if (
-      !typescript.isVariableStatement(statement) ||
-      (statement.declarationList.flags & typescript.NodeFlags.Const) === 0 ||
-      isExported(statement)
-    ) {
+  for (const node of descendants(source)) {
+    if (!isNamedVariable(node) || !isTopLevelVariable(node) || !isConst(node) || isExported(node)) {
       continue;
     }
-    for (const { initializer, name } of statement.declarationList.declarations) {
-      if (
-        !typescript.isIdentifier(name) ||
-        initializer == null ||
-        !isNumericLiteralExpression(initializer)
-      ) {
-        continue;
-      }
+    const { initializer, name } = node;
+    if (initializer != null && isNumericLiteralExpression(initializer)) {
       constants.push({ declarationName: name, value: initializer.getText(source) });
     }
   }
@@ -131,21 +115,16 @@ function propertyKey(identifier: AstroNode, property: AstroNode | null): string 
     return null;
   }
   const key = nodeProperty(property, 'key');
-  const name =
-    nodeType(key) === 'Identifier' ? stringProperty(key, 'name') : stringProperty(key, 'value');
-  return name;
+  return stringProperty(key, nodeType(key) === 'Identifier' ? 'name' : 'value');
 }
 
-function scriptKey(
-  identifier: typescript.Identifier,
-  source: typescript.SourceFile,
-): string | null {
+function scriptKey(identifier: typescript.Identifier): string | null {
   const { parent } = identifier;
   if (typescript.isPropertyAssignment(parent) && parent.initializer === identifier) {
-    return parent.name.getText(source);
+    return parent.name.getText();
   }
   if (typescript.isJsxExpression(parent) && typescript.isJsxAttribute(parent.parent)) {
-    return parent.parent.name.getText(source);
+    return parent.parent.name.getText();
   }
   return null;
 }
@@ -157,15 +136,11 @@ function scriptUses(
   const declarationNames = new Set<typescript.Node>(
     constants.map(({ declarationName }) => declarationName),
   );
-  const uses: KeyedUse[] = [];
-  const visit = (node: typescript.Node): void => {
-    if (typescript.isIdentifier(node) && !declarationNames.has(node) && !isScriptMemberName(node)) {
-      uses.push({ key: scriptKey(node, source), name: node.text });
-    }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
-  return uses;
+  return descendants(source).flatMap((node) =>
+    typescript.isIdentifier(node) && !declarationNames.has(node) && !isScriptMemberName(node)
+      ? [{ key: scriptKey(node), name: node.text }]
+      : [],
+  );
 }
 
 function templateKey(identifier: AstroNode, ancestors: ReadonlyArray<AstroNode>): string | null {

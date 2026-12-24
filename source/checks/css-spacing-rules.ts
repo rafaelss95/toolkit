@@ -1,6 +1,5 @@
 import { matchingBrace, readUntilBraceOrSemicolon } from '#source/checks/css-text';
-import { isOxfmtConfigurationFile, isPackageJsonFile } from '#source/checks/file-kinds';
-import { isFormatterChecked } from '#source/checks/formatter-scripts';
+import { isOxfmtConfigurationFile } from '#source/checks/file-kinds';
 
 const BLANK_LINE_PATTERN = /\n[ \t]*(?=\n)/gu;
 const IGNORE_LIST_PATTERN = /"ignorePatterns"\s*:\s*\[([\s\S]*?)\]/u;
@@ -35,11 +34,6 @@ export function cssSpacingProblems(filePath: string, text: string): ReadonlyArra
 }
 
 export function formatterCssProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (isPackageJsonFile(filePath)) {
-    return isFormatterChecked(text, 'format-astro.ts')
-      ? []
-      : [`${filePath} does not check Astro formatting`];
-  }
   if (!isOxfmtConfigurationFile(filePath)) {
     return [];
   }

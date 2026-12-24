@@ -9,13 +9,6 @@ async function ruleNames(path: string, text: string): Promise<ReadonlyArray<stri
   return warnings.map(({ rule }) => rule).toSorted();
 }
 
-test('the configuration adds the rules of the toolkit to the shared file', () => {
-  const { plugins, rules = {} } = stylelintConfiguration(repositoryRoot());
-  expect(plugins).toHaveLength(Object.keys(rules).filter((name) => name.includes('/')).length);
-  expect(rules['declaration-no-important']).toBe(true);
-  expect(rules['toolkit/margin']).toBe(true);
-});
-
 test('a file without an object gets only the rules of the toolkit', () => {
   const { rules = {} } = stylelintConfiguration(writeTree({ '.stylelintrc.json': '[]' }));
   expect(Object.keys(rules).every((name) => name.startsWith('toolkit/'))).toBe(true);

@@ -18,13 +18,14 @@ test('a name stays positive', () => {
       '',
     ].join('\n'),
   );
-  expect(polarityScriptProblems('polarity.ts', source)).toEqual([
+  expect(polarityScriptProblems(source)).toEqual([
     'polarity.ts uses the negative name isNotVisible',
     'polarity.ts uses the negative name unseenCount',
     'polarity.ts uses the negative name disallowed',
     'polarity.ts uses the negative name nonEmpty',
   ]);
-  expect(polarityScriptProblems('source/copy.ts', source)).toEqual([]);
+  const copy = parsedSource('source/copy.ts', 'const isNotVisible = true;');
+  expect(polarityScriptProblems(copy)).toEqual([]);
 });
 
 test('a class name stays positive', () => {

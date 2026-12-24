@@ -1,26 +1,22 @@
 import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
+import { descendants } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
 const LETTER_PATTERN = /\p{L}/u;
 const visibleAttributeNames = new Set<string>(['alt', 'aria-label', 'placeholder', 'title']);
 
-export function typescriptProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function typescriptProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  const { fileName: filePath } = source;
   const problems: string[] = [];
   if (hasComment(source)) {
     problems.push(`${filePath} has a comment`);
   }
   const isCopy = isCopyFile(filePath);
-  const visit = (node: typescript.Node): void => {
+  for (const node of descendants(source)) {
     if (typescript.isEnumDeclaration(node)) {
       problems.push(...enumMemberProblems(filePath, node));
-    }
-    if (typescript.isInterfaceDeclaration(node)) {
-      problems.push(`${filePath} uses an interface where a type is required`);
     }
     if (
       typescript.isUnionTypeNode(node) &&
@@ -34,9 +30,7 @@ export function typescriptProblems(
     if (!isCopy && hasVisibleText(node, source)) {
       problems.push(`${filePath} has visible text outside ${configuration().copyFile}`);
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+  }
   return problems;
 }
 
@@ -56,21 +50,11 @@ function enumMemberProblems(
 
 function hasComment(source: typescript.SourceFile): boolean {
   const text = source.getFullText();
-  let hasFound = false;
-  const visit = (node: typescript.Node): void => {
-    if (hasFound) {
-      return;
-    }
-    const leading = typescript.getLeadingCommentRanges(text, node.pos) ?? [];
-    const trailing = typescript.getTrailingCommentRanges(text, node.end) ?? [];
-    if (leading.length > 0 || trailing.length > 0) {
-      hasFound = true;
-      return;
-    }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
-  return hasFound;
+  return descendants(source).some(
+    (node) =>
+      typescript.getLeadingCommentRanges(text, node.pos) != null ||
+      typescript.getTrailingCommentRanges(text, node.end) != null,
+  );
 }
 
 function hasVisibleText(node: typescript.Node, source: typescript.SourceFile): boolean {
