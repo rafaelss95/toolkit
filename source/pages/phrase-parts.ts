@@ -69,7 +69,8 @@ function phraseGroups({
       lastBlock = null;
     }
     const owner = ownerOf(node);
-    const block = owner?.checkVisibility() === true ? blockOf(owner) : null;
+    const block =
+      owner?.checkVisibility({ visibilityProperty: true }) === true ? blockOf(owner) : null;
     if (block != null && (node instanceof Element || node instanceof Text)) {
       addPart(node, block);
     }

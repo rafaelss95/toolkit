@@ -136,6 +136,14 @@ test('texts apart by a space, a gap, a picture, or a line are left out', async (
   await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
 });
 
+test('a text that the page hides is left out', async () => {
+  const page = await fixturePage(
+    `${NARROW_STYLE} .gone { visibility: hidden; }`,
+    '<main><p>Kits</p><p class="gone">Vinyl 4x4 cm</p><p class="gone">Kit · <span></span></p><p class="gone"><b>Inclui:</b><i>3 kits</i></p></main>',
+  );
+  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+});
+
 test('a separator with nothing beside it is found', async () => {
   const page = await fixturePage(
     '.row { display: flex; }',
@@ -188,6 +196,8 @@ test('only the parts on the same line are glued', () => {
     text: 'Inclui:3 unidades',
   });
   expect(gluedTexts(phrase(count))).toEqual(['"Inclui:" and "3 unidades"']);
+  const before = part({ left: -100, parentIndex: 1, right: 0, text: '3 unidades' });
+  expect(gluedTexts(phrase(before))).toEqual(['"Inclui:" and "3 unidades"']);
   const below = { ...count, firstBox: { bottom: 60, left: 60, right: 70, top: 40 } };
   expect(gluedTexts(phrase(below))).toEqual([]);
   expect(gluedTexts(phrase({ ...count, parentIndex: 0 }))).toEqual([]);

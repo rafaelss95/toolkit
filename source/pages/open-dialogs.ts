@@ -13,6 +13,7 @@ import {
 } from '#source/pages/dialog-triggers';
 import { settle } from '#source/pages/page-scroll';
 import { withoutLeaving } from '#source/pages/page-visit';
+import { waitForShownPictures } from '#source/pages/shown-pictures';
 import { dialogTextFitProblems } from '#source/pages/text-fit';
 import { CONTROL_SELECTOR, dialogTouchAreaProblems } from '#source/pages/touch-area';
 
@@ -21,7 +22,7 @@ const selectors = {
   control: CONTROL_SELECTOR,
   dialog: 'dialog, [role="dialog"], [role="alertdialog"]',
   opened: `:is(${dialogSelectors.dialog}):not([data-toolkit-before])`,
-  opener: '[aria-haspopup="dialog"], [aria-controls]',
+  opener: ':is([aria-haspopup="dialog"], [aria-controls]):not(:disabled, [aria-disabled="true"])',
   title: 'h1, h2, h3, h4, h5, h6',
 } as const;
 
@@ -47,13 +48,13 @@ export async function openDialogProblems(page: Page): Promise<ReadonlyArray<stri
 async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<string>> {
   const { isDark, isPhone } = await page.evaluate(readDevice);
   const target = page.locator('[data-toolkit-target]');
-  const [openerBox] = await target.evaluateAll(readParts);
-  if (openerBox == null) {
+  if ((await target.count()) === 0) {
     return [];
   }
-  const pagePictures = await pictureLooks(page, 'body');
   await target.evaluate(centerWithoutFocus);
-  await settle(page);
+  await waitForShownPictures(page);
+  const openerBox = await target.evaluate(readBox);
+  const pagePictures = await pictureLooks(page, 'body');
   const showPictures = await holdPictures(page);
   await pressWithMouse(page, target);
   const isOpen = await page.evaluate(leaveOutHiddenDialogs, selectors.opened);
@@ -175,6 +176,11 @@ async function pressWithMouse(page: Page, target: Locator): Promise<void> {
     await page.mouse.up();
   }
   await settle(page);
+}
+
+function readBox(element: Element): Box {
+  const { height, left, top, width } = element.getBoundingClientRect();
+  return { height, left, top, width };
 }
 
 function readDevice(): Device {
