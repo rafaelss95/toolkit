@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { withStyles } from '#source/checks/astro-sections';
+import { ruleOrderProblems } from '#source/checks/rule-order-rules';
 import { sortedStyle } from '#source/checks/style-sort';
 
 test('rules are alphabetical, with the at-rules after them, also inside a rule', () => {
@@ -53,6 +54,13 @@ test('rules are alphabetical, with the at-rules after them, also inside a rule',
 test('the steps of an animation keep their order', () => {
   const steps = '  to {\n    opacity: 0;\n  }\n\n  from {\n    opacity: 1;\n  }\n';
   const text = `@keyframes sway {\n${steps}}\n`;
+  expect(sortedStyle(text)).toBe(text);
+});
+
+test('the rules of a layer keep their order, which the order rule does not read', () => {
+  const nested = '    &:hover {\n      top: 0;\n    }\n\n    &:focus {\n      top: 0;\n    }\n';
+  const text = `@layer base {\n  .vine {\n${nested}  }\n\n  .grape {\n    top: 0;\n  }\n}\n`;
+  expect(ruleOrderProblems('grape.css', text)).toEqual([]);
   expect(sortedStyle(text)).toBe(text);
 });
 

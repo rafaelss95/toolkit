@@ -1,7 +1,21 @@
 import { expect, test } from 'vitest';
-import { checkName, pageSelection } from '#source/page-selection';
+import type { NamedPage, PageSelection } from '#source/page-selection';
+import { checkName, pageName, pageSelection } from '#source/page-selection';
 
-const everyName = { checkNames: ['focus-ring', 'theme'], pageNames: ['/', 'grape'] };
+const everyName = {
+  checkNames: ['focus-ring', 'theme'],
+  pages: [
+    { name: null, path: '/' },
+    { name: 'grape', path: '/grape' },
+  ],
+};
+
+function chosenNames({
+  checkNames,
+  pages,
+}: PageSelection<NamedPage>): ReadonlyArray<ReadonlyArray<string>> {
+  return [[...checkNames], pages.map((page) => pageName(page))];
+}
 
 function focusRingProblems(): ReadonlyArray<string> {
   return [];
@@ -12,21 +26,37 @@ test('a check takes its name from its function', () => {
 });
 
 test('a run without names covers every check of every page', () => {
-  const { checkNames, pageNames, problems } = pageSelection([], everyName);
-  expect([[...checkNames], [...pageNames], problems]).toEqual([
+  const selection = pageSelection([], everyName);
+  expect(chosenNames(selection)).toEqual([
     ['focus-ring', 'theme'],
     ['/', 'grape'],
-    [],
   ]);
+  expect(selection.problems).toEqual([]);
 });
 
 test('a page alone keeps every check, and a check alone keeps every page', () => {
-  const page = pageSelection(['grape'], everyName);
-  expect([[...page.checkNames], [...page.pageNames]]).toEqual([['focus-ring', 'theme'], ['grape']]);
-  const check = pageSelection(['theme'], everyName);
-  expect([[...check.checkNames], [...check.pageNames]]).toEqual([['theme'], ['/', 'grape']]);
-  const both = pageSelection(['theme', 'grape'], everyName);
-  expect([[...both.checkNames], [...both.pageNames]]).toEqual([['theme'], ['grape']]);
+  expect(chosenNames(pageSelection(['grape'], everyName))).toEqual([
+    ['focus-ring', 'theme'],
+    ['grape'],
+  ]);
+  expect(chosenNames(pageSelection(['theme'], everyName))).toEqual([['theme'], ['/', 'grape']]);
+  expect(chosenNames(pageSelection(['theme', 'grape'], everyName))).toEqual([['theme'], ['grape']]);
+});
+
+test('a name of a page and of a check picks the check, and the path picks the page', () => {
+  const { checkNames } = everyName;
+  const pages = [
+    { name: null, path: '/' },
+    { name: 'theme', path: '/theme' },
+  ];
+  expect(chosenNames(pageSelection(['theme'], { checkNames, pages }))).toEqual([
+    ['theme'],
+    ['/', 'theme'],
+  ]);
+  expect(chosenNames(pageSelection(['/theme'], { checkNames, pages }))).toEqual([
+    ['focus-ring', 'theme'],
+    ['theme'],
+  ]);
 });
 
 test('an unknown name is a problem that lists the ones that exist', () => {

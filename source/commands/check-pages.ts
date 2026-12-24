@@ -8,7 +8,7 @@ import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { configuration, lockedSecretProblems } from '#source/configuration';
 import { isEngineInstalled } from '#source/installed-browsers';
-import { checkName, pageSelection } from '#source/page-selection';
+import { checkName, pageName, pageSelection } from '#source/page-selection';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
@@ -98,15 +98,11 @@ const selection = pageSelection(process.argv.slice(FIRST_ARGUMENT_INDEX), {
         .map((check) => checkName(check)),
     ),
   ].toSorted(),
-  pageNames: configuration().pages.map((settings) => pageName(settings)),
+  pages: configuration().pages,
 });
 
 function isSelected(check: NamedCheck): boolean {
   return selection.checkNames.has(checkName(check));
-}
-
-function pageName({ name, path }: PageSettings): string {
-  return name ?? path;
 }
 
 async function pageProblems(
@@ -219,7 +215,6 @@ async function listedPaths(browser: Browser, siteAddress: string): Promise<Reado
 }
 
 async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>> {
-  const { pages } = configuration();
   const chromium = await launchBrowser();
   const safari = isEngineInstalled(SAFARI_ENGINE_NAME)
     ? await launchBrowser(PageEngine.SAFARI)
@@ -227,13 +222,12 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   if (safari == null) {
     process.stdout.write(`${SAFARI_ENGINE_NAME} is not installed, so only CI checks Safari\n`);
   }
-  const selectedPages = pages.filter((settings) => selection.pageNames.has(pageName(settings)));
   const problems: string[] = [];
-  if (isSelected(searchFileProblems) && selectedPages.length === pages.length) {
+  if (isSelected(searchFileProblems) && selection.pages.length === configuration().pages.length) {
     const paths = await listedPaths(chromium, siteAddress);
     problems.push(...(await searchFileProblems(siteAddress, paths)));
   }
-  for (const settings of selectedPages) {
+  for (const settings of selection.pages) {
     const address = new URL(settings.path, siteAddress).href;
     const found = await pageProblems({ chromium, safari }, address, settings);
     const label = pageName(settings);

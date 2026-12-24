@@ -9,11 +9,6 @@ const conditionalAtRules = new Set<string>(['container', 'media', 'supports']);
 export function sortedStyle(text: string): string {
   const root = parse(text);
   sortBlocks(root);
-  root.walk((node) => {
-    if (node.type === 'rule' || (node.type === 'atrule' && conditionalAtRules.has(node.name))) {
-      sortBlocks(node);
-    }
-  });
   return sortStyleOrder(root.toString());
 }
 
@@ -29,12 +24,19 @@ function blockOrder(one: Block, other: Block): number {
   return naturalOrder(blockHeader(one), blockHeader(other));
 }
 
+function hasSortedBlocks(node: ChildNode): node is Block {
+  return node.type === 'rule' || (node.type === 'atrule' && conditionalAtRules.has(node.name));
+}
+
 function isBlock(node: ChildNode): node is Block {
   return node.type === 'rule' || (node.type === 'atrule' && node.nodes != null);
 }
 
 function sortBlocks(container: Container): void {
   const nodes = container.nodes ?? [];
+  for (const block of nodes.filter((node) => hasSortedBlocks(node))) {
+    sortBlocks(block);
+  }
   if (nodes.some(({ type }) => type === 'comment')) {
     return;
   }

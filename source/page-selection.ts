@@ -7,34 +7,43 @@ export function checkName(check: NamedCheck): string {
     .replaceAll(CAPITAL_PATTERN, (letter) => `-${letter.toLowerCase()}`);
 }
 
-export function pageSelection(
+export function pageName({ name, path }: NamedPage): string {
+  return name ?? path;
+}
+
+export function pageSelection<T extends NamedPage>(
   names: ReadonlyArray<string>,
-  { checkNames, pageNames }: SelectableNames,
-): PageSelection {
+  { checkNames, pages }: SelectableNames<T>,
+): PageSelection<T> {
   const chosenChecks = names.filter((name) => checkNames.includes(name));
-  const chosenPages = names.filter((name) => pageNames.includes(name));
-  const unknownNames = names.filter(
-    (name) => !checkNames.includes(name) && !pageNames.includes(name),
-  );
+  const otherNames = names.filter((name) => !checkNames.includes(name));
+  const chosenPages = pages.filter((page) => otherNames.some((name) => isNameOf(page, name)));
+  const unknownNames = otherNames.filter((name) => !pages.some((page) => isNameOf(page, name)));
+  const knownNames = [pages.map((page) => pageName(page)), checkNames].flat();
   return {
     checkNames: new Set(chosenChecks.length === 0 ? checkNames : chosenChecks),
-    pageNames: new Set(chosenPages.length === 0 ? pageNames : chosenPages),
+    pages: chosenPages.length === 0 ? pages : chosenPages,
     problems: unknownNames.map(
-      (name) =>
-        `${name} is not a page or a check, choose from ${[pageNames, checkNames].flat().join(', ')}`,
+      (name) => `${name} is not a page or a check, choose from ${knownNames.join(', ')}`,
     ),
   };
 }
 
+function isNameOf(page: NamedPage, name: string): boolean {
+  return page.name === name || page.path === name;
+}
+
 export type NamedCheck = { name: string };
 
-export type PageSelection = {
+export type NamedPage = { name: string | null; path: string };
+
+export type PageSelection<T extends NamedPage> = {
   checkNames: ReadonlySet<string>;
-  pageNames: ReadonlySet<string>;
+  pages: ReadonlyArray<T>;
   problems: ReadonlyArray<string>;
 };
 
-export type SelectableNames = {
+export type SelectableNames<T extends NamedPage> = {
   checkNames: ReadonlyArray<string>;
-  pageNames: ReadonlyArray<string>;
+  pages: ReadonlyArray<T>;
 };
