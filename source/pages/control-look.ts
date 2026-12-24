@@ -76,7 +76,9 @@ export async function controlsOfPage(page: Page): Promise<ReadonlyArray<PagePart
   await page.evaluate(markChoices);
   await page.evaluate(markLooks, CONTROL_ATTRIBUTE_NAME);
   await page.evaluate(watchTransitions, CONTROL_ATTRIBUTE_NAME);
-  return page.$$(`[${CONTROL_ATTRIBUTE_NAME}]`);
+  const choices = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}][data-toolkit-choice]`);
+  const others = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}]:not([data-toolkit-choice])`);
+  return [others, choices].flat();
 }
 
 function changeText(property: string, before: PartStyle = {}, after: PartStyle = {}): string {

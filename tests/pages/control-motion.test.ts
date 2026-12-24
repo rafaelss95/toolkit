@@ -141,6 +141,17 @@ test('a text that follows the color of its choice and a part nobody sees need no
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('a control that a choice hides is tested before the choice', async () => {
+  const page = await fixturePage(
+    `${CHOICE_STYLE} .face { transition: background-color 0.05s, border-color 0.05s, scale 0.05s; } main:has([value="shop"]:checked) a { display: none; } a { color: black; }`,
+    '<main><label><input type="radio" value="shop"><span class="face">Shop</span></label><a href="/map">Map</a></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the link "Map" does not answer a press',
+  ]);
+});
+
 test('with reduced motion a control stays in place', async () => {
   const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
   await expect(reducedMotionProblems(moving)).resolves.toEqual([
@@ -155,6 +166,11 @@ test('with reduced motion a control stays in place', async () => {
   await expect(reducedMotionProblems(choice)).resolves.toEqual([
     'the choice "Large" moves under the pointer with reduced motion',
   ]);
+  const marked = await fixturePage(
+    `${CHOICE_STYLE} input:active + .face { scale: none; } .hint { display: none; position: absolute; } label:hover .hint { display: block; }`,
+    CHOICES_BODY.replaceAll('</label>', '<i class="hint">Hint</i></label>'),
+  );
+  await expect(reducedMotionProblems(marked)).resolves.toEqual([]);
 });
 
 test('a border that follows the color of the text is not a change of its own', () => {

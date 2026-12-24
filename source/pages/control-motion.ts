@@ -4,11 +4,13 @@ import type { PagePart, PagePoint } from '#source/pages/page-point';
 import { controlLook, controlsOfPage, lookChanges } from '#source/pages/control-look';
 import { showAround, skipMotionAround } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
-import { stayOnPage } from '#source/pages/stay-on-page';
+import { shortText } from '#source/pages/part-label';
 
 export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await stayOnPage(page);
+  await page.route('**/*', (route) =>
+    route.request().isNavigationRequest() ? route.abort('aborted') : route.fallback(),
+  );
   await forEachControl(page, async (control) => {
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(page, control);
@@ -48,7 +50,10 @@ export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<s
     await skipMotionAround(part);
     const pressed = await part.evaluate(readBoxes);
     await release(page);
-    if (rest !== pressed) {
+    const isMoved = rest.some(
+      (box, index) => box != null && pressed[index] != null && box !== pressed[index],
+    );
+    if (isMoved) {
       problems.push(`${label} moves under the pointer with reduced motion`);
     }
   });
@@ -88,9 +93,11 @@ async function forEachControl(
       continue;
     }
     await page.evaluate(takeTransitions);
+    const { name, word, ...control } = await part.evaluate(readControl);
     await visit({
       ...point,
-      ...(await part.evaluate(readControl)),
+      ...control,
+      label: `the ${word} "${shortText(name)}"`,
       look: await controlLook(part),
       motions: await part.evaluate(readMotions),
       part,
@@ -98,16 +105,15 @@ async function forEachControl(
   }
 }
 
-function readBoxes(control: Element): string {
+function readBoxes(control: Element): ReadonlyArray<string | null> {
   const parts = control.matches('label') ? [control, ...control.querySelectorAll('*')] : [control];
-  return JSON.stringify(parts.map((part) => part.getBoundingClientRect()));
+  return parts.map((part) =>
+    part.getClientRects().length === 0 ? null : JSON.stringify(part.getBoundingClientRect()),
+  );
 }
 
-function readControl(control: Element): NamedControl {
+function readControl(control: Element): ReadControl {
   const field = control instanceof HTMLLabelElement ? control.control : null;
-  const name = (control.getAttribute('aria-label') ?? control.textContent)
-    .replaceAll(/\s+/gu, ' ')
-    .trim();
   const isDrawnByBrowser =
     field != null &&
     getComputedStyle(field).appearance !== 'none' &&
@@ -116,7 +122,8 @@ function readControl(control: Element): NamedControl {
   return {
     canBeChosen: field != null && control.querySelector('a[href], button') == null,
     isDrawnByBrowser,
-    label: `the ${field == null ? word : 'choice'} "${name}"`,
+    name: control.ariaLabel ?? control.textContent,
+    word: field == null ? word : 'choice',
   };
 }
 
@@ -146,7 +153,9 @@ function takeTransitions(): ReadonlyArray<string> {
   return toolkitTransitions.split(' ');
 }
 
-type Control = MeasuredLook & NamedControl & PagePoint;
+type ChoiceState = { canBeChosen: boolean; isDrawnByBrowser: boolean };
+
+type Control = ChoiceState & ControlLabel & MeasuredLook & PagePoint;
 
 type ControlChange = {
   abruptProperties: ReadonlyArray<string>;
@@ -155,6 +164,10 @@ type ControlChange = {
   motions: ReadonlyArray<string>;
 };
 
+type ControlLabel = { label: string };
+
+type ControlName = { name: string; word: string };
+
 type MeasuredLook = { look: Look; motions: ReadonlyArray<string>; part: PagePart };
 
-type NamedControl = { canBeChosen: boolean; isDrawnByBrowser: boolean; label: string };
+type ReadControl = ChoiceState & ControlName;
