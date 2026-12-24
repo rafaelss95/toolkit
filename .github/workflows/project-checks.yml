@@ -98,8 +98,25 @@ jobs:
         env:
           GENERATED_BASE_REF: ${{ github.event_name == 'push' && github.event.before || 'origin/main' }}
 
-  new-tests:
+  new-test-parts:
     if: github.event_name == 'pull_request' && inputs.playwright-projects != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+        with:
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - id: plan
+        uses: rafaelss95/toolkit/.github/actions/plan-new-tests@main
+        with:
+          playwright-projects: ${{ inputs.playwright-projects }}
+
+  new-tests:
+    if: needs.new-test-parts.outputs.parts != '[]'
+    needs: new-test-parts
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -107,10 +124,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: ${{ fromJSON(inputs.playwright-projects) }}
-        shard:
-          - 1/2
-          - 2/2
+        include: ${{ fromJSON(needs.new-test-parts.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
@@ -215,6 +229,7 @@ jobs:
       - browser
       - check
       - generated
+      - new-test-parts
       - new-tests
       - pages
       - pull-request-title

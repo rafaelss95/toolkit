@@ -1,0 +1,15 @@
+import { expect, test } from 'vitest';
+import { newTestParts } from '#source/new-test-parts';
+
+test('a project gets one more part when its new tests are too many for one', () => {
+  const parts = newTestParts([
+    { browserName: 'chromium', name: 'desktop', testCount: 361 },
+    { browserName: 'webkit', name: 'iphone', testCount: 360 },
+    { browserName: 'chromium', name: 'tablet', testCount: 0 },
+  ]);
+  expect(parts).toEqual([
+    { project: 'desktop', shard: '1/2' },
+    { project: 'desktop', shard: '2/2' },
+    { project: 'iphone', shard: '1/1' },
+  ]);
+});
