@@ -32,7 +32,10 @@ test('the files a page imports are followed through layouts and components', () 
       },
     }),
     'source/copy.ts': 'export const copy = {};\n',
-    'src/layouts/PageLayout.astro': "---\nimport { copy } from '#source/copy';\n---\n",
+    'source/copy/note.md': 'A folder with the name of a module.\n',
+    'source/vine.tsx': 'export const vine = 0;\n',
+    'src/layouts/PageLayout.astro':
+      "---\nimport { copy } from '#source/copy';\nimport { vine } from '#source/vine';\n---\n",
     'src/pages/maps.astro': [
       '---',
       "import PageLayout from '#layouts/PageLayout.astro';",
@@ -52,5 +55,6 @@ test('the files a page imports are followed through layouts and components', () 
   expect(imported).toContain('src/layouts/PageLayout.astro');
   expect(imported).toContain('src/sections/CanvasPanel.astro');
   expect(imported).toContain('source/copy.ts');
+  expect(imported).toContain('source/vine.tsx');
   expect(imported).not.toContain('src/sections/Order.astro');
 });
