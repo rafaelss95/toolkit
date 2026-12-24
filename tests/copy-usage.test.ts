@@ -16,10 +16,10 @@ const COPY_TEXT = [
   '  },',
   '} as const;',
   'export function giftCount(count: number): string {',
-  ['  return `', '$', '{String(count)} presentes`;'].join(''),
+  `  return \`\${String(count)} presentes\`;`,
   '}',
   'export function treeCount(count: number): string {',
-  ['  return `', '$', '{String(count)} árvores`;'].join(''),
+  `  return \`\${String(count)} árvores\`;`,
   '}',
   '',
 ].join('\n');

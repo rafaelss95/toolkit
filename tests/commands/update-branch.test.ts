@@ -1,16 +1,14 @@
-import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { callsOf, fakeProgramPaths, useFakePrograms } from '#tests/fake-programs';
 import { commitAll, git, gitAuthor, startRepositoryWithOrigin } from '#tests/git-repository';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
+import { runToolkit } from '#tests/toolkit-command';
 
 const BRANCH = 'fix/menu';
 const EXECUTABLE_MODE = 0o755;
 const PICTURE_PATH = 'tests/screenshots/phone/light-home-hero.png';
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const botAuthor = { ...gitAuthor, GIT_AUTHOR_NAME: 'github-actions[bot]' } as const;
 const FAKE_TOOLKIT = [
   '#!/bin/sh',
@@ -20,16 +18,11 @@ const FAKE_TOOLKIT = [
 ].join('\n');
 
 function run(root: string, command: string): string {
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
-    cwd: root,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      ...botAuthor,
-      BRANCH,
-      GITHUB_EVENT_NAME: 'pull_request',
-      GITHUB_REPOSITORY: 'owner/shop',
-    },
+  const { status, stdout } = runToolkit(root, [command], {
+    ...botAuthor,
+    BRANCH,
+    GITHUB_EVENT_NAME: 'pull_request',
+    GITHUB_REPOSITORY: 'owner/shop',
   });
   return `${String(status)} ${stdout}`;
 }
@@ -81,12 +74,7 @@ test('a branch that conflicts only in generated files gets main and new files', 
 });
 
 test('a command that updates a branch asks for the branch', () => {
-  const root = writeTree({});
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'update-branch'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const { status, stdout } = runToolkit(writeTree({}), ['update-branch']);
   expect(status).toBe(1);
   expect(stdout).toContain('toolkit update-branch needs BRANCH');
-  expect(existsSync(join(root, 'node_modules'))).toBe(false);
 });

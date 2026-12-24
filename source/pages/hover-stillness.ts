@@ -2,9 +2,10 @@ import type { Page } from '@playwright/test';
 import type { HoverState, Neighbor } from '#source/pages/hover-state';
 import type { PagePart, PagePoint } from '#source/pages/page-point';
 import { edgePoints, hoverParts, hoverState, lostEdges } from '#source/pages/hover-state';
-import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/motion-around';
+import { showAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { scrollMain } from '#source/pages/page-scroll';
+import { skipMotionAround } from '#source/pages/skip-motion';
 import { stateRules } from '#source/pages/state-rules';
 
 const LAYOUT_SHIFT_IN_PIXELS = 3;

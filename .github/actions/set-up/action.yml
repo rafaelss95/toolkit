@@ -1,0 +1,29 @@
+name: Set up
+description: Installs Node and the packages of the project, and opens its encrypted files
+
+inputs:
+  git-crypt-key:
+    default: ''
+    description: The git-crypt key in base64
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - if: hashFiles('pnpm-lock.yaml') != ''
+      uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
+        node-version-file: .node-version
+    - if: hashFiles('pnpm-lock.yaml') != ''
+      run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: hashFiles('pnpm-lock.yaml') == ''
+      run: npm ci
+      shell: bash
+    - if: inputs.git-crypt-key != ''
+      env:
+        GIT_CRYPT_KEY: ${{ inputs.git-crypt-key }}
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" unlock
+      shell: bash

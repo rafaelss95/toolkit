@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/motion-around';
+import { showAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
+import { skipMotionAround } from '#source/pages/skip-motion';
 import { fixturePage } from '#tests/pages/fixture-page';
 
 const LONG_MOTION_STYLE =

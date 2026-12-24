@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { falseControlProblems } from '#source/pages/false-controls';
-import { FIXTURE_ADDRESS, fixturePage } from '#tests/pages/fixture-page';
+import { FIXTURE_ADDRESS, realFramePage } from '#tests/pages/fixture-page';
 
 const PRESS_STYLE =
   'main { padding: 40px; } .press { transition: scale 0.2s; width: 200px; } .press:active { scale: 0.9; } .hand { cursor: pointer; width: 200px; }';
 
 function pressPage(body: string, style = ''): Promise<Page> {
-  return fixturePage(`${PRESS_STYLE} ${style}`, body, { hasReducedMotion: false });
+  return realFramePage(`${PRESS_STYLE} ${style}`, body, { hasReducedMotion: false });
 }
 
 test('a card that shrinks under a press or shows a hand and does nothing is found', async () => {

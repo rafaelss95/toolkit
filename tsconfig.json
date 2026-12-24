@@ -1,26 +1,14 @@
 {
   "compilerOptions": {
-    "esModuleInterop": true,
-    "exactOptionalPropertyTypes": true,
-    "forceConsistentCasingInFileNames": true,
-    "lib": ["dom", "dom.iterable", "es2024"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "noUncheckedIndexedAccess": true,
+    "checkJs": true,
+    "moduleDetection": "force",
     "paths": {
       "#bin/*": ["./bin/*"],
       "#helpers/*": ["./helpers/*"],
       "#source/*": ["./source/*"],
       "#tests/*": ["./tests/*"]
-    },
-    "skipLibCheck": true,
-    "strict": true,
-    "target": "es2024",
-    "verbatimModuleSyntax": true
+    }
   },
-  "exclude": ["dist", "node_modules"],
-  "include": ["bin/**/*.ts", "source/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+  "extends": "./configs/tsconfig.json",
+  "include": ["bin/**/*.js", "source/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
 }

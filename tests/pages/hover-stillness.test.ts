@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { hoverStillnessProblems } from '#source/pages/hover-stillness';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 const LIFT_STYLE =
   'main { padding: 80px; } .card { height: 100px; position: relative; transition: translate 0.2s; width: 200px; } .card:hover { translate: 0 -8px; }';
@@ -10,7 +10,7 @@ const ROW_STYLE =
   'main { display: flex; gap: 8px; padding: 80px; } button { border: 0; height: 40px; overflow: hidden; padding: 0; width: 60px; }';
 
 function movingPage(style: string, body: string): Promise<Page> {
-  return fixturePage(style, body, { hasReducedMotion: false });
+  return realFramePage(style, body, { hasReducedMotion: false });
 }
 
 test('a card that lifts away from a pointer on its edge is found', async () => {

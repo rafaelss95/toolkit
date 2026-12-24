@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
 import type { PagePart } from '#source/pages/page-point';
 import type { NamedPart } from '#source/pages/part-label';
-import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/motion-around';
+import { showAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { partLabel } from '#source/pages/part-label';
+import { skipMotionAround } from '#source/pages/skip-motion';
 import { stateRules } from '#source/pages/state-rules';
 
 const LISTENING_ATTRIBUTE_NAME = 'data-toolkit-listening';

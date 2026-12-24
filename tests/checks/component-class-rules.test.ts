@@ -1,10 +1,5 @@
 import { expect, test } from 'vitest';
-import { componentClassName, componentClassProblems } from '#source/checks/component-class-rules';
-
-test('a component class is the file name in kebab case', () => {
-  expect(componentClassName('src/components/BuyButton.astro')).toBe('buy-button');
-  expect(componentClassName('src/components/Footer.astro')).toBe('footer');
-});
+import { componentClassProblems } from '#source/checks/component-class-rules';
 
 test('every class a component styles starts with its name', () => {
   const style = [

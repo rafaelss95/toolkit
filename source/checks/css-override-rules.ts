@@ -1,6 +1,7 @@
-import type { Container, Declaration, Node } from 'postcss';
-import { AtRule, parse, Rule } from 'postcss';
+import type { Container, Declaration } from 'postcss';
+import { AtRule, parse } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
+import { ancestorNodes, closestRule, mediaConditions } from '#source/checks/css-tree';
 import {
   customMediaDefinitions,
   mediaConditionsOverlap,
@@ -178,24 +179,15 @@ function sharesIdentity(one: SelectorShape, other: SelectorShape): boolean {
 function styledDeclarations(root: Container): ReadonlyArray<StyledDeclaration> {
   const declarations: StyledDeclaration[] = [];
   root.walkDecls((declaration: Declaration) => {
-    const conditions: string[] = [];
-    let selectors: ReadonlyArray<string> = [];
-    let parent: Node | undefined = declaration.parent;
-    while (parent != null) {
-      if (parent instanceof AtRule && excludedAtRuleNames.has(parent.name)) {
-        return;
-      }
-      if (parent instanceof AtRule && parent.name === 'media') {
-        conditions.push(parent.params);
-      }
-      if (parent instanceof Rule && selectors.length === 0) {
-        ({ selectors } = parent);
-      }
-      parent = parent.parent;
+    const isExcluded = ancestorNodes(declaration).some(
+      (ancestor) => ancestor instanceof AtRule && excludedAtRuleNames.has(ancestor.name),
+    );
+    if (isExcluded) {
+      return;
     }
-    for (const selector of selectors) {
+    for (const selector of closestRule(declaration)?.selectors ?? []) {
       declarations.push({
-        conditions,
+        conditions: mediaConditions(declaration),
         property: declaration.prop.toLowerCase(),
         selector,
         shape: selectorShape(selector),

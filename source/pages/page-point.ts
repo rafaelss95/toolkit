@@ -1,10 +1,10 @@
 import type { ElementHandle } from '@playwright/test';
 
 export function reachableCenter(part: PagePart): Promise<PagePoint | null> {
-  return part.evaluate(centerOf);
+  return part.evaluate(reachablePoint);
 }
 
-function centerOf(part: Element): PagePoint | null {
+export function reachablePoint(part: Element): PagePoint | null {
   const sideCount = 2;
   const { height, left, top, width } = part.getBoundingClientRect();
   const leftInPixels = left + width / sideCount;

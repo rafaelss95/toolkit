@@ -46,9 +46,7 @@ function markLeavingParts(toleranceInPixels: number): void {
   const seenAttribute = 'data-toolkit-off-screen';
   const main = document.querySelector('main');
   const isWatched = (element: HTMLElement, isFixed: boolean): boolean => {
-    const isShown =
-      element.closest('[inert]') == null &&
-      element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const isShown = element.closest('[inert]') == null && pageTools.isVisible(element);
     const isPart = isFixed || element.matches(controlSelector);
     return isPart && getComputedStyle(element).clipPath === 'none' && isShown;
   };

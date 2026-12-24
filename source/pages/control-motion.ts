@@ -2,9 +2,12 @@ import type { Page } from '@playwright/test';
 import type { Look } from '#source/pages/control-look';
 import type { PagePart, PagePoint } from '#source/pages/page-point';
 import { controlLook, controlsOfPage, lookChanges } from '#source/pages/control-look';
-import { showAround, skipMotionAround } from '#source/pages/motion-around';
+import { showAround } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { shortText } from '#source/pages/part-label';
+import { skipMotionAround } from '#source/pages/skip-motion';
+
+const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 
 export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
@@ -86,6 +89,7 @@ async function forEachControl(
   page: Page,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
+  await page.evaluate(loadPictures, PICTURE_LIMIT_IN_MILLISECONDS);
   for (const part of await controlsOfPage(page)) {
     await showAround(part);
     const point = await reachableCenter(part);
@@ -103,6 +107,26 @@ async function forEachControl(
       part,
     });
   }
+}
+
+async function loadPictures(limitInMilliseconds: number): Promise<void> {
+  const loads: Promise<unknown>[] = [];
+  for (const image of document.images) {
+    if (image.complete) {
+      continue;
+    }
+    loads.push(
+      new Promise((resolve) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+        image.loading = 'eager';
+      }),
+    );
+  }
+  const limit = new Promise((resolve) => {
+    globalThis.setTimeout(resolve, limitInMilliseconds);
+  });
+  await Promise.race([Promise.all(loads), limit]);
 }
 
 function readBoxes(control: Element): ReadonlyArray<string | null> {

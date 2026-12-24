@@ -1,20 +1,29 @@
 import type { Page } from '@playwright/test';
+import type { ControlPoint } from '#source/pages/control-points';
+import { controlPoints } from '#source/pages/control-points';
 import { settle } from '#source/pages/page-scroll';
 
-const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
+export const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
 const minimumArea = { heightInPixels: 44, widthInPixels: 24 } as const;
-const shares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
-const startShares = shares.flatMap(({ share: topShare }) =>
-  shares.map(({ share: leftShare }) => ({ leftShare, topShare })),
-);
 
-export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+export function dialogTouchAreaProblems(
+  page: Page,
+  dialog: string,
+): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+export function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, 'body');
+}
+
+async function problemsInside(page: Page, container: string): Promise<ReadonlyArray<string>> {
   await settle(page);
   const problems: string[] = [];
-  for (const control of await page.locator(CONTROL_SELECTOR).all()) {
+  for (const control of await page.locator(container).locator(CONTROL_SELECTOR).all()) {
     const { areas, name } = await control.evaluate(touchAreas, {
       minimum: minimumArea,
-      starts: startShares,
+      starts: await controlPoints(control),
     });
     const [largest] = areas.toSorted((one, other) => shareOfMinimum(other) - shareOfMinimum(one));
     if (largest == null) {
@@ -54,35 +63,29 @@ function touchAreas(control: Element, { minimum, starts }: AreaSearch): TouchAre
   const isInSentence = (): boolean =>
     getComputedStyle(control).display === 'inline' &&
     (control.parentElement?.textContent ?? '').trim() !== (control.textContent ?? '').trim();
-  if (
-    isInSentence() ||
-    !control.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-  ) {
+  if (isInSentence()) {
     return { areas: [], name: '' };
   }
-  control.scrollIntoView({ behavior: 'instant', block: 'center' });
-  const { height, left, top, width } = control.getBoundingClientRect();
   const isHit = (leftInPixels: number, topInPixels: number): boolean => {
     const hit = document.elementFromPoint(leftInPixels, topInPixels);
     return hit != null && control.contains(hit);
   };
-  const reach = (start: DOMPoint, horizontalStep: number, verticalStep: number): number => {
+  const reach = (start: ControlPoint, horizontalStep: number, verticalStep: number): number => {
     let pointCount = 0;
     while (
       pointCount < minimum.heightInPixels &&
-      isHit(start.x + pointCount * horizontalStep, start.y + pointCount * verticalStep)
+      isHit(
+        start.leftInPixels + pointCount * horizontalStep,
+        start.topInPixels + pointCount * verticalStep,
+      )
     ) {
       pointCount += 1;
     }
     return pointCount;
   };
   const areas: AreaSize[] = [];
-  for (const { leftShare, topShare } of starts) {
-    const start = new DOMPoint(
-      Math.floor(left + width * leftShare),
-      Math.floor(top + height * topShare),
-    );
-    if (!isHit(start.x, start.y)) {
+  for (const start of starts) {
+    if (!isHit(start.leftInPixels, start.topInPixels)) {
       continue;
     }
     areas.push({
@@ -94,10 +97,8 @@ function touchAreas(control: Element, { minimum, starts }: AreaSearch): TouchAre
   return { areas, name: name.replaceAll(/\s+/gu, ' ').trim() };
 }
 
-type AreaSearch = { minimum: AreaSize; starts: ReadonlyArray<StartShare> };
+type AreaSearch = { minimum: AreaSize; starts: ReadonlyArray<ControlPoint> };
 
 type AreaSize = { heightInPixels: number; widthInPixels: number };
-
-type StartShare = { leftShare: number; topShare: number };
 
 type TouchAreas = { areas: ReadonlyArray<AreaSize>; name: string };

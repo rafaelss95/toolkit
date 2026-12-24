@@ -4,10 +4,10 @@ import type { JsonRecord } from '#source/json-values';
 import { GeneratedScriptError } from '#source/errors/generated-script-error';
 import { LiveSiteAddressError } from '#source/errors/live-site-address-error';
 import { isEncryptedFile } from '#source/git-crypt';
-import { isRecord } from '#source/json-values';
+import { isRecord, listAt, numberAt, textAt, valueAt } from '#source/json-values';
 
-const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
-const SECRET_FILE_NAME = 'toolkit.secret.json';
+export const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
+export const SECRET_FILE_NAME = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
@@ -47,59 +47,43 @@ export function defaultConfiguration(): Configuration {
 }
 
 function deliverySettings(value: unknown): DeliverySettings | null {
-  const repository = isRecord(value) ? text(value.repository) : null;
-  if (!isRecord(value) || repository == null) {
-    return null;
-  }
-  return { files: stringList(value.files) ?? [], repository };
+  const repository = textAt(value, ['repository']);
+  return repository == null ? null : { files: textsAt(value, 'files') ?? [], repository };
 }
 
-function generatedList(value: unknown): ReadonlyArray<GeneratedSettings> {
-  const outputs: GeneratedSettings[] = [];
-  for (const output of Array.isArray(value) ? value : []) {
-    const script = isRecord(output) ? text(output.script) : null;
-    if (!isRecord(output) || script == null) {
-      throw new GeneratedScriptError(CONFIGURATION_FILE_NAME);
-    }
-    outputs.push({
-      entries: stringList(output.entries) ?? [],
-      files: stringList(output.files) ?? [],
-      ignoredInputs: stringList(output.ignoredInputs) ?? [],
-      inputs: stringList(output.inputs) ?? [],
-      script,
-    });
+function generatedSettings(value: unknown): GeneratedSettings {
+  const script = textAt(value, ['script']);
+  if (script == null) {
+    throw new GeneratedScriptError(CONFIGURATION_FILE_NAME);
   }
-  return outputs;
+  return {
+    entries: textsAt(value, 'entries') ?? [],
+    files: textsAt(value, 'files') ?? [],
+    ignoredInputs: textsAt(value, 'ignoredInputs') ?? [],
+    inputs: textsAt(value, 'inputs') ?? [],
+    script,
+  };
 }
 
-function livePageList(value: unknown): ReadonlyArray<LivePageSettings> {
-  const pages = livePageItems(value);
-  return pages.length === 0 ? [{ path: '/', texts: [] }] : pages;
+function livePageSettings(value: unknown): LivePageSettings {
+  return { path: textAt(value, ['path']) ?? '/', texts: textsAt(value, 'texts') ?? [] };
 }
 
 function liveSiteSettings(value: unknown): LiveSiteSettings | null {
   if (!isRecord(value)) {
     return null;
   }
-  const address = text(value.address);
+  const address = textAt(value, ['address']);
   if (address == null) {
     throw new LiveSiteAddressError(CONFIGURATION_FILE_NAME);
   }
+  const pages = listAt(value, ['pages']).map((page) => livePageSettings(page));
   return {
     address,
-    deployCheck: text(value.deployCheck),
-    pages: livePageList(value.pages),
-    script: text(value.script),
+    deployCheck: textAt(value, ['deployCheck']),
+    pages: pages.length === 0 ? [livePageSettings(null)] : pages,
+    script: textAt(value, ['script']),
   };
-}
-
-function livePageItems(value: unknown): ReadonlyArray<LivePageSettings> {
-  const pages: LivePageSettings[] = [];
-  for (const page of Array.isArray(value) ? value : []) {
-    const settings = isRecord(page) ? page : {};
-    pages.push({ path: text(settings.path) ?? '/', texts: stringList(settings.texts) ?? [] });
-  }
-  return pages;
 }
 
 function numbersByName(value: unknown): Readonly<Record<string, number>> | null {
@@ -118,34 +102,32 @@ function numbersByName(value: unknown): Readonly<Record<string, number>> | null 
 
 function ownConfiguration(own: JsonRecord): Configuration {
   return {
-    browserStorageFile: text(own.browserStorageFile) ?? defaults.browserStorageFile,
-    copyFile: text(own.copyFile) ?? defaults.copyFile,
-    copyObjects: stringList(own.copyObjects) ?? defaults.copyObjects,
+    browserStorageFile: textAt(own, ['browserStorageFile']) ?? defaults.browserStorageFile,
+    copyFile: textAt(own, ['copyFile']) ?? defaults.copyFile,
+    copyObjects: textsAt(own, 'copyObjects') ?? defaults.copyObjects,
     delivery: deliverySettings(own.delivery),
-    generatedFiles: generatedList(own.generatedFiles),
+    generatedFiles: listAt(own, ['generatedFiles']).map((output) => generatedSettings(output)),
     hexColorIgnoredFolders:
-      stringList(own.hexColorIgnoredFolders) ?? defaults.hexColorIgnoredFolders,
+      textsAt(own, 'hexColorIgnoredFolders') ?? defaults.hexColorIgnoredFolders,
     liveSite: liveSiteSettings(own.liveSite),
     maskedTexts: [],
-    pages: pageList(own.pages) ?? defaults.pages,
-    screenshotTime: text(own.screenshotTime) ?? defaults.screenshotTime,
-    styleFolders: stringList(own.styleFolders) ?? defaults.styleFolders,
+    pages: Array.isArray(own.pages) ? pageList(own) : defaults.pages,
+    screenshotTime: textAt(own, ['screenshotTime']) ?? defaults.screenshotTime,
+    styleFolders: textsAt(own, 'styleFolders') ?? defaults.styleFolders,
   };
 }
 
-function pageList(value: unknown): ReadonlyArray<PageSettings> | null {
-  return Array.isArray(value) ? value.map((page) => pageSettings(page)) : null;
+function pageList(settings: JsonRecord): ReadonlyArray<PageSettings> {
+  return listAt(settings, ['pages']).map((page) => pageSettings(page));
 }
 
 function pageSettings(value: unknown): PageSettings {
-  const page = isRecord(value) ? value : {};
   return {
-    kilobyteBudgets: numbersByName(page.kilobyteBudgets),
-    maximumRequestCount:
-      typeof page.maximumRequestCount === 'number' ? page.maximumRequestCount : null,
-    name: text(page.name),
-    outsideOrigins: stringList(page.outsideOrigins) ?? [],
-    path: text(page.path) ?? '/',
+    kilobyteBudgets: numbersByName(valueAt(value, ['kilobyteBudgets'])),
+    maximumRequestCount: numberAt(value, ['maximumRequestCount']),
+    name: textAt(value, ['name']),
+    outsideOrigins: textsAt(value, 'outsideOrigins') ?? [],
+    path: textAt(value, ['path']) ?? '/',
   };
 }
 
@@ -161,28 +143,15 @@ function settingsFile(path: string): JsonRecord | null {
   return isRecord(settings) ? settings : null;
 }
 
-function stringList(value: unknown): ReadonlyArray<string> | null {
-  if (!Array.isArray(value)) {
-    return null;
-  }
-  const strings: string[] = [];
-  for (const item of value) {
-    if (typeof item !== 'string') {
-      continue;
-    }
-    strings.push(item);
-  }
-  return strings;
-}
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
+function textsAt(value: unknown, key: string): ReadonlyArray<string> | null {
+  const list = valueAt(value, [key]);
+  return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : null;
 }
 
 function withSecret(base: Configuration, secret: JsonRecord): Configuration {
   const { liveSite, pages } = base;
-  const secretLivePages = livePageItems(secret.liveSitePages);
-  const secretPages = pageList(secret.pages) ?? [];
+  const secretLivePages = listAt(secret, ['liveSitePages']).map((page) => livePageSettings(page));
+  const secretPages = pageList(secret);
   const secretPaths = [secretLivePages, secretPages]
     .flat()
     .flatMap(({ path }) => (path.replaceAll('/', '').length > 0 ? [path] : []));
@@ -190,7 +159,7 @@ function withSecret(base: Configuration, secret: JsonRecord): Configuration {
     ...base,
     liveSite:
       liveSite == null ? null : { ...liveSite, pages: [liveSite.pages, secretLivePages].flat() },
-    maskedTexts: [...new Set([stringList(secret.maskedTexts) ?? [], secretPaths].flat())],
+    maskedTexts: [...new Set([textsAt(secret, 'maskedTexts') ?? [], secretPaths].flat())],
     pages: [pages, secretPages].flat(),
   };
 }

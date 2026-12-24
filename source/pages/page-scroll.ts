@@ -5,20 +5,21 @@ const MAXIMUM_ROUND_COUNT = 100;
 const MAXIMUM_SCREEN_COUNT = 100;
 const MOTION_LIMIT_IN_MILLISECONDS = 5000;
 const NEEDED_STILL_ROUND_COUNT = 3;
-const SCREEN_STEP_RATIO = 0.8;
+export const SCREEN_STEP_RATIO = 0.8;
+export const SCROLLER_SELECTOR = '[data-toolkit-scroller]';
 
-export async function visitEveryScreen(page: Page, visit: () => Promise<void>): Promise<void> {
-  await settle(page);
-  await page.evaluate(scrollMain, 0);
-  for (let screenCount = 0; screenCount < MAXIMUM_SCREEN_COUNT; screenCount += 1) {
-    await settle(page);
-    await visit();
-    const hasMoved = await page.evaluate(scrollMain, SCREEN_STEP_RATIO);
-    if (!hasMoved) {
-      return;
-    }
-  }
-  throw new EndlessPageError(MAXIMUM_SCREEN_COUNT);
+export function visitEveryScreen(page: Page, visit: () => Promise<void>): Promise<void> {
+  return visitEveryStep(page, visit, (stepRatio) => page.evaluate(scrollMain, stepRatio));
+}
+
+export function visitEveryScreenOfDialog(
+  page: Page,
+  dialog: string,
+  visit: () => Promise<void>,
+): Promise<void> {
+  return visitEveryStep(page, visit, (stepRatio) =>
+    page.evaluate(scrollDialog, { dialog, stepRatio }),
+  );
 }
 
 export async function settle(page: Page): Promise<void> {
@@ -59,6 +60,34 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
   return endings.length > 0;
 }
 
+function scrollDialog({ dialog, stepRatio }: DialogStep): boolean {
+  const box = document.querySelector(dialog);
+  const layers = [[...document.querySelectorAll(`${dialog}, ${dialog} *`)]];
+  let layer = box;
+  while (
+    layer != null &&
+    !layer.matches(':modal') &&
+    getComputedStyle(layer).position !== 'fixed'
+  ) {
+    layer = layer.parentElement;
+    layers.push(layer == null ? [] : [layer]);
+  }
+  const target = layers
+    .flat()
+    .find(
+      (element) =>
+        element.scrollHeight > element.clientHeight &&
+        /auto|scroll/u.test(getComputedStyle(element).overflowY),
+    );
+  if (target == null) {
+    return false;
+  }
+  const before = target.scrollTop;
+  const top = stepRatio === 0 ? 0 : before + target.clientHeight * stepRatio;
+  target.scrollTo({ behavior: 'instant', top });
+  return target.scrollTop !== before;
+}
+
 export function scrollMain(stepRatio: number): boolean {
   const main = document.querySelector('main') ?? document.body;
   let scroller: Element | null = main;
@@ -70,8 +99,32 @@ export function scrollMain(stepRatio: number): boolean {
     scroller = scroller.parentElement;
   }
   const target = scroller ?? document.scrollingElement ?? document.documentElement;
+  for (const element of document.querySelectorAll('[data-toolkit-scroller]')) {
+    element.toggleAttribute('data-toolkit-scroller', false);
+  }
+  target.toggleAttribute('data-toolkit-scroller', true);
   const before = target.scrollTop;
   const top = stepRatio === 0 ? 0 : before + target.clientHeight * stepRatio;
   target.scrollTo({ behavior: 'instant', top });
   return target.scrollTop !== before;
 }
+
+async function visitEveryStep(
+  page: Page,
+  visit: () => Promise<void>,
+  scroll: (stepRatio: number) => Promise<boolean>,
+): Promise<void> {
+  await settle(page);
+  await scroll(0);
+  for (let screenCount = 0; screenCount < MAXIMUM_SCREEN_COUNT; screenCount += 1) {
+    await settle(page);
+    await visit();
+    const hasMoved = await scroll(SCREEN_STEP_RATIO);
+    if (!hasMoved) {
+      return;
+    }
+  }
+  throw new EndlessPageError(MAXIMUM_SCREEN_COUNT);
+}
+
+type DialogStep = { dialog: string; stepRatio: number };
