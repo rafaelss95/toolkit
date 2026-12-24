@@ -78,9 +78,7 @@
   "scripts": {
     "check": "node bin/toolkit.js check && pnpm run test",
     "format": "node bin/toolkit.js format",
-    "format:check": "node bin/toolkit.js format --check",
-    "test": "vitest run --coverage",
-    "typecheck": "node bin/toolkit.js types"
+    "test": "vitest run --coverage"
   },
   "type": "module",
   "version": "0.1.0"

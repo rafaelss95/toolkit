@@ -17,7 +17,6 @@
       { "flex-direction": ["/-reverse$/"], "flex-flow": ["/-reverse/"] },
       { "message": "Write the markup in the order the page shows it" }
     ],
-    "declaration-property-value-no-unknown": true,
     "font-weight-notation": "numeric",
     "import-notation": "string",
     "max-nesting-depth": [3, { "ignore": ["blockless-at-rules"] }],

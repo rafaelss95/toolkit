@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["bin/toolkit.js", "helpers/*.d.ts", "source/commands/*.ts"],
+  "entry": ["helpers/*.d.ts", "source/commands/*.ts"],
   "ignoreBinaries": ["ffmpeg", "git-crypt", "toolkit"],
   "ignoreDependencies": ["jscpd", "oxfmt", "oxlint", "oxlint-tsgolint"]
 }

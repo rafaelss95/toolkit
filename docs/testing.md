@@ -2,49 +2,13 @@
 
 ## Commands
 
-`toolkit check` runs every command below that reads only the source. A project adds its own tests.
-
-<!-- sorted -->
-
-- `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
-- `toolkit browser-tests` builds the site and runs the browser tests of the project, all of them or only the files named
-- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
-- `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message
-- `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
-- `toolkit dead-code` runs knip on the project and fails on an unused file, export, or dependency
-- `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
-- `toolkit duplicates` runs jscpd on the scripts and style sheets and fails on any block of at least 5 lines and 50 tokens that appears twice
-- `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies and `const` declarations. Without `--check` it writes the format, and also puts the rules and properties of each style in the order that `toolkit styles` asks for. A style with a comment or a `@layer` stays as it is
-- `toolkit hooks` writes the `commit-msg` and `pre-commit` hooks of Git
-- `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
-- `toolkit line-endings` checks that tracked text files use LF and end with a newline
-- `toolkit lint` runs oxlint with type information and the correctness, suspicious, perf, pedantic, and style categories
-- `toolkit live-site` opens the published pages, and in CI reports what is broken
-- `toolkit merge`, in CI, squash merges the oldest pull request that is ready
-- `toolkit new-tests`, in CI, runs the browser tests that changed since the branch the pull request goes to three times each
-- `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
-- `toolkit pages`, after the build, opens the site in Chromium and checks how its pages look and move
-- `toolkit pull-request`, in CI, removes those lines from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
-- `toolkit push-branch`, in CI, pushes the update of a branch and comments the sections that changed
-- `toolkit screenshots`, after the build, compares each section of the pages with its saved picture
-- `toolkit secrets`, in CI, downloads gitleaks, compares it with the checksum of its release, and scans every commit of the Git history
-- `toolkit sorted` checks JSON keys, enum members, type fields, type aliases, constant lists, `.gitignore`, and the marked lists in Markdown files
-- `toolkit source` checks TypeScript, markup, CSS, names, language, copy, dependency pins, and the oxlint configuration
-- `toolkit styles` runs Stylelint with the project plugins
-- `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
-- `toolkit types` runs `astro check` in an Astro project, which generates the types of the project, reads the ones in the components, and fails on a hint. Then it runs the TypeScript compiler and checks the case of the constants
-- `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
-- `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
-- `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
-
-<!-- end sorted -->
+`toolkit check` runs every command that reads only the source, and [the README](../README.md#commands) lists them all. A project adds its own tests.
 
 This repository runs `pnpm run check`: `toolkit check` and Vitest, which fails under 90% coverage of `source`, without `source/commands` and `source/pages`, whose code runs in another process or in the browser. Vitest shuffles the order of files and tests on every run.
 
 ## Tools
 
-Oxlint sets `correctness`, `pedantic`, `perf`, `style`, and `suspicious` to error, with the `eslint`, `import`, `jest`, `oxc`, `typescript`, `unicorn`, and `vitest` plugins. It runs with `--type-aware` through `oxlint-tsgolint`, so rules that need the types, such as a promise left without `await`, run too.
+Oxlint sets `correctness`, `pedantic`, `perf`, `style`, and `suspicious` to error, with the `eslint`, `import`, `jest`, `oxc`, `promise`, `typescript`, `unicorn`, and `vitest` plugins, and `jsx-a11y` and `react` for `.tsx` files. It runs with `--type-aware` through `oxlint-tsgolint`, so rules that need the types, such as a promise left without `await`, run too.
 
 An import of a TypeScript file leaves the extension out, as in `#source/copy`. Oxlint checks it in scripts and in Astro files, also in an import of a type. The compiler checks `import()`, since the shared `tsconfig.json` turns off `allowImportingTsExtensions`, which the strict configuration of Astro turns on. Other extensions, such as `.astro`, `.css`, and `.json`, stay.
 
@@ -72,7 +36,7 @@ The run stops after a few failures and prints a dot for each test. `--max-failur
 
 ## Page checks
 
-`toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`, in Chromium and in WebKit, the engine of Safari. A problem says the screen, the theme, and when it only happens in Safari. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
+`toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`, in Chromium and in WebKit, the engine of Safari. A problem says the screen, the theme, and when it comes from Safari. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
 
 A name after the command picks a page or a check, as in `toolkit pages home focus-ring`. A check takes its name from its function, so `focusRingProblems` is `focus-ring`. A page also answers to its path, which picks it when a check has the same name. The check of `robots.txt` and the sitemap reads every page, so it stays out when only some pages run.
 
@@ -123,7 +87,7 @@ The tests of this repository open small pages of their own in the same browser, 
 
 ## Flaky tests
 
-A test proves a condition, never a delay. `source/checks/flaky-test-rules.ts` fails any test that waits a fixed time with `waitForTimeout` or `setTimeout`. `source/checks/test-configuration-rules.ts` asks Playwright for `forbidOnly` and for `failOnFlakyTests`, so a test that passes only on a retry fails the run. Playwright should retry a failed test only in CI.
+A test proves a condition, never a delay. Playwright should retry a failed test only in CI.
 
 ## CI
 
@@ -240,7 +204,7 @@ The workflow runs the code of this repository and never the code of the pull req
 | `source/checks/polarity-rules.ts`              | Names and classes are positive                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `source/checks/press-rules.ts`                 | An element with a pointer cursor has an `:active` press, run by Stylelint                                                                                                                                                                                                                                                                                                                                                      |
 | `source/checks/prose-rules.ts`                 | Markdown has no em dash, no semicolon, and no bold or capitals in the middle of a sentence. It counts no things, as in `four hosts`, because the number gets old, and a measure, a limit, and a pair in general stay. A list of at least three names in code, inside a sentence, follows the alphabet, with numbers by value. A paragraph or an item of a list has at most 500 characters                                      |
-| `source/checks/pull-request-pictures.ts`       | A pull request that changes an Astro file, a style sheet, or an SVG of `src` shows a picture or a video in its description, or says No visible change on a line of its own. An undo is free of it                                                                                                                                                                                                                              |
+| `source/checks/pull-request-pictures.ts`       | A pull request that changes an Astro file, a `.tsx` file, a style sheet, or an SVG of `src` shows a picture or a video in its description, or says No visible change on a line of its own. An undo is free of it                                                                                                                                                                                                               |
 | `source/checks/pull-request-template-rules.ts` | A project with Astro files has a pull request template that asks for pictures before and after                                                                                                                                                                                                                                                                                                                                 |
 | `source/checks/quantity-rules.ts`              | A numeric constant names its concept and its unit                                                                                                                                                                                                                                                                                                                                                                              |
 | `source/checks/quote-rules.ts`                 | Code and copy write straight quotes                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -251,7 +215,7 @@ The workflow runs the code of this repository and never the code of the pull req
 | `source/checks/rule-order-rules.ts`            | Rules and imports are alphabetical, media queries sit inside rules, and keyframes come last, run by Stylelint                                                                                                                                                                                                                                                                                                                  |
 | `source/checks/script-element-rules.ts`        | A script of `src` finds an element by its `data-part`, never by class or `id`, and clones a new one from a `<template>` instead of writing markup                                                                                                                                                                                                                                                                              |
 | `source/checks/selected-color-rules.ts`        | Hover and selected never share a background, run by Stylelint                                                                                                                                                                                                                                                                                                                                                                  |
-| `source/checks/sorted.ts`                      | JSON keys, enum members, type fields, type aliases, lists, class names, the check script steps, and marked Markdown lists are sorted                                                                                                                                                                                                                                                                                           |
+| `source/checks/sorted.ts`                      | JSON keys, enum members, type fields, type aliases, lists, class names, the check script steps, `.gitignore`, and marked Markdown lists are sorted                                                                                                                                                                                                                                                                             |
 | `source/checks/submit-button-rules.ts`         | The button that sends a form is never disabled. It answers the press and the page shows the errors                                                                                                                                                                                                                                                                                                                             |
 | `source/checks/svg-rules.ts`                   | A public SVG has one root and no comment                                                                                                                                                                                                                                                                                                                                                                                       |
 | `source/checks/switch-case-rules.ts`           | A switch case in Astro markup has no braces unless it declares a variable, the same rule oxlint applies to scripts                                                                                                                                                                                                                                                                                                             |

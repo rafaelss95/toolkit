@@ -6,10 +6,8 @@ import { expect, test } from 'vitest';
 import { callsOf, fakeProgramPaths, useFakePrograms } from '#tests/fake-programs';
 import { commitAll, git, gitAuthor, startRepositoryWithOrigin } from '#tests/git-repository';
 import { fixtureSite } from '#tests/pages/fixture-site';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
-
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+import { CLI_PATH } from '#tests/toolkit-command';
 
 function siteThatBreaksAfter(answerCount: number): Promise<string> {
   let answeredCount = 0;

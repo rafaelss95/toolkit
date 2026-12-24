@@ -14,15 +14,11 @@ const BRANCH_REF = `origin/${branch}`;
 const ROOT = process.cwd();
 
 function runTool(program: string, parameters: ReadonlyArray<string>): void {
-  runCommand({ parameters, program: join(ROOT, program), root: ROOT });
+  runCommand(ROOT, join(ROOT, program), parameters);
 }
 
 function updateBranch(): void {
-  runCommand({
-    parameters: ['switch', '--discard-changes', '--force-create', branch, BRANCH_REF],
-    program: 'git',
-    root: ROOT,
-  });
+  runCommand(ROOT, 'git', ['switch', '--discard-changes', '--force-create', branch, BRANCH_REF]);
   bringMainIn(ROOT);
   installPackages(ROOT);
   if (existsSync(join(ROOT, PLAYWRIGHT_PATH))) {
