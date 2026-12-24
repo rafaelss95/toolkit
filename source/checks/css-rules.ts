@@ -32,7 +32,7 @@ const allowedColorWords = new Set<string>([
   'transparent',
   'unset',
 ]);
-const animationKeywords = new Set<string>([
+export const animationKeywords = new Set<string>([
   'alternate',
   'alternate-reverse',
   'backwards',
