@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const INTERNAL_PREFIX = '#source/';
+const IMPORT_NAME_PREFIX = '#';
 const TYPESCRIPT_EXTENSION = '.ts';
 
 function hideExperimentalWarning() {
@@ -28,7 +29,7 @@ registerHooks({
   },
 
   resolve(specifier, context, nextResolve) {
-    const isInternal = specifier.startsWith(INTERNAL_PREFIX);
-    return nextResolve(isInternal ? `${specifier}${TYPESCRIPT_EXTENSION}` : specifier, context);
+    const isShort = specifier.startsWith(IMPORT_NAME_PREFIX) && extname(specifier).length === 0;
+    return nextResolve(isShort ? `${specifier}${TYPESCRIPT_EXTENSION}` : specifier, context);
   },
 });
