@@ -116,6 +116,20 @@ test('a control that a late picture pushes off the screen is checked too', async
   ]);
 });
 
+test('a picture that the browser does not load holds no control', { timeout: 10_000 }, async () => {
+  const picture = `<img alt="" loading="lazy" src="${LATE_PICTURE_ADDRESS}">`;
+  const page = await fixturePage(
+    'a, button { color: black; } .closed { display: none; } .row { overflow: hidden; width: 100px; } .far { margin-left: 5000px; width: 10px; }',
+    `<main><div class="closed">${picture}</div><div class="row"><div class="far">${picture}</div></div><button type="button">Buy</button><a href="/">Home</a><a class="help" href="/help">Help</a></main>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+    'the link "Home" does not answer a press',
+    'the link "Help" does not answer a press',
+  ]);
+});
+
 test('with reduced motion a control stays in place', async () => {
   const moving = await fixturePage(SMOOTH_STYLE, BUTTON_BODY);
   await expect(reducedMotionProblems(moving)).resolves.toEqual([

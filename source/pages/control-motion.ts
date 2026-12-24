@@ -124,16 +124,30 @@ async function forEachControl(
 }
 
 async function loadShownPictures(limitInMilliseconds: number): Promise<void> {
+  const pictures = [...document.images].filter((image) => !image.complete);
+  if (pictures.length === 0) {
+    return;
+  }
+  const entries = await new Promise<ReadonlyArray<IntersectionObserverEntry>>((resolve) => {
+    const observer = new IntersectionObserver((seenEntries) => {
+      for (const { target } of seenEntries) {
+        observer.unobserve(target);
+      }
+      resolve(seenEntries);
+    });
+    for (const picture of pictures) {
+      observer.observe(picture);
+    }
+  });
   const loads: Promise<unknown>[] = [];
-  for (const image of document.images) {
-    const { bottom, top } = image.getBoundingClientRect();
-    if (image.complete || bottom < 0 || top > globalThis.innerHeight) {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting || !(target instanceof HTMLImageElement) || target.complete) {
       continue;
     }
     loads.push(
       new Promise((resolve) => {
-        image.addEventListener('load', resolve, { once: true });
-        image.addEventListener('error', resolve, { once: true });
+        target.addEventListener('load', resolve, { once: true });
+        target.addEventListener('error', resolve, { once: true });
       }),
     );
   }
