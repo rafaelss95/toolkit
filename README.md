@@ -53,10 +53,10 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 
 <!-- sort:jobs -->
 
-- `browser` runs the Playwright tests of the project, one job for each name in `playwright-projects`
+- `browser` runs the Playwright tests of the project, in two jobs for each name in `playwright-projects`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
-- `new-tests`, on a pull request, runs `toolkit new-tests` for each name in `playwright-projects`
+- `new-tests`, on a pull request, runs `toolkit new-tests` in two jobs for each name in `playwright-projects`
 - `pages`, with `has-site: true`, builds the site and runs `toolkit pages`
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
@@ -100,6 +100,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule for function bodies and `const` declarations, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order, except in a style with a comment or a `@layer`. `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
+- `toolkit install-packages`, in CI, installs the browsers and system packages of a job, or puts back the files of an earlier install
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit lint` runs oxlint with type information
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it

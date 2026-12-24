@@ -28,16 +28,7 @@ jobs:
         with:
           fetch-depth: 2
           token: ${{ secrets.toolkit-token || github.token }}
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
+          git-crypt-key: ${{ secrets.git-crypt-key }}
       - run: node_modules/.bin/toolkit live-site --report
