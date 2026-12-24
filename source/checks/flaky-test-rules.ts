@@ -1,4 +1,6 @@
-import { isTestFile } from '#source/checks/file-kinds';
+import { isScriptFile, isTestFile } from '#source/checks/file-kinds';
+import { measuredExpectations } from '#source/checks/measured-durations';
+import { parsedSource } from '#source/checks/syntax-tree';
 
 const flakyHabits = [
   { pattern: /\bMath\.random\s*\(/u, problem: 'depends on chance' },
@@ -24,5 +26,13 @@ export function flakyTestProblems(filePath: string, text: string): ReadonlyArray
     }
     problems.push(`${filePath} ${problem}`);
   }
-  return problems;
+  return isScriptFile(filePath) ? [problems, durationProblems(filePath, text)].flat() : problems;
+}
+
+function durationProblems(filePath: string, text: string): ReadonlyArray<string> {
+  const source = parsedSource(filePath, text);
+  return measuredExpectations(source).map((node) => {
+    const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+    return `${filePath}:${String(line + 1)} expects a duration, which changes with the machine, prove what happened instead`;
+  });
 }

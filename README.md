@@ -126,7 +126,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 
 ## Page checks
 
-`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`.
+`toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. `toolkit source` fails while a page of `src/pages` has no address there. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`.
 
 To repeat one part after a fix, name the pages and the checks, as in `toolkit pages home focus-ring`. An unknown name fails and lists the ones that exist, and the run without names covers everything.
 
