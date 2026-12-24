@@ -6,8 +6,8 @@ import { LiveSiteAddressError } from '#source/errors/live-site-address-error';
 import { isEncryptedFile } from '#source/git-crypt';
 import { isRecord, listAt, numberAt, textAt, valueAt } from '#source/json-values';
 
-const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
-const SECRET_FILE_NAME = 'toolkit.secret.json';
+export const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
+export const SECRET_FILE_NAME = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',

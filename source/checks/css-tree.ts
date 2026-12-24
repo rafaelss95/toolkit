@@ -1,6 +1,7 @@
 import type { Node } from 'postcss';
 import type { Node as SelectorNode, Selector } from 'postcss-selector-parser';
 import { AtRule, list, Rule } from 'postcss';
+import { splitOutsideGroups } from '#source/checks/css-text';
 
 const ALTERNATIVE_QUERY_PATTERN = /\b(?:not|or)\b/iu;
 const GROUP_PATTERN =
@@ -40,29 +41,12 @@ function isNeeded(query: string, pattern: RegExp): boolean {
   if (NEGATED_QUERY_PATTERN.test(query)) {
     return false;
   }
-  return queryParts(query).some((part) => {
+  return splitOutsideGroups(query, QUERY_MARK_PATTERN).some((part) => {
     const { content = '' } = GROUP_PATTERN.exec(part)?.groups ?? {};
     return content.includes('(')
       ? isNeeded(content, pattern)
       : pattern.test(part) && !ALTERNATIVE_QUERY_PATTERN.test(part);
   });
-}
-
-function queryParts(query: string): ReadonlyArray<string> {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (const { 0: mark, index } of query.matchAll(QUERY_MARK_PATTERN)) {
-    if (mark === '(') {
-      depth += 1;
-    } else if (mark === ')') {
-      depth -= 1;
-    } else if (depth === 0) {
-      parts.push(query.slice(start, index));
-      start = index + mark.length;
-    }
-  }
-  return [parts, [query.slice(start)]].flat();
 }
 
 export function selectorCompounds(selector: Selector): ReadonlyArray<ReadonlyArray<SelectorNode>> {

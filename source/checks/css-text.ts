@@ -22,6 +22,23 @@ export function blankedStrings(text: string): string {
   return result;
 }
 
+export function splitOutsideGroups(text: string, pattern: RegExp): ReadonlyArray<string> {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (const { 0: mark, index } of text.matchAll(pattern)) {
+    if (mark === '(') {
+      depth += 1;
+    } else if (mark === ')') {
+      depth -= 1;
+    } else if (depth === 0) {
+      parts.push(text.slice(start, index));
+      start = index + mark.length;
+    }
+  }
+  return [parts, [text.slice(start)]].flat();
+}
+
 export function withoutComments(text: string): string {
   return text.replaceAll(COMMENT_PATTERN, ' ');
 }

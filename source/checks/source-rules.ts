@@ -47,6 +47,8 @@ import { markupProblems } from '#source/checks/markup-rules';
 import { nativeControlProblems } from '#source/checks/native-control-rules';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { packageProblems } from '#source/checks/package-rules';
+import { pageCoverageProblems } from '#source/checks/page-coverage-rules';
+import { partNameProblems } from '#source/checks/part-name-rules';
 import { pluralProblems } from '#source/checks/plural-rules';
 import { polarityScriptProblems, polarityStyleProblems } from '#source/checks/polarity-rules';
 import { proseProblems } from '#source/checks/prose-rules';
@@ -90,6 +92,8 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     hexColorProblems(root, sourceTexts),
     folderDepthProblems(root, filePaths),
     filenameProblems(root, filePaths),
+    pageCoverageProblems(root, sourceTexts),
+    partNameProblems(sourceTexts),
     pullRequestTemplateProblems(root, filePaths),
     repositoryProblems(root, sourceTexts),
     testCopyProblems(sourceTexts),

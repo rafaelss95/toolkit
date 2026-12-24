@@ -20,6 +20,7 @@ import { selectedColorProblems } from '#source/checks/selected-color-rules';
 import { tokenSizeProblems } from '#source/checks/token-size-rules';
 import { tokenValueProblems } from '#source/checks/token-value-rules';
 import { userSelectProblems } from '#source/checks/user-select-rules';
+import { variableValueProblems } from '#source/checks/variable-value-rules';
 
 const PLUGIN_NAMESPACE = 'toolkit';
 const RULE_DOCUMENTATION_URL =
@@ -45,6 +46,7 @@ const styleChecks = [
   { check: overrideProblems, name: 'unique-declaration' },
   { check: userSelectProblems, name: 'user-select' },
   { check: cssProblems, name: 'values' },
+  { check: variableValueProblems, name: 'variable-value' },
 ] as const satisfies ReadonlyArray<StyleCheck>;
 export const stylelintPlugins: ReadonlyArray<Plugin> = styleChecks.map(({ check, name }) =>
   stylelint.createPlugin(pluginRuleName(name), styleRule(pluginRuleName(name), check)),
