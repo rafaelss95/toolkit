@@ -137,7 +137,7 @@ The action in `.github/actions/build` builds the site from the pictures and the 
 
 The action in `.github/actions/install-packages` installs browsers and system packages, and only the browsers that the tests of the job open. The first job on a new version of the machine of GitHub installs them, starting from the packages of the version before, and saves each file that the install changed. The next jobs only put those files back.
 
-The new tests of a pull request run three times each, in jobs of their own. A small job asks Playwright for the list first and gives each project one part for every 160 tests, so a pull request without new tests starts none of these jobs.
+The new tests of a pull request run three times each, in jobs of their own. A small job asks Playwright for the list first and gives each project one part for every 120 tests, so a pull request without new tests starts none of these jobs.
 
 The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests or builds stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
 

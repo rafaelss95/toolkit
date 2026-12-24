@@ -1,6 +1,6 @@
 import type { TestProject } from '#source/test-projects';
 
-const TESTS_IN_ONE_PART = 480;
+const TESTS_IN_ONE_PART = 360;
 
 export function newTestParts(projects: ReadonlyArray<TestProject>): ReadonlyArray<NewTestPart> {
   return projects.flatMap(({ name, testCount }) => {
