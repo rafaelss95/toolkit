@@ -99,6 +99,16 @@ test('a notice that leaves with an answer has no problem, and a bar that stays h
   ]);
 });
 
+test('the message names what still covers the control once the notices are answered', async () => {
+  const page = await fixturePage(
+    `${STYLE} .cover, .notice { background: gold; } .notice { height: 200px; inset: 0 0 auto; position: fixed; }`,
+    '<main><div class="holder"><button type="button">Buy</button><span class="cover"></span></div></main><div class="notice"><button onclick="this.parentElement.remove()" type="button">Accept</button></div>',
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
+  ]);
+});
+
 test('a notice whose answer is a link with the role of a button leaves too', async () => {
   const page = await fixturePage(
     `${STYLE} .notice { background: gold; height: 200px; inset: 0 0 auto; position: fixed; }`,

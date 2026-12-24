@@ -17,12 +17,12 @@ export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<s
       continue;
     }
     const points = await controlPoints(control);
-    const [middle] = points;
     const parts = await control.evaluate(touchedParts, points);
-    if (middle == null || parts.every(({ cursor }) => !silentCursors.has(cursor))) {
+    const touched = parts.find(({ cursor }) => silentCursors.has(cursor));
+    if (touched == null) {
       continue;
     }
-    await page.mouse.move(middle.leftInPixels, middle.topInPixels);
+    await page.mouse.move(touched.leftInPixels, touched.topInPixels);
     for (const { cursor, ...part } of await control.evaluate(touchedParts, points)) {
       const kind = [look, partLabel(part), cursor].join(' ');
       if (!silentCursors.has(cursor) || looks.has(kind)) {
@@ -43,11 +43,9 @@ function clickableLook(control: HTMLElement): string | null {
   const isLabel = control instanceof HTMLLabelElement;
   const field = isLabel ? control.control : control;
   const isOfText = isLabel && field?.matches(choiceSelector) !== true;
-  const isInLabel = !isLabel && control.closest('label') != null;
   if (
-    isInLabel ||
     isOfText ||
-    control.matches(currentSelector) ||
+    control.matches(`label :is(${choiceSelector}), ${currentSelector}`) ||
     field?.matches(':disabled, [aria-disabled="true"]') === true
   ) {
     return null;
@@ -62,17 +60,20 @@ function touchedParts(
   const textFieldSelector =
     'input:not([type="button"], [type="checkbox"], [type="image"], [type="radio"], [type="reset"], [type="submit"]), textarea, [contenteditable]';
   const field = control instanceof HTMLLabelElement ? control.control : null;
-  const parts = new Set<Element>();
-  for (const { leftInPixels, topInPixels } of points) {
-    const hit = document.elementFromPoint(leftInPixels, topInPixels);
-    if (hit == null || hit.closest(textFieldSelector) != null) {
+  const parts = new Map<Element, ControlPoint>();
+  for (const point of points) {
+    const hit = document.elementFromPoint(point.leftInPixels, point.topInPixels);
+    if (hit == null || hit.closest(textFieldSelector) != null || parts.has(hit)) {
       continue;
     }
-    if (hit === field || control.contains(hit)) {
-      parts.add(hit);
+    const inner = hit.closest('a[href], button, label, select, summary, [role]');
+    const isOfInnerControl = inner !== control && control.contains(inner);
+    if (hit === field || (control.contains(hit) && !isOfInnerControl)) {
+      parts.set(hit, point);
     }
   }
-  return Array.from(parts, (part) => ({
+  return Array.from(parts, ([part, point]) => ({
+    ...point,
     classNames: [...part.classList],
     cursor: getComputedStyle(part).cursor,
     localName: part.localName,
@@ -81,4 +82,4 @@ function touchedParts(
 
 type PartCursor = { cursor: string };
 
-type TouchedPart = PagePart & PartCursor;
+type TouchedPart = ControlPoint & PagePart & PartCursor;

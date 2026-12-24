@@ -11,21 +11,20 @@ const NOTICE_SELECTOR = '[data-toolkit-notice]';
 
 export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<string>> {
   await settle(page);
-  const covered: CoveredControl[] = [];
+  const covered: Locator[] = [];
   for (const control of await page.locator(CONTROL_SELECTOR).all()) {
-    const cover = await coverOf(control);
-    if (cover == null) {
+    if ((await coverOf(control)) == null) {
       continue;
     }
     const mark = { index: String(covered.length), name: COVERED_ATTRIBUTE_NAME };
     await control.evaluate(markControl, mark);
-    covered.push({ control: page.locator(`[${mark.name}="${mark.index}"]`), cover });
+    covered.push(page.locator(`[${mark.name}="${mark.index}"]`));
   }
   await withoutLeaving(page, () => answerNotices(page));
   const problems = new Set<string>();
-  for (const { control, cover } of covered) {
-    const isGone = (await control.count()) === 0;
-    if (isGone || (await coverOf(control)) == null) {
+  for (const control of covered) {
+    const cover = (await control.count()) === 0 ? null : await coverOf(control);
+    if (cover == null) {
       continue;
     }
     problems.add(
@@ -115,5 +114,3 @@ function readCover(cover: Element, control: Element | null): PagePart {
 }
 
 type ControlMark = { index: string; name: string };
-
-type CoveredControl = { control: Locator; cover: PagePart };
