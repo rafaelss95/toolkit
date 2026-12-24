@@ -56,6 +56,19 @@ test('a project with the same import names never replaces the modules of the too
   }
 });
 
+test('the format check reports a blank line that the formatter removes', () => {
+  const root = writeTree({
+    'basket.ts': 'export function basket(): number {\n  const count = 1;\n\n  return count;\n}\n',
+    'package.json': '{ "name": "grapes" }\n',
+  });
+  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'format', '--check'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  expect(status).toBe(1);
+  expect(stdout).toContain('basket.ts has a blank line that the formatter removes');
+});
+
 test('the commands of the small CI jobs run before any package is installed', () => {
   const root = writeTree({ 'network.js': BLOCKED_NETWORK });
   for (const name of ['bin', 'package.json', 'source']) {
