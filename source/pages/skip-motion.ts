@@ -29,9 +29,10 @@ async function endMotion(
   part: Element,
   { maximumRoundCount, neededStillRoundCount }: RoundLimits,
 ): Promise<void> {
+  const field = part instanceof HTMLLabelElement ? part.control : null;
   const isAround = ({ effect }: Animation): boolean => {
     const target = effect instanceof KeyframeEffect ? effect.target : null;
-    return target != null && (part.contains(target) || target.contains(part));
+    return target != null && (part.contains(target) || target.contains(part) || target === field);
   };
   let stillRoundCount = 0;
   for (

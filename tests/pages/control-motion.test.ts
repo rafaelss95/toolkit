@@ -143,6 +143,27 @@ test('a choice painted in its input or in a mark of its own is measured there', 
   ]);
 });
 
+test('a field that stands beside its label ends its motion before the next step', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; } input { appearance: none; background: silver; height: 20px; transition: background-color 5s; width: 20px; } input:active, input:checked { background: gold; }',
+    '<main><input id="terms" type="checkbox"><label for="terms">Accept</label></main>',
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+  const moments = await page.locator('input').evaluate((field) => field.getAnimations().length);
+  expect(moments).toBe(0);
+});
+
+test('with reduced motion a field beside its label stays in place too', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; } input { appearance: none; border: 1px solid; height: 20px; width: 20px; } input:active { scale: 0.8; }',
+    '<main><input id="terms" type="checkbox"><label for="terms">Accept</label></main>',
+  );
+  await expect(reducedMotionProblems(page)).resolves.toEqual([
+    'the choice "Accept" moves under the pointer with reduced motion',
+  ]);
+});
+
 test('a text that follows the color of its choice and a part nobody sees need no transition', async () => {
   const page = await realFramePage(
     'main { padding: 40px; } label { display: block; position: relative; transition: color 0.05s, scale 0.05s; } input { appearance: none; opacity: 0; position: absolute; } input:checked { background: gold; } label:hover { color: gold; } label:active { scale: 0.9; } .hint { opacity: 0; } label:active .hint { background: gold; } .mark { opacity: 0; transition: opacity 0.05s; } input:checked ~ .mark { background: gold; opacity: 1; }',

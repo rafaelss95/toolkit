@@ -130,6 +130,20 @@ test('a control taller than the screen is found, and one line of a link is enoug
   ]);
 });
 
+test('a covered link is found though another line of it is clipped, and a form answers a notice', async () => {
+  const page = await fixturePage(
+    `${STYLE} .clip { height: 24px; overflow: clip; position: relative; width: 150px; } .clip i { background: gold; inset: 0; position: absolute; } .notice { background: gold; bottom: 0; height: 100px; left: 0; position: fixed; width: 100%; } .low { bottom: 20px; left: 40px; position: absolute; }`,
+    [
+      '<main><p class="clip"><a href="/grapes">Grapes of the valley and pears</a><i></i></p><button class="low" type="button">Buy</button></main>',
+      '<div class="notice"><form method="dialog"><button type="submit">Yes</button></form></div>',
+      '<script>document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector(".notice").hidden = true; });</script>',
+    ].join(''),
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^no click reaches <a> "Grapes of the valley and pears", /u),
+  ]);
+});
+
 test('a notice that trades its buttons is answered to the end, and so is the next one', async () => {
   const style = `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .last { height: 300px; inset: 300px 0 auto; } .space { height: 350px; }`;
   const traded = await fixturePage(style, tradingNotice("this.parentElement.innerHTML = 'Saved'"));

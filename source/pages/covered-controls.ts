@@ -41,7 +41,9 @@ async function answerNotices(page: Page): Promise<void> {
         break;
       }
       await button.evaluate((element) => {
-        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        if (element instanceof HTMLElement) {
+          element.click();
+        }
       });
       await settle(page);
     }

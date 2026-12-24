@@ -130,7 +130,8 @@ async function loadPictures(limitInMilliseconds: number): Promise<void> {
 }
 
 function readBoxes(control: Element): ReadonlyArray<string | null> {
-  const parts = control.matches('label') ? [control, ...control.querySelectorAll('*')] : [control];
+  const field = control instanceof HTMLLabelElement ? control.control : null;
+  const parts = field == null ? [control] : [control, field, ...control.querySelectorAll('*')];
   return parts.map((part) =>
     part.getClientRects().length === 0 ? null : JSON.stringify(part.getBoundingClientRect()),
   );
