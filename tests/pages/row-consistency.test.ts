@@ -4,13 +4,18 @@ import { fixturePage } from '#tests/pages/fixture-page';
 
 const EVERY_WIDTH = 'at 360, 390, 640, 820, 1024, 1100, 1280, 1440 pixels';
 const STYLE =
-  '.row { display: flex; gap: 10px; } .card { width: 150px; } h3, p { font: 16px/24px sans-serif; margin: 0; }';
+  '.row { display: flex; gap: 10px; } .card { background: gold; width: 150px; } h3, p { font: 16px/24px sans-serif; margin: 0; }';
 
 test('the texts of a row take the same number of lines', async () => {
   const uneven = await fixturePage(STYLE, row(card('Pencils<br>and pens'), card('Books')));
   await expect(rowConsistencyProblems(uneven)).resolves.toEqual([
     `"Pencilsand pens" takes 2 lines and "Books" beside it takes 1, give the texts of a row the same number of lines, ${EVERY_WIDTH}`,
   ]);
+  const wrapped = await fixturePage(
+    STYLE,
+    row(`<div style="display: contents">${card('Pencils<br>and pens')}</div>`, card('Books')),
+  );
+  await expect(rowConsistencyProblems(wrapped)).resolves.toHaveLength(1);
   const even = await fixturePage(
     STYLE,
     row(card('Pencils<br>and pens'), card('Books<br>and bags')),
@@ -77,7 +82,7 @@ test('texts that may differ are left out', async () => {
         card('<span aria-hidden="true">One</span>'),
       ),
       row(card('<i>One<br>two</i>'), card('<i>One</i>')),
-      row(card('<small>One<br>two</small>'), card('<small>One</small>')),
+      row(card('Kit<small>One<br>two</small>'), card('Pen<small>One</small>')),
       row(
         '<ul class="card"><li>One<br>two</li><li>Three</li></ul>',
         '<ul class="card"><li>One</li><li>Two<br>three</li></ul>',
@@ -87,10 +92,39 @@ test('texts that may differ are left out', async () => {
   await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
 });
 
+test('a text with nothing above or below it may differ, and one under an icon may not', async () => {
+  const style = `${STYLE} li { width: 150px; } svg { flex: none; }`;
+  const icon = '<svg width="20" height="20"><path d="M0 0h20v20h-20z" /></svg>';
+  const items = (start: string): string =>
+    row(`<li>${start}<p>Pencils<br>and pens</p></li>`, `<li>${start}<p>Books</p></li>`);
+  const beside = await fixturePage(
+    `${style} li { display: flex; }`,
+    [items(icon), row('<p>One<br>two</p>', '<p>One</p>')].join(''),
+  );
+  await expect(rowConsistencyProblems(beside)).resolves.toEqual([]);
+  const below = await fixturePage(style, items(icon));
+  await expect(rowConsistencyProblems(below)).resolves.toEqual([
+    expect.stringMatching(/^"Pencilsand pens" takes 2 lines and "Books" beside it takes 1/u),
+  ]);
+});
+
+test('a card twice as wide as the others is not in their row', async () => {
+  const page = await fixturePage(
+    `${STYLE} .card:first-child { width: 300px; }`,
+    row(card('Pencils, pens, and books'), card('Pencils, pens, and books')),
+  );
+  await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
+});
+
 test('a row that scrolls sideways compares only the places of the cards on the screen', async () => {
   const style = `${STYLE} .row { overflow-x: auto; } .card { flex: none; } h3 { min-height: 48px; }`;
-  const level = await fixturePage(style, scrolledRow('<p class="price">$ 10</p>'));
-  await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+  for (const place of ['start', 'end']) {
+    const level = await fixturePage(
+      `${style} h3 { align-content: ${place}; }`,
+      scrolledRow('<p class="price">$ 10</p>'),
+    );
+    await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+  }
   const shifted = await fixturePage(style, scrolledRow('<p>New</p><p class="price">$ 10</p>'));
   await expect(rowConsistencyProblems(shifted)).resolves.toEqual([
     expect.stringMatching(/^"\$ 10" in "Onetwo" sits 24 pixels lower than "\$ 20" in "A"/u),
@@ -113,11 +147,17 @@ test('the controls of a row have the same height', async () => {
   await expect(rowConsistencyProblems(even)).resolves.toEqual([]);
 });
 
-test('the columns of a footer and cards under each other are not a row', async () => {
-  const cards = [card('One<br>two'), card('One')];
+test('parts that do not stand beside each other in the page are not a row', async () => {
+  const cards = [card('One<br>two'), card('One')].join('');
+  const buttons =
+    '<button style="height: 44px">One</button><button style="height: 52px">Two</button>';
   const page = await fixturePage(
-    `${STYLE} .column { display: grid; }`,
-    `${row(`<div class="column">${cards.join('')}</div>`)}<footer class="row">${cards.join('')}</footer>`,
+    `${STYLE} button { background: gold; } .column, .pile, .stairs { display: grid; } .pile .card { grid-area: 1 / 1; } .stairs { grid-template-columns: 100px 100px; } .stairs button:last-child { grid-area: 2 / 2; } .pinned button { position: absolute; } .pinned button:last-child { left: 200px; }`,
+    [
+      row(...['column', 'pile'].map((name) => `<div class="${name}">${cards}</div>`)),
+      ...['pinned row', 'stairs'].map((name) => `<div class="${name}">${buttons}</div>`),
+      `<footer class="row">${cards}</footer>`,
+    ].join(''),
   );
   await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
 });

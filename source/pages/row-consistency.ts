@@ -9,6 +9,7 @@ import {
   isPinned,
   isTilted,
   lettersByBlock,
+  lineCountOf,
   readParts,
   styleOf,
   unionBox,
@@ -41,7 +42,7 @@ function unevenRows(parts: ReadonlyArray<PagePart>, screenWidth: number): Readon
   const mainParts = new Set(parts.flatMap((part) => (part.tag === 'main' ? familyOf(part) : [])));
   const problems: string[] = [];
   for (const layout of parts) {
-    if (!LAYOUT_DISPLAY_PATTERN.test(styleOf(layout, 'display')) || layout.isDecoration) {
+    if (!LAYOUT_DISPLAY_PATTERN.test(styleOf(layout, 'display'))) {
       continue;
     }
     const children = layout.children.filter((child) => !isPinned(child));
@@ -86,6 +87,15 @@ function isLevel(one: PagePart, other: PagePart): boolean {
   return overlap > shorter / SIDE_COUNT;
 }
 
+function isLone(text: PagePart, { bottom, top }: PageBox, card: PagePart): boolean {
+  return familyOf(card).every((part) => {
+    const isBesideText =
+      part.box.bottom > top + TOLERANCE_IN_PIXELS && part.box.top < bottom - TOLERANCE_IN_PIXELS;
+    const isSurface = hasSurface(part) && familyOf(part).includes(text);
+    return isBesideText && !isSurface;
+  });
+}
+
 function isStacked({ box, look, parent }: PagePart): boolean {
   return (parent?.children ?? []).some(
     (sibling) =>
@@ -94,20 +104,12 @@ function isStacked({ box, look, parent }: PagePart): boolean {
 }
 
 function isTwin(one: PagePart, other: PagePart): boolean {
-  return one.look === other.look && Math.abs(one.box.top - other.box.top) <= TOLERANCE_IN_PIXELS;
-}
-
-function lineCountOf(boxes: ReadonlyArray<PageBox>): number {
-  let lineBottom = Number.NEGATIVE_INFINITY;
-  let lineCount = 0;
-  for (const { bottom, top } of boxes.toSorted((one, other) => one.top - other.top)) {
-    if ((bottom + top) / SIDE_COUNT < lineBottom) {
-      continue;
-    }
-    lineBottom = bottom;
-    lineCount += 1;
-  }
-  return lineCount;
+  const [oneWidth, otherWidth] = [one.box.right - one.box.left, other.box.right - other.box.left];
+  return (
+    one.look === other.look &&
+    Math.abs(one.box.top - other.box.top) <= TOLERANCE_IN_PIXELS &&
+    Math.abs(oneWidth - otherWidth) <= TOLERANCE_IN_PIXELS
+  );
 }
 
 function lineProblems(texts: ReadonlyArray<CardText>): ReadonlyArray<string> {
@@ -172,18 +174,14 @@ function shiftProblems(texts: ReadonlyArray<CardText>): ReadonlyArray<string> {
 
 function textsOf(card: PagePart): ReadonlyMap<string, CardText> {
   const texts = new Map<string, CardText>();
-  for (const [block, boxes] of lettersByBlock(card)) {
+  for (const [block, letters] of lettersByBlock(card)) {
+    const box = unionBox(letters.map(({ line }) => line));
     const path = block.isDecoration ? null : pathOf(block, card);
-    if (path == null || texts.has(path)) {
+    if (path == null || texts.has(path) || isLone(block, box, card)) {
       continue;
     }
     const [{ cardName } = { cardName: block.name }] = texts.values();
-    texts.set(path, {
-      box: unionBox(boxes),
-      cardName,
-      lineCount: lineCountOf(boxes),
-      name: block.name,
-    });
+    texts.set(path, { box, cardName, lineCount: lineCountOf(letters), name: block.name });
   }
   return texts;
 }

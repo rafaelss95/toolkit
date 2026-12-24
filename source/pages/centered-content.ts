@@ -8,13 +8,14 @@ import {
   isPinned,
   isTilted,
   lettersByBlock,
+  lineCountOf,
   readParts,
   styleOf,
   unionBox,
 } from '#source/pages/page-parts';
 import { scrollMain, settle } from '#source/pages/page-scroll';
 
-const AREA_TAG_PATTERN = /^(?:article|aside|body|footer|header|main|nav|section)$/u;
+const AREA_TAG_PATTERN = /^(?:aside|footer|header|nav|section)$/u;
 const CENTER_PATTERN = /center|space-around|space-evenly/u;
 const DEFAULT_ALIGNMENT_PATTERN = /legacy|normal|stretch/u;
 const DRAWING_TOLERANCE_RATIO = 0.05;
@@ -22,12 +23,12 @@ const END_PATTERN = /baseline|end/u;
 const LAYOUT_DISPLAY_PATTERN = /flex|grid/u;
 const LOOSE_DISPLAY_PATTERN = /^(?:inline$|table)/u;
 const MAXIMUM_BOX_RATIO = 0.5;
+const MAXIMUM_SURFACE_HEIGHT_IN_PIXELS = 110;
 const MINIMUM_GAP_IN_PIXELS = 8;
 const PICTURE_TAG_PATTERN = /^(?:canvas|iframe|img|input|picture|select|svg|textarea|video)$/u;
 const SIDE_COUNT = 2;
 const TOLERANCE_IN_PIXELS = 2;
 const scrolls = [{ screenCount: 0 }, { screenCount: 1 }, { screenCount: 1000 }] as const;
-const smallSurface = { heightInPixels: 110, sizeInPixels: 16 } as const;
 
 export async function centeredContentProblems(page: Page): Promise<ReadonlyArray<string>> {
   const maximumBoxHeight = (page.viewportSize()?.height ?? 0) * MAXIMUM_BOX_RATIO;
@@ -60,23 +61,19 @@ function asideProblems(
     const end = pixelsOf(part, `padding-${side}`) + 1;
     return boxes.filter((box) => roomsOf(part, [box])[side] > end);
   });
-  const isCentered = [boxes, ...contents].some((content) => {
+  const distances = [boxes, ...contents].flatMap((content) => {
     const rooms = content.length === 0 ? null : roomsOf(part, content);
-    return rooms != null && Math.abs(rooms.left - rooms.right) <= tolerance;
+    return rooms == null ? [] : [rooms.left - rooms.right];
   });
-  return isCentered
+  return Math.min(...distances) <= tolerance && Math.max(...distances) >= -tolerance
     ? []
     : [
         `${nameOf(part)} has ${left.toFixed(1)} pixels on the left of its content and ${right.toFixed(1)} on the right, center the content`,
       ];
 }
 
-function capitalBox({ capital, left, line, right }: LetterBox): PageBox {
-  return { bottom: line, left, right, top: capital };
-}
-
 function contentBoxes(part: PagePart, reading: ContentReading): ReadonlyArray<PageBox> {
-  const { isAcross, isCapital, isDrawing } = reading;
+  const { isAcross, isDrawing, layer } = reading;
   const boxes = part.children.flatMap((child) => {
     if (isPinned(child)) {
       return [];
@@ -84,11 +81,11 @@ function contentBoxes(part: PagePart, reading: ContentReading): ReadonlyArray<Pa
     if (isDrawing && child.drawing != null) {
       return [child.drawing];
     }
-    return isSolid(child) || (isAcross && isSpread(child))
+    return isSolid(child) || (isAcross && (isSpread(child) || isWrapped(child)))
       ? [child.box]
       : contentBoxes(child, reading);
   });
-  return [part.letterBoxes.map((letters) => (isCapital ? capitalBox(letters) : letters)), boxes]
+  return [part.letterBoxes.map((letters) => letters[layer]), boxes]
     .flat()
     .filter(({ bottom, left, right, top }) => bottom - top > 1 && right - left > 1);
 }
@@ -162,26 +159,15 @@ function isColumn(part: PagePart): boolean {
   );
 }
 
-function isInMain(part: PagePart): boolean {
-  let holder: PagePart | null = part;
-  while (holder != null && holder.tag !== 'main' && !isPinned(holder)) {
-    holder = holder.parent;
-  }
-  return holder?.tag === 'main';
-}
-
 function isInRow({ box, look, parent }: PagePart): boolean {
-  return (parent?.children ?? []).some(
+  const hasTwin = (parent?.children ?? []).some(
     (sibling) =>
       sibling.look === look &&
       sibling.box.bottom > box.top &&
       sibling.box.top < box.bottom &&
       isBeside(sibling.box, box),
   );
-}
-
-function isLoneInMain(part: PagePart): boolean {
-  return isInMain(part) && !isInRow(part);
+  return hasTwin || (parent != null && isInRow(parent));
 }
 
 function isLoose(part: PagePart): boolean {
@@ -192,17 +178,27 @@ function isLoose(part: PagePart): boolean {
   return (
     holder != null ||
     LOOSE_DISPLAY_PATTERN.test(styleOf(part, 'display')) ||
+    part.tag === 'fieldset' ||
     PICTURE_TAG_PATTERN.test(part.tag)
   );
 }
 
+function isOnCard(part: PagePart): boolean {
+  let hasCard = false;
+  let holder: PagePart | null = part;
+  while (holder != null && holder.tag !== 'main' && !isPinned(holder)) {
+    hasCard ||= hasSurface(holder) && !AREA_TAG_PATTERN.test(holder.tag);
+    holder = holder.parent;
+  }
+  return hasCard && holder?.tag === 'main';
+}
+
 function isSmallSurface(part: PagePart): boolean {
-  const { bottom, left, right, top } = part.box;
-  const height = bottom - top;
-  const isSmall =
-    height <= smallSurface.heightInPixels &&
-    Math.min(height, right - left) >= smallSurface.sizeInPixels;
-  return isSmall && (hasSurface(part) || (part.isControl && hasOnlyDrawings(part)));
+  const { bottom, top } = part.box;
+  return (
+    bottom - top <= MAXIMUM_SURFACE_HEIGHT_IN_PIXELS &&
+    (hasSurface(part) || (part.isControl && hasOnlyDrawings(part)))
+  );
 }
 
 function isSolid(part: PagePart): boolean {
@@ -226,9 +222,14 @@ function isStackCentered(part: PagePart, property: Parameters<typeof styleOf>[1]
 
 function isStretchedBox(part: PagePart, maximumHeight: number): boolean {
   const { bottom, top } = part.box;
-  const isArea = AREA_TAG_PATTERN.test(part.tag) || bottom - top > maximumHeight;
   const isPadded = pixelsOf(part, 'padding-top') > 0 && isCenteredDown(part);
-  return isPadded && !isArea && !part.hasGhostContent && isLoneInMain(part);
+  const hasStickyChild = part.children.some((child) => styleOf(child, 'position') === 'sticky');
+  const isPlaced = hasStickyChild || part.hasGhostContent || isInRow(part);
+  return bottom - top <= maximumHeight && isPadded && !isPlaced && isOnCard(part);
+}
+
+function isWrapped(part: PagePart): boolean {
+  return lineCountOf(lettersByBlock(part).get(part) ?? []) > 1;
 }
 
 function levelProblems(
@@ -237,17 +238,17 @@ function levelProblems(
   tolerance: number,
 ): ReadonlyArray<string> {
   const rooms = contents.map((boxes) => roomsOf(part, boxes));
-  const lowest = rooms.at(-1);
-  return lowest == null || rooms.some(({ bottom, top }) => Math.abs(bottom - top) <= tolerance)
+  const shown = rooms.at(-1);
+  return shown == null || rooms.some(({ bottom, top }) => Math.abs(bottom - top) <= tolerance)
     ? []
     : [
-        `${nameOf(part)} has ${lowest.top.toFixed(1)} pixels above its content and ${lowest.bottom.toFixed(1)} below, center the content`,
+        `${nameOf(part)} has ${shown.top.toFixed(1)} pixels above its content and ${shown.bottom.toFixed(1)} below, center the content`,
       ];
 }
 
 function lowGapProblems(part: PagePart, maximumHeight: number): ReadonlyArray<string> {
   const children = part.children.flatMap((child) => (isPinned(child) ? [] : [child.box]));
-  const boxes = [part.letterBoxes, children].flat();
+  const boxes = [part.letterBoxes.map(({ line }) => line), children].flat();
   if (!isStretchedBox(part, maximumHeight) || boxes.length === 0) {
     return [];
   }
@@ -265,7 +266,7 @@ function nameOf({ name, tag }: PagePart): string {
 
 function offCenterProblems(part: PagePart): ReadonlyArray<string> {
   const isDrawing = hasOnlyDrawings(part);
-  const reading = { isAcross: false, isCapital: false, isDrawing };
+  const reading = { isAcross: false, isDrawing, layer: 'glyphs' } as const;
   const boxes = contentBoxes(part, reading);
   const tolerance = isDrawing
     ? Math.max(TOLERANCE_IN_PIXELS, (part.box.bottom - part.box.top) * DRAWING_TOLERANCE_RATIO)
@@ -277,11 +278,11 @@ function offCenterProblems(part: PagePart): ReadonlyArray<string> {
   ) {
     return [];
   }
-  const capitals = contentBoxes(part, { ...reading, isCapital: true });
-  const isStretched = isInRow(part) && lettersByBlock(part).size > 1;
   const cells = contentBoxes(part, { ...reading, isAcross: true });
+  const contents = [contentBoxes(part, { ...reading, layer: 'line' }), boxes];
+  const isStretched = isInRow(part) && lettersByBlock(part).size > 1;
   return [
-    isCenteredDown(part) && !isStretched ? levelProblems(part, [boxes, capitals], tolerance) : [],
+    isCenteredDown(part) && !isStretched ? levelProblems(part, contents, tolerance) : [],
     isCenteredAcross(part)
       ? [asideProblems(part, cells, tolerance), offAxisProblems(part)].flat()
       : [],
@@ -289,19 +290,13 @@ function offCenterProblems(part: PagePart): ReadonlyArray<string> {
 }
 
 function offAxisProblems(part: PagePart): ReadonlyArray<string> {
-  const lines: PageBox[] = [];
-  for (const [block, letters] of lettersByBlock(part)) {
-    if (isPinned(block)) {
-      continue;
-    }
-    lines.push(unionBox(letters.map((box) => capitalBox(box))));
-  }
-  const isStack = lines.every((line, index) => line.top >= (lines[index - 1]?.bottom ?? line.top));
+  const lines = Array.from(lettersByBlock(part).values(), (letters) =>
+    unionBox(letters.map(({ glyphs }) => glyphs)),
+  );
   const centers = lines.map(({ left, right }) => (left + right) / SIDE_COUNT);
   const widths = lines.map(({ left, right }) => right - left);
   if (
     lines.length < SIDE_COUNT ||
-    !isStack ||
     spread(centers) > TOLERANCE_IN_PIXELS ||
     spread(widths) <= MINIMUM_GAP_IN_PIXELS
   ) {
@@ -335,4 +330,4 @@ function spread(sizes: ReadonlyArray<number>): number {
   return Math.max(...sizes) - Math.min(...sizes);
 }
 
-type ContentReading = { isAcross: boolean; isCapital: boolean; isDrawing: boolean };
+type ContentReading = { isAcross: boolean; isDrawing: boolean; layer: keyof LetterBox };

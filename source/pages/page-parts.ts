@@ -5,6 +5,7 @@ import { drawingBoxes } from '#source/pages/drawing-box';
 const CONTROL_SELECTOR =
   'a[href], button, input:not([type="checkbox"], [type="radio"], [type="range"]), select, summary, [role="button"], [role="tab"]';
 const PINNED_POSITION_PATTERN = /absolute|fixed/u;
+const SIDE_COUNT = 2;
 const STRAIGHT_PATTERN = /^(?:none|matrix\([^,]+, 0, .+\))$/u;
 const TRANSPARENT_COLOR_PATTERN = /^rgba\(.+, 0\)$| \/ 0\)$/u;
 const styleProperties = [
@@ -87,6 +88,19 @@ export function isTilted(part: PagePart): boolean {
   return styleOf(part, 'rotate') !== 'none' || !STRAIGHT_PATTERN.test(styleOf(part, 'transform'));
 }
 
+export function lineCountOf(letters: ReadonlyArray<LetterBox>): number {
+  let lineBottom = Number.NEGATIVE_INFINITY;
+  let lineCount = 0;
+  for (const { line } of letters.toSorted((one, other) => one.line.top - other.line.top)) {
+    if ((line.bottom + line.top) / SIDE_COUNT < lineBottom) {
+      continue;
+    }
+    lineBottom = line.bottom;
+    lineCount += 1;
+  }
+  return lineCount;
+}
+
 export function lettersByBlock(part: PagePart): ReadonlyMap<PagePart, ReadonlyArray<LetterBox>> {
   const boxesByBlock = new Map<PagePart, ReadonlyArray<LetterBox>>();
   for (const letters of familyOf(part)) {
@@ -131,7 +145,7 @@ function ghostContents(): ReadonlyArray<boolean> {
       const { content, position } = getComputedStyle(element, name);
       return !/^(?:none|normal)$/u.test(content) && !pinnedPattern.test(position);
     });
-    return hasHiddenChild || hasGeneratedContent;
+    return hasHiddenChild || hasGeneratedContent || element.shadowRoot != null;
   });
 }
 
@@ -140,32 +154,23 @@ function isPainted(color: string): boolean {
 }
 
 function measureLetters(): ReadonlyArray<ReadonlyArray<LetterBox>> {
-  const context = new OffscreenCanvas(1, 1).getContext('2d');
-  const inkOf = (letters: Element): Ink => {
-    if (context == null) {
-      return { capitalRatio: 0, lineRatio: 1 };
-    }
-    context.font = getComputedStyle(letters).font;
-    const { actualBoundingBoxAscent, fontBoundingBoxAscent, fontBoundingBoxDescent } =
-      context.measureText('H');
-    const height = fontBoundingBoxAscent + fontBoundingBoxDescent;
-    return {
-      capitalRatio: (fontBoundingBoxAscent - actualBoundingBoxAscent) / height,
-      lineRatio: fontBoundingBoxAscent / height,
-    };
-  };
+  const sideCount = 2;
   return Array.from(document.querySelectorAll('body, body *'), (element) => {
     const boxes: LetterBox[] = [];
+    const { lineHeight } = getComputedStyle(element);
     for (const node of element.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim().length === 0) {
         continue;
       }
-      const { capitalRatio, lineRatio } = inkOf(element);
       const range = document.createRange();
       range.selectNodeContents(node);
       for (const { bottom, height, left, right, top } of range.getClientRects()) {
-        const [capital, line] = [top + height * capitalRatio, top + height * lineRatio];
-        boxes.push({ bottom, capital, left, line, right, top });
+        const lineSize = lineHeight === 'normal' ? height : Number(lineHeight.replace('px', ''));
+        const leading = (lineSize - height) / sideCount;
+        boxes.push({
+          glyphs: { bottom, left, right, top },
+          line: { bottom: bottom + leading, left, right, top: top - leading },
+        });
       }
     }
     return boxes;
@@ -220,11 +225,7 @@ function measureParts({ controlSelector, properties }: PartSearch): ReadonlyArra
   return parts;
 }
 
-type Ink = { capitalRatio: number; lineRatio: number };
-
-export type LetterBox = LetterLine & PageBox;
-
-type LetterLine = { capital: number; line: number };
+export type LetterBox = { glyphs: PageBox; line: PageBox };
 
 type MeasuredPart = PartLook & PartPlace;
 

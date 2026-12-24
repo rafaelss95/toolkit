@@ -19,11 +19,29 @@ test('content that sits low is found', async () => {
   ]);
 });
 
-test('content that sits to one side is found', async () => {
-  const page = await fixturePage(`${STYLE} svg { margin-left: 12px; }`, surface(DOT));
-  await expect(centeredContentProblems(page)).resolves.toEqual([
-    '<div> "surface" has 96.0 pixels on the left of its content and 84.0 on the right, center the content',
-  ]);
+test('content that sits to one side of a row, a column, or a grid is found', async () => {
+  for (const layout of ['display: flex', 'flex-direction: column', 'display: grid']) {
+    const page = await fixturePage(
+      `${STYLE} .surface { justify-items: center; ${layout}; } svg { margin-left: 12px; }`,
+      surface(DOT),
+    );
+    await expect(centeredContentProblems(page)).resolves.toEqual([
+      '<div> "surface" has 96.0 pixels on the left of its content and 84.0 on the right, center the content',
+    ]);
+  }
+});
+
+test('a border or a shadow makes a surface, and the paint of a text does not', async () => {
+  const style = `${STYLE} svg { margin-left: 12px; } .surface { background: none; }`;
+  for (const edge of ['border: 1px solid', 'box-shadow: 0 1px 4px']) {
+    const page = await fixturePage(`${style} .surface { ${edge}; }`, surface(DOT));
+    await expect(centeredContentProblems(page)).resolves.toHaveLength(1);
+  }
+  const painted = await fixturePage(
+    `${style} .surface { background: linear-gradient(red, blue) text; }`,
+    surface(DOT),
+  );
+  await expect(centeredContentProblems(painted)).resolves.toEqual([]);
 });
 
 test('text that sits to one side of a button is found', async () => {
@@ -59,7 +77,10 @@ test('a drawing that sits off the center of its own picture is found', async () 
   await expect(centeredContentProblems(uneven)).resolves.toEqual([
     '<button> "Open the menu" has 20.0 pixels above its content and 10.0 below, center the content',
   ]);
-  const even = await fixturePage(style, iconButton('<path d="M4 5h16v14h-16z" />'));
+  const even = await fixturePage(
+    style,
+    iconButton('<path d="M4 5h16v14h-16z" /><path d="M0 0h24v2h-24z" opacity="0" />'),
+  );
   await expect(centeredContentProblems(even)).resolves.toEqual([]);
 });
 
@@ -75,6 +96,8 @@ test('lines that center on each other beside an arrow are found', async () => {
     surface(lines),
   );
   await expect(centeredContentProblems(pinned)).resolves.toEqual([]);
+  const even = await fixturePage(style, surface(lines.replace('$ 10', '<b>Order the kit now</b>')));
+  await expect(centeredContentProblems(even)).resolves.toEqual([]);
 });
 
 test('a box that leaves an empty room below its content is found', async () => {
@@ -88,6 +111,48 @@ test('a box that leaves an empty room below its content is found', async () => {
   await expect(centeredContentProblems(fitted)).resolves.toEqual([]);
 });
 
+test('an empty room below the content that has a reason is left out', async () => {
+  const text = '<p>Read this first</p>';
+  const page = await fixturePage(
+    'main { display: grid; gap: 20px; } main > * { background: gold; } .box { height: 160px; padding: 16px; } .row { display: flex; } .tall { height: 500px; } p { margin: 0; } .total { position: sticky; top: 0; } .kept { visibility: hidden; } .high { margin-top: -40px; }',
+    `<main>${[
+      `<div class="box tall">${text}</div>`,
+      `<section><div class="bare box">${text}</div></section>`,
+      `<div class="box follows"><p class="total">Total</p></div>`,
+      `<div class="box holds">${text}<p class="kept">Sold</p></div>`,
+      `<div class="box overlaps"><p class="high">Kit</p></div>`,
+      `<div class="row"><div class="card"><div class="body box">${text}</div></div><div class="card"></div></div>`,
+    ].join('')}</main>`,
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
+test('a button that shows only after the scroll is measured', async () => {
+  const page = await fixturePage(
+    `${STYLE} main { height: 5000px; } .surface { opacity: 0; position: fixed; top: 0; } svg { margin-top: 12px; }`,
+    `${surface(DOT)}<script>addEventListener('scroll', () => { document.querySelector('.surface').style.opacity = scrollY > 0 && scrollY < 2000 ? 1 : 0; });</script>`,
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^<div> "surface" has 26\.0 pixels above/u),
+  ]);
+});
+
+test('a large drawing may sit a little off the middle of its circle', async () => {
+  const page = await fixturePage(
+    `${STYLE} .surface { height: 100px; width: 100px; } svg { margin-top: 4px; }`,
+    surface(DOT),
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
+test('a price larger than its line counts by its letters', async () => {
+  const page = await fixturePage(
+    '.offer { background: gold; padding: 20px; } b, i { display: block; font-size: 16px; line-height: 16px; } i { font-size: 40px; line-height: 20px; margin-bottom: 12px; }',
+    '<main><div class="offer"><b>Buy</b><i>$ 10</i></div></main>',
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
 test('an arrow at one end and a badge over a corner are left out', async () => {
   const page = await fixturePage(
     `${STYLE} .surface { box-sizing: border-box; padding: 0 20px; position: relative; } .label { flex: 1; text-align: center; } .label + .arrow { margin-left: -20px; } .badge { position: absolute; right: 0; top: 0; }`,
@@ -99,10 +164,35 @@ test('an arrow at one end and a badge over a corner are left out', async () => {
   await expect(centeredContentProblems(page)).resolves.toEqual([]);
 });
 
+test('a label between the middle and an arrow at the end is right', async () => {
+  const page = await fixturePage(
+    `${STYLE} .surface { box-sizing: border-box; display: grid; gap: 12px; grid-template-columns: 1fr auto 1fr; padding: 0 20px; } .label { background: tomato; grid-column: 2; height: 20px; width: 110px; }`,
+    surface(`<span class="label"></span>${ARROW}`),
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
+test('a text of several lines fills the width it has', async () => {
+  const text = 'We use cookies to understand which pages people visit';
+  const page = await fixturePage(
+    `${STYLE} p { margin: 0; } .surface { height: auto; width: 300px; }`,
+    surface(`${DOT}<p>${text} extraordinarily</p>`),
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
+test('a small card with a loose text under a tight title is right', async () => {
+  const page = await fixturePage(
+    '.card { background: gold; padding: 16px; } h3 { font-size: 16px; line-height: 1.2; margin: 0; } p { font-size: 14px; line-height: 1.6; margin: 0; }',
+    '<main><div class="card"><h3>Kit</h3><p>Labels</p></div></main>',
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([]);
+});
+
 test('a surface that places its content on purpose is left out', async () => {
   const page = await fixturePage(
-    `${STYLE} .uneven { box-sizing: border-box; padding: 10px 0 24px; } .low { align-items: end; padding: 4px 0; } .flush { align-items: stretch; } .flush svg { margin-top: 40px; }`,
-    ['uneven', 'low', 'flush'].map((name) => surface(DOT, name)).join(''),
+    `${STYLE} .uneven { box-sizing: border-box; padding: 10px 40px 24px 0; } .filled { align-items: normal; display: block; text-align: center; } .filled svg { width: 40px; } .low { align-items: end; padding: 4px 0; } .side { align-items: start; flex-direction: column; text-align: center; } .flush { align-items: stretch; } .flush svg { margin-top: 40px; }`,
+    ['uneven', 'filled', 'low', 'side', 'flush'].map((name) => surface(DOT, name)).join(''),
   );
   await expect(centeredContentProblems(page)).resolves.toEqual([]);
 });
@@ -119,10 +209,15 @@ test('a tilted seal, a line of text, and content out of its surface are left out
   await expect(centeredContentProblems(page)).resolves.toEqual([]);
 });
 
-test('content that a style draws or hides in its place is left out', async () => {
+test('content that a style draws, a shadow holds, or a legend moves is left out', async () => {
   const page = await fixturePage(
-    `${STYLE} .drawn::after { content: "New"; } .kept i { visibility: hidden; width: 40px; }`,
-    [surface(DOT, 'drawn'), surface(`${DOT}<i>Sold</i>`, 'kept')].join(''),
+    `${STYLE} .drawn::after { content: "New"; } .kept i { visibility: hidden; width: 40px; } fieldset { border: 2px solid; padding: 16px; }`,
+    [
+      surface(DOT, 'drawn'),
+      surface(`${DOT}<i>Sold</i>`, 'kept'),
+      surface(`<template shadowrootmode="open">${DOT}<slot></slot></template><b>Buy</b>`),
+      `<main><fieldset><legend>Size</legend>${DOT}</fieldset></main>`,
+    ].join(''),
   );
   await expect(centeredContentProblems(page)).resolves.toEqual([]);
 });

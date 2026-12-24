@@ -4,7 +4,11 @@ export function drawingBoxes(): ReadonlyArray<PageBox | null> {
   const sideCount = 2;
   const isDrawn = (shape: SVGGraphicsElement): boolean => {
     const { fill, stroke } = getComputedStyle(shape);
-    return shape.closest(hiddenSelector) == null && (fill !== 'none' || stroke !== 'none');
+    return (
+      shape.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      shape.closest(hiddenSelector) == null &&
+      (fill !== 'none' || stroke !== 'none')
+    );
   };
   const boxOf = (shape: SVGGraphicsElement): PageBox => {
     const matrix = shape.getScreenCTM() ?? new DOMMatrix();
