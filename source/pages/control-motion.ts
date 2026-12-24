@@ -123,10 +123,10 @@ async function forEachControl(
   }
 }
 
-async function loadShownPictures(limitInMilliseconds: number): Promise<void> {
+async function loadShownPictures(limitInMilliseconds: number): Promise<number> {
   const pictures = [...document.images].filter((image) => !image.complete);
   if (pictures.length === 0) {
-    return;
+    return 0;
   }
   const entries = await new Promise<ReadonlyArray<IntersectionObserverEntry>>((resolve) => {
     const observer = new IntersectionObserver((seenEntries) => {
@@ -155,6 +155,7 @@ async function loadShownPictures(limitInMilliseconds: number): Promise<void> {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.all(loads), limit]);
+  return loads.length;
 }
 
 function markControls(attributeName: string): ReadonlyArray<string> {
@@ -233,18 +234,19 @@ function shareOf(name: string, count: number): number {
 
 async function shownPoint(page: Page, index: number): Promise<ControlPoint | null> {
   const element = page.locator(controlSelector(index));
+  let point: ControlPoint | null = null;
   for (let scrollCount = 0; scrollCount < MAXIMUM_SCROLL_COUNT; scrollCount += 1) {
     await element.evaluate((control) => {
       control.scrollIntoView({ behavior: 'instant', block: 'center' });
     });
-    await page.evaluate(loadShownPictures, PICTURE_LIMIT_IN_MILLISECONDS);
+    const loadedCount = await page.evaluate(loadShownPictures, PICTURE_LIMIT_IN_MILLISECONDS);
     await settle(page);
-    const point = await element.evaluate(reachablePoint);
-    if (point != null) {
-      return point;
+    point = await element.evaluate(reachablePoint);
+    if (loadedCount === 0 && point != null) {
+      break;
     }
   }
-  return null;
+  return point;
 }
 
 function takeTransitions(): ReadonlyArray<string> {

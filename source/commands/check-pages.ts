@@ -21,7 +21,6 @@ import { footerLinkProblems } from '#source/pages/footer-links';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import { largeLettersProblems } from '#source/pages/large-letters';
-import { namedProblems } from '#source/pages/named-problems';
 import {
   launchBrowser,
   newPage,
@@ -239,16 +238,13 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   const loads: PageResult[] = [];
   for (const settings of selection.pages) {
     const address = new URL(settings.path, siteAddress).href;
-    const found = await namedProblems(
-      pageName(settings),
-      loadProblems(chromium, address, settings),
-    );
+    const found = await loadProblems(chromium, address, settings);
     loads.push({ address, found, settings });
   }
   const tasks = loads.flatMap(({ address, settings }) =>
     pageTasks({ chromium, safari }, address).map((task) => async () => ({
       address,
-      found: await namedProblems(pageName(settings), task()),
+      found: await task(),
       settings,
     })),
   );
