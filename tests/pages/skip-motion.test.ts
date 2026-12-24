@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import { SCROLLER_SELECTOR } from '#source/pages/page-scroll';
 import { passEveryScreen, skipMotion } from '#source/pages/skip-motion';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 test('a motion that ends is brought to its end, and one that starts over goes on', async () => {
-  const page = await fixturePage(
+  const page = await realFramePage(
     'p { transition: opacity 90s; } .faded { opacity: 0.5; } i { animation: turn 90s infinite; } @keyframes turn { to { rotate: 1turn; } }',
     '<main><p>Grapes <i>Pears</i></p></main>',
     { hasReducedMotion: false },
@@ -22,7 +22,7 @@ test('a motion that ends is brought to its end, and one that starts over goes on
 });
 
 test('every screen is passed until the box that scrolls is at its end', async () => {
-  const page = await fixturePage(
+  const page = await realFramePage(
     'main { height: 100vh; overflow-y: auto; } .space { height: 250vh; }',
     '<main><div class="space"></div></main>',
   );

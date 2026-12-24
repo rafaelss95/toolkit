@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { themeSwitchProblems } from '#source/pages/theme-switch';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 const APPLY_THEME =
   "const { dataset } = document.documentElement; dataset.theme = dataset.theme === 'dark' ? 'light' : 'dark';";
@@ -14,7 +14,7 @@ async function switchProblems(
   content: string,
   action = APPLY_THEME,
 ): Promise<ReadonlyArray<string>> {
-  const page = await fixturePage(
+  const page = await realFramePage(
     style,
     `<main class="shop"><button data-part="theme-toggle" type="button"><i>Theme</i></button>${content}</main><script>document.querySelector('button').addEventListener('click', () => { ${action} });</script>`,
     { hasReducedMotion: false },
@@ -125,6 +125,6 @@ test('the toggle, a drawing, and what moves by itself may move', async () => {
 });
 
 test('a page without a button for the theme is left alone', async () => {
-  const page = await fixturePage(SLOW_STYLE, '<main class="shop"><p>Grapes</p></main>');
+  const page = await realFramePage(SLOW_STYLE, '<main class="shop"><p>Grapes</p></main>');
   await expect(themeSwitchProblems(page)).resolves.toEqual([]);
 });

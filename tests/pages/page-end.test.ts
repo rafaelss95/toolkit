@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { PagePlaces } from '#source/pages/part-places';
 import { pageEndProblems, pushedProblems } from '#source/pages/page-end';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 const STYLE =
   'main { inset: 0 0 var(--lift, 0px); overflow: auto; padding-bottom: var(--room, 0px); position: fixed; } .space { height: 2000px; } .bar { background: gold; bottom: 0; height: 70px; left: 0; position: fixed; right: 0; }';
@@ -16,7 +16,7 @@ async function endProblems(
   body: string,
   script = '',
 ): Promise<ReadonlyArray<string>> {
-  const page = await fixturePage(
+  const page = await realFramePage(
     `${STYLE} ${style}`,
     `${body}<script>${END_SCRIPT} ${script}</script>`,
     { hasReducedMotion: false },
