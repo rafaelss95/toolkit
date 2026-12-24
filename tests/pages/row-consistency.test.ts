@@ -68,7 +68,7 @@ test('a small and a large text on the same line count as one line', async () => 
 test('texts that may differ are left out', async () => {
   const long = 'One<br>two<br>three<br>four<br>five';
   const page = await fixturePage(
-    `${STYLE} i { display: block; rotate: 4deg; } small { display: block; position: absolute; }`,
+    `${STYLE} [aria-hidden], i { display: block; } i { rotate: 4deg; } small { display: block; position: absolute; }`,
     [
       row(card(long), card('One')),
       row(card('<blockquote>One<br>two</blockquote>'), card('<blockquote>One</blockquote>')),

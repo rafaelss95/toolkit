@@ -2,14 +2,23 @@ import type { Page } from '@playwright/test';
 import type { PageBox } from '#source/pages/drawing-box';
 import type { PagePart } from '#source/pages/page-parts';
 import { cardScreens } from '#source/pages/card-alignment';
-import { familyOf, hasSurface, isPinned, readParts, styleOf } from '#source/pages/page-parts';
+import {
+  familyOf,
+  hasSurface,
+  isBeside,
+  isPinned,
+  isTilted,
+  lettersByBlock,
+  readParts,
+  styleOf,
+  unionBox,
+} from '#source/pages/page-parts';
 import { settle } from '#source/pages/page-scroll';
 
 const LAYOUT_DISPLAY_PATTERN = /flex|grid/u;
 const MAXIMUM_SHORT_LINE_COUNT = 4;
 const QUOTE_TAG_PATTERN = /^(?:blockquote|q)$/u;
 const SIDE_COUNT = 2;
-const STRAIGHT_PATTERN = /^(?:none|matrix\([^,]+, 0, .+\))$/u;
 const TOLERANCE_IN_PIXELS = 1;
 const screens = [[{ width: 360 }], cardScreens].flat();
 
@@ -51,14 +60,6 @@ function unevenRows(parts: ReadonlyArray<PagePart>, screenWidth: number): Readon
   return problems;
 }
 
-function blockOf(letters: PagePart, card: PagePart): PagePart {
-  let block = letters;
-  while (block !== card && styleOf(block, 'display') === 'inline') {
-    block = block.parent ?? card;
-  }
-  return block;
-}
-
 function extremes<T>(
   items: ReadonlyArray<T>,
   sizeOf: (item: T) => number,
@@ -66,12 +67,6 @@ function extremes<T>(
   const [lowest, ...others] = items.toSorted((one, other) => sizeOf(one) - sizeOf(other));
   const highest = others.at(-1);
   return highest == null || lowest == null ? [] : [{ highest, lowest }];
-}
-
-function isBeside(one: PageBox, other: PageBox): boolean {
-  return (
-    one.right <= other.left + TOLERANCE_IN_PIXELS || other.right <= one.left + TOLERANCE_IN_PIXELS
-  );
 }
 
 function isCut({ box: { left, right }, parent }: PagePart, screenWidth: number): boolean {
@@ -96,10 +91,6 @@ function isStacked({ box, look, parent }: PagePart): boolean {
     (sibling) =>
       sibling.look === look && (sibling.box.top >= box.bottom || sibling.box.bottom <= box.top),
   );
-}
-
-function isTilted(part: PagePart): boolean {
-  return styleOf(part, 'rotate') !== 'none' || !STRAIGHT_PATTERN.test(styleOf(part, 'transform'));
 }
 
 function isTwin(one: PagePart, other: PagePart): boolean {
@@ -180,28 +171,15 @@ function shiftProblems(texts: ReadonlyArray<CardText>): ReadonlyArray<string> {
 }
 
 function textsOf(card: PagePart): ReadonlyMap<string, CardText> {
-  const boxesByBlock = new Map<PagePart, ReadonlyArray<PageBox>>();
-  for (const part of familyOf(card)) {
-    if (part.letterBoxes.length === 0 || part.isDecoration) {
-      continue;
-    }
-    const block = blockOf(part, card);
-    boxesByBlock.set(block, [boxesByBlock.get(block) ?? [], part.letterBoxes].flat());
-  }
   const texts = new Map<string, CardText>();
-  for (const [block, boxes] of boxesByBlock) {
-    const path = pathOf(block, card);
+  for (const [block, boxes] of lettersByBlock(card)) {
+    const path = block.isDecoration ? null : pathOf(block, card);
     if (path == null || texts.has(path)) {
       continue;
     }
     const [{ cardName } = { cardName: block.name }] = texts.values();
     texts.set(path, {
-      box: {
-        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-        left: Math.min(...boxes.map(({ left }) => left)),
-        right: Math.max(...boxes.map(({ right }) => right)),
-        top: Math.min(...boxes.map(({ top }) => top)),
-      },
+      box: unionBox(boxes),
       cardName,
       lineCount: lineCountOf(boxes),
       name: block.name,

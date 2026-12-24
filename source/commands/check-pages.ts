@@ -8,6 +8,7 @@ import { configuration, lockedSecretProblems } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
+import { centeredContentProblems } from '#source/pages/centered-content';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
@@ -49,6 +50,8 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: brokenLinkProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
+  { check: centeredContentProblems, options: {} },
+  { check: centeredContentProblems, options: { screen: PageScreen.PHONE } },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: dialogOpenerProblems, options: {} },
   { check: disabledControlProblems, options: {} },

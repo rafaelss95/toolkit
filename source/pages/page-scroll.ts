@@ -36,6 +36,23 @@ export async function settle(page: Page): Promise<void> {
   }
 }
 
+export function scrollMain(stepRatio: number): boolean {
+  const main = document.querySelector('main') ?? document.body;
+  let scroller: Element | null = main;
+  while (
+    scroller != null &&
+    (scroller.scrollHeight <= scroller.clientHeight ||
+      !/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
+  ) {
+    scroller = scroller.parentElement;
+  }
+  const target = scroller ?? document.scrollingElement ?? document.documentElement;
+  const before = target.scrollTop;
+  const top = stepRatio === 0 ? 0 : before + target.clientHeight * stepRatio;
+  target.scrollTo({ behavior: 'instant', top });
+  return target.scrollTop !== before;
+}
+
 async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
   await new Promise((resolve) => {
     requestAnimationFrame(() => {
@@ -57,21 +74,4 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
   });
   await Promise.race([Promise.allSettled(endings), limit]);
   return endings.length > 0;
-}
-
-function scrollMain(stepRatio: number): boolean {
-  const main = document.querySelector('main') ?? document.body;
-  let scroller: Element | null = main;
-  while (
-    scroller != null &&
-    (scroller.scrollHeight <= scroller.clientHeight ||
-      !/auto|scroll/u.test(getComputedStyle(scroller).overflowY))
-  ) {
-    scroller = scroller.parentElement;
-  }
-  const target = scroller ?? document.scrollingElement ?? document.documentElement;
-  const before = target.scrollTop;
-  const top = stepRatio === 0 ? 0 : before + target.clientHeight * stepRatio;
-  target.scrollTo({ behavior: 'instant', top });
-  return target.scrollTop !== before;
 }

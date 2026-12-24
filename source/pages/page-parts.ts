@@ -5,6 +5,7 @@ import { drawingBoxes } from '#source/pages/drawing-box';
 const CONTROL_SELECTOR =
   'a[href], button, input:not([type="checkbox"], [type="radio"], [type="range"]), select, summary, [role="button"], [role="tab"]';
 const PINNED_POSITION_PATTERN = /absolute|fixed/u;
+const STRAIGHT_PATTERN = /^(?:none|matrix\([^,]+, 0, .+\))$/u;
 const TRANSPARENT_COLOR_PATTERN = /^rgba\(.+, 0\)$| \/ 0\)$/u;
 const styleProperties = [
   'align-content',
@@ -36,7 +37,8 @@ const styleProperties = [
 
 export async function readParts(page: Page): Promise<ReadonlyArray<PagePart>> {
   const drawings = await page.evaluate(drawingBoxes);
-  const letters = await page.evaluate(letterBoxes);
+  const letters = await page.evaluate(measureLetters);
+  const ghosts = await page.evaluate(ghostContents);
   const partsByIndex = new Map<number, PagePart>();
   for (const measured of await page.evaluate(measureParts, {
     controlSelector: CONTROL_SELECTOR,
@@ -47,6 +49,7 @@ export async function readParts(page: Page): Promise<ReadonlyArray<PagePart>> {
       ...measured,
       children: [],
       drawing: drawings[measured.drawingIndex] ?? null,
+      hasGhostContent: ghosts[measured.index] ?? false,
       letterBoxes: letters[measured.index] ?? [],
       parent,
     };
@@ -72,29 +75,97 @@ export function hasSurface(part: PagePart): boolean {
   return hasFill || hasFrame || styleOf(part, 'box-shadow') !== 'none';
 }
 
+export function isBeside(one: PageBox, other: PageBox): boolean {
+  return one.right <= other.left + 1 || other.right <= one.left + 1;
+}
+
 export function isPinned(part: PagePart): boolean {
   return PINNED_POSITION_PATTERN.test(styleOf(part, 'position'));
+}
+
+export function isTilted(part: PagePart): boolean {
+  return styleOf(part, 'rotate') !== 'none' || !STRAIGHT_PATTERN.test(styleOf(part, 'transform'));
+}
+
+export function lettersByBlock(part: PagePart): ReadonlyMap<PagePart, ReadonlyArray<LetterBox>> {
+  const boxesByBlock = new Map<PagePart, ReadonlyArray<LetterBox>>();
+  for (const letters of familyOf(part)) {
+    if (letters.letterBoxes.length === 0) {
+      continue;
+    }
+    let block = letters;
+    while (block !== part && styleOf(block, 'display') === 'inline') {
+      block = block.parent ?? part;
+    }
+    boxesByBlock.set(block, [boxesByBlock.get(block) ?? [], letters.letterBoxes].flat());
+  }
+  return boxesByBlock;
+}
+
+export function unionBox(boxes: ReadonlyArray<PageBox>): PageBox {
+  return {
+    bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+    left: Math.min(...boxes.map(({ left }) => left)),
+    right: Math.max(...boxes.map(({ right }) => right)),
+    top: Math.min(...boxes.map(({ top }) => top)),
+  };
 }
 
 export function styleOf(part: PagePart, property: StyleProperty): string {
   return part.style[property] ?? '';
 }
 
+function ghostContents(): ReadonlyArray<boolean> {
+  const pinnedPattern = /absolute|fixed/u;
+  return Array.from(document.querySelectorAll('body, body *'), (element) => {
+    if (element.closest('svg') != null) {
+      return false;
+    }
+    const hasHiddenChild = [...element.children].some(
+      (child) =>
+        !child.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        child.getBoundingClientRect().height > 1 &&
+        !pinnedPattern.test(getComputedStyle(child).position),
+    );
+    const hasGeneratedContent = ['::after', '::before'].some((name) => {
+      const { content, position } = getComputedStyle(element, name);
+      return !/^(?:none|normal)$/u.test(content) && !pinnedPattern.test(position);
+    });
+    return hasHiddenChild || hasGeneratedContent;
+  });
+}
+
 function isPainted(color: string): boolean {
   return !TRANSPARENT_COLOR_PATTERN.test(color);
 }
 
-function letterBoxes(): ReadonlyArray<ReadonlyArray<PageBox>> {
+function measureLetters(): ReadonlyArray<ReadonlyArray<LetterBox>> {
+  const context = new OffscreenCanvas(1, 1).getContext('2d');
+  const inkOf = (letters: Element): Ink => {
+    if (context == null) {
+      return { capitalRatio: 0, lineRatio: 1 };
+    }
+    context.font = getComputedStyle(letters).font;
+    const { actualBoundingBoxAscent, fontBoundingBoxAscent, fontBoundingBoxDescent } =
+      context.measureText('H');
+    const height = fontBoundingBoxAscent + fontBoundingBoxDescent;
+    return {
+      capitalRatio: (fontBoundingBoxAscent - actualBoundingBoxAscent) / height,
+      lineRatio: fontBoundingBoxAscent / height,
+    };
+  };
   return Array.from(document.querySelectorAll('body, body *'), (element) => {
-    const boxes: PageBox[] = [];
+    const boxes: LetterBox[] = [];
     for (const node of element.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || (node.textContent ?? '').trim().length === 0) {
         continue;
       }
+      const { capitalRatio, lineRatio } = inkOf(element);
       const range = document.createRange();
       range.selectNodeContents(node);
-      for (const { bottom, left, right, top } of range.getClientRects()) {
-        boxes.push({ bottom, left, right, top });
+      for (const { bottom, height, left, right, top } of range.getClientRects()) {
+        const [capital, line] = [top + height * capitalRatio, top + height * lineRatio];
+        boxes.push({ bottom, capital, left, line, right, top });
       }
     }
     return boxes;
@@ -124,7 +195,12 @@ function measureParts({ controlSelector, properties }: PartSearch): ReadonlyArra
     const style = getComputedStyle(element);
     const { bottom, left, right, top } = element.getBoundingClientRect();
     const { part } = element.dataset;
-    const text = element.ariaLabel ?? element.textContent ?? '';
+    const text = [
+      element.ariaLabel,
+      element.textContent,
+      element.getAttribute('class'),
+      element.localName,
+    ].find((name) => (name ?? '').trim().length > 0);
     parts.push({
       box: { bottom, left, right, top },
       drawingIndex: drawings.indexOf(element),
@@ -133,7 +209,7 @@ function measureParts({ controlSelector, properties }: PartSearch): ReadonlyArra
       isDecoration: element.closest('[aria-hidden="true"]') != null,
       isNamed: part != null,
       look: [element.localName, part ?? '', ...[...element.classList].toSorted()].join('.'),
-      name: text.replaceAll(/\s+/gu, ' ').trim().slice(0, nameLengthInCharacters),
+      name: (text ?? '').replaceAll(/\s+/gu, ' ').trim().slice(0, nameLengthInCharacters),
       parentIndex: parentIndexOf(element),
       style: Object.fromEntries(
         properties.map((property) => [property, style.getPropertyValue(property)]),
@@ -143,6 +219,12 @@ function measureParts({ controlSelector, properties }: PartSearch): ReadonlyArra
   }
   return parts;
 }
+
+type Ink = { capitalRatio: number; lineRatio: number };
+
+export type LetterBox = LetterLine & PageBox;
+
+type LetterLine = { capital: number; line: number };
 
 type MeasuredPart = PartLook & PartPlace;
 
@@ -166,7 +248,8 @@ type PartSearch = { controlSelector: string; properties: ReadonlyArray<StyleProp
 type PartTree = {
   children: PagePart[];
   drawing: PageBox | null;
-  letterBoxes: ReadonlyArray<PageBox>;
+  hasGhostContent: boolean;
+  letterBoxes: ReadonlyArray<LetterBox>;
   parent: PagePart | null;
 };
 
