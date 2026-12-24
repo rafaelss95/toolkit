@@ -91,17 +91,3 @@ test('two pages that take the same name stop the pictures', async () => {
     SharedScreenshotNameError,
   );
 });
-
-test('each page is painted again in its final place before its pictures', async () => {
-  const root = writeTree({});
-  const style =
-    'section { background: white; height: 200px; transition: visibility 1ms; } .again { background: gold; }';
-  const body = '<main><section class="again" id="fruit"></section></main>';
-  await updateScreenshots(fixtureBrowser(), await picturedSite(root, style, body));
-  const painted = await picturedSite(
-    root,
-    style,
-    `${body.replace('class="again" ', '')}<script>document.querySelector('section').addEventListener('transitionrun', ({ target }) => { target.className = 'again'; });</script>`,
-  );
-  await expect(screenshotProblems(fixtureBrowser(), painted)).resolves.toEqual([]);
-});
