@@ -270,6 +270,11 @@ function readChannels(
 }
 
 function readLooks(texts: ReadonlyArray<Element>): ReadonlyArray<TextLook | null> {
+  const paper = document.createElement('i');
+  paper.style.backgroundColor = 'Canvas';
+  document.documentElement.append(paper);
+  const { backgroundColor: paperColor } = getComputedStyle(paper);
+  paper.remove();
   return texts.map((text) => {
     if (!text.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
       return null;
@@ -284,6 +289,7 @@ function readLooks(texts: ReadonlyArray<Element>): ReadonlyArray<TextLook | null
       layerColors.push(backgroundColor);
       element = /^rgba|\//u.test(backgroundColor) ? element.parentElement : null;
     }
+    layerColors.push(paperColor);
     return { color: getComputedStyle(text).color, layerColors };
   });
 }

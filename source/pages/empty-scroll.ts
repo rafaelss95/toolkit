@@ -76,11 +76,9 @@ function freeHeight(scroller: Element): number {
   const main = document.querySelector('main');
   let freeInPixels = Math.min(innerHeight, scroller.getBoundingClientRect().bottom);
   for (const element of document.querySelectorAll('body *')) {
-    const { bottom, top, width } = element.getBoundingClientRect();
-    const isBar =
-      width > innerWidth / sideCount && bottom >= innerHeight - 1 && top > innerHeight / sideCount;
+    const { top } = element.getBoundingClientRect();
     if (
-      !isBar ||
+      top <= innerHeight / sideCount ||
       element.contains(main) ||
       getComputedStyle(element).position !== 'fixed' ||
       !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
