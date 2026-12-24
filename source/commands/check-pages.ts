@@ -13,6 +13,7 @@ import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
 import { focusRingProblems } from '#source/pages/focus-ring';
 import { footerLinkProblems } from '#source/pages/footer-links';
+import { hoverStillnessProblems } from '#source/pages/hover-stillness';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import { largeLettersProblems } from '#source/pages/large-letters';
@@ -60,6 +61,7 @@ const pageChecks = [
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.TABLET } },
+  { check: hoverStillnessProblems, options: { hasReducedMotion: false } },
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },

@@ -1,6 +1,6 @@
-import type { Locator } from '@playwright/test';
+import type { ElementHandle } from '@playwright/test';
 
-export function reachableCenter(part: Locator): Promise<PagePoint | null> {
+export function reachableCenter(part: PagePart): Promise<PagePoint | null> {
   return part.evaluate(centerOf);
 }
 
@@ -12,5 +12,7 @@ function centerOf(part: Element): PagePoint | null {
   const isReached = part.contains(document.elementFromPoint(leftInPixels, topInPixels));
   return isReached ? { leftInPixels, topInPixels } : null;
 }
+
+export type PagePart = ElementHandle<HTMLElement | SVGElement>;
 
 export type PagePoint = { leftInPixels: number; topInPixels: number };

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { showAround, skipMotionAround } from '#source/pages/motion-around';
+import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { fixturePage } from '#tests/pages/fixture-page';
 
@@ -14,7 +14,7 @@ test('a motion around the part ends at once, and one somewhere else goes on', as
       text.classList.add('faded');
     }
   });
-  await skipMotionAround(page, '#grapes b');
+  await skipMotionAround(await page.locator('#grapes b').elementHandle());
   const [faded, fading] = await page
     .locator('p')
     .evaluateAll((texts) => texts.map((text) => getComputedStyle(text).opacity));
@@ -27,12 +27,21 @@ test('a motion that starts over or never ends does not hang the check', async ()
     '#pears { animation: shine 1s infinite; } @keyframes shine { to { opacity: 0; } }',
     `${TEXTS_BODY}<script>const restart = () => document.querySelector("#grapes").animate([{ opacity: 0 }], 100).addEventListener("finish", restart); restart();</script>`,
   );
-  await expect(skipMotionAround(page, 'main')).resolves.toBeUndefined();
+  const main = await page.locator('main').elementHandle();
+  await expect(skipMotionAround(main)).resolves.toBeUndefined();
 });
 
-test('a part is shown in the middle of the screen', async () => {
+test('a part is shown in the middle of the screen, and the motion of the styles can stop', async () => {
   const page = await fixturePage(LONG_MOTION_STYLE, TEXTS_BODY);
-  await expect(reachableCenter(page.locator('#pears'))).resolves.toBeNull();
-  await showAround(page, '#pears');
-  await expect(reachableCenter(page.locator('#pears'))).resolves.not.toBeNull();
+  const pears = await page.locator('#pears').elementHandle();
+  await expect(reachableCenter(pears)).resolves.toBeNull();
+  await showAround(pears);
+  await expect(reachableCenter(pears)).resolves.not.toBeNull();
+  await stopStyledMotion(page);
+  await expect(
+    pears.evaluate((text) => {
+      text.classList.add('faded');
+      return getComputedStyle(text).opacity;
+    }),
+  ).resolves.toBe('0.5');
 });

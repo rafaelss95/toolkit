@@ -1,27 +1,32 @@
 import type { Page } from '@playwright/test';
+import type { PagePart } from '#source/pages/page-point';
 
 const roundLimits = { maximumRoundCount: 100, neededStillRoundCount: 2 } as const;
 
-export async function showAround(page: Page, selector: string): Promise<void> {
-  await page.locator(selector).evaluate((part) => {
-    part.scrollIntoView({ behavior: 'instant', block: 'center' });
+export async function showAround(part: PagePart): Promise<void> {
+  await part.evaluate((element) => {
+    element.scrollIntoView({ behavior: 'instant', block: 'center' });
   });
-  await skipMotionAround(page, selector);
+  await skipMotionAround(part);
 }
 
-export function skipMotionAround(page: Page, selector: string): Promise<void> {
-  return page.evaluate(endMotionAround, { ...roundLimits, selector });
+export function skipMotionAround(part: PagePart): Promise<void> {
+  return part.evaluate(endMotionAround, roundLimits);
 }
 
-async function endMotionAround({
-  maximumRoundCount,
-  neededStillRoundCount,
-  selector,
-}: MotionSearch): Promise<void> {
-  const part = document.querySelector(selector);
+export async function stopStyledMotion(page: Page): Promise<void> {
+  await page.addStyleTag({
+    content: '*, ::before, ::after { animation: none !important; transition: none !important; }',
+  });
+}
+
+async function endMotionAround(
+  part: Element,
+  { maximumRoundCount, neededStillRoundCount }: RoundLimits,
+): Promise<void> {
   const isAround = ({ effect }: Animation): boolean => {
     const target = effect instanceof KeyframeEffect ? effect.target : null;
-    return target != null && part != null && (part.contains(target) || target.contains(part));
+    return target != null && (part.contains(target) || target.contains(part));
   };
   let stillRoundCount = 0;
   for (
@@ -50,4 +55,4 @@ async function endMotionAround({
   }
 }
 
-type MotionSearch = { maximumRoundCount: number; neededStillRoundCount: number; selector: string };
+type RoundLimits = { maximumRoundCount: number; neededStillRoundCount: number };

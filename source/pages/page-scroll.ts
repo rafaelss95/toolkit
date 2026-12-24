@@ -59,7 +59,7 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
   return endings.length > 0;
 }
 
-function scrollMain(stepRatio: number): boolean {
+export function scrollMain(stepRatio: number): boolean {
   const main = document.querySelector('main') ?? document.body;
   let scroller: Element | null = main;
   while (

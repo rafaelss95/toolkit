@@ -1,12 +1,10 @@
 import type { Page } from '@playwright/test';
 import type { Look } from '#source/pages/control-look';
-import type { PagePoint } from '#source/pages/page-point';
-import { controlLook, lookChanges, markControls } from '#source/pages/control-look';
+import type { PagePart, PagePoint } from '#source/pages/page-point';
+import { controlLook, controlsOfPage, lookChanges } from '#source/pages/control-look';
 import { showAround, skipMotionAround } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { stayOnPage } from '#source/pages/stay-on-page';
-
-const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
 
 export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
@@ -43,13 +41,12 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
 
 export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await forEachControl(page, async ({ index, label, leftInPixels, topInPixels }) => {
-    const element = page.locator(controlSelector(index));
-    const rest = await element.evaluate(readBoxes);
+  await forEachControl(page, async ({ label, leftInPixels, part, topInPixels }) => {
+    const rest = await part.evaluate(readBoxes);
     await page.mouse.move(leftInPixels, topInPixels);
     await page.mouse.down();
-    await skipMotionAround(page, controlSelector(index));
-    const pressed = await element.evaluate(readBoxes);
+    await skipMotionAround(part);
+    const pressed = await part.evaluate(readBoxes);
     await release(page);
     if (rest !== pressed) {
       problems.push(`${label} moves under the pointer with reduced motion`);
@@ -58,12 +55,11 @@ export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<s
   return problems;
 }
 
-async function changeOf(page: Page, { index, look, motions }: Control): Promise<ControlChange> {
-  const element = page.locator(controlSelector(index));
-  const currentMotions = await element.evaluate(readMotions);
+async function changeOf(page: Page, { look, motions, part }: Control): Promise<ControlChange> {
+  const currentMotions = await part.evaluate(readMotions);
   const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
-  await skipMotionAround(page, controlSelector(index));
-  const after = await controlLook(element);
+  await skipMotionAround(part);
+  const after = await controlLook(part);
   const transitioned = await page.evaluate(takeTransitions);
   const changes = lookChanges(look, after);
   const abruptProperties = new Set<string>();
@@ -77,33 +73,27 @@ async function changeOf(page: Page, { index, look, motions }: Control): Promise<
     abruptProperties: [...abruptProperties],
     hasChanged: hasNewMotion || changes.length > 0,
     look: after,
-    motions: await element.evaluate(readMotions),
+    motions: await part.evaluate(readMotions),
   };
-}
-
-function controlSelector(index: number): string {
-  return `[${CONTROL_ATTRIBUTE_NAME}="${String(index)}"]`;
 }
 
 async function forEachControl(
   page: Page,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
-  const controlCount = await markControls(page, CONTROL_ATTRIBUTE_NAME);
-  for (let index = 0; index < controlCount; index += 1) {
-    const element = page.locator(controlSelector(index));
-    await showAround(page, controlSelector(index));
-    const point = await reachableCenter(element);
+  for (const part of await controlsOfPage(page)) {
+    await showAround(part);
+    const point = await reachableCenter(part);
     if (point == null) {
       continue;
     }
     await page.evaluate(takeTransitions);
     await visit({
       ...point,
-      ...(await element.evaluate(readControl)),
-      index,
-      look: await controlLook(element),
-      motions: await element.evaluate(readMotions),
+      ...(await part.evaluate(readControl)),
+      look: await controlLook(part),
+      motions: await part.evaluate(readMotions),
+      part,
     });
   }
 }
@@ -165,6 +155,6 @@ type ControlChange = {
   motions: ReadonlyArray<string>;
 };
 
-type MeasuredLook = { index: number; look: Look; motions: ReadonlyArray<string> };
+type MeasuredLook = { look: Look; motions: ReadonlyArray<string>; part: PagePart };
 
 type NamedControl = { canBeChosen: boolean; isDrawnByBrowser: boolean; label: string };

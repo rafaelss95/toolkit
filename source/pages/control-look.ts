@@ -1,5 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import type { PagePart } from '#source/pages/page-point';
 
+const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
 const emptyContents = new Set<string>(['none', 'normal']);
 const inheritedProperties = ['color', 'fill', 'stroke'] as const;
 const lookProperties = [
@@ -30,7 +32,7 @@ export function changedProperties(before: PartStyle, after: PartStyle): Readonly
   return changed;
 }
 
-export async function controlLook(control: Locator): Promise<Look> {
+export async function controlLook(control: PagePart): Promise<Look> {
   const look: Record<string, PartLook> = {};
   const parts = await control.evaluate(readParts, ['content', ...lookProperties]);
   for (const { isSeen, name, parentName, styles } of parts) {
@@ -70,11 +72,11 @@ export function lookChanges(before: Look, after: Look): ReadonlyArray<PartChange
   return changes;
 }
 
-export async function markControls(page: Page, attributeName: string): Promise<number> {
+export async function controlsOfPage(page: Page): Promise<ReadonlyArray<PagePart>> {
   await page.evaluate(markChoices);
-  const controlCount = await page.evaluate(markLooks, attributeName);
-  await page.evaluate(watchTransitions, attributeName);
-  return controlCount;
+  await page.evaluate(markLooks, CONTROL_ATTRIBUTE_NAME);
+  await page.evaluate(watchTransitions, CONTROL_ATTRIBUTE_NAME);
+  return page.$$(`[${CONTROL_ATTRIBUTE_NAME}]`);
 }
 
 function changeText(property: string, before: PartStyle = {}, after: PartStyle = {}): string {
@@ -92,7 +94,7 @@ function markChoices(): void {
   }
 }
 
-function markLooks(attributeName: string): number {
+function markLooks(attributeName: string): void {
   const selector = 'a[href], button, summary, [data-toolkit-choice], [role="button"], [role="tab"]';
   const controls = [...document.querySelectorAll<HTMLElement>(selector)].toSorted(
     (one, other) =>
@@ -113,7 +115,6 @@ function markLooks(attributeName: string): number {
     control.setAttribute(attributeName, String(looks.size));
     looks.add(look);
   }
-  return looks.size;
 }
 
 function readParts(
