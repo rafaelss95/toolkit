@@ -24,12 +24,9 @@ jobs:
         with:
           ref: ${{ inputs.toolkit-ref }}
           repository: rafaelss95/toolkit
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          cache: pnpm
           node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
       - run: node bin/toolkit.js update-pull-requests
         env:
           GH_TOKEN: ${{ github.token }}
