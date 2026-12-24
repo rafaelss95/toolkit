@@ -81,6 +81,7 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `skip-link.ts` presses Tab once and expects a visible link that takes the focus to the content
 - `steady-load.ts` watches the first load with motion on, on the desktop and on the phone. It fails when the page jumps by more than 0.05 of the screen, or when something fixed to the screen shows and then leaves by itself
 - `text-fit.ts` checks at 320, 360, and 390 pixels that every text stays in its box, also with letters 30% larger
+- `theme-switch.ts` presses the `data-part="theme-toggle"` with motion on, on the desktop and the phone. It fails when a text that reads well in both themes drops under a contrast of 3 on the way, because its color or the surface behind it changes with a transition, and names the element with the transition. It also fails when a section, a heading, a control, or a fixed part moves by more than a pixel, or when the page scrolls
 - `theme.ts` runs on a page with a `data-part="theme-toggle"`. A first visit follows the theme of the device, the button switches it, and the choice stays when the page loads again
 - `tooltips.ts` fails on a button that shows only an icon and has no tooltip, which is a `title`, a `data-tooltip`, or an element with the `tooltip` role
 - `touch-area.ts` measures on the phone what answers a finger around the center of each link and button. It needs 44 pixels from top to bottom and 24 from side to side, so a text that covers the edge of a link counts against it. A link inside a sentence is left out

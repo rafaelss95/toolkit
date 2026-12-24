@@ -33,6 +33,7 @@ import { skipLinkProblems } from '#source/pages/skip-link';
 import { steadyLoadProblems } from '#source/pages/steady-load';
 import { textFitProblems } from '#source/pages/text-fit';
 import { themeProblems } from '#source/pages/theme';
+import { themeSwitchProblems } from '#source/pages/theme-switch';
 import { tooltipProblems } from '#source/pages/tooltips';
 import { touchAreaProblems } from '#source/pages/touch-area';
 import { earlyVideoProblems, videoMotionProblems } from '#source/pages/videos';
@@ -70,6 +71,8 @@ const pageChecks = [
   { check: skipLinkProblems, options: {} },
   { check: textFitProblems, options: {} },
   { check: themeProblems, options: {} },
+  { check: themeSwitchProblems, options: { hasReducedMotion: false } },
+  { check: themeSwitchProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: tooltipProblems, options: {} },
   { check: touchAreaProblems, options: { screen: PageScreen.PHONE } },
   { check: videoMotionProblems, options: {} },
