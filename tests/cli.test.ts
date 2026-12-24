@@ -12,11 +12,11 @@ const LINT_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*import\(extensions\)/gmu;
 const TYPE_PROBLEM_PATTERN = /^(\S+?)\((\d+),\d+\): error TS5097/gmu;
 
 function problemLines(
-  command: string,
+  commandArguments: ReadonlyArray<string>,
   files: Readonly<Record<string, string>>,
   pattern: RegExp,
 ): ReadonlyArray<string> {
-  const { stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
+  const { stdout } = spawnSync(process.execPath, [CLI_PATH, ...commandArguments], {
     cwd: writeTree({
       'package.json': '{ "imports": { "#source/*": "./source/*" }, "name": "grapes" }\n',
       ...files,
@@ -118,7 +118,7 @@ test('the lint finds the extension of a TypeScript file in an import, and no oth
       '',
     ].join('\n'),
   };
-  expect(problemLines('lint', files, LINT_PROBLEM_PATTERN)).toEqual([
+  expect(problemLines(['lint', '--format=unix'], files, LINT_PROBLEM_PATTERN)).toEqual([
     'src/Basket.astro:3',
     'src/Basket.astro:7',
     'src/basket.ts:2',
@@ -142,7 +142,7 @@ test('the compiler finds it in a dynamic import, also over a configuration that 
       include: ['source/*.ts'],
     }),
   };
-  expect(problemLines('types', files, TYPE_PROBLEM_PATTERN)).toEqual(['source/basket.ts:2']);
+  expect(problemLines(['types'], files, TYPE_PROBLEM_PATTERN)).toEqual(['source/basket.ts:2']);
 });
 
 test('the compiler reads the types that Astro generates first', () => {
