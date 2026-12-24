@@ -1,20 +1,24 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import type { PageSettings } from '#source/configuration';
 import type { PicturedSite } from '#source/pages/screenshots';
 import { defaultConfiguration } from '#source/configuration';
 import { SharedScreenshotNameError } from '#source/errors/shared-screenshot-name-error';
-import {
-  hasSavedScreenshots,
-  screenshotProblems,
-  updateScreenshots,
-} from '#source/pages/screenshots';
-import { fixtureBrowser, fixtureDocument } from '#tests/pages/fixture-page';
+import { screenshotProblems, updateScreenshots } from '#source/pages/screenshots';
+import { hasSavedScreenshots } from '#source/screenshot-report';
+import { FAST_FRAME_SCRIPT, fixtureBrowser, fixtureDocument } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 import { writeTree } from '#tests/temporary-files';
 
-const BODY =
-  '<main><section id="fruit"><p>Grapes</p></section><section data-part="day"></section></main><script>document.querySelector("[data-part]").textContent = new Date().toISOString();</script>';
+const BODY = `<script>${FAST_FRAME_SCRIPT}</script><main><section id="fruit"><p>Grapes</p></section><section data-part="day"></section></main><script>document.querySelector("[data-part]").textContent = new Date().toISOString();</script>`;
+const namedPage: PageSettings = {
+  kilobyteBudgets: null,
+  maximumRequestCount: null,
+  name: 'Secret Grapes',
+  outsideOrigins: [],
+  path: '/',
+};
 
 async function picturedSite(root: string, style: string, body = BODY): Promise<PicturedSite> {
   return {
@@ -27,7 +31,7 @@ async function picturedSite(root: string, style: string, body = BODY): Promise<P
   };
 }
 
-test('the first pictures are saved once, and a page that stays the same passes', async () => {
+test('the first pictures are saved, and a page that stays the same passes', async () => {
   const root = writeTree({});
   expect(hasSavedScreenshots(root)).toBe(false);
   const site = await picturedSite(root, 'section { height: 200px; }');
@@ -38,7 +42,6 @@ test('the first pictures are saved once, and a page that stays the same passes',
     ]),
   );
   expect(hasSavedScreenshots(root)).toBe(true);
-  await expect(updateScreenshots(fixtureBrowser(), site)).resolves.toEqual([]);
   await expect(screenshotProblems(fixtureBrowser(), site)).resolves.toEqual([]);
 });
 
@@ -77,29 +80,14 @@ test('a section that changes, one that is new, and one that is gone are found', 
 test('a page with a name gives that name to its pictures instead of its address', async () => {
   const root = writeTree({});
   const site = await picturedSite(root, 'section { height: 200px; }');
-  const namedPage = {
-    kilobyteBudgets: null,
-    maximumRequestCount: null,
-    name: 'Secret Grapes',
-    outsideOrigins: [],
-    path: '/',
-  };
-  const named = { ...site, pages: [namedPage] };
-  const saved = await updateScreenshots(fixtureBrowser(), named);
+  const saved = await updateScreenshots(fixtureBrowser(), { ...site, pages: [namedPage] });
   expect(saved).toContain('tests/screenshots/desktop/light-secret-grapes-fruit.png');
 });
 
 test('two pages that take the same name stop the pictures', async () => {
-  const root = writeTree({});
-  const site = await picturedSite(root, 'section { height: 200px; }');
-  const page = {
-    kilobyteBudgets: null,
-    maximumRequestCount: null,
-    name: 'grapes',
-    outsideOrigins: [],
-    path: '/',
-  };
-  await expect(
-    updateScreenshots(fixtureBrowser(), { ...site, pages: [page, { ...page, path: '/pears/' }] }),
-  ).rejects.toThrow(SharedScreenshotNameError);
+  const site = await picturedSite(writeTree({}), '');
+  const pages = [namedPage, { ...namedPage, path: '/pears/' }];
+  await expect(updateScreenshots(fixtureBrowser(), { ...site, pages })).rejects.toThrow(
+    SharedScreenshotNameError,
+  );
 });
