@@ -36,4 +36,6 @@ runs:
       with:
         key: build-${{ hashFiles('pnpm-lock.yaml', 'package-lock.json') }}-${{ hashFiles('src/assets/**') }}
         path: node_modules/.astro
-        restore-keys: build-${{ hashFiles('pnpm-lock.yaml', 'package-lock.json') }}-
+        restore-keys: |
+          build-${{ hashFiles('pnpm-lock.yaml', 'package-lock.json') }}-
+          build-
