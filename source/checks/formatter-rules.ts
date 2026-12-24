@@ -3,22 +3,27 @@ import {
   isPackageJsonFile,
   isPrettierConfigurationFile,
 } from '#source/checks/file-kinds';
-import { isRecord } from '#source/json-values';
+import { jsonRecord, listAt } from '#source/json-values';
 
 const FORMAT_CHECK_PATTERN = /\btoolkit(?:\.js)? (?:check\b|format --check\b)/u;
+const styleFilePatterns = ['*.astro', '*.css'] as const;
 
 export function formatterOptionProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (!isOxfmtConfigurationFile(filePath) && !isPrettierConfigurationFile(filePath)) {
+  const isOxfmtFile = isOxfmtConfigurationFile(filePath);
+  if (!isOxfmtFile && !isPrettierConfigurationFile(filePath)) {
     return [];
   }
-  const options: unknown = JSON.parse(text);
-  const { objectWrap = null, singleQuote: isSingleQuote = null } = isRecord(options) ? options : {};
+  const options = jsonRecord(text) ?? {};
+  const ignoredPatterns = listAt(options, ['ignorePatterns']);
   const problems: string[] = [];
-  if (isSingleQuote !== true) {
+  if (options.singleQuote !== true) {
     problems.push(`${filePath} lets the formatter write double quotes`);
   }
-  if (objectWrap !== 'collapse') {
+  if (options.objectWrap !== 'collapse') {
     problems.push(`${filePath} lets the formatter keep an object wrapped the way it was typed`);
+  }
+  if (isOxfmtFile && !styleFilePatterns.every((pattern) => ignoredPatterns.includes(pattern))) {
+    problems.push(`${filePath} lets the formatter change CSS blank lines`);
   }
   return problems;
 }

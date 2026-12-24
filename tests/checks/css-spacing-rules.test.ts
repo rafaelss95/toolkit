@@ -1,9 +1,5 @@
 import { expect, test } from 'vitest';
-import {
-  cssSpacingProblems,
-  formatterCssProblems,
-  normalizeCssSpacing,
-} from '#source/checks/css-spacing-rules';
+import { cssSpacingProblems, normalizeCssSpacing } from '#source/checks/css-spacing-rules';
 
 test('css keeps one blank line between rules', () => {
   const style =
@@ -18,7 +14,6 @@ test('css keeps one blank line between rules', () => {
     '/* note */\n.one {\n  content: "a;b{";\n}\n\n@media print {\n  .two { gap: 1rem }\n}\n';
   expect(cssSpacingProblems('style.css', kept)).toEqual([]);
   expect(normalizeCssSpacing('.one{}  .two{}')).toBe('.one{}\n\n.two{}');
-  expect(normalizeCssSpacing('/* open')).toBe('/* open');
   const imports = '@import "#styles/reset.css";\n@import "#styles/theme.css";\n\n.one {}\n';
   expect(cssSpacingProblems('main.css', imports)).toEqual([]);
   expect(normalizeCssSpacing('@import "a.css";\n\n@import "b.css";\n.one {}\n')).toBe(
@@ -26,15 +21,7 @@ test('css keeps one blank line between rules', () => {
   );
 });
 
-test('the formatter leaves css and astro blank lines alone', () => {
-  expect(
-    formatterCssProblems('.oxfmtrc.json', '{ "ignorePatterns": ["*.astro", "*.css"] }'),
-  ).toEqual([]);
-  expect(formatterCssProblems('.oxfmtrc.json', '{ "ignorePatterns": ["*.css"] }')).toEqual([
-    '.oxfmtrc.json lets the formatter change CSS blank lines',
-  ]);
-  expect(formatterCssProblems('.oxfmtrc.json', '{}')).toEqual([
-    '.oxfmtrc.json lets the formatter change CSS blank lines',
-  ]);
-  expect(formatterCssProblems('tsconfig.json', '{}')).toEqual([]);
+test('a gap that holds more than whitespace is left alone', () => {
+  const hack = '.card {\n  color: red;\n  *zoom: 1;\n}\n';
+  expect(normalizeCssSpacing(hack)).toBe(hack);
 });

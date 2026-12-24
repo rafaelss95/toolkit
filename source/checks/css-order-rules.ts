@@ -1,134 +1,74 @@
+import type { Declaration, Root } from 'postcss';
+import { parse } from 'postcss';
 import { propertiesConflict } from '#source/checks/css-longhands';
-import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
-const CUSTOM_PROPERTY_PREFIX = '--';
-const PROPERTY_NAME_PATTERN = /^\s*(-?[a-z]+(?:-[a-z]+)*)\s*:/u;
-const VARIABLE_NAME_PATTERN = /^\s*(--[A-Za-z0-9_-]+)\s*:/u;
-const MAXIMUM_ORDER_PASS_COUNT = 8;
+const BROWSER_HACK_PATTERN = /[*_]$/u;
+const PROPERTY_NAME_PATTERN = /^(?:--.+|[a-z-]+)$/u;
 
-export function customPropertyOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (sortCustomProperties(text) === text) {
-    return [];
-  }
-  return [`${filePath} custom properties are not alphabetical`];
-}
-
-export function propertyOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (sortStyleOrder(text) === text) {
-    return [];
-  }
-  return [`${filePath} properties are not in safe alphabetical order`];
-}
-
-function sortCustomProperties(text: string): string {
-  return sortedBlock(text, 0, text.length, false);
-}
-
-export function sortStyleOrder(text: string): string {
-  let current = text;
-  for (let passCount = 0; passCount < MAXIMUM_ORDER_PASS_COUNT; passCount += 1) {
-    const next = sortedBlock(current, 0, current.length, true);
-    if (next === current) {
-      break;
+export function declarationRuns(root: Root): ReadonlyArray<ReadonlyArray<Declaration>> {
+  const openRuns = new Map<unknown, Declaration[]>();
+  const runs: Declaration[][] = [];
+  root.walk((node) => {
+    const { parent } = node;
+    if (node.type === 'comment') {
+      return;
     }
-    current = next;
-  }
-  return current;
-}
-
-function declarationName(declaration: string): string {
-  const [, customName = ''] = VARIABLE_NAME_PATTERN.exec(declaration) ?? [];
-  const [, name = ''] = PROPERTY_NAME_PATTERN.exec(declaration) ?? [];
-  return customName.length === 0 ? name : customName;
-}
-
-function blockPieces(
-  text: string,
-  start: number,
-  end: number,
-  isSafe: boolean,
-): ReadonlyArray<Piece> {
-  const pieces: Piece[] = [];
-  let cursor = start;
-  while (cursor < end) {
-    const gapStart = cursor;
-    cursor = skipGap(text, cursor, end);
-    pieces.push({ isBarrier: false, name: '', text: text.slice(gapStart, cursor) });
-    if (cursor >= end) {
-      break;
+    if (node.type !== 'decl' || !isSortable(node)) {
+      openRuns.delete(parent);
+      return;
     }
-    const pieceStart = cursor;
-    const stop = readUntilBraceOrSemicolon(text, cursor, end);
-    if (text.charAt(stop) === '{') {
-      const close = matchingBrace(text, stop);
-      const inner = sortedBlock(text, stop + 1, close, isSafe);
-      const nested = `${text.slice(pieceStart, stop + 1)}${inner}}`;
-      pieces.push({ isBarrier: true, name: '', text: nested });
-      cursor = close + 1;
+    const run = openRuns.get(parent);
+    if (run != null) {
+      run.push(node);
+      return;
+    }
+    const newRun = [node];
+    openRuns.set(parent, newRun);
+    runs.push(newRun);
+  });
+  return runs;
+}
+
+export function propertyOrderProblems(filePath: string, style: string): ReadonlyArray<string> {
+  return declarationRuns(parse(style)).every((run) => sortedDeclarations(run) === run)
+    ? []
+    : [`${filePath} properties are not in safe alphabetical order`];
+}
+
+export function sortedDeclarations(
+  declarations: ReadonlyArray<Declaration>,
+): ReadonlyArray<Declaration> {
+  const customProperties = declarations
+    .filter((declaration) => isCustomProperty(declaration))
+    .toSorted(nameOrder);
+  const sorted: Declaration[] = [];
+  let segment: Declaration[] = [];
+  for (const declaration of declarations) {
+    const next = isCustomProperty(declaration) ? customProperties.shift() : declaration;
+    if (next == null) {
       continue;
     }
-    cursor = stop < end && ';}'.includes(text.charAt(stop)) ? stop + 1 : stop;
-    const declaration = text.slice(pieceStart, cursor);
-    const name = declarationName(declaration);
-    pieces.push({ isBarrier: name.length === 0, name, text: declaration });
-  }
-  return pieces;
-}
-
-function movableSegments(
-  pieces: ReadonlyArray<Piece>,
-  hasConflict: (one: string, other: string) => boolean,
-): ReadonlyArray<ReadonlyArray<number>> {
-  const segments: number[][] = [];
-  let segment: number[] = [];
-  let segmentNames: string[] = [];
-  for (const [index, { isBarrier, name }] of pieces.entries()) {
-    if (isBarrier || segmentNames.some((earlier) => hasConflict(earlier, name))) {
-      segments.push(segment);
+    if (segment.some(({ prop }) => propertiesConflict(prop, next.prop))) {
+      sorted.push(...segment.toSorted(nameOrder));
       segment = [];
-      segmentNames = [];
     }
-    if (name.length === 0) {
-      continue;
-    }
-    segment.push(index);
-    segmentNames.push(name);
+    segment.push(next);
   }
-  segments.push(segment);
-  return segments;
+  sorted.push(...segment.toSorted(nameOrder));
+  return sorted.every((declaration, index) => declaration === declarations[index])
+    ? declarations
+    : sortedDeclarations(sorted);
 }
 
-function sortedPieces(
-  pieces: ReadonlyArray<Piece>,
-  segments: ReadonlyArray<ReadonlyArray<number>>,
-): ReadonlyArray<Piece> {
-  const sorted = [...pieces];
-  for (const indexes of segments) {
-    const ordered = indexes
-      .flatMap((index) => pieces[index] ?? [])
-      .toSorted((one, other) => naturalOrder(one.name, other.name));
-    for (const [order, index] of indexes.entries()) {
-      sorted.splice(index, 1, ...ordered.slice(order, order + 1));
-    }
-  }
-  return sorted;
+function isCustomProperty({ prop }: Declaration): boolean {
+  return prop.startsWith('--');
 }
 
-function withCustomNames(pieces: ReadonlyArray<Piece>): ReadonlyArray<Piece> {
-  return pieces.map((piece) =>
-    piece.name.startsWith(CUSTOM_PROPERTY_PREFIX) ? piece : { ...piece, name: '' },
-  );
+function isSortable({ prop, raws }: Declaration): boolean {
+  return PROPERTY_NAME_PATTERN.test(prop) && !BROWSER_HACK_PATTERN.test(raws.before ?? '');
 }
 
-function sortedBlock(text: string, start: number, end: number, isSafe: boolean): string {
-  const pieces = blockPieces(text, start, end, isSafe);
-  const customSegments = movableSegments(withCustomNames(pieces), () => false);
-  const customSorted = sortedPieces(pieces, customSegments);
-  const ordered = isSafe
-    ? sortedPieces(customSorted, movableSegments(customSorted, propertiesConflict))
-    : customSorted;
-  return ordered.map((piece) => piece.text).join('');
+function nameOrder(one: Declaration, other: Declaration): number {
+  return naturalOrder(one.prop, other.prop);
 }
-
-type Piece = { isBarrier: boolean; name: string; text: string };

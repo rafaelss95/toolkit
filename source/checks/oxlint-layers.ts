@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { JsonRecord } from '#source/json-values';
-import { isRecord } from '#source/json-values';
+import { isRecord, jsonRecord } from '#source/json-values';
 
 export function inheritedLayers(
   configurationPath: string,
@@ -46,15 +46,7 @@ export function mergedRecords(layers: ReadonlyArray<JsonRecord>, name: string): 
 }
 
 export function configurationAt(path: string): JsonRecord | null {
-  if (!existsSync(path)) {
-    return null;
-  }
-  try {
-    const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
-    return isRecord(value) ? value : null;
-  } catch {
-    return null;
-  }
+  return existsSync(path) ? jsonRecord(readFileSync(path, 'utf8')) : null;
 }
 
 function extendedPaths(

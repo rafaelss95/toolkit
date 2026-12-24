@@ -1,6 +1,5 @@
 import type { Declaration } from 'postcss';
 import { list, parse } from 'postcss';
-import { splitTopLevel } from '#source/checks/css-text';
 import {
   closestRule,
   everyQueryNeeds,
@@ -99,9 +98,9 @@ function isMotion({ prop, value }: Declaration): boolean {
     return false;
   }
   if (!prop.startsWith('transition')) {
-    return splitTopLevel(value).some((part) => !isFade(part));
+    return list.comma(value).some((part) => !isFade(part));
   }
-  return splitTopLevel(value).some((part) => {
+  return list.comma(value).some((part) => {
     const property = list.space(part).find((word) => !TIMING_PATTERN.test(word)) ?? 'all';
     return !stillTransitionProperties.has(property);
   });

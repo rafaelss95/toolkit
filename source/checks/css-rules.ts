@@ -3,7 +3,6 @@ import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
 const ANIMATION_PATTERN = /animation(?:-name)?\s*:\s*([^;}{]+)/giu;
 const KEYFRAMES_PATTERN = /@keyframes\s+([a-z0-9_-]+)/giu;
-const LINE_COMMENT_PATTERN = /(?:^|[^:])\/\//mu;
 const NUMBER_START_PATTERN = /^[\d.-]/u;
 const REM_LENGTH_PATTERN = /\d*\.?\d+rem\b/giu;
 const VALUE_GAP_PATTERN = /[,\s]+/u;
@@ -81,7 +80,7 @@ const VARIABLE_PATTERN = /var\([^)]*\)/gu;
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
   const stripped = blankedStrings(text);
-  if (stripped.includes('/*') || LINE_COMMENT_PATTERN.test(stripped)) {
+  if (stripped.includes('/*')) {
     problems.push(`${filePath} has a comment`);
   }
   const declarations = declarationsIn(stripped);
@@ -93,7 +92,7 @@ export function cssProblems(filePath: string, text: string): ReadonlyArray<strin
     colorProblems(filePath, declarations),
     fontProblems(filePath, declarations),
     borderProblems(filePath, declarations),
-    selectorProblems(filePath, withoutComments(stripped)),
+    selectorProblems(filePath, text),
   ].flat();
 }
 

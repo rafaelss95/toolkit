@@ -21,10 +21,6 @@ export function frontmatterSection(text: string): ScriptSection | null {
   };
 }
 
-export function hasUnclosedFrontmatter(text: string): boolean {
-  return text.startsWith(FRONTMATTER_FENCE) && frontmatterSection(text) == null;
-}
-
 export function scriptSections(text: string): ReadonlyArray<ScriptSection> {
   const sections: ScriptSection[] = [];
   for (const match of text.matchAll(SCRIPT_PATTERN)) {
