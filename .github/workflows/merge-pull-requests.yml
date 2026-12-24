@@ -8,7 +8,7 @@ on:
         required: false
         type: string
       toolkit-ref:
-        default: main
+        default: trial/prepared-machines
         required: false
         type: string
     secrets:

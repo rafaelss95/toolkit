@@ -39,11 +39,11 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.toolkit-token || github.token }}
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/prepared-machines
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
       - if: inputs.system-packages != ''
-        uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        uses: rafaelss95/toolkit/.github/actions/install-packages@trial/prepared-machines
         with:
           packages: ${{ inputs.system-packages }}
         timeout-minutes: 15

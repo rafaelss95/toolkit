@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       toolkit-ref:
-        default: main
+        default: trial/prepared-machines
         required: false
         type: string
 

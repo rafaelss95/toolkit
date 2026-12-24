@@ -28,7 +28,7 @@ jobs:
         with:
           fetch-depth: 2
           token: ${{ secrets.toolkit-token || github.token }}
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/prepared-machines
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
       - run: node_modules/.bin/toolkit live-site --report
