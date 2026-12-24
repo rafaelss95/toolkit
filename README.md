@@ -86,6 +86,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 <!-- sorted -->
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
+- `toolkit browser-tests [names]` builds the site and runs the Playwright tests of the project, or only the files named, such as `toolkit browser-tests faq header`. It runs with the browsers the machine has, and skips a file that already passed on the same code
 - `toolkit built-assets` fails on an image that no built page shows and on an inline script that the build did not compact
 - `toolkit check` runs types, lint, styles, format with `--check`, sorted, line-endings, source, duplicates, dead-code, asset-usage, and encrypted
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook

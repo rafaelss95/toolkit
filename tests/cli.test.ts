@@ -81,7 +81,7 @@ test('the commands of the small CI jobs run before any package is installed', ()
 
 test('a command says which package the project has to install', () => {
   const root = writeTree({ 'package.json': '{ "name": "grapes" }\n' });
-  const messages = ['lighthouse', 'new-tests', 'pages'].map((command) => {
+  const messages = ['browser-tests', 'lighthouse', 'new-tests', 'pages'].map((command) => {
     const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
       cwd: root,
       encoding: 'utf8',
@@ -89,6 +89,7 @@ test('a command says which package the project has to install', () => {
     return `${String(status)} ${stdout.trim()}`;
   });
   expect(messages).toEqual([
+    '1 toolkit browser-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit lighthouse needs @playwright/test and lighthouse in the project, installed as a development dependency',
     '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit pages needs @playwright/test in the project, installed as a development dependency',
@@ -108,7 +109,7 @@ test('the new tests are the ones that changed since the branch the pull request 
     spawnSync(process.execPath, [CLI_PATH, 'new-tests'], {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, GITHUB_BASE_REF: baseBranchName },
+      env: { ...process.env, GITHUB_BASE_REF: baseBranchName, PLAYWRIGHT_BROWSERS_PATH: '' },
     }).stdout.trim(),
   );
   expect(changes).toEqual([
@@ -213,5 +214,5 @@ test('an unknown command lists the ones that exist', () => {
     encoding: 'utf8',
   });
   expect(status).toBe(1);
-  expect(stdout).toContain('toolkit needs one of these commands: asset-usage, built-assets');
+  expect(stdout).toContain('toolkit needs one of these commands: asset-usage, browser-tests');
 });

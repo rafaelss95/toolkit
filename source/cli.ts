@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
+import { useInstalledBrowsers } from '#source/installed-browsers';
 import { isRecord } from '#source/json-values';
 import { ASTRO_PATH } from '#source/preview-server';
 import { commandResult } from '#source/shell';
@@ -27,6 +28,7 @@ const IS_CHECK_MODE = commandArguments.includes('--check');
 
 export enum Command {
   ASSET_USAGE = 'asset-usage',
+  BROWSER_TESTS = 'browser-tests',
   BUILT_ASSETS = 'built-assets',
   CHECK = 'check',
   COMMIT_MESSAGE = 'commit-message',
@@ -75,6 +77,7 @@ const checkCommands = [
 ] as const;
 const moduleCommands = {
   [Command.ASSET_USAGE]: '#source/commands/check-unused-assets',
+  [Command.BROWSER_TESTS]: '#source/commands/run-browser-tests',
   [Command.BUILT_ASSETS]: '#source/commands/check-built-assets',
   [Command.COMMIT_MESSAGE]: '#source/commands/clean-commit-message',
   [Command.COMMIT_TITLE]: '#source/commands/check-commit-message',
@@ -101,6 +104,7 @@ const moduleCommands = {
   [Command.UPDATE_PULL_REQUESTS]: '#source/commands/update-pull-requests',
 } as const satisfies Readonly<Partial<Record<Command, string>>>;
 const neededPackages: NeededPackages = {
+  [Command.BROWSER_TESTS]: ['@playwright/test'],
   [Command.LIGHTHOUSE]: ['@playwright/test', 'lighthouse'],
   [Command.NEW_TESTS]: ['@playwright/test'],
   [Command.PAGES]: ['@playwright/test'],
@@ -164,11 +168,15 @@ function run(current: Command): number | Promise<number> {
 
 function runWithPackages(current: Command): number | Promise<number> {
   const missing = missingPackages(current);
-  return missing.length === 0
-    ? run(current)
-    : reportProblems([
-        `toolkit ${current} needs ${missing.join(' and ')} in the project, installed as a development dependency`,
-      ]);
+  if (missing.length > 0) {
+    return reportProblems([
+      `toolkit ${current} needs ${missing.join(' and ')} in the project, installed as a development dependency`,
+    ]);
+  }
+  if (current in neededPackages) {
+    useInstalledBrowsers(process.cwd());
+  }
+  return run(current);
 }
 
 async function runChecks(): Promise<number> {
