@@ -60,6 +60,8 @@ async function lookPictures(
     await page.clock.setFixedTime(new Date(time));
     await page.goto(new URL(path, siteAddress).href, { waitUntil: 'load' });
     await settle(page);
+    await page.evaluate(paintAgain);
+    await settle(page);
     for (const { image, name } of await pagePictures(page)) {
       pictures.set(join(folder, `${theme}-${pageName(pageLabel ?? path)}-${name}.png`), image);
     }
@@ -105,6 +107,14 @@ async function pictureChanges(
     changes.push({ differenceImage: null, image: null, path, text });
   }
   return changes;
+}
+
+function paintAgain(): void {
+  const { body } = document;
+  const { display } = body.style;
+  body.style.display = 'none';
+  body.getBoundingClientRect();
+  body.style.display = display;
 }
 
 function savedPaths(root: string): ReadonlyArray<string> {

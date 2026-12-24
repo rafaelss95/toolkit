@@ -84,6 +84,8 @@ The tests of this repository open small pages of their own in the same browser, 
 
 `toolkit screenshots` opens the pages of `toolkit.config.json` in Chromium with reduced motion, in UTC, and with the clock stopped at `screenshotTime`. `source/pages/page-pictures.ts` scrolls to each `main > section`, waits for its pictures and fonts, and cuts the picture at the edges of the section, so a change in one section never touches the picture of the next. A section taller than the screen gets one picture for each 70% of a screen.
 
+A text that moves by less than a pixel while the page arrives keeps its old paint in Chromium, so a slow machine draws some lines one pixel higher. The page is hidden and shown once before its pictures, which paints every text from its final place.
+
 `source/pages/picture-comparison.ts` counts the pixels that changed by more than 8 of 255 in any color. Up to 100 of them pass. A dark picture equal to the light one is not saved.
 
 ## Generated files
