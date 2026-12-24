@@ -21,6 +21,7 @@ jobs:
       - check
       - pull-request-title
       - secrets
+      - tests
       - time-limit
       - tool-attribution
     runs-on: ubuntu-24.04
@@ -32,7 +33,7 @@ jobs:
   check:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -41,11 +42,7 @@ jobs:
           cache: pnpm
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
-      - uses: ./.github/actions/install-packages
-        with:
-          browsers: chromium webkit
-      - run: pnpm run check
-        timeout-minutes: 5
+      - run: node bin/toolkit.js check
 
   pull-request-title:
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
@@ -66,12 +63,31 @@ jobs:
     with:
       toolkit-ref: ${{ github.head_ref || github.ref_name }}
 
+  tests:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          cache: pnpm
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-packages
+        with:
+          browsers: chromium webkit
+      - run: pnpm run test
+        timeout-minutes: 5
+
   time-limit:
     if: "!cancelled() && (github.event_name == 'push' || github.event.pull_request.draft == false)"
     needs:
       - check
       - pull-request-title
       - secrets
+      - tests
       - tool-attribution
     permissions:
       contents: read
