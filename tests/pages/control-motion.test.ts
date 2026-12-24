@@ -24,6 +24,21 @@ test('a hover and a press without a transition are found', async () => {
   ]);
 });
 
+test('the shares of a page check each of its controls once', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } a, button { color: black; }',
+    `${BUTTON_BODY}<a href="/">Home</a><a class="help" href="/help">Help</a>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page, { count: 2, index: 0 })).resolves.toEqual([
+    'the button "Buy" does not answer a press',
+    'the link "Help" does not answer a press',
+  ]);
+  await expect(controlMotionProblems(page, { count: 2, index: 1 })).resolves.toEqual([
+    'the link "Home" does not answer a press',
+  ]);
+});
+
 test('a control that ignores a press is found, and one that moves by script is not', async () => {
   const still = await fixturePage(
     'main { padding: 40px; } a { color: black; }',

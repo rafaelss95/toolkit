@@ -3,6 +3,7 @@ import { availableParallelism } from 'node:os';
 import type { ConcurrentTask } from '#source/concurrent-results';
 import type { PageSettings } from '#source/configuration';
 import type { NamedCheck } from '#source/page-selection';
+import type { ControlShare } from '#source/pages/control-motion';
 import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
@@ -54,7 +55,7 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: brokenLinkProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
-  { check: controlMotionProblems, options: { hasReducedMotion: false } },
+  { check: controlMotionProblems, options: { hasReducedMotion: false }, shareCount: 8 },
   { check: dialogOpenerProblems, options: {} },
   { check: disabledControlProblems, options: {} },
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
@@ -105,38 +106,31 @@ function isSelected(check: NamedCheck): boolean {
   return selection.checkNames.has(checkName(check));
 }
 
-async function pageProblems(
-  { chromium, safari }: PageBrowsers,
+async function loadProblems(
+  browser: Browser,
   address: string,
   settings: PageSettings,
 ): Promise<ReadonlyArray<string>> {
-  const loadProblems = isSelected(pageLoadProblems)
-    ? [await firstLoadProblems(chromium, address, settings)]
+  const problems = isSelected(pageLoadProblems)
+    ? [await firstLoadProblems(browser, address, settings)]
     : [];
   if (isSelected(steadyLoadProblems)) {
-    loadProblems.push(
-      await unsteadyLoadProblems(chromium, address, PageScreen.DESKTOP),
-      await unsteadyLoadProblems(chromium, address, PageScreen.PHONE),
+    problems.push(
+      await unsteadyLoadProblems(browser, address, PageScreen.DESKTOP),
+      await unsteadyLoadProblems(browser, address, PageScreen.PHONE),
     );
   }
-  const tasks = [
-    pageChecks.flatMap((pageCheck) =>
-      isSelected(pageCheck.check) ? [() => checkedProblems(chromium, address, pageCheck)] : [],
-    ),
-    safari == null ? [] : safariTasks(safari, address),
-  ].flat();
-  const problems = await concurrentResults(tasks, availableParallelism());
-  return [loadProblems.flat(), problems.flat()].flat();
+  return problems.flat();
 }
 
 async function checkedProblems(
   browser: Browser,
   address: string,
-  { check, options }: PageCheck,
+  { check, options, share }: SharedCheck,
 ): Promise<ReadonlyArray<string>> {
   const page = await openPage(browser, address, options);
   const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
-  const problems = await check(page);
+  const problems = await check(page, share);
   await page.context().close();
   return problems.map((problem) => `${problem}, on the ${screen} in the ${theme} theme`);
 }
@@ -188,18 +182,32 @@ async function openPage(
   return page;
 }
 
-function safariTasks(
-  safari: Browser,
-  address: string,
-): ReadonlyArray<ConcurrentTask<ReadonlyArray<string>>> {
-  const tasks = safariChecks.flatMap((pageCheck) =>
-    isSelected(pageCheck.check)
-      ? [async () => inSafari(await checkedProblems(safari, address, pageCheck))]
-      : [],
+function pageTasks({ chromium, safari }: PageBrowsers, address: string): ReadonlyArray<PageTask> {
+  const tasks = selectedChecks(pageChecks).map(
+    (sharedCheck) => () => checkedProblems(chromium, address, sharedCheck),
+  );
+  return safari == null ? tasks : [tasks, safariTasks(safari, address)].flat();
+}
+
+function safariTasks(safari: Browser, address: string): ReadonlyArray<PageTask> {
+  const tasks = selectedChecks(safariChecks).map(
+    (sharedCheck) => async () => inSafari(await checkedProblems(safari, address, sharedCheck)),
   );
   return isSelected(pageErrorProblems)
     ? [async () => inSafari(await safariLoadProblems(safari, address)), ...tasks]
     : tasks;
+}
+
+function selectedChecks(pageChecksOfEngine: ReadonlyArray<PageCheck>): ReadonlyArray<SharedCheck> {
+  return pageChecksOfEngine.flatMap(({ check, options, shareCount: count = 1 }) =>
+    isSelected(check)
+      ? [...Array.from({ length: count }).keys()].map((index) => ({
+          check,
+          options,
+          share: { count, index },
+        }))
+      : [],
+  );
 }
 
 async function listedPaths(browser: Browser, siteAddress: string): Promise<ReadonlyArray<string>> {
@@ -227,10 +235,22 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
     const paths = await listedPaths(chromium, siteAddress);
     problems.push(...(await searchFileProblems(siteAddress, paths)));
   }
+  const loads: PageResult[] = [];
   for (const settings of selection.pages) {
     const address = new URL(settings.path, siteAddress).href;
-    const found = await pageProblems({ chromium, safari }, address, settings);
-    const label = pageName(settings);
+    const found = await loadProblems(chromium, address, settings);
+    loads.push({ address, found, label: pageName(settings) });
+  }
+  const tasks = loads.flatMap(({ address, label }) =>
+    pageTasks({ chromium, safari }, address).map((task) => async () => ({
+      address,
+      found: await task(),
+      label,
+    })),
+  );
+  const results = [loads, await concurrentResults(tasks, availableParallelism())].flat();
+  for (const { address, label } of loads) {
+    const found = results.flatMap((result) => (result.address === address ? result.found : []));
     problems.push(...found.map((problem) => `${label} ${problem}`));
     process.stdout.write(`${label} checked, ${String(found.length)} problems\n`);
   }
@@ -254,4 +274,16 @@ if (startProblems.length > 0) {
 
 type PageBrowsers = { chromium: Browser; safari: Browser | null };
 
-type PageCheck = { check: (page: Page) => Promise<ReadonlyArray<string>>; options: PageOptions };
+type PageCheck = {
+  check: (page: Page, share: ControlShare) => Promise<ReadonlyArray<string>>;
+  options: PageOptions;
+  shareCount?: number;
+};
+
+type PageResult = { address: string; found: ReadonlyArray<string>; label: string };
+
+type PageTask = ConcurrentTask<ReadonlyArray<string>>;
+
+type SharedCheck = Omit<PageCheck, 'shareCount'> & WithShare;
+
+type WithShare = { share: ControlShare };
