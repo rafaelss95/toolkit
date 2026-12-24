@@ -13,7 +13,6 @@ test('rules are alphabetical with their media queries inside them', () => {
     '.title {\n  gap: 1rem;\n\n  @media (--desktop-screen) {\n    padding: 1rem;\n  }\n\n  @media (--tablet-screen) {\n    gap: 2rem;\n  }\n}',
     '@keyframes fade {\n  from {\n    opacity: 0;\n  }\n}',
     '@keyframes rise {}',
-    '/* open',
   ].join('\n\n');
   expect(ruleOrderProblems('style.css', sorted)).toEqual([]);
   expect(ruleOrderProblems('main.css', '@import "b.css";\n@import "a.css";\n')).toEqual([

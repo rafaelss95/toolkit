@@ -1,14 +1,12 @@
 import { parse } from '@astrojs/compiler-rs';
 import typescript from 'typescript';
-import type { AstroNode } from '#source/checks/astro-tree';
+import type { JsonRecord } from '#source/json-values';
 import {
   frontmatterSection,
-  hasUnclosedFrontmatter,
   templateText,
   withoutEmbeddedBlocks,
 } from '#source/checks/astro-sections';
-import { isAstroNode, nodeProperty, nodeType, stringProperty } from '#source/checks/astro-tree';
-import { relativePath } from '#source/checks/file-kinds';
+import { isAstroFile, relativePath } from '#source/checks/file-kinds';
 import { isNumericLiteralExpression } from '#source/checks/numeric-literals';
 import {
   descendants,
@@ -18,6 +16,7 @@ import {
   parsedSource,
   scriptTexts,
 } from '#source/checks/syntax-tree';
+import { isRecord, textAt, valueAt } from '#source/json-values';
 
 const checkedRootNames = new Set<string>(['scripts', 'source', 'src', 'tests']);
 
@@ -28,24 +27,24 @@ export function keyNumberProblems(
 ): ReadonlyArray<string> {
   const path = relativePath(root, filePath);
   const [rootName = ''] = path.split('/');
-  if (!checkedRootNames.has(rootName) || hasUnclosedFrontmatter(text)) {
+  const template = isAstroFile(path) ? templateText(text) : '';
+  if (!checkedRootNames.has(rootName) || template == null) {
     return [];
   }
   const frontmatter = frontmatterSection(text);
   return scriptTexts(path, text).flatMap((script) =>
     constantProblems(
       parsedSource(path, script.text, script.kind),
-      script.start === frontmatter?.start ? templateUses(text) : [],
+      script.start === frontmatter?.start ? templateUses(template) : [],
     ),
   );
 }
 
-function attributeKey(identifier: AstroNode, attribute: AstroNode | null): string | null {
-  const name = nodeProperty(attribute, 'name');
-  if (nodeType(attribute) !== 'JSXAttribute' || name?.start === identifier.start) {
-    return null;
-  }
-  return stringProperty(name, 'name');
+function attributeKey(identifier: JsonRecord, attribute: JsonRecord | null): string | null {
+  return attribute?.type !== 'JSXAttribute' ||
+    valueAt(attribute, ['name', 'start']) === identifier.start
+    ? null
+    : textAt(attribute, ['name', 'name']);
 }
 
 function constantProblems(
@@ -82,12 +81,12 @@ function isScriptMemberName(identifier: typescript.Identifier): boolean {
   );
 }
 
-function isTemplateMemberName(field: string, ancestors: ReadonlyArray<AstroNode>): boolean {
+function isTemplateMemberName(field: string, ancestors: ReadonlyArray<JsonRecord>): boolean {
   const parent = ancestors.at(-1);
   if (parent == null || parent.computed === true) {
     return false;
   }
-  switch (nodeType(parent)) {
+  switch (parent?.type) {
     case 'MemberExpression':
       return field === 'property';
     case 'Property':
@@ -110,12 +109,12 @@ function numericConstants(source: typescript.SourceFile): ReadonlyArray<NumericC
   return constants;
 }
 
-function propertyKey(identifier: AstroNode, property: AstroNode | null): string | null {
+function propertyKey(identifier: JsonRecord, property: JsonRecord | null): string | null {
   if (property?.value !== identifier || property.computed === true || property.shorthand === true) {
     return null;
   }
-  const key = nodeProperty(property, 'key');
-  return stringProperty(key, nodeType(key) === 'Identifier' ? 'name' : 'value');
+  const isIdentifier = textAt(property, ['key', 'type']) === 'Identifier';
+  return textAt(property, ['key', isIdentifier ? 'name' : 'value']);
 }
 
 function scriptKey(identifier: typescript.Identifier): string | null {
@@ -143,9 +142,9 @@ function scriptUses(
   );
 }
 
-function templateKey(identifier: AstroNode, ancestors: ReadonlyArray<AstroNode>): string | null {
+function templateKey(identifier: JsonRecord, ancestors: ReadonlyArray<JsonRecord>): string | null {
   const [parent = null, grandparent = null] = ancestors.toReversed();
-  switch (nodeType(parent)) {
+  switch (parent?.type) {
     case 'JSXExpressionContainer':
       return attributeKey(identifier, grandparent);
     case 'Property':
@@ -154,27 +153,26 @@ function templateKey(identifier: AstroNode, ancestors: ReadonlyArray<AstroNode>)
   return null;
 }
 
-function templateUses(text: string): ReadonlyArray<KeyedUse> {
+function templateUses(template: string): ReadonlyArray<KeyedUse> {
   const uses: KeyedUse[] = [];
-  const visit = (value: unknown, field: string, ancestors: ReadonlyArray<AstroNode>): void => {
+  const visit = (value: unknown, field: string, ancestors: ReadonlyArray<JsonRecord>): void => {
     if (Array.isArray(value)) {
       for (const item of value) {
         visit(item, field, ancestors);
       }
       return;
     }
-    if (!isAstroNode(value)) {
+    if (!isRecord(value)) {
       return;
     }
-    if (nodeType(value) === 'Identifier' && !isTemplateMemberName(field, ancestors)) {
-      uses.push({ key: templateKey(value, ancestors), name: stringProperty(value, 'name') ?? '' });
+    if (value.type === 'Identifier' && !isTemplateMemberName(field, ancestors)) {
+      uses.push({ key: templateKey(value, ancestors), name: textAt(value, ['name']) ?? '' });
     }
     for (const [childField, child] of Object.entries(value)) {
       visit(child, childField, [...ancestors, value]);
     }
   };
-  const markup = withoutEmbeddedBlocks(templateText(text) ?? '');
-  visit(parse(markup).ast.body, 'body', []);
+  visit(parse(withoutEmbeddedBlocks(template)).ast.body, 'body', []);
   return uses;
 }
 

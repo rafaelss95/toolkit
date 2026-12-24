@@ -1,10 +1,9 @@
 import { parse } from '@astrojs/compiler-rs';
 import typescript from 'typescript';
-import type { AstroNode } from '#source/checks/astro-tree';
 import type { SourceText } from '#source/checks/files';
 import type { Configuration } from '#source/configuration';
+import type { JsonRecord } from '#source/json-values';
 import { templateText } from '#source/checks/astro-sections';
-import { isAstroNode, stringProperty } from '#source/checks/astro-tree';
 import { isAstroFile, isCopyFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
 import {
   descendants,
@@ -14,6 +13,7 @@ import {
   withoutWrapper,
 } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
+import { isRecord, textAt } from '#source/json-values';
 
 const COPY_KEY_PATTERN = /^[a-z][a-zA-Z0-9]*$/u;
 const COUNT_STRING_PATTERN = /\bString\((\w*[Cc]ount)\)/gu;
@@ -73,7 +73,7 @@ function astroCompositionLineNumbers(
       }
       return;
     }
-    if (!isAstroNode(value) || isEmbeddedBlock(value)) {
+    if (!isRecord(value) || isEmbeddedBlock(value)) {
       return;
     }
     if (isComposedCopy(value, isInsidePlus, textPrefixes)) {
@@ -88,35 +88,31 @@ function astroCompositionLineNumbers(
 }
 
 function isComposedCopy(
-  value: AstroNode,
+  value: JsonRecord,
   isInsidePlus: boolean,
   textPrefixes: ReadonlyArray<string>,
 ): boolean {
-  const isComposed =
-    stringProperty(value, 'type') === 'TemplateLiteral' || (isPlusNode(value) && !isInsidePlus);
+  const isComposed = value.type === 'TemplateLiteral' || (isPlusNode(value) && !isInsidePlus);
   return isComposed && hasAstroCopyText(value, textPrefixes);
 }
 
-function startOf(value: AstroNode): number {
+function startOf(value: JsonRecord): number {
   return typeof value.start === 'number' ? value.start : 0;
 }
 
-function isPlusNode(value: AstroNode): boolean {
-  return (
-    stringProperty(value, 'type') === 'BinaryExpression' &&
-    stringProperty(value, 'operator') === '+'
-  );
+function isPlusNode(value: JsonRecord): boolean {
+  return value.type === 'BinaryExpression' && value.operator === '+';
 }
 
 function astroMemberPath(value: unknown): string | null {
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return null;
   }
-  if (stringProperty(value, 'type') === 'Identifier') {
-    return stringProperty(value, 'name');
+  if (value.type === 'Identifier') {
+    return textAt(value, ['name']);
   }
   const objectPath = astroMemberPath(value.object);
-  const property = stringProperty(value.property, 'name');
+  const property = textAt(value, ['property', 'name']);
   if (objectPath == null || property == null) {
     return null;
   }
@@ -180,12 +176,12 @@ function hasAstroCopyText(value: unknown, textPrefixes: ReadonlyArray<string>): 
   if (Array.isArray(value)) {
     return value.some((item) => hasAstroCopyText(item, textPrefixes));
   }
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   const memberPath = astroMemberPath(value);
   if (
-    stringProperty(value, 'type') === 'MemberExpression' &&
+    value.type === 'MemberExpression' &&
     memberPath != null &&
     isCopyTextPath(memberPath, textPrefixes)
   ) {
@@ -212,12 +208,9 @@ function isCopyTextPath(path: string, textPrefixes: ReadonlyArray<string>): bool
   return textPrefixes.some((prefix) => `${path}.`.startsWith(prefix));
 }
 
-function isEmbeddedBlock(value: AstroNode): boolean {
-  if (stringProperty(value, 'type') !== 'JSXElement' || !isAstroNode(value.openingElement)) {
-    return false;
-  }
-  const name = stringProperty(value.openingElement.name, 'name')?.toLowerCase();
-  return name === 'script' || name === 'style';
+function isEmbeddedBlock(value: JsonRecord): boolean {
+  const name = textAt(value, ['openingElement', 'name', 'name'])?.toLowerCase();
+  return value.type === 'JSXElement' && (name === 'script' || name === 'style');
 }
 
 function isQuotedKey(text: string, key: string): boolean {

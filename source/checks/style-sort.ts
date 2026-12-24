@@ -1,6 +1,6 @@
 import type { AtRule, ChildNode, Container, Rule } from 'postcss';
 import { parse } from 'postcss';
-import { sortStyleOrder } from '#source/checks/css-order-rules';
+import { declarationRuns, sortedDeclarations } from '#source/checks/css-order-rules';
 import { naturalOrder } from '#source/checks/natural-order';
 
 const FIXED_ORDER_PATTERN = /\/\*|@layer\b/iu;
@@ -12,9 +12,17 @@ export function sortedStyle(text: string): string {
     return text;
   }
   const root = parse(text);
-  endDeclarations(root);
   sortBlocks(root);
-  return sortStyleOrder(root.toString());
+  root.walk((node) => {
+    if (isBlock(node)) {
+      const { raws } = node;
+      raws.semicolon = true;
+    }
+  });
+  for (const run of declarationRuns(root)) {
+    placeInOrder(sortedDeclarations(run));
+  }
+  return root.toString();
 }
 
 function blockHeader(block: Block): string {
@@ -29,14 +37,6 @@ function blockOrder(one: Block, other: Block): number {
   return naturalOrder(blockHeader(one), blockHeader(other));
 }
 
-function endDeclarations(container: Container): void {
-  const blocks = (container.nodes ?? []).filter((node) => isBlock(node));
-  for (const block of blocks) {
-    block.raws.semicolon = true;
-    endDeclarations(block);
-  }
-}
-
 function hasSortedBlocks(node: ChildNode): node is Block {
   return node.type === 'rule' || (node.type === 'atrule' && conditionalAtRules.has(node.name));
 }
@@ -45,24 +45,25 @@ function isBlock(node: ChildNode): node is Block {
   return node.type === 'rule' || (node.type === 'atrule' && node.nodes != null);
 }
 
+function placeInOrder(sorted: ReadonlyArray<ChildNode>): void {
+  const [first] = sorted;
+  const nodes = first?.parent?.nodes ?? [];
+  const moved = new Set(sorted);
+  const places = [...nodes.entries()].filter(([, node]) => moved.has(node));
+  const spaces = places.map(([, { raws }]) => raws.before);
+  for (const [order, node] of sorted.entries()) {
+    const [index = 0] = places[order] ?? [];
+    nodes[index] = node;
+    node.raws.before = spaces[order] ?? '';
+  }
+}
+
 function sortBlocks(container: Container): void {
   const nodes = container.nodes ?? [];
   for (const block of nodes.filter((node) => hasSortedBlocks(node))) {
     sortBlocks(block);
   }
-  const blocks = nodes.filter((node) => isBlock(node));
-  const spaces = blocks.map(({ raws }) => raws.before);
-  const sorted = blocks.toSorted(blockOrder);
-  let blockIndex = 0;
-  for (const [index, node] of nodes.entries()) {
-    const block = isBlock(node) ? sorted[blockIndex] : null;
-    if (block == null) {
-      continue;
-    }
-    nodes[index] = block;
-    block.raws.before = spaces[blockIndex] ?? '';
-    blockIndex += 1;
-  }
+  placeInOrder(nodes.filter((node) => isBlock(node)).toSorted(blockOrder));
 }
 
 type Block = AtRule | Rule;

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { splitTopLevel } from '#source/checks/css-text';
+import { list } from 'postcss';
 import { isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
@@ -154,12 +154,12 @@ function matchesCondition(
 }
 
 function matchesList(
-  list: string,
+  queries: string,
   sample: MediaSample,
   definitions: ReadonlyMap<string, string>,
 ): boolean {
-  return splitTopLevel(list).some((query) => {
-    const words = query.trim().replace(ONLY_PATTERN, '');
+  return list.comma(queries).some((query) => {
+    const words = query.replace(ONLY_PATTERN, '');
     const isNegated = NEGATION_PATTERN.test(words);
     const isMatch = words
       .replace(NEGATION_PATTERN, '')

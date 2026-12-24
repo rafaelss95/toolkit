@@ -61,6 +61,16 @@ test('an escaped quote in a selector does not start a string', () => {
   );
 });
 
+test('a property written for an old browser or in capitals stays where it is', () => {
+  for (const text of [
+    '.vine { *zoom: 1; color: red; }',
+    '.vine { _height: 1px; color: red; }',
+    '.vine { color: red; COLOR: blue; }',
+  ]) {
+    expect(sortedStyle(text)).toBe(text);
+  }
+});
+
 test('the steps of an animation keep their order', () => {
   const steps = '  to {\n    opacity: 0;\n  }\n\n  from {\n    opacity: 1;\n  }\n';
   const text = `@keyframes sway {\n${steps}}\n`;

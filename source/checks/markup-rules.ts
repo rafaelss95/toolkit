@@ -1,13 +1,9 @@
 import { parse } from '@astrojs/compiler-rs';
-import type { AstroNode } from '#source/checks/astro-tree';
-import {
-  hasUnclosedFrontmatter,
-  templateText,
-  withoutEmbeddedBlocks,
-} from '#source/checks/astro-sections';
-import { isAstroNode, nodeProperty, nodeType, stringProperty } from '#source/checks/astro-tree';
+import type { JsonRecord } from '#source/json-values';
+import { templateText, withoutEmbeddedBlocks } from '#source/checks/astro-sections';
 import { isAstroFile, isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
+import { isRecord, listAt, textAt, valueAt } from '#source/json-values';
 
 const IMAGE_PATTERN = /<img\b/u;
 const KEPT_TEXT_PATTERN = /<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
@@ -26,10 +22,10 @@ const VISIBLE_ATTRIBUTE_SUFFIX_PATTERN =
   /(?:alt|caption|confirmation|description|error|heading|hint|label|message|placeholder|prompt|reason|roledescription|status|summary|text|title|tooltip|valuetext)$/u;
 
 export function markupProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (!isMarkupFile(filePath) || isCopyFile(filePath) || hasUnclosedFrontmatter(text)) {
+  const template = isMarkupFile(filePath) && !isCopyFile(filePath) ? templateText(text) : null;
+  if (template == null) {
     return [];
   }
-  const template = templateText(text) ?? '';
   const markup = withoutEmbeddedBlocks(template);
   const unsortedTag = firstUnsortedTag(markup);
   const findings = [
@@ -108,68 +104,63 @@ function hasLetters(text: string | null): boolean {
   return text != null && LETTER_PATTERN.test(text);
 }
 
-function hasVisibleAttribute(value: unknown): boolean {
-  if (!Array.isArray(value)) {
-    return false;
-  }
-  return value.some((attribute) => {
-    const name = stringProperty(nodeProperty(attribute, 'name'), 'name')?.toLowerCase();
-    if (name == null || name.startsWith('data-')) {
-      return false;
-    }
-    const plainName = name.replaceAll('-', '');
-    if (plainName !== 'value' && !VISIBLE_ATTRIBUTE_SUFFIX_PATTERN.test(plainName)) {
-      return false;
-    }
-    return isVisibleStringExpression(nodeProperty(attribute, 'value'));
-  });
-}
-
 function hasVisibleCopyNode(value: unknown): boolean {
   if (Array.isArray(value)) {
     return value.some((item) => hasVisibleCopyNode(item));
   }
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return false;
   }
-  switch (nodeType(value)) {
+  switch (value.type) {
     case 'JSXElement':
       return hasVisibleElementCopy(value);
     case 'JSXExpressionContainer':
-      return isVisibleStringExpression(nodeProperty(value, 'expression'));
+      return isVisibleStringExpression(valueAt(value, ['expression']));
     case 'JSXFragment':
       return hasVisibleCopyNode(value.children);
     case 'JSXText':
-      return hasLetters(stringProperty(value, 'value'));
+      return hasLetters(textAt(value, ['value']));
   }
   return false;
 }
 
-function hasVisibleElementCopy(element: AstroNode): boolean {
-  const openingElement = nodeProperty(element, 'openingElement');
-  const name = stringProperty(nodeProperty(openingElement, 'name'), 'name')?.toLowerCase();
+function hasVisibleElementCopy(element: JsonRecord): boolean {
+  const name = textAt(element, ['openingElement', 'name', 'name'])?.toLowerCase();
   if (name === 'script' || name === 'style') {
     return false;
   }
-  return hasVisibleAttribute(openingElement?.attributes) || hasVisibleCopyNode(element.children);
+  return (
+    listAt(element, ['openingElement', 'attributes']).some((attribute) =>
+      isVisibleAttribute(attribute),
+    ) || hasVisibleCopyNode(element.children)
+  );
+}
+
+function isVisibleAttribute(attribute: unknown): boolean {
+  const name = textAt(attribute, ['name', 'name'])?.toLowerCase();
+  if (name == null || name.startsWith('data-')) {
+    return false;
+  }
+  const plainName = name.replaceAll('-', '');
+  return (
+    (plainName === 'value' || VISIBLE_ATTRIBUTE_SUFFIX_PATTERN.test(plainName)) &&
+    isVisibleStringExpression(valueAt(attribute, ['value']))
+  );
 }
 
 function isVisibleStringExpression(value: unknown): boolean {
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return false;
   }
-  switch (nodeType(value)) {
+  switch (value.type) {
     case 'JSXExpressionContainer':
-      return isVisibleStringExpression(nodeProperty(value, 'expression'));
+      return isVisibleStringExpression(valueAt(value, ['expression']));
     case 'Literal':
-      return hasLetters(stringProperty(value, 'value'));
-    case 'TemplateLiteral': {
-      const quasis = value.quasis;
-      return (
-        Array.isArray(quasis) &&
-        quasis.some((quasi) => hasLetters(stringProperty(nodeProperty(quasi, 'value'), 'cooked')))
+      return hasLetters(textAt(value, ['value']));
+    case 'TemplateLiteral':
+      return listAt(value, ['quasis']).some((quasi) =>
+        hasLetters(textAt(quasi, ['value', 'cooked'])),
       );
-    }
   }
   return false;
 }
