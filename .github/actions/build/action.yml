@@ -12,13 +12,17 @@ runs:
           node_modules/.astro/assets
           node_modules/.astro/fonts
         restore-keys: build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
+    - id: key
+      if: env.GIT_CRYPT_KEY != ''
+      run: echo "name=$(printf '%s' "$GIT_CRYPT_KEY" | sha256sum | cut --characters=1-16)" >> "$GITHUB_OUTPUT"
+      shell: bash
     - id: pictures
       if: env.GIT_CRYPT_KEY != ''
       uses: actions/cache/restore@v4
       with:
-        key: locked-build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
+        key: locked-build-${{ steps.key.outputs.name }}-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
         path: node_modules/.cache/toolkit/pictures
-        restore-keys: locked-build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
+        restore-keys: locked-build-${{ steps.key.outputs.name }}-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
     - if: steps.pictures.outputs.cache-matched-key != ''
       run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" pictures --open
       shell: bash
