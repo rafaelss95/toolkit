@@ -1,6 +1,18 @@
 import type { Page } from '@playwright/test';
 import { EndlessPageError } from '#source/errors/endless-page-error';
 
+const decorationKeys = [
+  'composite',
+  'computedOffset',
+  'easing',
+  'filter',
+  'offset',
+  'opacity',
+  'rotate',
+  'scale',
+  'transform',
+  'translate',
+] as const;
 const MAXIMUM_ROUND_COUNT = 100;
 const MAXIMUM_SCREEN_COUNT = 100;
 const NEEDED_STILL_ROUND_COUNT = 3;
@@ -31,28 +43,41 @@ export async function settle(page: Page, selector = PAGE_SELECTOR): Promise<void
     stillRoundCount < NEEDED_STILL_ROUND_COUNT && roundCount < MAXIMUM_ROUND_COUNT;
     roundCount += 1
   ) {
-    const hadMotion = await page.evaluate(finishMotion, { limitInMilliseconds: 5000, selector });
+    const hadMotion = await page.evaluate(finishMotion, {
+      allowedKeys: decorationKeys,
+      limitInMilliseconds: 5000,
+      selector,
+    });
     stillRoundCount = hadMotion ? 0 : stillRoundCount + 1;
   }
 }
 
-async function finishMotion({ limitInMilliseconds, selector }: MotionWait): Promise<boolean> {
+async function finishMotion(wait: MotionWait): Promise<boolean> {
+  const { allowedKeys, limitInMilliseconds, selector } = wait;
   const subject = document.querySelector(selector) ?? document.documentElement;
-  const place = (): string => JSON.stringify(subject.getBoundingClientRect());
-  const canReach = (target: Element | null): boolean => {
-    if (target == null || target.contains(subject) || subject.contains(target)) {
-      return true;
+  const isAway = (element: Element): boolean => {
+    const { bottom, left, right, top } = subject.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const isBeside = box.left >= right || box.right <= left;
+    return isBeside || box.top >= bottom || box.bottom <= top;
+  };
+  const isLoose = (element: Element | null): boolean =>
+    element != null &&
+    (/fixed|sticky/u.test(getComputedStyle(element).position) || isLoose(element.parentElement));
+  const isDecoration = (effect: AnimationEffect | null): boolean => {
+    if (!(effect instanceof KeyframeEffect) || effect.target == null) {
+      return false;
     }
-    const own = subject.getBoundingClientRect();
-    const other = target.getBoundingClientRect();
+    const { pseudoElement, target } = effect;
+    const keys = effect.getKeyframes().flatMap((frame) => Object.keys(frame));
+    const parts = [target, ...target.querySelectorAll('*')];
     return (
-      other.left < own.right &&
-      other.right > own.left &&
-      other.top < own.bottom &&
-      other.bottom > own.top
+      pseudoElement == null &&
+      keys.every((key) => allowedKeys.includes(key)) &&
+      !target.contains(subject) &&
+      parts.every((part) => isAway(part) && !isLoose(part))
     );
   };
-  const firstPlace = place();
   await new Promise((resolve) => {
     requestAnimationFrame(() => {
       requestAnimationFrame(resolve);
@@ -63,7 +88,7 @@ async function finishMotion({ limitInMilliseconds, selector }: MotionWait): Prom
     if (
       playState !== 'running' ||
       effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY ||
-      !canReach(effect instanceof KeyframeEffect ? effect.target : null)
+      isDecoration(effect)
     ) {
       continue;
     }
@@ -73,7 +98,7 @@ async function finishMotion({ limitInMilliseconds, selector }: MotionWait): Prom
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.allSettled(endings), limit]);
-  return endings.length > 0 || place() !== firstPlace;
+  return endings.length > 0;
 }
 
 function scrollMain(stepRatio: number): boolean {
@@ -93,4 +118,8 @@ function scrollMain(stepRatio: number): boolean {
   return target.scrollTop !== before;
 }
 
-type MotionWait = { limitInMilliseconds: number; selector: string };
+type MotionWait = {
+  allowedKeys: ReadonlyArray<string>;
+  limitInMilliseconds: number;
+  selector: string;
+};

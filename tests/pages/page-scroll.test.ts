@@ -55,9 +55,9 @@ test('a motion that ends is waited for, and one that starts over does not hang t
   await expect(settle(page)).resolves.toBeUndefined();
 });
 
-test('a control is still while something far from it moves, and not while its parent moves', async () => {
+test('a control is still while a decoration far from it moves, and not while its parent moves', async () => {
   const page = await fixturePage(
-    'aside { left: 0; position: fixed; top: 400px; }',
+    'aside { left: 0; position: absolute; top: 400px; }',
     '<main><p><button type="button">Buy</button></p><aside>Snow</aside></main>',
   );
   await page.evaluate(() => {
@@ -70,14 +70,19 @@ test('a control is still while something far from it moves, and not while its pa
   ]);
 });
 
-test('a control that something covers waits for it to leave', async () => {
+test.each([
+  ['covers it', 'left: 0; position: absolute; top: 0;', '', { translate: '0 200px' }],
+  ['holds what covers it', 'height: 0; position: absolute; top: 400px;', '<i></i>', { opacity: 0 }],
+  ['may slide over it', 'left: 0; position: fixed; top: 400px;', '', { translate: '0 -400px' }],
+  ['pushes it', 'height: 10px;', '', { height: '60px' }],
+])('a control waits for something that %s', async (_name, style, content, frame) => {
   const page = await fixturePage(
-    'aside { height: 100px; left: 0; position: fixed; top: 0; width: 100px; }',
-    '<main><button type="button">Buy</button><aside></aside></main>',
+    `aside { width: 100px; ${style} } i { height: 100px; left: 0; position: absolute; top: -400px; width: 100px; }`,
+    `<main><aside>Snow${content}</aside><button type="button">Buy</button></main>`,
   );
-  await page.evaluate(() => {
-    document.querySelector('aside')?.animate([{ translate: '0 200px' }], { duration: 200 });
-  });
+  await page.evaluate((lastFrame) => {
+    document.querySelector('aside')?.animate([lastFrame], { delay: 200, duration: 200 });
+  }, frame);
   await settle(page, 'button');
   await expect(page.evaluate(() => document.getAnimations().length)).resolves.toBe(0);
 });
