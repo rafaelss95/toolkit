@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { EndlessPageError } from '#source/errors/endless-page-error';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { realFramePage } from '#tests/pages/fixture-page';
 
 const TALL_PAGE_SCREEN_COUNT = 3;
 const TALL_BODY = '<main><div class="space"></div></main>';
@@ -17,14 +17,17 @@ async function visitCount(page: Page): Promise<number> {
 }
 
 test('every screen is visited, also when the box around the page cannot scroll', async () => {
-  const single = await fixturePage('', '<main><p>Grapes</p></main>');
+  const single = await realFramePage('', '<main><p>Grapes</p></main>');
   await expect(visitCount(single)).resolves.toBe(1);
-  const tall = await fixturePage('main { overflow-y: auto; } .space { height: 250vh; }', TALL_BODY);
+  const tall = await realFramePage(
+    'main { overflow-y: auto; } .space { height: 250vh; }',
+    TALL_BODY,
+  );
   await expect(visitCount(tall)).resolves.toBe(TALL_PAGE_SCREEN_COUNT);
 });
 
 test('a page that never ends stops the check with an error', async () => {
-  const page = await fixturePage('.space { height: 400vh; }', TALL_BODY);
+  const page = await realFramePage('.space { height: 400vh; }', TALL_BODY);
   await page.evaluate(() => {
     document.addEventListener('scroll', () => {
       document.querySelector('main')?.insertAdjacentHTML('beforeend', '<div class="space"></div>');
@@ -34,7 +37,7 @@ test('a page that never ends stops the check with an error', async () => {
 });
 
 test('a motion that ends is waited for, and one that starts over does not hang the check', async () => {
-  const page = await fixturePage(
+  const page = await realFramePage(
     'p { transition: opacity 0.2s; } .faded { opacity: 0.5; }',
     '<main><p>Grapes</p></main>',
   );

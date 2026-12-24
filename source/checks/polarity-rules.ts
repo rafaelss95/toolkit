@@ -1,24 +1,12 @@
 import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
+import { descendants } from '#source/checks/syntax-tree';
 
 const CLASS_ATTRIBUTE_PATTERN = /\bclass="([^"]*)"/gu;
 const CLASS_SELECTOR_PATTERN = /(?:^|[^-\w])\.(-?[_a-z][\w-]*)/giu;
 const SPACE_PATTERN = /\s+/u;
 const WORD_CHANGE_PATTERN = /([a-z])([A-Z])/gu;
 const WORD_GAP_PATTERN = /[^a-z]+/u;
-const allowedNames = new Set<string>([
-  'disabled',
-  'node',
-  'nodes',
-  'none',
-  'normal',
-  'note',
-  'notes',
-  'notification',
-  'notifications',
-  'undefined',
-  'unknown',
-]);
 const negativePrefixStems = new Map<string, ReadonlySet<string>>([
   [
     'dis',
@@ -61,22 +49,17 @@ const negativeWords = new Set<string>([
   'not',
 ]);
 
-export function polarityScriptProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
-  if (isCopyFile(filePath)) {
+export function polarityScriptProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  if (isCopyFile(source.fileName)) {
     return [];
   }
   const problems = new Set<string>();
-  const visit = (node: typescript.Node): void => {
+  for (const node of descendants(source)) {
     const name = checkedName(node);
     if (name != null && isNegativeName(name)) {
-      problems.add(negativeNameMessage(filePath, name));
+      problems.add(negativeNameMessage(source.fileName, name));
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+  }
   return [...problems];
 }
 
@@ -144,14 +127,7 @@ function isMatcher(node: typescript.Identifier): boolean {
 }
 
 function isNegativeName(name: string): boolean {
-  if (allowedNames.has(name.replaceAll('aria-', '').toLowerCase())) {
-    return false;
-  }
-  const segments = nameSegments(name);
-  return segments.some((segment, index) => {
-    if (allowedNames.has(segment)) {
-      return false;
-    }
+  return nameSegments(name).some((segment, index, segments) => {
     if (segment === 'not' && segments[index + 1] === 'found') {
       return false;
     }
@@ -160,15 +136,11 @@ function isNegativeName(name: string): boolean {
 }
 
 function nameSegments(name: string): ReadonlyArray<string> {
-  const segments: string[] = [];
-  const spaced = name.replaceAll(WORD_CHANGE_PATTERN, '$1 $2').toLowerCase();
-  for (const segment of spaced.split(WORD_GAP_PATTERN)) {
-    if (segment.length === 0) {
-      continue;
-    }
-    segments.push(segment);
-  }
-  return segments;
+  return name
+    .replaceAll(WORD_CHANGE_PATTERN, '$1 $2')
+    .toLowerCase()
+    .split(WORD_GAP_PATTERN)
+    .filter((segment) => segment.length > 0);
 }
 
 function negativeNameMessage(filePath: string, name: string): string {

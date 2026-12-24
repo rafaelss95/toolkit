@@ -1,4 +1,5 @@
 import type { Node } from 'postcss';
+import type { Node as SelectorNode, Selector } from 'postcss-selector-parser';
 import { AtRule, list, Rule } from 'postcss';
 import { splitOutsideGroups } from '#source/checks/css-text';
 
@@ -8,15 +9,13 @@ const GROUP_PATTERN =
 const NEGATED_QUERY_PATTERN = /^\s*not\b/iu;
 const QUERY_MARK_PATTERN = /[()]|\band\b/giu;
 
+export function ancestorNodes(node: Node): ReadonlyArray<Node> {
+  const { parent } = node;
+  return parent == null ? [] : [[parent], ancestorNodes(parent)].flat();
+}
+
 export function closestRule(node: Node): Rule | null {
-  let parent = node.parent;
-  while (parent != null) {
-    if (parent instanceof Rule) {
-      return parent;
-    }
-    ({ parent } = parent);
-  }
-  return null;
+  return ancestorNodes(node).find((ancestor) => ancestor instanceof Rule) ?? null;
 }
 
 export function everyQueryNeeds(condition: string, pattern: RegExp): boolean {
@@ -24,26 +23,18 @@ export function everyQueryNeeds(condition: string, pattern: RegExp): boolean {
 }
 
 export function keyframesName(node: Node): string | null {
-  let parent = node.parent;
-  while (parent != null) {
-    if (parent instanceof AtRule && parent.name === 'keyframes') {
-      return parent.params;
-    }
-    ({ parent } = parent);
-  }
-  return null;
+  const [name = null] = atRuleParameters(node, 'keyframes');
+  return name;
 }
 
 export function mediaConditions(node: Node): ReadonlyArray<string> {
-  const conditions: string[] = [];
-  let parent = node.parent;
-  while (parent != null) {
-    if (parent instanceof AtRule && parent.name === 'media') {
-      conditions.push(parent.params);
-    }
-    ({ parent } = parent);
-  }
-  return conditions;
+  return atRuleParameters(node, 'media');
+}
+
+function atRuleParameters(node: Node, name: string): ReadonlyArray<string> {
+  return ancestorNodes(node).flatMap((ancestor) =>
+    ancestor instanceof AtRule && ancestor.name.toLowerCase() === name ? [ancestor.params] : [],
+  );
 }
 
 function isNeeded(query: string, pattern: RegExp): boolean {
@@ -56,6 +47,18 @@ function isNeeded(query: string, pattern: RegExp): boolean {
       ? isNeeded(content, pattern)
       : pattern.test(part) && !ALTERNATIVE_QUERY_PATTERN.test(part);
   });
+}
+
+export function selectorCompounds(selector: Selector): ReadonlyArray<ReadonlyArray<SelectorNode>> {
+  const compounds: SelectorNode[][] = [[]];
+  for (const node of selector.nodes) {
+    if (node.type === 'combinator') {
+      compounds.push([]);
+      continue;
+    }
+    compounds.at(-1)?.push(node);
+  }
+  return compounds.filter((compound) => compound.length > 0);
 }
 
 export function startLineNumber(node: Node): number {

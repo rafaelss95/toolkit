@@ -1,133 +1,80 @@
-import type { Selector } from 'postcss-selector-parser';
+import type { Container } from 'postcss';
+import { AtRule, parse, Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
-import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
+import { selectorCompounds } from '#source/checks/css-tree';
 import { naturalOrder } from '#source/checks/natural-order';
 
+const conditionalAtRuleNames = new Set<string>(['container', 'media', 'supports']);
 const SPACE_PATTERN = /\s+/gu;
-const CONDITIONAL_AT_RULE_PATTERN = /^@(?:container|media|supports)\b/u;
 
-export function ruleOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
-  return blockProblems(filePath, text, { end: text.length, isTopLevel: true, start: 0 });
+export function ruleOrderProblems(filePath: string, style: string): ReadonlyArray<string> {
+  return blockProblems(parse(style)).map((problem) => `${filePath} ${problem}`);
 }
 
-function blockProblems(filePath: string, text: string, block: Block): ReadonlyArray<string> {
+function blockProblems(block: Container): ReadonlyArray<string> {
+  const atRules: string[] = [];
+  const imports: string[] = [];
   const problems: string[] = [];
-  let order: OrderState = { atRule: null, importStatement: null, selector: null };
-  for (
-    let cursor = skipGap(text, block.start, block.end);
-    cursor < block.end;
-    cursor = skipGap(text, cursor, block.end)
-  ) {
-    const stop = readUntilBraceOrSemicolon(text, cursor, block.end);
-    const header = text.slice(cursor, stop).replaceAll(SPACE_PATTERN, ' ').trim();
-    if (text.charAt(stop) !== '{') {
-      problems.push(...statementProblems(filePath, header, order));
-      order = orderAfterStatement(order, header);
-      cursor = stop + 1;
-      continue;
+  const selectors: string[] = [];
+  block.each((node) => {
+    if (node instanceof Rule) {
+      const selector = plainText(node.selector);
+      if (atRules.length > 0) {
+        problems.push(`rule ${selector} comes after an at-rule`);
+      }
+      selectors.push(selector);
+      problems.push(...pseudoClassProblems(selector), ...blockProblems(node));
     }
-    const close = matchingBrace(text, stop);
-    cursor = close + 1;
-    problems.push(...headerProblems(filePath, header, order, block.isTopLevel));
-    order = orderAfterHeader(order, header, block.isTopLevel);
-    if (header.startsWith('@') && !CONDITIONAL_AT_RULE_PATTERN.test(header)) {
-      continue;
+    if (!(node instanceof AtRule)) {
+      return;
     }
-    problems.push(
-      ...blockProblems(filePath, text, { end: close, isTopLevel: false, start: stop + 1 }),
-    );
-  }
-  return problems;
+    const header = plainText(`@${node.name} ${node.params}`);
+    const isConditional = conditionalAtRuleNames.has(node.name);
+    if (node.name === 'import') {
+      imports.push(header);
+    } else if (isConditional && block.type === 'root') {
+      problems.push(`has a top-level ${header}, nest it in the rule it changes`);
+    } else if (node.nodes != null) {
+      atRules.push(header);
+    }
+    if (isConditional) {
+      problems.push(...blockProblems(node));
+    }
+  });
+  return [
+    problems,
+    misplaced(imports).map((header) => `imports are not alphabetical at ${header}`),
+    misplaced(selectors).map((selector) => `rules are not alphabetical at ${selector}`),
+    misplaced(atRules).map((header) => `at-rules are not alphabetical at ${header}`),
+  ].flat();
 }
 
-function headerProblems(
-  filePath: string,
-  header: string,
-  order: OrderState,
-  isTopLevel: boolean,
-): ReadonlyArray<string> {
-  if (CONDITIONAL_AT_RULE_PATTERN.test(header) && isTopLevel) {
-    return [`${filePath} has a top-level ${header}, nest it in the rule it changes`];
-  }
+function misplaced(names: ReadonlyArray<string>): ReadonlyArray<string> {
+  return names.filter((name, index) => naturalOrder(names[index - 1] ?? name, name) > 0);
+}
+
+function plainText(text: string): string {
+  return text.replaceAll(SPACE_PATTERN, ' ').trim();
+}
+
+function pseudoClassProblems(selector: string): ReadonlyArray<string> {
   const problems: string[] = [];
-  if (header.startsWith('@')) {
-    if (order.atRule != null && naturalOrder(order.atRule, header) > 0) {
-      problems.push(`${filePath} at-rules are not alphabetical at ${header}`);
-    }
-    return problems;
-  }
-  if (order.atRule != null) {
-    problems.push(`${filePath} rule ${header} comes after an at-rule`);
-  }
-  if (order.selector != null && naturalOrder(order.selector, header) > 0) {
-    problems.push(`${filePath} rules are not alphabetical at ${header}`);
-  }
-  problems.push(...pseudoClassProblems(filePath, header));
-  return problems;
-}
-
-function orderAfterHeader(order: OrderState, header: string, isTopLevel: boolean): OrderState {
-  if (CONDITIONAL_AT_RULE_PATTERN.test(header) && isTopLevel) {
-    return order;
-  }
-  return header.startsWith('@') ? { ...order, atRule: header } : { ...order, selector: header };
-}
-
-function orderAfterStatement(order: OrderState, statement: string): OrderState {
-  return statement.startsWith('@import') ? { ...order, importStatement: statement } : order;
-}
-
-function pseudoClassProblems(filePath: string, header: string): ReadonlyArray<string> {
-  const problems: string[] = [];
-  selectorParser((root) => {
-    root.walk((node) => {
+  selectorParser()
+    .astSync(selector)
+    .walk((node) => {
       if (node.type !== 'selector') {
         return;
       }
-      for (const compound of compoundPseudoClasses(node)) {
-        for (const [index, pseudoClass] of compound.entries()) {
-          const previous = compound[index - 1];
-          if (previous != null && naturalOrder(previous, pseudoClass) > 0) {
-            problems.push(`${filePath} pseudo-classes are not alphabetical at ${pseudoClass}`);
-          }
+      for (const compound of selectorCompounds(node)) {
+        const pseudoClasses = compound.flatMap((part) =>
+          part.type === 'pseudo' && !part.value.startsWith('::')
+            ? [String(part).replaceAll(SPACE_PATTERN, '')]
+            : [],
+        );
+        for (const pseudoClass of misplaced(pseudoClasses)) {
+          problems.push(`pseudo-classes are not alphabetical at ${pseudoClass}`);
         }
       }
     });
-  }).processSync(header);
   return problems;
 }
-
-function compoundPseudoClasses(selector: Selector): ReadonlyArray<ReadonlyArray<string>> {
-  const compounds: string[][] = [[]];
-  for (const node of selector.nodes) {
-    if (node.type === 'combinator') {
-      compounds.push([]);
-    } else if (node.type === 'pseudo' && !node.value.startsWith('::')) {
-      compounds.at(-1)?.push(node.toString().replaceAll(SPACE_PATTERN, ''));
-    }
-  }
-  return compounds;
-}
-
-function statementProblems(
-  filePath: string,
-  statement: string,
-  order: OrderState,
-): ReadonlyArray<string> {
-  if (!statement.startsWith('@import')) {
-    return [];
-  }
-  const problems: string[] = [];
-  if (order.importStatement != null && naturalOrder(order.importStatement, statement) > 0) {
-    problems.push(`${filePath} imports are not alphabetical at ${statement}`);
-  }
-  return problems;
-}
-
-type Block = { end: number; isTopLevel: boolean; start: number };
-
-type OrderState = {
-  atRule: string | null;
-  importStatement: string | null;
-  selector: string | null;
-};

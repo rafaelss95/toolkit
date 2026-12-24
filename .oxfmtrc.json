@@ -1,14 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [
-    "*.astro",
-    "*.css",
-    ".astro",
-    "coverage",
-    "dist",
-    "node_modules",
-    "package-lock.json"
-  ],
+  "ignorePatterns": ["*.astro", "*.css", "coverage", "dist"],
   "objectWrap": "collapse",
   "printWidth": 100,
   "singleQuote": true,

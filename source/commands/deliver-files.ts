@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import type { DeliverySettings } from '#source/configuration';
 import { reportProblems } from '#source/checks/report';
 import { configurationAt } from '#source/configuration';
+import { repeatedValues } from '#source/repeated-values';
 import { isCommandSuccessful, runCommand } from '#source/shell';
 
 const DELIVERY_FOLDER = 'delivered';
@@ -12,7 +13,7 @@ const ROOT = process.cwd();
 const { BRANCH, TOOLKIT_TOKEN } = process.env;
 
 function deliver({ files, repository }: DeliverySettings, token: string): void {
-  const sharedNames = sharedFileNames(files);
+  const sharedNames = repeatedValues(files.map((file) => basename(file)));
   if (sharedNames.length > 0) {
     process.exitCode = reportProblems([
       `delivery names ${sharedNames.join(', ')} more than once, give each file its own name`,
@@ -39,11 +40,7 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
   try {
     const clone = join(folder, 'repository');
     const address = `https://x-access-token:${token}@github.com/${repository}.git`;
-    const isCloned = isCommandSuccessful({
-      parameters: ['clone', '--depth=1', address, clone],
-      program: 'git',
-      root: ROOT,
-    });
+    const isCloned = isCommandSuccessful(ROOT, 'git', ['clone', '--depth=1', address, clone]);
     if (!isCloned) {
       return false;
     }
@@ -58,37 +55,14 @@ function deliveryAttempt(repository: string, files: ReadonlyArray<string>, token
 }
 
 function pushDelivery(clone: string, repository: string): boolean {
-  runCommand({ parameters: ['add', DELIVERY_FOLDER], program: 'git', root: clone });
-  if (
-    isCommandSuccessful({
-      parameters: ['diff', '--cached', '--quiet'],
-      program: 'git',
-      root: clone,
-    })
-  ) {
+  runCommand(clone, 'git', ['add', DELIVERY_FOLDER]);
+  if (isCommandSuccessful(clone, 'git', ['diff', '--cached', '--quiet'])) {
     process.stdout.write(`${repository} already has these files\n`);
     return true;
   }
   const message = `feat: deliver the files of ${BRANCH ?? 'main'}`;
-  runCommand({ parameters: ['commit', '--message', message], program: 'git', root: clone });
-  return isCommandSuccessful({
-    parameters: ['push', 'origin', 'HEAD'],
-    program: 'git',
-    root: clone,
-  });
-}
-
-function sharedFileNames(files: ReadonlyArray<string>): ReadonlyArray<string> {
-  const seen = new Set<string>();
-  const shared = new Set<string>();
-  for (const file of files) {
-    const name = basename(file);
-    if (seen.has(name)) {
-      shared.add(name);
-    }
-    seen.add(name);
-  }
-  return [...shared];
+  runCommand(clone, 'git', ['commit', '--message', message]);
+  return isCommandSuccessful(clone, 'git', ['push', 'origin', 'HEAD']);
 }
 
 const { delivery } = configurationAt(ROOT);

@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
-import { descendants, isTopLevelVariable } from '#source/checks/syntax-tree';
+import { descendants, isNamedVariable, isTopLevelVariable } from '#source/checks/syntax-tree';
 
 const POSITION_FLAG_PATTERN = /[gy]/u;
 const pageMethodNames = new Set([
@@ -14,10 +14,8 @@ const pageMethodNames = new Set([
 ]);
 const positionMethodNames = new Set(['exec', 'test']);
 
-export function regularExpressionProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function regularExpressionProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  const { fileName: filePath } = source;
   const nodes = descendants(source);
   return [
     isTestFile(filePath) ? [] : innerExpressionProblems(filePath, nodes),
@@ -31,7 +29,7 @@ function innerExpressionProblems(
 ): ReadonlyArray<string> {
   const sentNames = new Set(nodes.flatMap((node) => sentFunctionNames(node)));
   return nodes.flatMap((node) =>
-    isRegularExpression(node) && isInsideFunction(node, sentNames)
+    typescript.isRegularExpressionLiteral(node) && isInsideFunction(node, sentNames)
       ? [
           `${filePath} writes the regular expression ${node.getText()} inside a function, name it in a const at the top level`,
         ]
@@ -54,19 +52,6 @@ function outerFunctions(node: typescript.Node): ReadonlyArray<typescript.Node> {
     ({ parent } = parent);
   }
   return functions;
-}
-
-function isRegularExpression(node: typescript.Node): boolean {
-  if (typescript.isRegularExpressionLiteral(node)) {
-    return true;
-  }
-  if (!typescript.isCallExpression(node) && !typescript.isNewExpression(node)) {
-    return false;
-  }
-  const hasFixedText = (node.arguments ?? []).every((argument) =>
-    typescript.isStringLiteralLike(argument),
-  );
-  return hasFixedText && node.expression.getText() === 'RegExp';
 }
 
 function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): boolean {
@@ -136,11 +121,7 @@ function positionProblems(
 }
 
 function positionPatternNames(node: typescript.Node): ReadonlyArray<string> {
-  if (
-    !typescript.isVariableDeclaration(node) ||
-    !typescript.isIdentifier(node.name) ||
-    !isTopLevelVariable(node)
-  ) {
+  if (!isNamedVariable(node) || !isTopLevelVariable(node)) {
     return [];
   }
   const { initializer, name } = node;

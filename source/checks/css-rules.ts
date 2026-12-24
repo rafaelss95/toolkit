@@ -3,7 +3,6 @@ import { blankedStrings, withoutComments } from '#source/checks/css-text';
 
 const ANIMATION_PATTERN = /animation(?:-name)?\s*:\s*([^;}{]+)/giu;
 const KEYFRAMES_PATTERN = /@keyframes\s+([a-z0-9_-]+)/giu;
-const LINE_COMMENT_PATTERN = /(?:^|[^:])\/\//mu;
 const NUMBER_START_PATTERN = /^[\d.-]/u;
 const REM_LENGTH_PATTERN = /\d*\.?\d+rem\b/giu;
 const VALUE_GAP_PATTERN = /[,\s]+/u;
@@ -67,6 +66,7 @@ const colorPropertyNames = new Set<string>([
   'text-decoration-color',
 ]);
 const DECLARATION_PATTERN = /([a-z-]+)\s*:\s*([^;{}]+)/giu;
+const FONT_FACE_PATTERN = /@font-face\s*\{[^{}]*\}/giu;
 const gradientPrefixes = [
   'color-mix(',
   'conic-gradient(',
@@ -81,7 +81,7 @@ const VARIABLE_PATTERN = /var\([^)]*\)/gu;
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
   const stripped = blankedStrings(text);
-  if (stripped.includes('/*') || LINE_COMMENT_PATTERN.test(stripped)) {
+  if (stripped.includes('/*')) {
     problems.push(`${filePath} has a comment`);
   }
   const declarations = declarationsIn(stripped);
@@ -91,9 +91,9 @@ export function cssProblems(filePath: string, text: string): ReadonlyArray<strin
   return [
     problems,
     colorProblems(filePath, declarations),
-    fontProblems(filePath, declarations),
+    fontProblems(filePath, declarationsIn(stripped.replaceAll(FONT_FACE_PATTERN, ''))),
     borderProblems(filePath, declarations),
-    selectorProblems(filePath, withoutComments(stripped)),
+    selectorProblems(filePath, text),
   ].flat();
 }
 

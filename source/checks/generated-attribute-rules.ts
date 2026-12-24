@@ -2,16 +2,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configurationAt } from '#source/configuration';
 import { gitText } from '#source/file-identities';
+import { hasSavedScreenshots, SCREENSHOT_FOLDER } from '#source/screenshot-report';
 
 const ATTRIBUTES_FILE_NAME = '.gitattributes';
 const GENERATED_ATTRIBUTES = '-merge linguist-generated';
-const SCREENSHOT_FOLDER = 'tests/screenshots/';
 
 export function generatedAttributeProblems(root: string): ReadonlyArray<string> {
   const files = configurationAt(root).generatedFiles.flatMap((output) => output.files);
   const trackedFiles = files.filter((file) => !isIgnored(root, file));
-  if (existsSync(join(root, SCREENSHOT_FOLDER))) {
-    trackedFiles.push(SCREENSHOT_FOLDER);
+  if (hasSavedScreenshots(root)) {
+    trackedFiles.push(`${SCREENSHOT_FOLDER}/`);
   }
   const attributesPath = join(root, ATTRIBUTES_FILE_NAME);
   const lines = new Set(

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
@@ -16,10 +17,14 @@ const lookProperties = [
   'transform',
   'translate',
 ] as const;
+const wholeShare: ControlShare = { count: 1, index: 0 };
 
-export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
+export async function controlMotionProblems(
+  page: Page,
+  share = wholeShare,
+): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await forEachControl(page, async (control) => {
+  await forEachControl(page, share, async (control) => {
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(page, control);
     await page.mouse.down();
@@ -45,7 +50,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
 
 export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await forEachControl(page, async ({ index, label, leftInPixels, topInPixels }) => {
+  await forEachControl(page, wholeShare, async ({ index, label, leftInPixels, topInPixels }) => {
     const element = page.locator(controlSelector(index));
     const rest = await element.boundingBox();
     await page.mouse.move(leftInPixels, topInPixels);
@@ -97,10 +102,14 @@ function controlSelector(index: number): string {
 
 async function forEachControl(
   page: Page,
+  share: ControlShare,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
-  const controlCount = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
-  for (let index = 0; index < controlCount; index += 1) {
+  const looks = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
+  for (const [index, name] of looks.entries()) {
+    if (shareOf(name, share.count) !== share.index) {
+      continue;
+    }
     const element = page.locator(controlSelector(index));
     await element.evaluate((control) => {
       control.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -116,7 +125,7 @@ async function forEachControl(
   }
 }
 
-function markControls(attributeName: string): number {
+function markControls(attributeName: string): ReadonlyArray<string> {
   const looks = new Set<string>();
   const selector = 'a[href], button, summary, [role="button"], [role="tab"]';
   for (const control of document.querySelectorAll(selector)) {
@@ -136,7 +145,7 @@ function markControls(attributeName: string): number {
       document.documentElement.dataset.toolkitTransitions = `${document.documentElement.dataset.toolkitTransitions ?? ''} ${propertyName}`;
     }
   });
-  return looks.size;
+  return [...looks];
 }
 
 function reachablePoint(control: Element): ControlPoint | null {
@@ -186,6 +195,10 @@ async function release(page: Page): Promise<void> {
   await settle(page);
 }
 
+function shareOf(name: string, count: number): number {
+  return createHash('sha256').update(name).digest().readUInt32BE() % count;
+}
+
 function takeTransitions(): ReadonlyArray<string> {
   const { toolkitTransitions = '' } = document.documentElement.dataset;
   delete document.documentElement.dataset.toolkitTransitions;
@@ -202,6 +215,8 @@ type ControlChange = {
 };
 
 type ControlPoint = { label: string; leftInPixels: number; topInPixels: number };
+
+export type ControlShare = { count: number; index: number };
 
 type Look = Readonly<Record<string, string>>;
 

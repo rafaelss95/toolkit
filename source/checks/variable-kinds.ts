@@ -1,11 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { list } from 'postcss';
 import { styleSections } from '#source/checks/astro-sections';
-import {
-  blankedStrings,
-  splitOutsideGroups,
-  splitTopLevel,
-  withoutComments,
-} from '#source/checks/css-text';
+import { blankedStrings, splitOutsideGroups, withoutComments } from '#source/checks/css-text';
 import { isAstroFile, isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
@@ -97,7 +93,7 @@ function combinedOperands(value: string): ReadonlyArray<ReadonlyArray<string>> {
       combinations.push(splitOutsideGroups(content, SUM_PATTERN));
     }
     if (comparisonNames.has(name)) {
-      const compared = splitTopLevel(content);
+      const compared = list.comma(content);
       combinations.push(
         compared,
         ...compared.map((operand) => splitOutsideGroups(operand, SUM_PATTERN)),
@@ -161,7 +157,7 @@ function valueKinds(
   if (name === 'var') {
     return variableKinds(content, variables, readNames);
   }
-  return mathNames.has(name) ? combinedKinds(kindsOf(splitTopLevel(content))) : new Set();
+  return mathNames.has(name) ? combinedKinds(kindsOf(list.comma(content))) : new Set();
 }
 
 function variableKinds(
@@ -169,7 +165,7 @@ function variableKinds(
   variables: VariableValues,
   readNames: ReadonlySet<string>,
 ): ReadonlySet<ValueKind> {
-  const [name = '', ...fallbacks] = splitTopLevel(content);
+  const [name = '', ...fallbacks] = list.comma(content);
   const plainName = name.trim();
   if (readNames.has(plainName)) {
     return new Set();

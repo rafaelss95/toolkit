@@ -1,8 +1,8 @@
 import type { Declaration } from 'postcss';
-import { parse } from 'postcss';
+import { list, parse } from 'postcss';
 import type { VariableValues } from '#source/checks/variable-kinds';
 import { animationKeywords } from '#source/checks/css-rules';
-import { blankedStrings, splitTopLevel, withoutComments } from '#source/checks/css-text';
+import { blankedStrings, withoutComments } from '#source/checks/css-text';
 import { startLineNumber } from '#source/checks/css-tree';
 import {
   declaredVariables,
@@ -69,9 +69,9 @@ function firstNamesOfLayers(value: string): ReadonlySet<string> {
     text = text.replaceAll(CALL_PATTERN, '');
   }
   return new Set(
-    splitTopLevel(text).flatMap(
-      (layer) => layer.split(SPACE_PATTERN).find((word) => isLayerName(word)) ?? [],
-    ),
+    list
+      .comma(text)
+      .flatMap((layer) => layer.split(SPACE_PATTERN).find((word) => isLayerName(word)) ?? []),
   );
 }
 
