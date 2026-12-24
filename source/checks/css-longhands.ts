@@ -1,12 +1,21 @@
 const VENDOR_PREFIX_PATTERN = /^-(?:moz|ms|webkit)-/u;
+const axisNames = ['x', 'y'];
 const borderParts = ['color', 'style', 'width'];
 const cornerNames = ['bottom-left', 'bottom-right', 'top-left', 'top-right'];
 const logicalCornerNames = ['end-end', 'end-start', 'start-end', 'start-start'];
-const logicalSides = [
-  { axis: 'block', sides: ['bottom', 'top'] },
-  { axis: 'inline', sides: ['left', 'right'] },
+const imageParts = ['outset', 'repeat', 'slice', 'source', 'width'];
+const logicalSideNames = [
+  'block',
+  'block-end',
+  'block-start',
+  'inline',
+  'inline-end',
+  'inline-start',
 ];
+const logicalSizeNames = ['block-size', 'inline-size'];
+const sizeNames = ['height', 'width'];
 const sideNames = ['bottom', 'left', 'right', 'top'];
+const intrinsicSizes = namesWith('contain-intrinsic', sizeNames);
 const cornerRadii = namesWith('border', cornerNames, 'radius');
 const boxLonghands = [
   ['border', 'inset', 'margin', 'padding', 'scroll-margin', 'scroll-padding'].flatMap((name) =>
@@ -16,11 +25,16 @@ const boxLonghands = [
   sideNames.map((side) => [`border-${side}`, namesWith(`border-${side}`, borderParts)]),
   sideNames.map((side) => [`inset-${side}`, [side]]),
   logicalCornerNames.map((corner) => [`border-${corner}-radius`, cornerRadii]),
+  logicalSizeNames.map((size) => [size, sizeNames]),
+  namesWith('contain-intrinsic', logicalSizeNames).map((size) => [size, intrinsicSizes]),
+  namesWith('max', logicalSizeNames).map((size) => [size, namesWith('max', sizeNames)]),
+  namesWith('min', logicalSizeNames).map((size) => [size, namesWith('min', sizeNames)]),
 ] as const satisfies ReadonlyArray<ReadonlyArray<Longhands>>;
 const otherLonghands = [
   [
     'animation',
     namesWith('animation', [
+      'composition',
       'delay',
       'direction',
       'duration',
@@ -47,16 +61,15 @@ const otherLonghands = [
       'size',
     ]),
   ],
-  ['background-position', namesWith('background-position', ['x', 'y'])],
-  ['block-size', ['height']],
+  ['background-position', namesWith('background-position', axisNames)],
   ['border', namesWith('border', [...sideNames, 'image'])],
-  ['border-image', namesWith('border-image', ['outset', 'repeat', 'slice', 'source', 'width'])],
+  ['border-image', namesWith('border-image', imageParts)],
   ['border-radius', cornerRadii],
   ['column-rule', namesWith('column-rule', borderParts)],
   ['columns', namesWith('column', ['count', 'height', 'width', 'wrap'])],
-  ['contain-intrinsic-size', namesWith('contain-intrinsic', ['height', 'width'])],
+  ['contain-intrinsic-size', intrinsicSizes],
   ['container', namesWith('container', ['name', 'type'])],
-  ['flex', namesWith('flex', ['basis', 'direction', 'grow', 'shrink', 'wrap'])],
+  ['flex', namesWith('flex', ['basis', 'grow', 'shrink'])],
   ['flex-flow', namesWith('flex', ['direction', 'wrap'])],
   [
     'font',
@@ -99,11 +112,11 @@ const otherLonghands = [
   ['grid-row', namesWith('grid-row', ['end', 'start'])],
   ['grid-row-gap', ['row-gap']],
   ['grid-template', namesWith('grid-template', ['areas', 'columns', 'rows'])],
-  ['inline-size', ['width']],
   ['list-style', namesWith('list-style', ['image', 'position', 'type'])],
   [
     'mask',
     namesWith('mask', [
+      'border',
       'clip',
       'composite',
       'image',
@@ -114,19 +127,17 @@ const otherLonghands = [
       'size',
     ]),
   ],
-  ['mask-position', namesWith('mask-position', ['x', 'y'])],
-  ['max-block-size', ['max-height']],
-  ['max-inline-size', ['max-width']],
-  ['min-block-size', ['min-height']],
-  ['min-inline-size', ['min-width']],
+  ['mask-border', namesWith('mask-border', ['mode', ...imageParts])],
+  ['mask-box-image', ['mask-border']],
+  ['mask-position', namesWith('mask-position', axisNames)],
   ['offset', namesWith('offset', ['anchor', 'distance', 'path', 'position', 'rotate'])],
   ['outline', namesWith('outline', borderParts)],
-  ['overflow', namesWith('overflow', ['x', 'y'])],
-  ['overflow-block', ['overflow-y']],
-  ['overflow-inline', ['overflow-x']],
-  ['overscroll-behavior', namesWith('overscroll-behavior', ['x', 'y'])],
-  ['overscroll-behavior-block', ['overscroll-behavior-y']],
-  ['overscroll-behavior-inline', ['overscroll-behavior-x']],
+  ['overflow', namesWith('overflow', axisNames)],
+  ['overflow-block', ['overflow']],
+  ['overflow-inline', ['overflow']],
+  ['overscroll-behavior', namesWith('overscroll-behavior', axisNames)],
+  ['overscroll-behavior-block', ['overscroll-behavior']],
+  ['overscroll-behavior-inline', ['overscroll-behavior']],
   ['page-break-after', ['break-after']],
   ['page-break-before', ['break-before']],
   ['page-break-inside', ['break-inside']],
@@ -172,14 +183,10 @@ function namesWith(start: string, middles: ReadonlyArray<string>, end = ''): Rea
 }
 
 function sideEntries(name: string, part = ''): ReadonlyArray<Longhands> {
-  const logicalEntries = logicalSides.flatMap(({ axis, sides }) =>
-    namesWith(name, [axis, `${axis}-end`, `${axis}-start`], part).map((logicalName): Longhands => [
-      logicalName,
-      namesWith(name, sides, part),
-    ]),
-  );
+  const sides = namesWith(name, sideNames, part);
   const shorthandName = part.length === 0 ? name : `${name}-${part}`;
-  return [[shorthandName, namesWith(name, sideNames, part)], ...logicalEntries];
+  const logicalNames = namesWith(name, logicalSideNames, part);
+  return [shorthandName, ...logicalNames].map((sideName) => [sideName, sides]);
 }
 
 type Longhands = readonly [string, ReadonlyArray<string>];

@@ -146,11 +146,12 @@ test('the format puts the styles in order, and its check leaves them to the styl
     'src/Vine.astro': '<p>Vine</p>\n<style>\n  p {\n    top: 0;\n    color: red;\n  }\n</style>\n',
     'src/vine.css': '.vine {\n  top: 0;\n}\n\n.grape {\n  top: 0;\n}\n',
   });
-  const [checkStatus, formatStatus] = [['format', '--check'], ['format']].map(
-    (commandArguments) =>
-      spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root }).status,
+  const [check, format] = [['format', '--check'], ['format']].map((commandArguments) =>
+    spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root, encoding: 'utf8' }),
   );
-  expect([checkStatus, formatStatus]).toEqual([0, 0]);
+  expect([check?.status, format?.status]).toEqual([0, 0]);
+  expect(check?.stdout).not.toContain('styles in order');
+  expect(format?.stdout).toContain('src/vine.css has its styles in order now');
   expect(readFileSync(join(root, 'src/vine.css'), 'utf8')).toBe(
     '.grape {\n  top: 0;\n}\n\n.vine {\n  top: 0;\n}\n',
   );

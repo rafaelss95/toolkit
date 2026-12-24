@@ -21,12 +21,18 @@ test('a shorthand conflicts with each property it sets', () => {
   }
 });
 
+test('a logical side can be any side, since the writing mode decides', () => {
+  expect(propertiesConflict('margin-inline', 'margin-top')).toBe(true);
+  expect(propertiesConflict('contain-intrinsic-block-size', 'contain-intrinsic-width')).toBe(true);
+  expect(propertiesConflict('block-size', 'width')).toBe(true);
+});
+
 test('properties that set different things do not conflict', () => {
   const pairs = [
     ['border', 'border-radius'],
     ['border-bottom', 'border-top'],
     ['color', 'color-scheme'],
-    ['margin-inline', 'margin-top'],
+    ['flex', 'flex-direction'],
     ['outline', 'outline-offset'],
     ['--color', 'color'],
   ] as const;

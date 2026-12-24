@@ -45,3 +45,10 @@ test('properties are alphabetical only where the cascade stays the same', () => 
     ".card { color: var(--x); content: 'b;a'; }",
   );
 });
+
+test('a nested rule keeps its place, and no declaration crosses it', () => {
+  const nested = '.card {\n  width: 1rem;\n\n  a:hover {\n    top: 0;\n  }\n\n  color: red;\n}\n';
+  expect(sortStyleOrder(nested)).toBe(nested);
+  const rules = 'p:hover {\n  top: 0;\n}\n\na:hover {\n  top: 0;\n}\n';
+  expect(sortStyleOrder(rules)).toBe(rules);
+});

@@ -3,7 +3,7 @@ import { parse } from 'postcss';
 import { sortStyleOrder } from '#source/checks/css-order-rules';
 import { naturalOrder } from '#source/checks/natural-order';
 
-const FIXED_ORDER_PATTERN = /\/\*|@layer\b/u;
+const FIXED_ORDER_PATTERN = /\/\*|@layer\b/iu;
 const SPACE_PATTERN = /\s+/gu;
 const conditionalAtRules = new Set<string>(['container', 'media', 'supports']);
 
