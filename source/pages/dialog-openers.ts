@@ -1,5 +1,6 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
+import { withoutLeaving } from '#source/pages/page-visit';
 
 const MAXIMUM_TRIGGER_COUNT = 100;
 const menuPopups = new Set<string>(['menu', 'true']);
@@ -13,35 +14,7 @@ const selectors = {
 const TRAILING_MARK_PATTERN = /(?:\.{3}|…|:)$/u;
 
 export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<string>> {
-  const address = page.url();
-  page.context().on('page', (popup) => {
-    void popup.close();
-  });
-  const stayOnPage = (route: Route): Promise<void> =>
-    route.request().isNavigationRequest() &&
-    withoutHash(route.request().url()) !== withoutHash(address)
-      ? route.abort('aborted')
-      : route.fallback();
-  await page.route('**/*', stayOnPage);
-  const problems: string[] = [];
-  for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
-    const popup = await page.evaluate(targetTrigger, { index, selectors });
-    if (popup == null) {
-      break;
-    }
-    if (popup !== 'dialog' && !menuPopups.has(popup)) {
-      continue;
-    }
-    const name = await page.evaluate(pressTarget, selectors.open);
-    await settle(page);
-    problems.push(
-      ...(popup === 'dialog'
-        ? titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog))
-        : await menuProblems(page, index, address)),
-    );
-    await reload(page, address);
-  }
-  await page.unroute('**/*', stayOnPage);
+  const problems = await withoutLeaving(page, () => openerProblems(page, page.url()));
   return [...new Set(problems)];
 }
 
@@ -112,6 +85,28 @@ function pressTarget(openSelector: string): string | null {
   return name;
 }
 
+async function openerProblems(page: Page, address: string): Promise<ReadonlyArray<string>> {
+  const problems: string[] = [];
+  for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
+    const popup = await page.evaluate(targetTrigger, { index, selectors });
+    if (popup == null) {
+      break;
+    }
+    if (popup !== 'dialog' && !menuPopups.has(popup)) {
+      continue;
+    }
+    const name = await page.evaluate(pressTarget, selectors.open);
+    await settle(page);
+    problems.push(
+      ...(popup === 'dialog'
+        ? titleProblems(name, await page.evaluate(openedDialogTitle, selectors.dialog))
+        : await menuProblems(page, index, address)),
+    );
+    await reload(page, address);
+  }
+  return problems;
+}
+
 async function reload(page: Page, address: string): Promise<void> {
   await page.goto(address, { waitUntil: 'load' });
   await settle(page);
@@ -165,12 +160,6 @@ function titleProblems(name: string | null, title: string | null): ReadonlyArray
     return [];
   }
   return [`"${name}" opens the dialog "${title}", give both the same title`];
-}
-
-function withoutHash(address: string): string {
-  const url = new URL(address);
-  url.hash = '';
-  return url.href;
 }
 
 type Target = { index: number; selectors: typeof selectors };
