@@ -45,6 +45,8 @@ This repository runs `pnpm run check`: `toolkit check` and Vitest, which fails u
 
 Oxlint sets `correctness`, `pedantic`, `perf`, `style`, and `suspicious` to error, with the `eslint`, `import`, `jest`, `oxc`, `typescript`, `unicorn`, and `vitest` plugins. It runs with `--type-aware` through `oxlint-tsgolint`, so rules that need the types, such as a promise left without `await`, run too.
 
+An import of a TypeScript file leaves the extension out, as in `#source/copy`. Oxlint checks it in scripts and in Astro files, also in an import of a type. The compiler checks `import()`, since the shared `tsconfig.json` turns off `allowImportingTsExtensions`, which the strict configuration of Astro turns on. Other extensions, such as `.astro`, `.css`, and `.json`, stay.
+
 A project extends `.oxlintrc.json` from the package, and the oxlint configuration check reads the rules through `extends`. A rule that the package turns off needs no row in the `lint-exceptions.md` of the project, only one that the project turns off itself.
 
 Jscpd reads `configs/jscpd.json` from the package unless the project has its own `.jscpd.json`. Oxfmt and Prettier read the options of the package in the same way, unless the project has its own. Knip reads the project `knip.json`.

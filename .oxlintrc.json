@@ -50,6 +50,7 @@
     ],
     "id-length": ["error", { "exceptions": ["T"] }],
     "import/exports-last": "off",
+    "import/extensions": ["error", { "checkTypeImports": true, "ts": "never", "tsx": "never" }],
     "import/group-exports": "off",
     "import/max-dependencies": "off",
     "import/no-cycle": "error",

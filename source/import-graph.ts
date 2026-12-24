@@ -3,8 +3,8 @@ import { join, normalize, relative, sep } from 'node:path';
 import { isRecord } from '#source/json-values';
 
 const WILDCARD_END_PATTERN = /\*$/u;
-const TYPE_SCRIPT_EXTENSION = '.ts';
 const HASH_IMPORT_PATTERN = /(?:\bfrom\s+|\bimport\s*\(?\s*)["'](#[^"']+)["']/gu;
+const importedPathEndings = ['.ts', '.tsx', ''] as const;
 
 export function importedFiles(
   root: string,
@@ -62,9 +62,9 @@ export function resolvedImport(
       specifier.slice(alias.prefix.length),
     );
     const basePath = normalize(join(root, mappedPath));
-    const candidate = [basePath, `${basePath}${TYPE_SCRIPT_EXTENSION}`].find((path) =>
-      existsSync(path),
-    );
+    const candidate = importedPathEndings
+      .map((ending) => `${basePath}${ending}`)
+      .find((path) => existsSync(path));
     if (candidate != null) {
       return candidate;
     }
