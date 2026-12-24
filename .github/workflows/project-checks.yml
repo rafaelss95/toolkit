@@ -43,13 +43,13 @@ jobs:
           - 2/2
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@trial/locked-pictures
         with:
           test-arguments: --project=${{ matrix.project }}
-      - uses: rafaelss95/toolkit/.github/actions/build@main
+      - uses: rafaelss95/toolkit/.github/actions/build@trial/locked-pictures
         timeout-minutes: 5
       - run: node_modules/.bin/playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
@@ -67,7 +67,7 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
       - run: node_modules/.bin/toolkit check
@@ -83,10 +83,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@trial/locked-pictures
         with:
           browsers: ${{ hashFiles('node_modules/@playwright/test/package.json') != '' && 'chromium' || '' }}
           packages: ${{ inputs.system-packages }}
@@ -104,11 +104,11 @@ jobs:
       parts: ${{ steps.plan.outputs.parts }}
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
       - id: plan
-        uses: rafaelss95/toolkit/.github/actions/plan-new-tests@main
+        uses: rafaelss95/toolkit/.github/actions/plan-new-tests@trial/locked-pictures
         with:
           playwright-projects: ${{ inputs.playwright-projects }}
 
@@ -125,16 +125,16 @@ jobs:
         include: ${{ fromJSON(needs.new-test-parts.outputs.parts) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
       - id: packages
-        uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        uses: rafaelss95/toolkit/.github/actions/install-packages@trial/locked-pictures
         with:
           has-only-new-tests: true
           test-arguments: --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - if: steps.packages.outputs.browsers != ''
-        uses: rafaelss95/toolkit/.github/actions/build@main
+        uses: rafaelss95/toolkit/.github/actions/build@trial/locked-pictures
         timeout-minutes: 5
       - if: steps.packages.outputs.browsers != ''
         run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }}
@@ -154,13 +154,13 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@trial/locked-pictures
         with:
           browsers: chromium webkit
-      - uses: rafaelss95/toolkit/.github/actions/build@main
+      - uses: rafaelss95/toolkit/.github/actions/build@trial/locked-pictures
         timeout-minutes: 5
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
@@ -194,13 +194,13 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - uses: rafaelss95/toolkit/.github/actions/set-up@main
+      - uses: rafaelss95/toolkit/.github/actions/set-up@trial/locked-pictures
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@trial/locked-pictures
         with:
           browsers: chromium
-      - uses: rafaelss95/toolkit/.github/actions/build@main
+      - uses: rafaelss95/toolkit/.github/actions/build@trial/locked-pictures
         timeout-minutes: 5
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
