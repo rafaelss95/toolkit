@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 const TOLERANCE_IN_PIXELS = 1;
-const screens = [
+export const cardScreens = [
   { width: 390 },
   { width: 640 },
   { width: 820 },
@@ -13,7 +13,7 @@ const screens = [
 
 export async function cardAlignmentProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  for (const { width } of screens) {
+  for (const { width } of cardScreens) {
     await page.setViewportSize({ height: 900, width });
     for (const problem of misalignedColumns(await page.evaluate(sectionBoxes))) {
       problems.push(`${problem} at ${String(width)} pixels`);

@@ -70,11 +70,12 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `disabled-controls.ts` fails on a disabled button, link, or field without `cursor: not-allowed`
 - `focus-ring.ts` gives the keyboard focus to each kind of link, button, and field, in both themes, and fails when nothing changes in it or around it. It also fails when a box around the control, with its overflow hidden or scrolled, cuts the ring
 - `footer-links.ts` checks that each list of links in the footer starts with the home page and then follows the alphabet of the page language
-- `icon-alignment.ts` checks that the drawing of an icon ends on the line of the text beside it, in every `data-part="text-with-icon"`
+- `icon-alignment.ts` checks that the drawing of an icon ends on the line of the text beside it, in every `data-part="text-with-icon"`. A shape without a fill and a stroke does not count
 - `images.ts` fails on an image that the first load downloads and hides, on every screen, and on one that looks blurry on a phone with three screen pixels for each pixel of the page. A photo needs at least two of its own pixels for each pixel it fills, and an SVG always passes
 - `large-letters.ts` makes every letter twice as large, at 360, 700, and 1440 pixels. No link, button, or field may leave the screen, and what is fixed to the screen has to fit in it. A row that scrolls sideways is left out
 - `page-head.ts` checks the title, the description, the picture of a shared link, the canonical address, and the icon of a page saved on a phone. A page with `noindex` only needs the icon
 - `page-load.ts` fails on an error in the console, on a file from an origin the page does not list, and on a first load over its budget
+- `row-consistency.ts` compares, from phone to desktop widths, the cards of the same kind that start at the same height. A text of up to four lines takes the same number of lines in every card, and none sits lower than the same text beside it. A quote, a list inside a card, and what is tilted or `aria-hidden` are left out. A row that scrolls sideways only compares places. Buttons, links, and fields with a background or a border beside each other have the same height
 - `script-order.ts` checks that no script comes before what the first screen shows. A classic script has `defer` or `async`, and a module has `fetchpriority="low"`, which an Astro project adds to the built page with a middleware
 - `search-files.ts` checks that `robots.txt` names a sitemap and that the sitemap lists every page without `noindex`
 - `sideways-scroll.ts` checks, at widths from 320 to 1920 pixels, that the page never scrolls sideways
