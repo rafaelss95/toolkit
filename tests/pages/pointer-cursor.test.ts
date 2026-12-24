@@ -50,6 +50,28 @@ test('a hand that the style sheet sets while the mouse is over the control count
   await expect(pointerCursorProblems(page)).resolves.toEqual([]);
 });
 
+test('a control inside the label of its own is checked, and a choice is checked with its label', async () => {
+  const page = await fixturePage(
+    'main { display: grid; gap: 20px; justify-items: start; padding: 40px; } .plain { cursor: default; } .choice, .choice input { cursor: pointer; }',
+    [
+      '<main><label>Fruit <select class="plain"><option>Pear</option></select></label>',
+      '<label class="choice"><input type="checkbox"> I read the <a class="plain" href="/rules">rules</a></label></main>',
+    ].join(''),
+  );
+  await expect(pointerCursorProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^<select> .* shows cursor: default over <select class="plain">, /u),
+    expect.stringMatching(/^<a> "rules" .* shows cursor: default over <a class="plain">, /u),
+  ]);
+});
+
+test('the mouse goes to a place where it touches the control, not to its covered middle', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } .holder { display: block; height: 80px; position: relative; width: 200px; } button { height: 80px; width: 200px; } button:hover { cursor: pointer; } .note { height: 10px; left: 90px; position: absolute; top: 35px; width: 20px; }',
+    '<main><div class="holder"><button type="button">Buy</button><i class="note"></i></div></main>',
+  );
+  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+});
+
 test('a part inside a control counts, and a link over two lines is measured on its text', async () => {
   const page = await fixturePage(
     `${STYLE} .buy { padding: 0; } .price { cursor: default; display: block; height: 40px; width: 80px; } p { width: 120px; }`,

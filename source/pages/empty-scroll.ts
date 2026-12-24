@@ -74,13 +74,24 @@ function contentRoom(scroller: Element): ContentRoom {
 function freeHeight(scroller: Element): number {
   const sideCount = 2;
   const main = document.querySelector('main');
+  const letters = document.createRange();
+  const lines: DOMRect[] = [];
+  for (const element of scroller.querySelectorAll(':not(:has(*))')) {
+    letters.selectNodeContents(element);
+    lines.push(...letters.getClientRects());
+  }
   let freeInPixels = Math.min(innerHeight, scroller.getBoundingClientRect().bottom);
   for (const element of document.querySelectorAll('body *')) {
-    const { bottom, top, width } = element.getBoundingClientRect();
-    const isBar =
-      width > innerWidth / sideCount && bottom >= innerHeight - 1 && top > innerHeight / sideCount;
+    const { bottom, left, right, top, width } = element.getBoundingClientRect();
+    const isLow = top > innerHeight / sideCount;
+    const isInTheWay =
+      width > innerWidth / sideCount ||
+      lines.some(
+        (line) =>
+          Math.min(line.right - left, right - line.left, line.bottom - top, bottom - line.top) > 0,
+      );
     if (
-      !isBar ||
+      !(isLow && isInTheWay) ||
       element.contains(main) ||
       getComputedStyle(element).position !== 'fixed' ||
       !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })

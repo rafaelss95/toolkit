@@ -57,6 +57,15 @@ test('a theme that comes some frames after the press is measured too', async () 
   ]);
 });
 
+test('a page without a background of its own is measured on the paper of its theme', async () => {
+  const paperStyle =
+    'html { color-scheme: light; } html[data-theme="dark"] { color-scheme: dark; } .shop { color: rgb(20 20 20); padding: 20px; } [data-theme="dark"] .shop { color: rgb(240 240 240); }';
+  await expect(
+    switchProblems(`${paperStyle} h1 { transition: color 0.25s; }`, TEXTS),
+  ).resolves.toEqual([expect.stringMatching(/^hides "Grapes" for a moment /u)]);
+  await expect(switchProblems(paperStyle, TEXTS)).resolves.toEqual([]);
+});
+
 test('a switch that changes every color at once passes', async () => {
   await expect(switchProblems(COLOR_STYLE, TEXTS)).resolves.toEqual([]);
   const finishedAction = `${APPLY_THEME} for (const animation of document.getAnimations()) { animation.finish(); }`;

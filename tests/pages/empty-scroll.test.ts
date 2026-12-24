@@ -65,3 +65,12 @@ test('the room for a fixed bar passes only when the bar would cover the content'
     ),
   ]);
 });
+
+test('the room that brings the last text out from under a floating button passes', async () => {
+  const style = '.float { bottom: 16px; height: 56px; position: fixed; right: 16px; width: 56px; }';
+  const content = `<main><div style="height:${String(heightsInPixels.covered)}px"></div><p>Grapes</p><div style="height:100px"></div></main><button class="float" type="button">Buy</button>`;
+  await expect(scrollProblems(`${style} p { text-align: right; }`, content)).resolves.toEqual([]);
+  await expect(scrollProblems(style, content)).resolves.toEqual([
+    expect.stringMatching(/^scrolls by 54 pixels at 1440 by 900 though its content ends at 854 /u),
+  ]);
+});
