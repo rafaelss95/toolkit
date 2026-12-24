@@ -1,4 +1,5 @@
 import typescript from 'typescript';
+import { parsedSource, withoutWrapper } from '#source/checks/syntax-tree';
 
 const TEXT_PROPERTY_NAME = 'text';
 
@@ -7,12 +8,7 @@ export function usedCopyText(
   consumerText: string,
   objectNames: ReadonlyArray<string>,
 ): string {
-  const source = typescript.createSourceFile(
-    'copy.ts',
-    copyText,
-    typescript.ScriptTarget.Latest,
-    true,
-  );
+  const source = parsedSource('copy.ts', copyText);
   const parts: string[] = [];
   for (const statement of source.statements) {
     if (typescript.isFunctionDeclaration(statement) && statement.name != null) {
@@ -67,14 +63,8 @@ function isUsedName(consumerText: string, name: string): boolean {
 function objectLiteralOf(
   expression: typescript.Expression | undefined,
 ): typescript.ObjectLiteralExpression | null {
-  let current = expression;
-  while (
-    current != null &&
-    (typescript.isAsExpression(current) || typescript.isSatisfiesExpression(current))
-  ) {
-    ({ expression: current } = current);
-  }
-  return current != null && typescript.isObjectLiteralExpression(current) ? current : null;
+  const literal = expression == null ? null : withoutWrapper(expression);
+  return literal != null && typescript.isObjectLiteralExpression(literal) ? literal : null;
 }
 
 function usedPropertyTexts(

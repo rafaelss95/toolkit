@@ -5,7 +5,10 @@ import { writeTree } from '#tests/temporary-files';
 
 function problems(files: Readonly<Record<string, string>>): ReadonlyArray<string> {
   const root = writeTree({
-    'tsconfig.json': '{ "compilerOptions": { "strict": true }, "include": ["*.ts"] }',
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: { lib: ['es2022'], strict: true, types: [] },
+      include: ['*.ts'],
+    }),
     ...files,
   });
   return constantCaseProblems(root).map((problem) => problem.replace(join(root, '/'), ''));

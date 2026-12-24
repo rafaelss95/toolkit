@@ -1,6 +1,6 @@
 import type { LiveSiteSettings } from '#source/configuration';
 import type { LiveAnswer, LiveProblem } from '#source/live-site';
-import { LiveProblemKind, liveProblems } from '#source/live-site';
+import { LiveProblemKind, pageProblems } from '#source/live-site';
 import { scriptProblems } from '#source/package-scripts';
 import { runCommand } from '#source/shell';
 
@@ -18,18 +18,20 @@ export async function lastingProblems(
   if (problems.length === 0 || attemptCount === MAXIMUM_ATTEMPT_COUNT) {
     return problems;
   }
-  runCommand({ parameters: [String(pauseInSeconds)], program: 'sleep', root });
+  runCommand(root, 'sleep', [String(pauseInSeconds)]);
   return lastingProblems(root, settings, { pastAttemptCount: attemptCount, pauseInSeconds });
 }
 
 export async function problemsNow(
   root: string,
-  settings: LiveSiteSettings,
+  { address, pages, script }: LiveSiteSettings,
 ): Promise<ReadonlyArray<LiveProblem>> {
-  const siteProblems = await liveProblems(settings, answerOf);
-  const ownTexts = settings.script == null ? [] : scriptProblems(root, settings.script);
+  const siteProblems = await Promise.all(
+    pages.map(async (page) => pageProblems(page, await answerOf(new URL(page.path, address).href))),
+  );
+  const ownTexts = script == null ? [] : scriptProblems(root, script);
   const ownProblems = ownTexts.map((text) => ({ kind: LiveProblemKind.PROJECT, text }));
-  return [siteProblems, ownProblems].flat();
+  return [siteProblems.flat(), ownProblems].flat();
 }
 
 async function answerOf(address: string): Promise<LiveAnswer> {

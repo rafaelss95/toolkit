@@ -2,14 +2,7 @@ import type { ScriptSection } from '#source/checks/astro-sections';
 import type { SourceText } from '#source/checks/files';
 import { abbreviationProblems } from '#source/checks/abbreviation-rules';
 import { aliasProblems } from '#source/checks/alias-rules';
-import { styleSections } from '#source/checks/astro-sections';
-import {
-  blankLineAfterImportProblems,
-  blankLineBetweenMemberProblems,
-  blankLineInsideFunctionProblems,
-  constGapProblems,
-  formatterBlankLineProblems,
-} from '#source/checks/blank-line-rules';
+import { blankLineBetweenMemberProblems } from '#source/checks/blank-line-rules';
 import { booleanPrefixProblems } from '#source/checks/boolean-prefix-rules';
 import { breakpointFileProblems } from '#source/checks/breakpoint-rules';
 import { browserStorageProblems } from '#source/checks/browser-storage-rules';
@@ -26,7 +19,6 @@ import { conventionProblems } from '#source/checks/convention-rules';
 import { copyNumberProblems } from '#source/checks/copy-number-rules';
 import { copyProblems } from '#source/checks/copy-rules';
 import { missingKeyframeNames } from '#source/checks/css-rules';
-import { formatterCssProblems } from '#source/checks/css-spacing-rules';
 import { cssVariableProblems } from '#source/checks/css-variable-rules';
 import { folderDepthProblems } from '#source/checks/depth-rules';
 import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
@@ -34,16 +26,11 @@ import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { enumMapProblems } from '#source/checks/enum-map-rules';
 import { errorProblems } from '#source/checks/error-rules';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
-import {
-  isAstroFile,
-  isCssFile,
-  isMarkupFile,
-  isModuleImportFile,
-} from '#source/checks/file-kinds';
+import { isCssFile, isMarkupFile, isModuleImportFile } from '#source/checks/file-kinds';
 import { filenameProblems } from '#source/checks/filename-rules';
 import { readSourceTexts } from '#source/checks/files';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
-import { formatterOptionProblems } from '#source/checks/formatter-rules';
+import { formatterOptionProblems, formatterScriptProblems } from '#source/checks/formatter-rules';
 import { functionStyleProblems } from '#source/checks/function-style-rules';
 import { generatedAttributeProblems } from '#source/checks/generated-attribute-rules';
 import { hexColorProblems } from '#source/checks/hex-color-rules';
@@ -54,6 +41,7 @@ import { importCycleProblems, relativeImportProblems } from '#source/checks/impo
 import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
+import { lineEndingProblems } from '#source/checks/line-ending-rules';
 import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
 import { nativeControlProblems } from '#source/checks/native-control-rules';
@@ -70,6 +58,7 @@ import { regularExpressionProblems } from '#source/checks/regular-expression-rul
 import { renderProblems } from '#source/checks/render-rules';
 import { repositoryProblems } from '#source/checks/repository-rules';
 import { scriptElementProblems } from '#source/checks/script-element-rules';
+import { styleSources } from '#source/checks/style-sources';
 import { submitButtonProblems } from '#source/checks/submit-button-rules';
 import { svgProblems } from '#source/checks/svg-rules';
 import { switchCaseBraceProblems } from '#source/checks/switch-case-rules';
@@ -87,7 +76,6 @@ import { workflowProblems } from '#source/checks/workflow-rules';
 export function checkSourceRules(root: string): ReadonlyArray<string> {
   const sourceTexts = readSourceTexts(root);
   const filePaths = sourceTexts.map(({ filePath }) => filePath);
-  const styles: string[] = [];
   const problems = [
     oxlintConfigurationProblems(root),
     breakpointFileProblems(sourceTexts),
@@ -110,8 +98,8 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
   ].flat();
   for (const file of sourceTexts) {
     problems.push(...fileProblems(root, file));
-    styles.push(...styleTexts(file));
   }
+  const styles = styleSources(sourceTexts).map(({ text }) => text);
   for (const name of missingKeyframeNames(styles.join('\n'))) {
     problems.push(`CSS animation ${name} has no keyframes`);
   }
@@ -122,25 +110,21 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
   return [
     isModuleImportFile(filePath) ? relativeImportProblems(filePath, text) : [],
     abbreviationProblems(filePath, text),
-    blankLineAfterImportProblems(filePath, text),
-    blankLineBetweenMemberProblems(filePath, text),
-    blankLineInsideFunctionProblems(filePath, text),
-    formatterBlankLineProblems(filePath, text),
-    formatterCssProblems(filePath, text),
     formatterOptionProblems(filePath, text),
+    formatterScriptProblems(filePath, text),
     browserStorageProblems(root, filePath, text),
     browserTestProblems(filePath, text),
     buttonOrderProblems(filePath, text),
     classProblems(filePath, text),
     componentDialogProblems(filePath, text),
     componentPropProblems(filePath, text),
-    constGapProblems(filePath, text),
     fileExtensionProblems(filePath, text),
     flakyTestProblems(filePath, text),
     hrefProblems(filePath, text),
     keyNumberProblems(root, filePath, text),
     labelProblems(filePath, text),
     languageProblems(filePath, text),
+    lineEndingProblems(filePath, text),
     markupProblems(filePath, text),
     nativeControlProblems(root, filePath, text),
     packageProblems(filePath, text),
@@ -164,31 +148,25 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
 function scriptProblems(filePath: string, { kind, text }: ScriptSection): ReadonlyArray<string> {
   const source = parsedSource(filePath, text, kind);
   return [
-    aliasProblems(filePath, source),
-    booleanPrefixProblems(filePath, source),
-    comparatorProblems(filePath, source),
-    conditionProblems(filePath, source),
-    controlFlowProblems(filePath, source),
-    copyNumberProblems(filePath, source),
-    conventionProblems(filePath, source),
-    emptyResultProblems(filePath, source),
-    enumMapProblems(filePath, source),
-    errorProblems(filePath, source),
-    functionStyleProblems(filePath, source),
-    listParameterProblems(filePath, source),
-    pluralProblems(filePath, source),
-    polarityScriptProblems(filePath, source),
-    quantityNameProblems(filePath, source),
-    regularExpressionProblems(filePath, source),
-    testConfigurationProblems(filePath, source),
-    typescriptProblems(filePath, source),
-    valueProblems(filePath, source),
+    blankLineBetweenMemberProblems(source),
+    aliasProblems(source),
+    booleanPrefixProblems(source),
+    comparatorProblems(source),
+    conditionProblems(source),
+    controlFlowProblems(source),
+    copyNumberProblems(source),
+    conventionProblems(source),
+    emptyResultProblems(source),
+    enumMapProblems(source),
+    errorProblems(source),
+    functionStyleProblems(source),
+    listParameterProblems(source),
+    pluralProblems(source),
+    polarityScriptProblems(source),
+    quantityNameProblems(source),
+    regularExpressionProblems(source),
+    testConfigurationProblems(source),
+    typescriptProblems(source),
+    valueProblems(source),
   ].flat();
-}
-
-function styleTexts({ filePath, text }: SourceText): ReadonlyArray<string> {
-  if (isCssFile(filePath)) {
-    return [text];
-  }
-  return isAstroFile(filePath) ? styleSections(text) : [];
 }

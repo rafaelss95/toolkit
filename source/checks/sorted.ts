@@ -13,13 +13,19 @@ import {
   relativePath,
 } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
-import { parsedSource } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  isConst,
+  isNamedVariable,
+  parsedSource,
+  propertyNameText,
+  withoutWrapper,
+} from '#source/checks/syntax-tree';
 
 const SPACE_PATTERN = /\s+/u;
 const LIST_MARKER_LENGTH = 2;
 const CHECK_SCRIPT_PATTERN = /"check":\s*"([^"]+)"/u;
 const CLASS_ATTRIBUTE_PATTERN = /(?<![\w:-])(?:class|className)=(?:"([^"{}]*)"|'([^'{}]*)')/gu;
-const MINIMUM_SORTABLE_COUNT = 2;
 const SORT_MARKER_PATTERN = /<!-- sort:([a-z0-9-]+) -->/gu;
 const SORTABLE_LITERAL_PATTERN = /^[a-z0-9.*/_-]+$/u;
 const sortedLiteralRootNames = new Set<string>(['scripts', 'source', 'src']);
@@ -155,24 +161,18 @@ function literalListProblems(
   source: typescript.SourceFile,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
-  const visit = (node: typescript.Node): void => {
-    if (
-      typescript.isVariableDeclaration(node) &&
-      typescript.isIdentifier(node.name) &&
-      isConstDeclaration(node) &&
-      node.initializer != null
-    ) {
-      const values = stringLiteralList(node.initializer);
-      const isSortable =
-        values.length >= MINIMUM_SORTABLE_COUNT &&
-        values.every((value) => SORTABLE_LITERAL_PATTERN.test(value) && !value.startsWith('--'));
-      if (isSortable && !isSorted(values)) {
-        problems.push(`${filePath} ${node.name.text} entries are not sorted: ${values.join(', ')}`);
-      }
+  for (const node of descendants(source)) {
+    if (!isNamedVariable(node) || !isConst(node) || node.initializer == null) {
+      continue;
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+    const values = stringLiteralList(node.initializer);
+    const isSortable = values.every(
+      (value) => SORTABLE_LITERAL_PATTERN.test(value) && !value.startsWith('--'),
+    );
+    if (isSortable && !isSorted(values)) {
+      problems.push(`${filePath} ${node.name.text} entries are not sorted: ${values.join(', ')}`);
+    }
+  }
   return problems;
 }
 
@@ -212,24 +212,6 @@ function markedListProblems(path: string, text: string): ReadonlyArray<string> {
   return problems;
 }
 
-function propertyNameText(name: typescript.PropertyName): string {
-  if (
-    typescript.isIdentifier(name) ||
-    typescript.isNumericLiteral(name) ||
-    typescript.isStringLiteral(name)
-  ) {
-    return name.text;
-  }
-  return name.getText();
-}
-
-function isConstDeclaration(node: typescript.VariableDeclaration): boolean {
-  return (
-    typescript.isVariableDeclarationList(node.parent) &&
-    (node.parent.flags & typescript.NodeFlags.Const) !== 0
-  );
-}
-
 function isSetOfList(expression: typescript.Expression): expression is typescript.NewExpression {
   return (
     typescript.isNewExpression(expression) &&
@@ -239,10 +221,7 @@ function isSetOfList(expression: typescript.Expression): expression is typescrip
 }
 
 function stringLiteralList(initializer: typescript.Expression): ReadonlyArray<string> {
-  let expression = initializer;
-  while (typescript.isAsExpression(expression) || typescript.isSatisfiesExpression(expression)) {
-    ({ expression } = expression);
-  }
+  const expression = withoutWrapper(initializer);
   if (isSetOfList(expression)) {
     const [argument] = expression.arguments ?? [];
     return argument == null ? [] : stringLiteralList(argument);
@@ -263,16 +242,14 @@ function arrayTexts(expression: typescript.ArrayLiteralExpression): ReadonlyArra
 
 function structureProblems(filePath: string, source: typescript.SourceFile): ReadonlyArray<string> {
   const problems = [...typeAliasPlacementProblems(filePath, source.statements)];
-  const visit = (node: typescript.Node): void => {
+  for (const node of descendants(source)) {
     if (typescript.isEnumDeclaration(node)) {
       problems.push(...enumMemberProblems(filePath, node));
     }
     if (typescript.isTypeAliasDeclaration(node) && typescript.isTypeLiteralNode(node.type)) {
       problems.push(...typeFieldProblems(filePath, node.name.text, node.type));
     }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
+  }
   return problems;
 }
 

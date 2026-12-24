@@ -30,7 +30,7 @@ export function componentClassProblems(
   return problems;
 }
 
-export function componentClassName(filePath: string): string {
+function componentClassName(filePath: string): string {
   return basename(filePath, ASTRO_EXTENSION).replaceAll(WORD_START_PATTERN, '-').toLowerCase();
 }
 

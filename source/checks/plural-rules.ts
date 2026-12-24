@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import { measureWords } from '#source/checks/measure-words';
-import { descendants } from '#source/checks/syntax-tree';
+import { descendants, isNamedVariable, withoutWrapper } from '#source/checks/syntax-tree';
 
 const SINGULAR_ENDING_PATTERN = /(?:is|ss|us)$/u;
 const MINIMUM_ITEM_COUNT = 2;
@@ -55,34 +55,30 @@ const collectiveWords = new Set<string>([
 ]);
 const LAST_WORD_PATTERN = /(?:^|[a-z\d_])(?<word>[A-Z]?[a-z]+|[A-Z]+)\d*$/u;
 
-export function pluralProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function pluralProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
     const listedNumber = numberNamedAsList(node);
     if (listedNumber != null) {
-      problems.push(`${filePath} names the number ${listedNumber} as a list, end it in Count`);
+      problems.push(
+        `${source.fileName} names the number ${listedNumber} as a list, end it in Count`,
+      );
     }
     const listName = singularListName(node);
     if (listName == null) {
       continue;
     }
-    problems.push(`${filePath} names the list ${listName} in the singular`);
+    problems.push(`${source.fileName} names the list ${listName} in the singular`);
   }
   return problems;
 }
 
 function isCollection(initializer: typescript.Expression): boolean {
-  let current = initializer;
-  while (typescript.isAsExpression(current) || typescript.isSatisfiesExpression(current)) {
-    ({ expression: current } = current);
-  }
+  const list = withoutWrapper(initializer);
   return (
-    typescript.isArrayLiteralExpression(current) &&
-    current.elements.length >= MINIMUM_ITEM_COUNT &&
-    current.elements.every((element) => isNamedItem(element))
+    typescript.isArrayLiteralExpression(list) &&
+    list.elements.length >= MINIMUM_ITEM_COUNT &&
+    list.elements.every((element) => isNamedItem(element))
   );
 }
 
@@ -123,7 +119,7 @@ function numberName(node: typescript.Node): string | null {
 }
 
 function singularListName(node: typescript.Node): string | null {
-  if (!typescript.isVariableDeclaration(node) || !typescript.isIdentifier(node.name)) {
+  if (!isNamedVariable(node)) {
     return null;
   }
   const { initializer, name } = node;

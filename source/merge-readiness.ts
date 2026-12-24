@@ -4,7 +4,7 @@ import { undoBranchName } from '#source/undo-branch';
 export enum CheckState {
   FAILED = 'failed',
   PASSED = 'passed',
-  RUNNING = 'running',
+  RUNNING = 'still runs',
 }
 
 const ALL_CHECKS_NAME = 'all-checks';
@@ -64,7 +64,7 @@ export function waitingReasons(
     },
     runs.map(({ state, workflowName }) => ({
       isWaiting: !isUndo && state !== CheckState.PASSED,
-      text: `${workflowName} of main ${stateText(state)}`,
+      text: `${workflowName} of main ${state}`,
     })),
     { isWaiting: mergeable !== MERGEABLE_STATE_NAME, text: 'it conflicts with main' },
     { isWaiting: checkState(contexts) !== CheckState.PASSED, text: 'a check failed or still runs' },
@@ -103,17 +103,6 @@ function latestContexts(contexts: ReadonlyArray<CheckContext>): ReadonlyArray<Ch
     latest.set(key, context);
   }
   return [...latest.values()];
-}
-
-function stateText(state: CheckState): string {
-  switch (state) {
-    case CheckState.FAILED:
-      return 'failed';
-    case CheckState.PASSED:
-      return 'passed';
-    case CheckState.RUNNING:
-      return 'still runs';
-  }
 }
 
 function startOf({ startedAt, status }: CheckContext): string {

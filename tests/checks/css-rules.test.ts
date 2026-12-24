@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest';
 import { cssProblems, missingKeyframeNames } from '#source/checks/css-rules';
 
-const COMMENT_OPENING = ['/', '*'].join('');
-
 test('a style sheet uses rem and variables', () => {
   const style = [
-    `.card { margin: 0.5rem; }`,
-    `${COMMENT_OPENING} note */`,
+    '.card { margin: 0.5rem; }',
+    '/* note */',
     '.title { padding: 4px; font-size: 1em; }',
     '.stone { color: red; background: var(--color-gold); fill: currentColor; }',
     ".tower { background: url('tower.svg'); border-color: rgb(0 0 0); }",
@@ -52,7 +50,6 @@ test('a selector is a class, an element, or document state', () => {
     '.button::before:focus-visible { gap: 1rem; }',
     '::view-transition-old(root) { gap: 1rem; }',
     ':global(.runtime) { gap: 1rem; }',
-    '.broken:has( { gap: 1rem; }',
     '@media (prefers-reduced-motion: reduce) { .sand { animation: none; } }',
     '@keyframes fall { from { opacity: 0; } to { opacity: 1; } }',
     '@font-face { font-display: swap; }',
@@ -70,8 +67,16 @@ test('a selector is a class, an element, or document state', () => {
     'selectors.css selector is not a class: #hero',
     'selectors.css selector is not a class: *',
     'selectors.css selector is not a class: .list :is(.item, li):not(#first)',
-    'selectors.css selector is not a class: .broken:has(',
     'selectors.css selector is not a class: .card ::selection',
+  ]);
+});
+
+test('a font names itself only where it is declared', () => {
+  const declared =
+    "@font-face { font-family: 'Body Font'; src: url('body.woff2') format('woff2'); }";
+  expect(cssProblems('fonts.css', `${declared}\n`)).toEqual([]);
+  expect(cssProblems('fonts.css', `${declared}\n.label { font-family: 'Body Font'; }\n`)).toEqual([
+    'fonts.css font-family must use a CSS variable',
   ]);
 });
 

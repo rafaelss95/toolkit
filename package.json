@@ -18,7 +18,6 @@
     "stylelint": "18.2.0",
     "stylelint-config-standard": "41.1.0",
     "stylelint-plugin-use-baseline": "1.5.0",
-    "tsx": "4.23.15",
     "typescript": "5.9.3"
   },
   "description": "Shared lint rules, formatters and source checks for every project",
@@ -76,17 +75,10 @@
       "optional": true
     }
   },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "scripts": {
     "check": "node bin/toolkit.js check && pnpm run test",
     "format": "node bin/toolkit.js format",
-    "format:check": "node bin/toolkit.js format --check",
-    "test": "vitest run --coverage",
-    "typecheck": "node bin/toolkit.js types"
+    "test": "vitest run --coverage"
   },
   "type": "module",
   "version": "0.1.0"

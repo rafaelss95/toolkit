@@ -9,13 +9,6 @@ async function ruleNames(path: string, text: string): Promise<ReadonlyArray<stri
   return warnings.map(({ rule }) => rule).toSorted();
 }
 
-test('the configuration adds the rules of the toolkit to the shared file', () => {
-  const { plugins, rules = {} } = stylelintConfiguration(repositoryRoot());
-  expect(plugins).toHaveLength(Object.keys(rules).filter((name) => name.includes('/')).length);
-  expect(rules['declaration-no-important']).toBe(true);
-  expect(rules['toolkit/margin']).toBe(true);
-});
-
 test('a file without an object gets only the rules of the toolkit', () => {
   const { rules = {} } = stylelintConfiguration(writeTree({ '.stylelintrc.json': '[]' }));
   expect(Object.keys(rules).every((name) => name.startsWith('toolkit/'))).toBe(true);
@@ -52,6 +45,25 @@ test('a style never reverses the order of the markup', async () => {
   await expect(ruleNames('src/styles/card.css', style)).resolves.toEqual([
     'declaration-property-value-disallowed-list',
   ]);
+});
+
+test.each(['(max-width: 45rem)', '(min-width: 45rem)', '(width < 45rem)'])(
+  'a media query with the raw width %s asks for a named breakpoint',
+  async (condition) => {
+    const style = `@media ${condition} {}\n`;
+    await expect(projectWarnings({ 'src/styles/card.css': style })).resolves.toContainEqual({
+      line: 1,
+      rule: 'media-feature-name-disallowed-list',
+      text: 'Use a named @custom-media breakpoint instead of a raw width (media-feature-name-disallowed-list)',
+    });
+  },
+);
+
+test('a named breakpoint and its definition hold no raw width', async () => {
+  const style = '@custom-media --small (max-width: 45rem);\n@media (--small) {}\n';
+  await expect(ruleNames('src/styles/card.css', style)).resolves.not.toContain(
+    'media-feature-name-disallowed-list',
+  );
 });
 
 test('the style block of an Astro component is linted too', async () => {

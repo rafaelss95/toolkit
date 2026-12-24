@@ -14,23 +14,19 @@ const { GITHUB_REPOSITORY: repository = '', UPDATE_WORKFLOW: workflow = 'update-
 const ROOT = process.cwd();
 
 function readPullRequests(attemptNumber = 1): ReadonlyArray<ListedPullRequest> {
-  const text = commandText({
-    parameters: [
-      'pr',
-      'list',
-      '--base=main',
-      '--json=headRefName,isCrossRepository,isDraft,mergeable',
-      '--limit=100',
-      `--repo=${repository}`,
-    ],
-    program: 'gh',
-    root: ROOT,
-  });
+  const text = commandText(ROOT, 'gh', [
+    'pr',
+    'list',
+    '--base=main',
+    '--json=headRefName,isCrossRepository,isDraft,mergeable',
+    '--limit=100',
+    `--repo=${repository}`,
+  ]);
   const pullRequests = listedPullRequests(JSON.parse(text));
   if (isMergeabilityKnown(pullRequests) || attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
     return pullRequests;
   }
-  runCommand({ parameters: [String(PAUSE_IN_SECONDS)], program: 'sleep', root: ROOT });
+  runCommand(ROOT, 'sleep', [String(PAUSE_IN_SECONDS)]);
   return readPullRequests(attemptNumber + 1);
 }
 
@@ -39,17 +35,13 @@ if (repository.length === 0) {
 } else {
   for (const branch of conflictingBranches(readPullRequests())) {
     process.stdout.write(`${branch} conflicts with main\n`);
-    runCommand({
-      parameters: [
-        'workflow',
-        'run',
-        workflow,
-        `--raw-field=branch=${branch}`,
-        '--ref=main',
-        `--repo=${repository}`,
-      ],
-      program: 'gh',
-      root: ROOT,
-    });
+    runCommand(ROOT, 'gh', [
+      'workflow',
+      'run',
+      workflow,
+      `--raw-field=branch=${branch}`,
+      '--ref=main',
+      `--repo=${repository}`,
+    ]);
   }
 }

@@ -24,6 +24,19 @@ test('a hover and a press without a transition are found', async () => {
   ]);
 });
 
+test('the shares of a page check each of its controls once', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } a, button { color: black; }',
+    `${BUTTON_BODY}<a href="/">Home</a><a class="help" href="/help">Help</a>`,
+    { hasReducedMotion: false },
+  );
+  const problems = await controlMotionProblems(page);
+  const first = await controlMotionProblems(page, { count: 2, index: 0 });
+  const second = await controlMotionProblems(page, { count: 2, index: 1 });
+  expect([first.length, second.length]).not.toContain(0);
+  expect([first, second].flat().toSorted()).toEqual(problems.toSorted());
+});
+
 test('a control that ignores a press is found, and one that moves by script is not', async () => {
   const still = await fixturePage(
     'main { padding: 40px; } a { color: black; }',
