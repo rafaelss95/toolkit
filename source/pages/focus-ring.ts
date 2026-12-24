@@ -47,10 +47,10 @@ export async function focusRingProblems(page: Page): Promise<ReadonlyArray<strin
     selector: CONTROL_SELECTOR,
   });
   const cutNames = new Map<string, string>();
-  const ringCount = await page.evaluate(markRingControls, CONTROL_SELECTOR);
-  for (let index = 0; index < ringCount; index += 1) {
-    const ring = await page.evaluate(ringOf, index);
-    if (ring == null || !ring.isFocused || cutNames.has(ring.look) || !isRingCut(ring)) {
+  await page.evaluate(markRingControls, CONTROL_SELECTOR);
+  for (const control of await page.locator('[data-toolkit-ring]').elementHandles()) {
+    const ring = await control.evaluate(ringOf);
+    if (ring == null || cutNames.has(ring.look) || !isRingCut(ring)) {
       continue;
     }
     cutNames.set(ring.look, ring.name);
@@ -62,18 +62,6 @@ export async function focusRingProblems(page: Page): Promise<ReadonlyArray<strin
         `${name} has its focus ring cut by a box around it, give the box room or move the ring inside`,
     ),
   ].flat();
-}
-
-function markRingControls(selector: string): number {
-  let count = 0;
-  for (const control of document.querySelectorAll<HTMLElement>(selector)) {
-    if (!control.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
-      continue;
-    }
-    control.dataset.toolkitRing = String(count);
-    count += 1;
-  }
-  return count;
 }
 
 function controlsWithoutRing({ properties, selector }: ControlSearch): ReadonlyArray<string> {
@@ -103,8 +91,8 @@ function controlsWithoutRing({ properties, selector }: ControlSearch): ReadonlyA
       .join('\n');
   };
   for (const control of document.querySelectorAll<HTMLElement>(selector)) {
-    const look = [control.tagName, ...[...control.classList].toSorted()].join('.');
-    const isVisible = control.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    const look = pageTools.lookOf(control);
+    const isVisible = pageTools.isVisible(control);
     if (looks.has(look) || control.matches(':disabled, [tabindex="-1"]') || !isVisible) {
       continue;
     }
@@ -117,21 +105,28 @@ function controlsWithoutRing({ properties, selector }: ControlSearch): ReadonlyA
     if (document.activeElement !== control || lookAround(control) !== before) {
       continue;
     }
-    const name = (control.ariaLabel ?? control.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
-    names.push(`<${control.localName}> "${name}"`);
+    names.push(`<${control.localName}> "${pageTools.nameOf(control)}"`);
   }
   return names;
 }
 
-function ringOf(index: number): FocusedRing | null {
-  const control = document.querySelector<HTMLElement>(`[data-toolkit-ring="${String(index)}"]`);
-  if (control == null) {
-    return null;
+function markRingControls(selector: string): void {
+  for (const control of document.querySelectorAll<HTMLElement>(selector)) {
+    if (!pageTools.isVisible(control)) {
+      continue;
+    }
+    control.dataset.toolkitRing = '';
   }
+}
+
+function ringOf(control: HTMLElement | SVGElement): FocusedRing | null {
   control.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
   control.blur();
   const restingShadow = getComputedStyle(control).boxShadow;
   control.focus({ preventScroll: true });
+  if (document.activeElement !== control) {
+    return null;
+  }
   const style = getComputedStyle(control);
   const clipBoxes: ClipBox[] = [];
   let isInside = style.position !== 'fixed';
@@ -153,13 +148,11 @@ function ringOf(index: number): FocusedRing | null {
     });
   }
   const { bottom, left, right, top } = control.getBoundingClientRect();
-  const name = (control.ariaLabel ?? control.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
   return {
     box: { bottom, left, right, top },
     clipBoxes,
-    isFocused: document.activeElement === control,
-    look: [control.tagName, ...[...control.classList].toSorted()].join('.'),
-    name: `<${control.localName}> "${name}"`,
+    look: pageTools.lookOf(control),
+    name: `<${control.localName}> "${pageTools.nameOf(control)}"`,
     outlineReach:
       style.outlineStyle === 'none'
         ? 0
@@ -174,4 +167,4 @@ type ControlSearch = { properties: ReadonlyArray<string>; selector: string };
 
 type FocusedRing = Ring & RingControl;
 
-type RingControl = { isFocused: boolean; look: string; name: string };
+type RingControl = { look: string; name: string };

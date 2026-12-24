@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
-import { emptyPage, fixturePage } from '#tests/pages/fixture-page';
+import { solidImage } from '#tests/pages/fixture-image';
+import { emptyPage } from '#tests/pages/fixture-page';
 import { fixtureSite } from '#tests/pages/fixture-site';
 
 const BROKEN_ICON_PATH = '/broken.png';
@@ -13,7 +14,10 @@ const PAGE_PATH = '/ripe/';
 const SHARE_PATH = '/share.jpg';
 const SMALL_ICON_SIDE_IN_PIXELS = 120;
 
-async function openHead(head: string, icon: Uint8Array): Promise<Page> {
+async function openHead(
+  head: string,
+  icon = iconPicture(ICON_SIDE_IN_PIXELS, '008000'),
+): Promise<Page> {
   const siteAddress = await fixtureSite({
     [BROKEN_ICON_PATH]: { body: 'not a picture', type: 'image/png' },
     [ICON_PATH]: { body: icon, type: 'image/png' },
@@ -28,22 +32,18 @@ async function openHead(head: string, icon: Uint8Array): Promise<Page> {
   return page;
 }
 
-async function iconPicture(sideInPixels: number, background: string): Promise<Uint8Array> {
-  const page = await fixturePage(
-    `.icon { background: ${background}; height: ${String(sideInPixels)}px; width: ${String(sideInPixels)}px; }`,
-    '<div class="icon"></div>',
-  );
-  return page.locator('.icon').screenshot({ omitBackground: true });
+function iconPicture(sideInPixels: number, colorBytes: string): Buffer {
+  return solidImage({ colorBytes, heightInPixels: sideInPixels, widthInPixels: sideInPixels });
 }
 
 test('a complete head has no problem', async () => {
-  const page = await openHead(COMPLETE_HEAD, await iconPicture(ICON_SIDE_IN_PIXELS, 'green'));
+  const page = await openHead(COMPLETE_HEAD);
   await expect(pageHeadProblems(page)).resolves.toEqual([]);
   await expect(isListedInSearch(page)).resolves.toBe(true);
 });
 
 test('an empty head lists everything a visitor and a search engine miss', async () => {
-  const page = await openHead('', await iconPicture(ICON_SIDE_IN_PIXELS, 'green'));
+  const page = await openHead('');
   await expect(pageHeadProblems(page)).resolves.toEqual([
     'has no title in its head',
     'has no description in its head',
@@ -61,7 +61,6 @@ test('one right icon among others is enough', async () => {
       '<link rel="apple-touch-icon"',
       '<link rel="apple-touch-icon" href="/missing.png"><link rel="apple-touch-icon" href="/broken.png"><link rel="apple-touch-icon" href="https://grapes.example/icon.png"><link rel="icon apple-touch-icon"',
     ),
-    await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
   );
   await expect(pageHeadProblems(page)).resolves.toEqual([]);
 });
@@ -69,7 +68,6 @@ test('one right icon among others is enough', async () => {
 test('a page out of the search only needs its icon', async () => {
   const page = await openHead(
     '<meta name="robots" content="noindex"><link rel="apple-touch-icon" href="/missing.png">',
-    await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
   );
   await expect(isListedInSearch(page)).resolves.toBe(false);
   await expect(pageHeadProblems(page)).resolves.toEqual([
@@ -79,19 +77,12 @@ test('a page out of the search only needs its icon', async () => {
 
 test('an icon of another size or with transparency, and a lost picture, are found', async () => {
   const expected = ['needs an apple-touch-icon of 180 by 180 pixels without transparency'];
-  const small = await openHead(
-    COMPLETE_HEAD,
-    await iconPicture(SMALL_ICON_SIDE_IN_PIXELS, 'green'),
-  );
+  const small = await openHead(COMPLETE_HEAD, iconPicture(SMALL_ICON_SIDE_IN_PIXELS, '008000'));
   await expect(pageHeadProblems(small)).resolves.toEqual(expected);
-  const clear = await openHead(
-    COMPLETE_HEAD,
-    await iconPicture(ICON_SIDE_IN_PIXELS, 'rgb(0 128 0 / 0.5)'),
-  );
+  const clear = await openHead(COMPLETE_HEAD, iconPicture(ICON_SIDE_IN_PIXELS, '00800080'));
   await expect(pageHeadProblems(clear)).resolves.toEqual(expected);
   const lost = await openHead(
     COMPLETE_HEAD.replace('share.jpg', 'lost.jpg').replace('example/ripe/', 'example/'),
-    await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
   );
   await expect(pageHeadProblems(lost)).resolves.toEqual([
     'must name its production address with a canonical link that ends in /ripe/',
@@ -99,7 +90,6 @@ test('an icon of another size or with transparency, and a lost picture, are foun
   ]);
   const relative = await openHead(
     COMPLETE_HEAD.replace('https://grapes.example/share.jpg', '/share.jpg'),
-    await iconPicture(ICON_SIDE_IN_PIXELS, 'green'),
   );
   await expect(pageHeadProblems(relative)).resolves.toEqual([
     'shares the image /share.jpg, which needs the whole address',

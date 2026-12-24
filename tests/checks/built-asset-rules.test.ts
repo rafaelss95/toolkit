@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isBuiltImageAsset, unshownAssetProblems } from '#source/checks/built-asset-rules';
+import { unshownAssetProblems } from '#source/checks/built-asset-rules';
 
 const builtTexts = [
   '<img src="/_astro/sandcastle.Bx1_Yz2.webp" alt="">',
@@ -45,7 +45,11 @@ test('an image that only reaches the build folder is reported', () => {
 });
 
 test('only images in src/assets are checked', () => {
-  expect(isBuiltImageAsset('src/assets/page-images.ts')).toBe(false);
-  expect(isBuiltImageAsset('public/share-image.jpg')).toBe(false);
-  expect(isBuiltImageAsset('src/assets/videos/family-coloring-poster.jpg')).toBe(true);
+  expect(
+    unshownAssetProblems(
+      ['src/assets/page-images.ts', 'public/share-image.jpg'],
+      builtTexts,
+      readBase64,
+    ),
+  ).toEqual([]);
 });
