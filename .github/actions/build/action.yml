@@ -13,10 +13,10 @@ runs:
     - if: inputs.has-cache == 'true'
       uses: actions/cache@v4
       with:
-        key: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
+        key: build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
         path: |
           node_modules/.astro/assets
           node_modules/.astro/fonts
-        restore-keys: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
+        restore-keys: build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
     - run: npm run build --if-present
       shell: bash
