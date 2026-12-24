@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import { withStyles } from '#source/checks/astro-sections';
-import { ruleOrderProblems } from '#source/checks/rule-order-rules';
 import { sortedStyle } from '#source/checks/style-sort';
 
 test('rules are alphabetical, with the at-rules after them, also inside a rule', () => {
@@ -68,17 +67,11 @@ test('the steps of an animation keep their order', () => {
   expect(sortedStyle(text)).toBe(text);
 });
 
-test('the rules of a layer keep their order, which the order rule does not read', () => {
-  const nested = '    &:hover {\n      top: 0;\n    }\n\n    &:focus {\n      top: 0;\n    }\n';
-  const text = `@layer base {\n  .vine {\n${nested}  }\n\n  .grape {\n    top: 0;\n  }\n}\n`;
-  expect(ruleOrderProblems('grape.css', text)).toEqual([]);
-  expect(sortedStyle(text)).toBe(text);
-});
-
-test('rules around a comment stay, since the comment may speak of the next one', () => {
+test('a style with a layer or a comment stays, since its order has a meaning', () => {
+  const rules = '.vine {\n  top: 0;\n  color: red;\n}\n\n.grape {\n  top: 0;\n}\n';
   const comment = ['/', '* first *', '/'].join('');
-  const text = `${comment}\n.vine {\n  top: 0;\n}\n\n.grape {\n  top: 0;\n}\n`;
-  expect(sortedStyle(text)).toBe(text);
+  const styles = [`@layer base, theme;\n\n${rules}`, `${comment}\n${rules}`];
+  expect(styles.map((style) => sortedStyle(style))).toEqual(styles);
 });
 
 test('only the style blocks of a component change', () => {

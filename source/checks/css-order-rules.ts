@@ -1,50 +1,10 @@
+import { propertiesConflict } from '#source/checks/css-longhands';
 import { matchingBrace, readUntilBraceOrSemicolon, skipGap } from '#source/checks/css-text';
 import { naturalOrder } from '#source/checks/natural-order';
 
 const PROPERTY_NAME_PATTERN = /^\s*(-?[a-z]+(?:-[a-z]+)*)\s*:/u;
 const VARIABLE_NAME_PATTERN = /^\s*(--[A-Za-z0-9_-]+)\s*:/u;
 const MAXIMUM_ORDER_PASS_COUNT = 8;
-const shorthandLonghands = new Map<string, ReadonlyArray<string>>([
-  ['animation', ['animation-delay', 'animation-name', 'animation-play-state']],
-  ['background', ['background-color']],
-  [
-    'border',
-    [
-      'border-bottom',
-      'border-bottom-color',
-      'border-color',
-      'border-left',
-      'border-right',
-      'border-style',
-      'border-top',
-      'border-top-color',
-    ],
-  ],
-  ['border-bottom', ['border-bottom-color']],
-  ['border-top', ['border-top-color']],
-  ['flex', ['flex-basis', 'flex-direction', 'flex-grow', 'flex-shrink', 'flex-wrap']],
-  [
-    'font',
-    [
-      'font-family',
-      'font-size',
-      'font-style',
-      'font-variant-numeric',
-      'font-weight',
-      'line-height',
-    ],
-  ],
-  ['gap', ['column-gap', 'row-gap']],
-  ['inset', ['bottom', 'left', 'right', 'top']],
-  ['margin', ['margin-bottom', 'margin-left', 'margin-right', 'margin-top']],
-  ['overflow', ['overflow-x', 'overflow-y']],
-  ['padding', ['padding-bottom', 'padding-inline', 'padding-left', 'padding-right', 'padding-top']],
-  [
-    'text-decoration',
-    ['text-decoration-color', 'text-decoration-line', 'text-decoration-thickness'],
-  ],
-  ['transition', ['transition-delay']],
-]);
 
 export function customPropertyOrderProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (sortCustomProperties(text) === text) {
@@ -88,23 +48,6 @@ function declarationName(declaration: string): string {
   }
   const [, name = ''] = PROPERTY_NAME_PATTERN.exec(declaration) ?? [];
   return name;
-}
-
-function expandedLonghands(name: string): ReadonlySet<string> {
-  const found = new Set<string>();
-  const pending = [...(shorthandLonghands.get(name) ?? [])];
-  for (let next = pending.pop(); next != null; next = pending.pop()) {
-    if (found.has(next)) {
-      continue;
-    }
-    found.add(next);
-    pending.push(...(shorthandLonghands.get(next) ?? []));
-  }
-  return found;
-}
-
-function propertiesConflict(one: string, other: string): boolean {
-  return one === other || expandedLonghands(one).has(other) || expandedLonghands(other).has(one);
 }
 
 function conflictFreeSegments(

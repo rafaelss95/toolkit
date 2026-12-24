@@ -3,10 +3,14 @@ import { parse } from 'postcss';
 import { sortStyleOrder } from '#source/checks/css-order-rules';
 import { naturalOrder } from '#source/checks/natural-order';
 
+const FIXED_ORDER_PATTERN = /\/\*|@layer\b/u;
 const SPACE_PATTERN = /\s+/gu;
 const conditionalAtRules = new Set<string>(['container', 'media', 'supports']);
 
 export function sortedStyle(text: string): string {
+  if (FIXED_ORDER_PATTERN.test(text)) {
+    return text;
+  }
   const root = parse(text);
   endDeclarations(root);
   sortBlocks(root);
@@ -45,9 +49,6 @@ function sortBlocks(container: Container): void {
   const nodes = container.nodes ?? [];
   for (const block of nodes.filter((node) => hasSortedBlocks(node))) {
     sortBlocks(block);
-  }
-  if (nodes.some(({ type }) => type === 'comment')) {
-    return;
   }
   const blocks = nodes.filter((node) => isBlock(node));
   const spaces = blocks.map(({ raws }) => raws.before);
