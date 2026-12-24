@@ -74,8 +74,9 @@ test('an address opens only the most exact page that fits it', () => {
   const [problem, ...others] = problemsOf({
     'src/pages/[...path].astro': PAGE,
     'src/pages/labels/[slug].astro': PAGE,
+    'src/pages/labels/[slug]s.astro': PAGE,
     'src/pages/labels/kit-[size].astro': PAGE,
-    'toolkit.config.json': settingsOf(['/labels/basic', '/labels/kit-small']),
+    'toolkit.config.json': settingsOf(['/labels/basic', '/labels/kit-small', '/labels/stickers']),
   });
   expect(problem).toContain('src/pages/[...path].astro is a page that no check opens');
   expect(others).toEqual([]);
