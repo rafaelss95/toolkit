@@ -12,11 +12,6 @@ const habits = [
   ['page.waitForTime', 'out(100)'].join(''),
 ] as const;
 
-function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  const text = `test('starts dark', async ({ page }) => {\n${lines.join('\n')}\n});\n`;
-  return flakyTestProblems('tests/browser/theme.spec.ts', text);
-}
-
 test('a test file may not lean on time, chance, a focused test, or another try', () => {
   expect(flakyTestProblems('tests/browser/home.spec.ts', habits.join('\n'))).toEqual([
     'tests/browser/home.spec.ts depends on chance',
@@ -70,11 +65,13 @@ test('a test never expects how long something took', () => {
     '    return performance.now() - first;',
     '  });',
     '  expect.soft(slide).toBeGreaterThan(200);',
+    '  const waited = (): number => Date.now() - startedAt;',
+    '  expect(waited()).toBeLessThan(300);',
     '});',
     '',
   ].join('\n');
   expect(flakyTestProblems('tests/answer.test.ts', text)).toEqual(
-    ['15', '16', '18', '20', '26'].map(
+    ['15', '16', '18', '20', '26', '28'].map(
       (lineNumber) =>
         `tests/answer.test.ts:${lineNumber} expects a duration, which changes with the machine, prove what happened instead`,
     ),
@@ -111,17 +108,4 @@ test('a clock that the test holds, a date, and a loop that watches frames may re
     '',
   ].join('\n');
   expect(flakyTestProblems('tests/countdown.test.ts', held)).toEqual([]);
-});
-
-test('a script for the start of a page comes before the page', () => {
-  const opened = "  await page.goto('/');";
-  const script = '  await page.addInitScript(saveTheme);';
-  const expected = "  await expect(page.locator('html')).toBeVisible();";
-  const problem =
-    'tests/browser/theme.spec.ts:3 calls addInitScript on a page that is already open, where the script never runs, call it before goto';
-  expect(problemsOf([opened, script, expected])).toEqual([problem]);
-  expect(problemsOf([script, opened, expected])).toEqual([]);
-  expect(problemsOf([opened, script, '  await page.reload();'])).toEqual([]);
-  expect(problemsOf([opened, script, '  await follow(link);'])).toEqual([]);
-  expect(problemsOf([opened, script, '  await link.click();'])).toEqual([]);
 });

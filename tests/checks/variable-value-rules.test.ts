@@ -32,7 +32,7 @@ function problemsOf(declaration: string): ReadonlyArray<string> {
 }
 
 function sumProblem(operand: string, property: string): string {
-  return `card.css:2 adds or compares ${operand} in ${property} with a value that has a unit, which the browser drops, write its 0 with a unit, as in 0rem`;
+  return `card.css:2 adds or compares ${operand} in ${property} with a value that has a unit, which the browser drops, give its number a unit, as in 0rem`;
 }
 
 function varProblem(name: string, property: string): string {

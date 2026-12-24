@@ -125,6 +125,9 @@ function isDurationDeclaration(
     return returnsDuration(declaration, visited);
   }
   const { initializer, name, parent } = declaration;
+  if (initializer != null && typescript.isArrowFunction(initializer)) {
+    return returnsDuration(initializer, visited);
+  }
   const pushName = `${name.getText()}.push`;
   const pushed = descendants(parent.parent.parent).flatMap((node) =>
     typescript.isCallExpression(node) && node.expression.getText() === pushName

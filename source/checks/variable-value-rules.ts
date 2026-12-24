@@ -41,7 +41,7 @@ export function variableValueProblems(
     }
     for (const operand of numbersBesideMeasures(value, variables)) {
       problems.push(
-        `${place} adds or compares ${operand} in ${prop} with a value that has a unit, which the browser drops, write its 0 with a unit, as in 0rem`,
+        `${place} adds or compares ${operand} in ${prop} with a value that has a unit, which the browser drops, give its number a unit, as in 0rem`,
       );
     }
   });

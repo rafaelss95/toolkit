@@ -49,7 +49,13 @@ test('an address opens a page with any value in its brackets', () => {
       'src/pages/[...path].astro': PAGE,
       'src/pages/labels/[slug].astro': PAGE,
       'src/pages/privacy.astro': PAGE,
-      'toolkit.config.json': settingsOf(['/', '/labels/basic-kit?size=2#prices', '/privacy/']),
+      'src/pages/promoção.astro': PAGE,
+      'toolkit.config.json': settingsOf([
+        '/',
+        '/labels/basic-kit?size=2#prices',
+        '/privacy/',
+        '/promoção',
+      ]),
     }),
   ).toEqual([]);
 });

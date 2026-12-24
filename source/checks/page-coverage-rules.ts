@@ -108,7 +108,8 @@ function pageRoutes(
 }
 
 function plainAddress(path: string): string {
-  return new URL(path, 'http://localhost').pathname.replace(TRAILING_SLASH_PATTERN, '');
+  const { pathname } = new URL(path, 'http://localhost');
+  return decodeURI(pathname).replace(TRAILING_SLASH_PATTERN, '');
 }
 
 function routePattern(route: string): RegExp {

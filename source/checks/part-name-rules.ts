@@ -10,6 +10,7 @@ import {
   isTestFile,
   isUnitTestFile,
 } from '#source/checks/file-kinds';
+import { ATTRIBUTE_VALUE_PATTERN, markupTags } from '#source/checks/markup-tags';
 import { descendants, parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 
 const comparisonKinds = new Set<typescript.SyntaxKind>([
@@ -17,15 +18,20 @@ const comparisonKinds = new Set<typescript.SyntaxKind>([
   typescript.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 const GAP_PATTERN = /[^a-z\d]+/gu;
-const LETTER_PATTERN = /[a-z]/iu;
+const HTML_NAME_PATTERN = /^[a-z]/u;
+const NAME_PART_PATTERN = /^[\w-]*$/u;
+const OTHER_ATTRIBUTE_PATTERN = new RegExp(
+  `(?<![\\w-])(?!data-part=)[\\w:-]+=(?:${ATTRIBUTE_VALUE_PATTERN.source})`,
+  'gu',
+);
 const PART_SELECTOR_PATTERN = /\[data-part=(?<quote>["']?)(?<name>[\w-]+)\k<quote>\]/gu;
 const PART_SELECTOR_START_PATTERN = /\[data-part=["']$/u;
 const QUOTED_NAME_PATTERN = /(?<!\[data-part=|\bclass=)["'`](?<name>[\w-]+)["'`]/gu;
-const SELECTOR_MARK_PATTERN = /[$()*+.?[\\\]^{|}]/gu;
 const STYLE_BLOCK_PATTERN = /<style\b[^>]*>[\s\S]*?<\/style>/giu;
 const SUBSTITUTION_PATTERN = /\$\{[^}]*\}/gu;
-const TEMPLATE_PATTERN = /`(?<name>[^`]*\$\{[^`]*)`/gu;
-const WRITTEN_PART_PATTERN = /(?<!\[)data-part=["'](?<name>[\w-]+)/gu;
+const TEMPLATE_PATTERN = /part=\{[^`}]*`(?<name>[^`]*)`/giu;
+const WORD_EDGE_PATTERN = /[a-z]-|-[a-z]/iu;
+const WRITTEN_PART_PATTERN = /(?<![@[])data-part=["'](?<name>(?:[\w-]|\$\{[^}]*\})+)/gu;
 
 export function partNameProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
   const scripts = sourceTexts.flatMap((file) => parsedScripts(file));
@@ -145,6 +151,19 @@ function partHelpers(scripts: ReadonlyArray<ParsedScript>): PartHelpers {
   return helpers;
 }
 
+function partMarkup(markup: string): string {
+  const texts: string[] = [];
+  let index = 0;
+  for (const { end, name, start, text } of markupTags(markup)) {
+    texts.push(
+      markup.slice(index, start),
+      HTML_NAME_PATTERN.test(name) ? text.replaceAll(OTHER_ATTRIBUTE_PATTERN, '') : text,
+    );
+    index = end;
+  }
+  return [texts, [markup.slice(index)]].flat().join('');
+}
+
 function plainName(text: string): string {
   return text.normalize('NFD').toLowerCase().replaceAll(GAP_PATTERN, '');
 }
@@ -190,13 +209,11 @@ function styleLookups({ filePath, text }: SourceText): ReadonlyArray<PartLookup>
 
 function templatePattern(text: string): RegExp | null {
   const fixedParts = text.split(SUBSTITUTION_PATTERN);
-  if (fixedParts.length === 1 || !fixedParts.some((part) => LETTER_PATTERN.test(part))) {
-    return null;
-  }
-  const source = fixedParts
-    .map((part) => part.replaceAll(SELECTOR_MARK_PATTERN, String.raw`\$&`))
-    .join('.+');
-  return new RegExp(`^${source}$`, 'u');
+  const isName =
+    fixedParts.length > 1 &&
+    fixedParts.every((part) => NAME_PART_PATTERN.test(part)) &&
+    fixedParts.some((part) => WORD_EDGE_PATTERN.test(part));
+  return isName ? new RegExp(`^${fixedParts.join('.+')}$`, 'u') : null;
 }
 
 function writtenInFile({ filePath, text }: SourceText): ReadonlyArray<string> {
@@ -209,7 +226,7 @@ function writtenInFile({ filePath, text }: SourceText): ReadonlyArray<string> {
   if (!isMarkupFile(filePath)) {
     return [];
   }
-  const markup = withoutEmbeddedBlocks(templateText(text) ?? '');
+  const markup = partMarkup(withoutEmbeddedBlocks(templateText(text) ?? ''));
   return [matchedNames(markup, QUOTED_NAME_PATTERN), matchedNames(markup, TEMPLATE_PATTERN)].flat();
 }
 

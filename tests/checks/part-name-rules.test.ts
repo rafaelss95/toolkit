@@ -51,12 +51,23 @@ test('a script, a style, and a browser test look for a part under the name the m
 });
 
 test('a part gets its name from a prop, a script, a drawing, a template, or the data', () => {
-  const lookups = ['card-row', 'fast-seal', 'girls-luxury-kit', 'leaf', 'price-card', 'size-2'];
+  const lookups = [
+    'card-row',
+    'fast-seal',
+    'girls-luxury-kit',
+    'leaf',
+    'page-2',
+    'price-card',
+    'size-2',
+    'step-2',
+    'wide-row',
+  ];
   expect(
     problemsOf({
       'data/products.sql': "INSERT INTO products (id) VALUES ('girlsLuxuryKit');\n",
       'public/tree.svg': '<svg><g data-part="leaf"></g></svg>\n',
-      'src/components/Offer.astro': `---\n---\n<Card part="price-card" /><Size part={\`size-\${number}\`} /><Row part={isRow ? 'card-row' : null} />\n`,
+      'source/worker.ts': `const page = \`<p data-part="page-\${number}"></p>\`;\n`,
+      'src/components/Offer.astro': `---\nconst name = \`step-\${number}\`;\n---\n<Card part="price-card" /><p {...(isWide ? { 'data-part': 'wide-row' } : {})} /><Size part={\`size-\${number}\`} /><Row part={isRow ? 'card-row' : null} />\n`,
       'src/scripts/seal.ts': "seal.dataset.part = 'fast-seal';\n",
       'tests/browser/offer.spec.ts': lookups
         .map((name) => `page.locator('[data-part="${name}"]');\n`)
@@ -65,18 +76,31 @@ test('a part gets its name from a prop, a script, a drawing, a template, or the 
   ).toEqual([]);
 });
 
-test('a name that is only compared, looked up, or a class is not written', () => {
+test('a name that is only compared, looked up, or in another attribute is not written', () => {
   expect(
     problemsOf({
-      'src/components/Menu.astro': '---\n---\n<nav class="menu"></nav>\n',
+      'source/clock.ts': `export const clock = \`\${hour}h\${minute}\`;\n`,
+      'src/components/Menu.astro': [
+        '---',
+        '---',
+        '<button aria-controls="menu">{label}</button>',
+        '<nav class:list={[\'menu\', size]} id="menu"></nav>',
+        `<Choice class="menu" name={\`choice-\${kind}\`} part="choice" />`,
+        '',
+      ].join('\n'),
       'src/scripts/menu.ts': [
         "if (link.dataset.part === 'menu') {",
         "  closestPart(link, 'menu');",
+        "  closestPart(link, 'choice-size');",
         '}',
         '',
       ].join('\n'),
+      'tests/browser/menu.spec.ts': 'page.locator(\'xpath=preceding::*[@data-part="menu"][1]\');\n',
     }),
-  ).toEqual([problemText('src/scripts/menu.ts:2', 'menu')]);
+  ).toEqual([
+    problemText('src/scripts/menu.ts:2', 'menu'),
+    problemText('src/scripts/menu.ts:3', 'choice-size'),
+  ]);
 });
 
 test('a test that builds its own page writes the parts of it', () => {

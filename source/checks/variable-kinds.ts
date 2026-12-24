@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { styleSections } from '#source/checks/astro-sections';
-import { blankedStrings, splitTopLevel, withoutComments } from '#source/checks/css-text';
+import {
+  blankedStrings,
+  splitOutsideGroups,
+  splitTopLevel,
+  withoutComments,
+} from '#source/checks/css-text';
 import { isAstroFile, isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
@@ -130,23 +135,6 @@ function multipliedKinds(kinds: ReadonlyArray<ReadonlySet<ValueKind>>): Readonly
   return measureCount > 1 || kinds.some((kind) => kind.size === 0)
     ? new Set()
     : combinedKinds(kinds);
-}
-
-function splitOutsideGroups(text: string, pattern: RegExp): ReadonlyArray<string> {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (const { 0: mark, index } of text.matchAll(pattern)) {
-    if (mark === '(') {
-      depth += 1;
-    } else if (mark === ')') {
-      depth -= 1;
-    } else if (depth === 0) {
-      parts.push(text.slice(start, index));
-      start = index + mark.length;
-    }
-  }
-  return [parts, [text.slice(start)]].flat();
 }
 
 function valueKinds(
