@@ -11,6 +11,7 @@ import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
+import { falseControlProblems } from '#source/pages/false-controls';
 import { focusRingProblems } from '#source/pages/focus-ring';
 import { footerLinkProblems } from '#source/pages/footer-links';
 import { hoverStillnessProblems } from '#source/pages/hover-stillness';
@@ -54,6 +55,7 @@ const pageChecks = [
   { check: disabledControlProblems, options: {} },
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
   { check: earlyVideoProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
+  { check: falseControlProblems, options: { hasReducedMotion: false } },
   { check: focusRingProblems, options: {} },
   { check: focusRingProblems, options: { theme: PageTheme.DARK } },
   { check: footerLinkProblems, options: {} },
