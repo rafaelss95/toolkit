@@ -97,7 +97,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit deliver`, in CI, sends the files of `delivery` that the run made to a private repository
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and `--check` only reports
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order. `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
 - `toolkit install-packages`, in CI, installs the browsers and system packages of a job, or puts back the files of an earlier install
@@ -127,6 +127,8 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 ## Page checks
 
 `toolkit pages` runs after the build of an Astro or a Vite project, on every page listed under `pages` in `toolkit.config.json`. The project installs `@playwright/test` and its browsers, with `playwright install chromium webkit`. It takes about two and a half minutes for each page.
+
+To repeat one part after a fix, name the pages and the checks, as in `toolkit pages home focus-ring`. An unknown name fails and lists the ones that exist, and the run without names covers everything.
 
 The first run of a page without a budget prints the requests and the kilobytes of its first load, ready to copy into the configuration. [docs/testing.md](docs/testing.md#page-checks) says what each check looks for.
 

@@ -64,6 +64,12 @@ export function withoutEmbeddedBlocks(text: string): string {
   return text.replaceAll(SCRIPT_PATTERN, '').replaceAll(STYLE_PATTERN, '');
 }
 
+export function withStyles(text: string, change: (style: string) => string): string {
+  return text.replaceAll(STYLE_PATTERN, (whole: string, body: string) =>
+    whole.replace(body, () => change(body)),
+  );
+}
+
 export type ScriptSection = {
   end: number;
   kind: typescript.ScriptKind;
