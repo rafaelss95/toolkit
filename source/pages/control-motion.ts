@@ -170,7 +170,7 @@ function markControls(attributeName: string): ReadonlyArray<string> {
   return [...looks];
 }
 
-function reachablePoint(control: Element): ControlPoint | null {
+export function reachablePoint(control: Element): ControlPoint | null {
   const { height, left, top, width } = control.getBoundingClientRect();
   const sideCount = 2;
   const leftInPixels = left + width / sideCount;

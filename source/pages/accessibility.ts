@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { AxeResults, NodeResult, Result, RunOptions } from 'axe-core';
 import axe from 'axe-core';
 import { contrastProblem } from '#source/pages/contrast';
-import { visitEveryScreen } from '#source/pages/page-scroll';
+import { visitEveryScreen, visitEveryScreenOfDialog } from '#source/pages/page-scroll';
 
 const CONTRAST_RULE = 'color-contrast';
 const accessibilityTags = ['wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2a', 'wcag2aa'] as const;
@@ -12,12 +12,26 @@ const coveredTextReasons = new Set<string>([
   'outsideViewport',
 ]);
 
-export async function accessibilityProblems(page: Page): Promise<ReadonlyArray<string>> {
+export function accessibilityProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, null);
+}
+
+export function dialogAccessibilityProblems(
+  page: Page,
+  dialog: string,
+): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+async function problemsInside(page: Page, dialog: string | null): Promise<ReadonlyArray<string>> {
   await page.evaluate(axe.source);
+  if (dialog != null) {
+    await page.evaluate(openBoxesAround, dialog);
+  }
   const problems = new Set<string>();
   const unreadSelectors = new Set<string>();
-  await visitEveryScreen(page, async () => {
-    const { incomplete, violations } = await runAxe(page, {
+  const measureContrast = async (): Promise<void> => {
+    const { incomplete, violations } = await runAxe(page, dialog, {
       runOnly: { type: 'rule', values: [CONTRAST_RULE] },
     });
     for (const problem of violationTexts(violations)) {
@@ -29,8 +43,11 @@ export async function accessibilityProblems(page: Page): Promise<ReadonlyArray<s
         unreadSelectors.add(selector);
       }
     }
-  });
-  const { violations } = await runAxe(page, {
+  };
+  await (dialog == null
+    ? visitEveryScreen(page, measureContrast)
+    : visitEveryScreenOfDialog(page, dialog, measureContrast));
+  const { violations } = await runAxe(page, dialog, {
     rules: { [CONTRAST_RULE]: { enabled: false } },
     runOnly: { type: 'tag', values: [...accessibilityTags] },
   });
@@ -46,8 +63,27 @@ export async function accessibilityProblems(page: Page): Promise<ReadonlyArray<s
   return [...problems];
 }
 
-function runAxe(page: Page, options: RunOptions): Promise<AxeResults> {
-  return page.evaluate<AxeResults>(`axe.run(document, ${JSON.stringify(options)})`);
+function openBoxesAround(dialog: string): void {
+  let layer = document.querySelector<HTMLElement>(dialog);
+  while (
+    layer != null &&
+    !layer.matches(':modal') &&
+    getComputedStyle(layer).position !== 'fixed'
+  ) {
+    layer = layer.parentElement;
+  }
+  let box = layer?.parentElement;
+  while (box != null) {
+    if (getComputedStyle(box).overflow === 'hidden') {
+      box.style.setProperty('overflow', 'visible', 'important');
+    }
+    box = box.parentElement;
+  }
+}
+
+function runAxe(page: Page, dialog: string | null, options: RunOptions): Promise<AxeResults> {
+  const context = dialog == null ? 'document' : JSON.stringify(dialog);
+  return page.evaluate<AxeResults>(`axe.run(${context}, ${JSON.stringify(options)})`);
 }
 
 function unreadSelector({ any, target }: NodeResult): string | null {

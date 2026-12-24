@@ -1,17 +1,28 @@
 import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
-const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
+export const CONTROL_SELECTOR = 'a[href], button, summary, [role="button"], [role="tab"]';
 const minimumArea = { heightInPixels: 44, widthInPixels: 24 } as const;
 const shares = [{ share: 0.5 }, { share: 0.25 }, { share: 0.75 }] as const;
 const startShares = shares.flatMap(({ share: topShare }) =>
   shares.map(({ share: leftShare }) => ({ leftShare, topShare })),
 );
 
-export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+export function dialogTouchAreaProblems(
+  page: Page,
+  dialog: string,
+): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, dialog);
+}
+
+export function touchAreaProblems(page: Page): Promise<ReadonlyArray<string>> {
+  return problemsInside(page, 'body');
+}
+
+async function problemsInside(page: Page, container: string): Promise<ReadonlyArray<string>> {
   await settle(page);
   const problems: string[] = [];
-  for (const control of await page.locator(CONTROL_SELECTOR).all()) {
+  for (const control of await page.locator(container).locator(CONTROL_SELECTOR).all()) {
     const { areas, name } = await control.evaluate(touchAreas, {
       minimum: minimumArea,
       starts: startShares,

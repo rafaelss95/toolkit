@@ -12,6 +12,7 @@ import { isEngineInstalled } from '#source/installed-browsers';
 import { checkName, pageName, pageSelection } from '#source/page-selection';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
+import { brokenPhraseProblems } from '#source/pages/broken-phrases';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
@@ -21,6 +22,7 @@ import { footerLinkProblems } from '#source/pages/footer-links';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import { largeLettersProblems } from '#source/pages/large-letters';
+import { openDialogProblems } from '#source/pages/open-dialogs';
 import {
   launchBrowser,
   newPage,
@@ -54,6 +56,7 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: brokenLinkProblems, options: {} },
+  { check: brokenPhraseProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false }, shareCount: 8 },
   { check: dialogOpenerProblems, options: {} },
@@ -70,6 +73,9 @@ const pageChecks = [
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
+  { check: openDialogProblems, options: {} },
+  { check: openDialogProblems, options: { theme: PageTheme.DARK } },
+  { check: openDialogProblems, options: { screen: PageScreen.PHONE } },
   { check: pageHeadProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },
