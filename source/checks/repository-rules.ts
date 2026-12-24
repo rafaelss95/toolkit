@@ -1,8 +1,10 @@
 import type { SourceText } from '#source/checks/files';
+import type { JsonRecord } from '#source/json-values';
 import { isCssFile, isMarkdownFile, relativePath } from '#source/checks/file-kinds';
 import { isRecord, jsonRecord } from '#source/json-values';
 
 const dependencyFields = ['dependencies', 'devDependencies'] as const;
+const HOOK_SCRIPT_PATTERN = /\b(?:husky|toolkit hooks)\b/u;
 const lockFileNames = [
   'bun.lock',
   'npm-shrinkwrap.json',
@@ -12,6 +14,7 @@ const lockFileNames = [
 ] as const;
 const MAXIMUM_FILE_LINE_COUNT = 1000;
 const PACKAGE_FILE_NAME = 'package.json';
+const TOOLKIT_NAME = '@rafaelss95/toolkit';
 
 export function repositoryProblems(
   root: string,
@@ -32,22 +35,35 @@ export function repositoryProblems(
       `${filePath} has ${String(lineCount)} lines, split it into files of at most ${String(MAXIMUM_FILE_LINE_COUNT)}`,
     );
   }
-  if (
-    hasDependencies(rootTexts.get(PACKAGE_FILE_NAME)) &&
-    !lockFileNames.some((name) => rootTexts.has(name))
-  ) {
+  return [problems, manifestProblems(root, rootTexts)].flat();
+}
+
+function dependencyNames(manifest: JsonRecord): ReadonlyArray<string> {
+  return dependencyFields.flatMap((field) => {
+    const dependencies = manifest[field];
+    return isRecord(dependencies) ? Object.keys(dependencies) : [];
+  });
+}
+
+function manifestProblems(
+  root: string,
+  rootTexts: ReadonlyMap<string, string>,
+): ReadonlyArray<string> {
+  const problems: string[] = [];
+  const manifest = jsonRecord(rootTexts.get(PACKAGE_FILE_NAME) ?? '{}');
+  const dependencies = manifest == null ? [] : dependencyNames(manifest);
+  if (dependencies.length > 0 && !lockFileNames.some((name) => rootTexts.has(name))) {
     problems.push(`${root}/${PACKAGE_FILE_NAME} has dependencies and no lockfile, commit it`);
+  }
+  if (dependencies.includes(TOOLKIT_NAME) && !HOOK_SCRIPT_PATTERN.test(prepareScript(manifest))) {
+    problems.push(
+      `${root}/${PACKAGE_FILE_NAME} installs no commit hook, so a commit that fails the check reaches CI, add the script "prepare": "toolkit hooks"`,
+    );
   }
   return problems;
 }
 
-function hasDependencies(text: string | undefined): boolean {
-  const manifest = text == null ? null : jsonRecord(text);
-  return (
-    manifest != null &&
-    dependencyFields.some((field) => {
-      const dependencies = manifest[field];
-      return isRecord(dependencies) && Object.keys(dependencies).length > 0;
-    })
-  );
+function prepareScript(manifest: JsonRecord | null): string {
+  const scripts = manifest?.scripts;
+  return isRecord(scripts) && typeof scripts.prepare === 'string' ? scripts.prepare : '';
 }
