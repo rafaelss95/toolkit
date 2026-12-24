@@ -128,6 +128,16 @@ test('a faint text and a button without a name are found in the dialog, also aft
   ]);
 });
 
+test('a dialog written inside a small box that hides what leaves it is read whole', async () => {
+  const page = await dialogPage(
+    '.card { height: 60px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); }',
+    `<div class="card">${dialog('<p class="note">Picked today</p>')}</div>`,
+  );
+  await expect(openDialogProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^p fails color-contrast: .*, in the dialog of "Zoom"$/u),
+  ]);
+});
+
 test('a short control and a text that leaves its box are found on the phone', async () => {
   const body = [
     '<button class="short" type="button">Outside</button>',

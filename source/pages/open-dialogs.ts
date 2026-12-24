@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Box } from '#source/pages/dialog-pictures';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenPhraseProblems } from '#source/pages/broken-phrases';
@@ -46,13 +46,16 @@ export async function openDialogProblems(page: Page): Promise<ReadonlyArray<stri
 
 async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<string>> {
   const { isDark, isPhone } = await page.evaluate(readDevice);
-  const [openerBox] = await page.locator('[data-toolkit-target]').evaluateAll(readParts);
+  const target = page.locator('[data-toolkit-target]');
+  const [openerBox] = await target.evaluateAll(readParts);
   if (openerBox == null) {
     return [];
   }
   const pagePictures = await pictureLooks(page, 'body');
+  await target.evaluate(centerWithoutFocus);
+  await settle(page);
   const showPictures = await holdPictures(page);
-  await pressWithMouse(page);
+  await pressWithMouse(page, target);
   const isOpen = await page.evaluate(leaveOutHiddenDialogs, selectors.opened);
   if (!isOpen) {
     await showPictures();
@@ -162,10 +165,7 @@ function openersOfEachLook(openers: ReadonlyArray<Opener>): ReadonlyArray<number
   return Array.from(longest.values(), ({ index }) => index);
 }
 
-async function pressWithMouse(page: Page): Promise<void> {
-  const target = page.locator('[data-toolkit-target]');
-  await target.evaluate(centerWithoutFocus);
-  await settle(page);
+async function pressWithMouse(page: Page, target: Locator): Promise<void> {
   const point = await target.evaluate(reachablePoint);
   if (point == null) {
     await page.evaluate(pressTarget);

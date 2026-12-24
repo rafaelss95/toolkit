@@ -17,6 +17,9 @@ export async function accessibilityProblems(
   dialog: string | null = null,
 ): Promise<ReadonlyArray<string>> {
   await page.evaluate(axe.source);
+  if (dialog != null) {
+    await page.evaluate(openBoxesAround, dialog);
+  }
   const problems = new Set<string>();
   const unreadSelectors = new Set<string>();
   const measureContrast = async (): Promise<void> => {
@@ -50,6 +53,16 @@ export async function accessibilityProblems(
     }
   }
   return [...problems];
+}
+
+function openBoxesAround(dialog: string): void {
+  let box = document.querySelector(`${dialog}:modal`)?.parentElement;
+  while (box != null) {
+    if (getComputedStyle(box).overflow === 'hidden') {
+      box.style.setProperty('overflow', 'visible', 'important');
+    }
+    box = box.parentElement;
+  }
 }
 
 function runAxe(page: Page, dialog: string | null, options: RunOptions): Promise<AxeResults> {
