@@ -51,12 +51,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          cache: pnpm
           node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
       - run: node bin/toolkit.js commit-title
         env:
           COMMIT_TITLE: ${{ github.event.pull_request.title }}

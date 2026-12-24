@@ -7,6 +7,7 @@
 <!-- sorted -->
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
+- `toolkit browser-tests` builds the site and runs the browser tests of the project, all of them or only the files named
 - `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
@@ -56,6 +57,18 @@ Oxfmt formats scripts and ignores `*.css` and `*.astro`. Prettier formats Astro 
 Stylelint checks every style sheet and every `<style>` block. `.stylelintrc.json` extends `stylelint-config-standard` and adds stricter rules, such as an allowed list of units. The project rules run inside Stylelint as plugins in `source/stylelint/plugins.ts`, so `toolkit styles` reports them with the file and line. Rules that need every file at once stay in `toolkit source`.
 
 The project checks read TypeScript with `createSourceFile` from the TypeScript 5.9 compiler.
+
+## Browser tests
+
+`toolkit browser-tests` is for a run outside CI. It builds first, so a test never reads an old build. The names come first, and everything from the first option on goes to Playwright, as in `toolkit browser-tests faq header --repeat-each=5`.
+
+A name picks the file with that name and nothing else. Playwright alone reads a name as a pattern over the whole path, so `home` picks every test of a project that sits under `/home`.
+
+A file that passed is not run again while no file of the project changes. `node_modules/.cache/toolkit/passed-tests.json` keeps the list, `--again` runs every file, and a run with an option for Playwright neither reads nor writes it. After the tests of the changed parts pass, the run without names covers only the rest.
+
+A machine can come with browsers of another version than the one the project pins, in the folder that `PLAYWRIGHT_BROWSERS_PATH` names. The commands that open a browser then use the newest one there and say so. When an engine is missing outside CI, `toolkit browser-tests` leaves out its Playwright projects and says which ones.
+
+The run stops after a few failures and prints a dot for each test. `--max-failures` and `--reporter` change that.
 
 ## Page checks
 
@@ -121,6 +134,8 @@ The CI of every project has a time limit, set in `source/time-limit.ts`. A step 
 GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine. It also leaves out the install of browsers and system packages, since a slow package mirror is not the fault of the project. After a fix, run every job again, since a job that does not run again keeps its time.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
+
+A small job, such as the one that checks the title, only needs Node. `bin/loader.js` reads the TypeScript files with what Node brings, so these jobs run the command without the install of the packages.
 
 `.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the workflows below. The repetition of the new tests and the page checks have jobs of their own, so they run beside the full tests. `templates/ci.yml` calls it.
 
