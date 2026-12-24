@@ -3,6 +3,7 @@ import { mergeMessage } from '#source/merge-message';
 
 test('the commit keeps what the author wrote and drops what the tools added', () => {
   const body = [
+    '<!-- claude-projects-attribution: {"github_login":"someone"} -->',
     '<!-- CURSOR_AGENT_PR_BODY_BEGIN -->',
     '## What changed',
     '',
