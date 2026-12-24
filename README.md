@@ -95,7 +95,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit deliver`, in CI, sends the files of `delivery` that the run made to a private repository
 - `toolkit duplicates` runs jscpd, which finds duplicated code, with the project `.jscpd.json` when there is one
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format` puts the rules and properties of each style in order, then formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration. `--check` only reports
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order. `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
 - `toolkit lighthouse` runs Lighthouse on the built site

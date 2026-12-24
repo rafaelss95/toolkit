@@ -8,6 +8,7 @@ const conditionalAtRules = new Set<string>(['container', 'media', 'supports']);
 
 export function sortedStyle(text: string): string {
   const root = parse(text);
+  endDeclarations(root);
   sortBlocks(root);
   return sortStyleOrder(root.toString());
 }
@@ -22,6 +23,14 @@ function blockOrder(one: Block, other: Block): number {
     return one.type === 'rule' ? -1 : 1;
   }
   return naturalOrder(blockHeader(one), blockHeader(other));
+}
+
+function endDeclarations(container: Container): void {
+  const blocks = (container.nodes ?? []).filter((node) => isBlock(node));
+  for (const block of blocks) {
+    block.raws.semicolon = true;
+    endDeclarations(block);
+  }
 }
 
 function hasSortedBlocks(node: ChildNode): node is Block {

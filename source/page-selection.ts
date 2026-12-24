@@ -19,12 +19,15 @@ export function pageSelection<T extends NamedPage>(
   const otherNames = names.filter((name) => !checkNames.includes(name));
   const chosenPages = pages.filter((page) => otherNames.some((name) => isNameOf(page, name)));
   const unknownNames = otherNames.filter((name) => !pages.some((page) => isNameOf(page, name)));
-  const knownNames = [pages.map((page) => pageName(page)), checkNames].flat();
+  const pageNames = pages.map((page) =>
+    checkNames.includes(pageName(page)) ? page.path : pageName(page),
+  );
   return {
     checkNames: new Set(chosenChecks.length === 0 ? checkNames : chosenChecks),
     pages: chosenPages.length === 0 ? pages : chosenPages,
     problems: unknownNames.map(
-      (name) => `${name} is not a page or a check, choose from ${knownNames.join(', ')}`,
+      (name) =>
+        `${name} is not a page or a check, choose from ${[pageNames, checkNames].flat().join(', ')}`,
     ),
   };
 }

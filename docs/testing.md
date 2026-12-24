@@ -15,7 +15,7 @@
 - `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
 - `toolkit duplicates` runs jscpd on the scripts and style sheets and fails on any block of at least 5 lines and 50 tokens that appears twice
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies and `const` declarations. Without `--check` it writes the format, and first puts the rules and properties of each style in the order that `toolkit styles` asks for
+- `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies and `const` declarations. Without `--check` it writes the format, and also puts the rules and properties of each style in the order that `toolkit styles` asks for
 - `toolkit hooks` writes the `commit-msg` and `pre-commit` hooks of Git
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit line-endings` checks that tracked text files use LF and end with a newline

@@ -57,6 +57,9 @@ test('a name of a page and of a check picks the check, and the path picks the pa
     ['focus-ring', 'theme'],
     ['theme'],
   ]);
+  expect(pageSelection(['vine'], { checkNames, pages }).problems).toEqual([
+    'vine is not a page or a check, choose from /, /theme, focus-ring, theme',
+  ]);
 });
 
 test('an unknown name is a problem that lists the ones that exist', () => {
