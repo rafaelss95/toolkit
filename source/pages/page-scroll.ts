@@ -62,12 +62,23 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
 
 function scrollDialog({ dialog, stepRatio }: DialogStep): boolean {
   const box = document.querySelector(dialog);
-  const target = [box, ...(box?.querySelectorAll('*') ?? [])].find(
-    (element) =>
-      element != null &&
-      element.scrollHeight > element.clientHeight &&
-      /auto|scroll/u.test(getComputedStyle(element).overflowY),
-  );
+  const layers = [[...document.querySelectorAll(`${dialog}, ${dialog} *`)]];
+  let layer = box;
+  while (
+    layer != null &&
+    !layer.matches(':modal') &&
+    getComputedStyle(layer).position !== 'fixed'
+  ) {
+    layer = layer.parentElement;
+    layers.push(layer == null ? [] : [layer]);
+  }
+  const target = layers
+    .flat()
+    .find(
+      (element) =>
+        element.scrollHeight > element.clientHeight &&
+        /auto|scroll/u.test(getComputedStyle(element).overflowY),
+    );
   if (target == null) {
     return false;
   }

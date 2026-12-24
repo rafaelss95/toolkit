@@ -129,6 +129,22 @@ test('a page that leaves some pictures bright only answers for the one under the
   ]);
 });
 
+test('a page picture that only loads near the opener is compared too', async () => {
+  const page = await dialogPage(
+    `${DIM_STYLE} .space { height: 6000px; }`,
+    [
+      '<div class="space"></div>',
+      '<img alt="Pears" class="dim" loading="lazy" src="/late.png">',
+      dialog(`<img alt="Pears" src="${PICTURE_ADDRESS}">`),
+      '<div class="space"></div>',
+    ].join(''),
+    { theme: PageTheme.DARK },
+  );
+  await expect(openDialogProblems(page)).resolves.toEqual([
+    'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
+  ]);
+});
+
 test('a drawing and a small picture are left out of the dark theme', async () => {
   const drawing =
     'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"/%3E';
@@ -167,6 +183,34 @@ test('a dialog written inside a small box that hides what leaves it is read whol
   ]);
 });
 
+test('a tall dialog is read to its end when the layer around it scrolls', async () => {
+  const page = await dialogPage(
+    '.layer { inset: 0; overflow: auto; position: fixed; } [role="dialog"] { background: white; } .space { height: 2000px; } .note { color: rgb(200 200 200); }',
+    [
+      '<button aria-haspopup="dialog" data-opens="sheet" type="button">Sort</button>',
+      '<div class="layer"><div aria-label="Sort" hidden id="sheet" role="dialog" tabindex="-1">',
+      '<div class="space"></div><p class="note">By name</p></div></div>',
+    ].join(''),
+  );
+  await expect(openDialogProblems(page)).resolves.toEqual([
+    expect.stringMatching(/fails color-contrast: .*, in the dialog of "Sort"$/u),
+  ]);
+});
+
+test('a sheet fixed to the screen is read whole though a small box holds it', async () => {
+  const page = await dialogPage(
+    '.card { height: 60px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); } [role="dialog"] { background: white; inset: 300px 0 0; position: fixed; }',
+    [
+      '<button aria-haspopup="dialog" data-opens="sheet" type="button">Sort</button>',
+      '<div class="card"><div aria-label="Sort" hidden id="sheet" role="dialog" tabindex="-1">',
+      '<p class="note">By name</p></div></div>',
+    ].join(''),
+  );
+  await expect(openDialogProblems(page)).resolves.toEqual([
+    expect.stringMatching(/fails color-contrast: .*, in the dialog of "Sort"$/u),
+  ]);
+});
+
 test('a short control and a text that leaves its box are found on the phone', async () => {
   const body = [
     '<button class="short" type="button">Outside</button>',
@@ -202,6 +246,7 @@ test('one opener of each look is pressed, the one with the longest text', async 
       controlledDialog('figs', 'Figs'),
       controlledDialog('grapes', 'Grapes of the valley'),
       controlledDialog('pears', 'Pears'),
+      controlledDialog('plums', 'Plums of the other valley').replace('<button', '<button disabled'),
       '<button aria-controls="answer" data-opens="answer" type="button">Why?</button>',
       '<p hidden id="answer">Because</p>',
       '<button aria-haspopup="dialog" type="button">Broken</button>',

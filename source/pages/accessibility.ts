@@ -64,7 +64,15 @@ async function problemsInside(page: Page, dialog: string | null): Promise<Readon
 }
 
 function openBoxesAround(dialog: string): void {
-  let box = document.querySelector(`${dialog}:modal`)?.parentElement;
+  let layer = document.querySelector<HTMLElement>(dialog);
+  while (
+    layer != null &&
+    !layer.matches(':modal') &&
+    getComputedStyle(layer).position !== 'fixed'
+  ) {
+    layer = layer.parentElement;
+  }
+  let box = layer?.parentElement;
   while (box != null) {
     if (getComputedStyle(box).overflow === 'hidden') {
       box.style.setProperty('overflow', 'visible', 'important');
