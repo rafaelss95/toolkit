@@ -156,10 +156,21 @@ function returnsDuration(node: typescript.Node, visited: Set<typescript.Node>): 
   if (!typescript.isBlock(node.body)) {
     return isDuration(node.body, visited);
   }
-  const returned = descendants(node.body).flatMap((child) =>
-    typescript.isReturnStatement(child) ? (child.expression ?? []) : [],
-  );
-  return hasDuration(returned, visited);
+  return hasDuration(returnedValues(node.body), visited);
+}
+
+function returnedValues(node: typescript.Node): ReadonlyArray<typescript.Node> {
+  const values: typescript.Node[] = [];
+  typescript.forEachChild(node, (child) => {
+    if (typescript.isFunctionLike(child)) {
+      return;
+    }
+    if (typescript.isReturnStatement(child) && child.expression != null) {
+      values.push(child.expression);
+    }
+    values.push(...returnedValues(child));
+  });
+  return values;
 }
 
 type NamedDeclaration =

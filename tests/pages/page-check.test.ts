@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { newPage } from '#source/pages/page-browser';
-import { problemsOf, problemsOnPage } from '#source/pages/page-check';
+import { loadedPage, problemsOf, problemsOnPage } from '#source/pages/page-check';
 import { fixtureBrowser } from '#tests/pages/fixture-page';
 
 const ADDRESS = 'http://localhost/game/hidden/';
@@ -36,15 +36,22 @@ test('a check that throws becomes a problem with its name and closes its page', 
   expect(pages.map((page) => page.isClosed())).toEqual([true]);
 });
 
-test('a page that does not open becomes a problem that keeps its address out', async () => {
-  const problems = await grapeProblems(async (page) => {
-    await page.goto(ADDRESS);
-    return [];
+test('a page that does not open closes and becomes a problem that keeps its address out', async () => {
+  const pages: Page[] = [];
+  const problems = await problemsOnPage({
+    check: () => Promise.resolve([]),
+    name: 'grapeProblems',
+    open: async () => {
+      const page = await newPage(fixtureBrowser());
+      pages.push(page);
+      return loadedPage(page, ADDRESS);
+    },
   });
   expect(problems).toHaveLength(1);
   expect(problems.join('')).toMatch(
     /^stops the check grapeProblems before its end: page\.goto: net::\w+ at the page$/u,
   );
+  expect(pages.map((page) => page.isClosed())).toEqual([true]);
 });
 
 test('a check without a page keeps the other checks going too', async () => {
