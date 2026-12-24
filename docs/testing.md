@@ -75,6 +75,7 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 - `large-letters.ts` makes every letter twice as large, at 360, 700, and 1440 pixels. No link, button, or field may leave the screen, and what is fixed to the screen has to fit in it. A row that scrolls sideways is left out
 - `page-head.ts` checks the title, the description, the picture of a shared link, the canonical address, and the icon of a page saved on a phone. A page with `noindex` only needs the icon
 - `page-load.ts` fails on an error in the console, on a file from an origin the page does not list, and on a first load over its budget
+- `pointer-cursor.ts` reads the cursor of what the mouse touches at nine points of each link, button, and choice, so a layer without `cursor: pointer` over a card that has it fails. A cursor that says more, such as `grab` or `zoom-in`, passes, and a text field, a disabled control, and the control of the current page are left out
 - `script-order.ts` checks that no script comes before what the first screen shows. A classic script has `defer` or `async`, and a module has `fetchpriority="low"`, which an Astro project adds to the built page with a middleware
 - `search-files.ts` checks that `robots.txt` names a sitemap and that the sitemap lists every page without `noindex`
 - `sideways-scroll.ts` checks, at widths from 320 to 1920 pixels, that the page never scrolls sideways

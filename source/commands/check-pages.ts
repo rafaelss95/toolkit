@@ -26,6 +26,7 @@ import {
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
 import { settle } from '#source/pages/page-scroll';
+import { pointerCursorProblems } from '#source/pages/pointer-cursor';
 import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
@@ -64,6 +65,7 @@ const pageChecks = [
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
   { check: pageHeadProblems, options: {} },
+  { check: pointerCursorProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
   { check: scriptOrderProblems, options: {} },
   { check: sidewaysScrollProblems, options: {} },

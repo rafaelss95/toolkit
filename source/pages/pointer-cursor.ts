@@ -1,0 +1,80 @@
+import type { Page } from '@playwright/test';
+import type { ControlPoint, PagePart } from '#source/pages/control-points';
+import { controlLabel, controlPoints, partLabel } from '#source/pages/control-points';
+import { settle } from '#source/pages/page-scroll';
+
+const CONTROL_SELECTOR =
+  'a[href], button, input[type="button"], input[type="checkbox"], input[type="image"], input[type="radio"], input[type="reset"], input[type="submit"], label, select, summary, [role="button"], [role="checkbox"], [role="menuitem"], [role="radio"], [role="switch"], [role="tab"]';
+const handCursors = new Set<string>(['grab', 'grabbing', 'help', 'pointer', 'zoom-in', 'zoom-out']);
+
+export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<string>> {
+  await settle(page);
+  const looks = new Set<string>();
+  const problems: string[] = [];
+  for (const control of await page.locator(CONTROL_SELECTOR).all()) {
+    const look = await control.evaluate(clickableLook);
+    if (look == null) {
+      continue;
+    }
+    for (const { cursor, ...part } of await control.evaluate(
+      touchedParts,
+      await controlPoints(page, control),
+    )) {
+      const kind = [look, partLabel(part), cursor].join(' ');
+      if (handCursors.has(cursor) || cursor.startsWith('url(') || looks.has(kind)) {
+        continue;
+      }
+      looks.add(kind);
+      problems.push(
+        `${await controlLabel(control)} answers a click and shows cursor: ${cursor} over ${partLabel(part)}, give that part cursor: pointer`,
+      );
+    }
+  }
+  return problems;
+}
+
+function clickableLook(control: HTMLElement): string | null {
+  const choiceSelector = '[type="checkbox"], [type="file"], [type="radio"]';
+  const currentSelector = '[aria-current]:not([aria-current="false"]), [aria-selected="true"]';
+  const isLabel = control instanceof HTMLLabelElement;
+  const field = isLabel ? control.control : control;
+  const isOfText = isLabel && field?.matches(choiceSelector) !== true;
+  const isInLabel = !isLabel && control.closest('label') != null;
+  if (
+    isInLabel ||
+    isOfText ||
+    control.matches(currentSelector) ||
+    field?.matches(':disabled, [aria-disabled="true"]') === true
+  ) {
+    return null;
+  }
+  return [control.localName, ...[...control.classList].toSorted()].join('.');
+}
+
+function touchedParts(
+  control: HTMLElement,
+  points: ReadonlyArray<ControlPoint>,
+): ReadonlyArray<TouchedPart> {
+  const textFieldSelector =
+    'input:not([type="button"], [type="checkbox"], [type="image"], [type="radio"], [type="reset"], [type="submit"]), textarea, [contenteditable]';
+  const field = control instanceof HTMLLabelElement ? control.control : null;
+  const parts = new Set<Element>();
+  for (const { leftInPixels, topInPixels } of points) {
+    const hit = document.elementFromPoint(leftInPixels, topInPixels);
+    if (hit == null || hit.closest(textFieldSelector) != null) {
+      continue;
+    }
+    if (hit === field || control.contains(hit)) {
+      parts.add(hit);
+    }
+  }
+  return Array.from(parts, (part) => ({
+    classNames: [...part.classList],
+    cursor: getComputedStyle(part).cursor,
+    localName: part.localName,
+  }));
+}
+
+type PartCursor = { cursor: string };
+
+type TouchedPart = PagePart & PartCursor;
