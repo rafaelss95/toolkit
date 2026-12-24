@@ -1,18 +1,9 @@
 import { expect, test } from 'vitest';
 import { footerLinkProblems } from '#source/pages/footer-links';
-import { settle } from '#source/pages/page-scroll';
-import { emptyPage, fixtureDocument } from '#tests/pages/fixture-page';
-import { fixtureSite } from '#tests/pages/fixture-site';
+import { fixturePage } from '#tests/pages/fixture-page';
 
 async function footerProblems(footer: string): Promise<ReadonlyArray<string>> {
-  const body = `<main><p>Grapes</p></main><footer>${footer}</footer>`;
-  const address = await fixtureSite({
-    '/': { body: fixtureDocument('', body), type: 'text/html' },
-  });
-  const page = await emptyPage();
-  await page.goto(address, { waitUntil: 'load' });
-  await settle(page);
-  return footerLinkProblems(page);
+  return footerLinkProblems(await fixturePage('', `<footer>${footer}</footer>`));
 }
 
 test('a footer starts with the home page and follows the alphabet', async () => {

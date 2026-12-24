@@ -1,8 +1,4 @@
-import {
-  hasUnclosedFrontmatter,
-  templateText,
-  withoutEmbeddedBlocks,
-} from '#source/checks/astro-sections';
+import { templateText, withoutEmbeddedBlocks } from '#source/checks/astro-sections';
 import { isAstroFile } from '#source/checks/file-kinds';
 
 const MINIMUM_ENUM_COMPARISON_COUNT = 2;
@@ -11,10 +7,11 @@ const CONDITION_PATTERN = /\{\s*([^{}]*?)\s*&&\s*[(<]/gu;
 const ENUM_COMPARISON_PATTERN = /([\w$.]+)\s*===\s*[A-Z]\w*\.[A-Z][A-Z\d_]*/gu;
 
 export function renderProblems(filePath: string, text: string): ReadonlyArray<string> {
-  if (!isAstroFile(filePath) || hasUnclosedFrontmatter(text)) {
+  const template = isAstroFile(filePath) ? templateText(text) : null;
+  if (template == null) {
     return [];
   }
-  const markup = withoutEmbeddedBlocks(templateText(text) ?? '');
+  const markup = withoutEmbeddedBlocks(template);
   return [leakedRenderProblems(filePath, markup), enumChainProblems(filePath, markup)].flat();
 }
 

@@ -10,13 +10,12 @@ function controlsWithoutCursor(): ReadonlyArray<string> {
   for (const control of document.querySelectorAll(':disabled, [aria-disabled="true"]')) {
     if (
       !control.matches('a, button, input, select, summary, textarea, [role]') ||
-      !control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+      !pageTools.isVisible(control) ||
       getComputedStyle(control).cursor === 'not-allowed'
     ) {
       continue;
     }
-    const name = (control.ariaLabel ?? control.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
-    names.push(`<${control.localName}> "${name}"`);
+    names.push(`<${control.localName}> "${pageTools.nameOf(control)}"`);
   }
   return names;
 }

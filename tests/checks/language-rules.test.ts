@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest';
 import { languageProblems } from '#source/checks/language-rules';
 
-const INTERPOLATION = ['$', "{'colour'}"].join('');
-
 test('code and docs are American English outside the copy file', () => {
   const portuguese = 'const botao = 1;\n';
   expect(languageProblems('source/button.ts', portuguese)).toEqual([
@@ -15,7 +13,7 @@ test('code and docs are American English outside the copy file', () => {
   const stringsAndComments = [
     "const label = 'colour botão';",
     'const pattern = /colour/u;',
-    `const template = \`${INTERPOLATION} text\`;`,
+    `const template = \`\${'colour'} text\`;`,
     ["test('keeps the behav", "iour', () => {});"].join(''),
     'const ratio = total / count / 2;',
     '',

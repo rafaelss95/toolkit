@@ -1,11 +1,7 @@
-import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { startRepository } from '#tests/git-repository';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
-
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+import { runToolkit } from '#tests/toolkit-command';
 
 function builtAssets(files: Readonly<Record<string, string>>): string {
   const root = writeTree({
@@ -15,10 +11,7 @@ function builtAssets(files: Readonly<Record<string, string>>): string {
     ...files,
   });
   startRepository(root);
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'built-assets'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const { status, stdout } = runToolkit(root, ['built-assets']);
   return `${String(status)} ${stdout}`.trim();
 }
 

@@ -8,12 +8,12 @@ import { newPage, PageScreen, PageTheme } from '#source/pages/page-browser';
 import { pagePictures } from '#source/pages/page-pictures';
 import { settle } from '#source/pages/page-scroll';
 import { pictureDifference } from '#source/pages/picture-comparison';
+import { repeatedValues } from '#source/repeated-values';
+import { hasSavedScreenshots, SCREENSHOT_FOLDER } from '#source/screenshot-report';
 
 const OUTER_DASH_PATTERN = /^-|-$/gu;
-const PICTURE_EXTENSION_PATTERN = /\.png$/u;
 const SEPARATOR_PATTERN = /[^a-z0-9]+/gu;
 const REPORT_FOLDER = 'test-results/screenshots';
-export const SCREENSHOT_FOLDER = 'tests/screenshots';
 const UPDATE_HINT = 'run toolkit screenshots --update when the change is intended';
 const looks = [
   { screen: PageScreen.DESKTOP, theme: PageTheme.LIGHT },
@@ -23,77 +23,29 @@ const looks = [
   { screen: PageScreen.TABLET, theme: PageTheme.LIGHT },
 ] as const;
 
-export function hasSavedScreenshots(root: string): boolean {
-  return existsSync(join(root, SCREENSHOT_FOLDER));
-}
-
 export async function screenshotProblems(
   browser: Browser,
   site: PicturedSite,
 ): Promise<ReadonlyArray<string>> {
-  const { root } = site;
-  const pictures = await sitePictures(browser, site);
-  const page = await newPage(browser);
-  const problems: string[] = [];
-  for (const [path, image] of pictures) {
-    const savedPath = join(root, path);
-    if (!existsSync(savedPath)) {
-      writePicture(root, reportPath(path), image);
-      problems.push(`${path} is not saved yet, ${UPDATE_HINT}`);
-      continue;
-    }
-    const difference = await pictureDifference(page, readFileSync(savedPath), image);
-    if (difference == null) {
-      continue;
-    }
-    writePicture(root, reportPath(path), image);
-    if (difference.image != null) {
-      writePicture(root, differencePath(reportPath(path)), difference.image);
-    }
-    problems.push(`${path} ${difference.text}, look at it in ${REPORT_FOLDER} and ${UPDATE_HINT}`);
-  }
-  for (const path of savedPaths(root)) {
-    if (pictures.has(path)) {
-      continue;
-    }
-    problems.push(`${path} shows a section that is gone, ${UPDATE_HINT}`);
-  }
-  await page.context().close();
-  return problems;
+  const changes = await pictureChanges(browser, site);
+  return changes.map(({ differenceImage, image, path, text }) => {
+    const reportPath = path.replace(SCREENSHOT_FOLDER, REPORT_FOLDER);
+    writePicture(site.root, reportPath, image);
+    writePicture(site.root, reportPath.replace('.png', '-difference.png'), differenceImage);
+    return `${path} ${text} ${UPDATE_HINT}`;
+  });
 }
 
 export async function updateScreenshots(
   browser: Browser,
   site: PicturedSite,
 ): Promise<ReadonlyArray<string>> {
-  const { root } = site;
-  const pictures = await sitePictures(browser, site);
-  const page = await newPage(browser);
-  const changedPaths: string[] = [];
-  for (const [path, image] of pictures) {
-    const savedPath = join(root, path);
-    if (
-      existsSync(savedPath) &&
-      (await pictureDifference(page, readFileSync(savedPath), image)) == null
-    ) {
-      continue;
-    }
-    writePicture(root, path, image);
-    changedPaths.push(path);
-  }
-  for (const path of savedPaths(root)) {
-    if (pictures.has(path)) {
-      continue;
-    }
-    rmSync(join(root, path));
-    changedPaths.push(path);
-  }
-  await page.context().close();
-  return changedPaths;
-}
-
-function differencePath(path: string): string {
-  return path.replace(PICTURE_EXTENSION_PATTERN, '-difference.png');
+  const changes = await pictureChanges(browser, site);
+  return changes.map(({ image, path }) => {
+    rmSync(join(site.root, path), { force: true });
+    writePicture(site.root, path, image);
+    return path;
+  });
 }
 
 async function lookPictures(
@@ -103,10 +55,6 @@ async function lookPictures(
 ): Promise<ReadonlyMap<string, Buffer>> {
   const folder = join(SCREENSHOT_FOLDER, screen.replaceAll(' ', '-'));
   const pictures = new Map<string, Buffer>();
-  const [sharedName] = sharedPageNames(pages);
-  if (sharedName != null) {
-    throw new SharedScreenshotNameError(sharedName);
-  }
   for (const { name: pageLabel, path } of pages) {
     const page = await newPage(browser, { screen, theme });
     await page.clock.setFixedTime(new Date(time));
@@ -128,8 +76,35 @@ function pageName(path: string): string {
   return name.length === 0 ? 'home' : name;
 }
 
-function reportPath(path: string): string {
-  return path.replace(SCREENSHOT_FOLDER, REPORT_FOLDER);
+async function pictureChanges(
+  browser: Browser,
+  site: PicturedSite,
+): Promise<ReadonlyArray<PictureChange>> {
+  const { root } = site;
+  const pictures = await sitePictures(browser, site);
+  const page = await newPage(browser);
+  const changes: PictureChange[] = [];
+  for (const [path, image] of pictures) {
+    const savedPath = join(root, path);
+    if (!existsSync(savedPath)) {
+      changes.push({ differenceImage: null, image, path, text: 'is not saved yet,' });
+      continue;
+    }
+    const difference = await pictureDifference(page, readFileSync(savedPath), image);
+    if (difference != null) {
+      const text = `${difference.text}, look at it in ${REPORT_FOLDER} and`;
+      changes.push({ differenceImage: difference.image, image, path, text });
+    }
+  }
+  await page.context().close();
+  for (const path of savedPaths(root)) {
+    if (pictures.has(path)) {
+      continue;
+    }
+    const text = 'shows a section that is gone,';
+    changes.push({ differenceImage: null, image: null, path, text });
+  }
+  return changes;
 }
 
 function savedPaths(root: string): ReadonlyArray<string> {
@@ -138,23 +113,14 @@ function savedPaths(root: string): ReadonlyArray<string> {
     : [];
 }
 
-function sharedPageNames(pages: ReadonlyArray<PageSettings>): ReadonlyArray<string> {
-  const seen = new Set<string>();
-  const shared: string[] = [];
-  for (const { name, path } of pages) {
-    const label = pageName(name ?? path);
-    if (seen.has(label)) {
-      shared.push(label);
-    }
-    seen.add(label);
-  }
-  return shared;
-}
-
 async function sitePictures(
   browser: Browser,
   site: PicturedSite,
 ): Promise<ReadonlyMap<string, Buffer>> {
+  const [sharedName] = repeatedValues(site.pages.map(({ name, path }) => pageName(name ?? path)));
+  if (sharedName != null) {
+    throw new SharedScreenshotNameError(sharedName);
+  }
   const pictures = new Map<string, Buffer>();
   for (const look of looks) {
     for (const [path, image] of await lookPictures(browser, site, look)) {
@@ -168,13 +134,23 @@ async function sitePictures(
   return pictures;
 }
 
-function writePicture(root: string, path: string, image: Buffer): void {
+function writePicture(root: string, path: string, image: Buffer | null): void {
+  if (image == null) {
+    return;
+  }
   const fullPath = join(root, path);
   mkdirSync(dirname(fullPath), { recursive: true });
   writeFileSync(fullPath, image);
 }
 
 type Look = { screen: PageScreen; theme: PageTheme };
+
+type PictureChange = {
+  differenceImage: Buffer | null;
+  image: Buffer | null;
+  path: string;
+  text: string;
+};
 
 export type PicturedSite = {
   pages: ReadonlyArray<PageSettings>;

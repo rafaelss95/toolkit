@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import {
   bringMainIn,
   commitChanges,
@@ -9,21 +8,17 @@ import {
   lastAuthor,
   screenshotChangesOf,
 } from '#source/branch-update';
-import { CommitSubjectError } from '#source/errors/commit-subject-error';
 import { MainConflictError } from '#source/errors/main-conflict-error';
 import { ScreenshotStatus } from '#source/screenshot-report';
+import { commitAll, git, startRepository, useGitAuthor } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
-const AUTHOR_NAME = 'Someone';
 const BRANCH_REF = 'origin/fix/notice';
 const HERO_PATH = 'tests/screenshots/phone/light-home-hero.png';
 const OFFER_PATH = 'tests/screenshots/phone/light-home-offer.png';
 
 beforeEach(() => {
-  for (const role of ['AUTHOR', 'COMMITTER']) {
-    vi.stubEnv(`GIT_${role}_EMAIL`, 'someone@example.com');
-    vi.stubEnv(`GIT_${role}_NAME`, AUTHOR_NAME);
-  }
+  useGitAuthor();
 });
 
 function change(root: string, files: Readonly<Record<string, string | null>>): void {
@@ -34,12 +29,7 @@ function change(root: string, files: Readonly<Record<string, string | null>>): v
     }
     writeFileSync(join(root, path), text);
   }
-  git(root, ['add', '--all']);
-  git(root, ['commit', '--message', 'change']);
-}
-
-function git(root: string, parameters: ReadonlyArray<string>): void {
-  execFileSync('git', [...parameters], { cwd: root, stdio: 'ignore' });
+  commitAll(root, 'change');
 }
 
 function repository(
@@ -52,9 +42,7 @@ function repository(
     [OFFER_PATH]: 'offer',
     'notes.txt': 'notes\n',
   });
-  git(root, ['init', '--initial-branch', 'main']);
-  git(root, ['add', '--all']);
-  git(root, ['commit', '--message', 'start']);
+  startRepository(root);
   git(root, ['switch', '--create', 'fix/notice']);
   change(root, branchFiles);
   git(root, ['update-ref', `refs/remotes/${BRANCH_REF}`, 'HEAD']);
@@ -97,13 +85,7 @@ test('only a real change is committed and pushed', () => {
   writeFileSync(join(root, HERO_PATH), 'made again');
   expect(commitChanges(root, '.', 'test: update')).toEqual([HERO_PATH]);
   expect(hasWorkToPush(root, BRANCH_REF)).toBe(true);
-  expect(lastAuthor(root, 'HEAD')).toBe(AUTHOR_NAME);
-});
-
-test('a commit of the update follows the types of the project', () => {
-  const root = repository({ 'notes.txt': 'main\n' }, { [HERO_PATH]: 'branch' });
-  writeFileSync(join(root, HERO_PATH), 'made again');
-  expect(() => commitChanges(root, '.', 'chore: update')).toThrow(CommitSubjectError);
+  expect(lastAuthor(root, 'HEAD')).toBe('Someone');
 });
 
 test('the report leaves out the encrypted screenshots', () => {

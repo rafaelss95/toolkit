@@ -1,19 +1,25 @@
 import { parse } from '@astrojs/compiler-rs';
 import typescript from 'typescript';
-import type { AstroNode } from '#source/checks/astro-tree';
 import type { SourceText } from '#source/checks/files';
 import type { Configuration } from '#source/configuration';
+import type { JsonRecord } from '#source/json-values';
 import { templateText } from '#source/checks/astro-sections';
-import { isAstroNode, stringProperty } from '#source/checks/astro-tree';
 import { isAstroFile, isCopyFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
-import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  parsedSource,
+  propertyNameText,
+  scriptTexts,
+  withoutWrapper,
+} from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
+import { isRecord, textAt } from '#source/json-values';
 
 const COPY_KEY_PATTERN = /^[a-z][a-zA-Z0-9]*$/u;
 const COUNT_STRING_PATTERN = /\bString\((\w*[Cc]ount)\)/gu;
 const ICON_CHARACTER_PATTERN = /(?![©®])[\p{Extended_Pictographic}★☆]/u;
 const PLACEHOLDER_PATTERN = /\{\w+\}/u;
-const skippedConsumerFolders = ['source/checks/', 'tests/'] as const;
+const TEST_FOLDER = 'tests/';
 
 export function copyProblems(
   root: string,
@@ -34,19 +40,17 @@ export function copyProblems(
   }
   const keys = copyTextKeys(copyFile.text);
   const consumerText = consumers.map(({ text }) => text).join('\n');
+  const references = referencedKeys(root, consumers, names.referencePattern);
   for (const key of keys) {
     if (!COPY_KEY_PATTERN.test(key)) {
       problems.push(`${copyPath} text key ${key} must be English camelCase`);
     }
-    if (
-      !isReferencedKey(consumerText, key, names.referencePattern) &&
-      !isQuotedKey(consumerText, key)
-    ) {
+    if (!references.has(key) && !isQuotedKey(consumerText, key)) {
       problems.push(`${copyPath} has unreferenced text key ${key}`);
     }
   }
   const definedKeys = new Set(keys);
-  for (const [key, paths] of referencedKeys(root, consumers, names.referencePattern)) {
+  for (const [key, paths] of references) {
     if (definedKeys.has(key)) {
       continue;
     }
@@ -69,13 +73,13 @@ function astroCompositionLineNumbers(
       }
       return;
     }
-    if (!isAstroNode(value) || isEmbeddedBlock(value)) {
+    if (!isRecord(value) || isEmbeddedBlock(value)) {
       return;
     }
     if (isComposedCopy(value, isInsidePlus, textPrefixes)) {
       lineNumbers.push(text.slice(0, templateOffset + startOf(value)).split('\n').length);
     }
-    for (const child of childValues(value)) {
+    for (const child of Object.values(value)) {
       visit(child, isPlusNode(value));
     }
   };
@@ -83,40 +87,32 @@ function astroCompositionLineNumbers(
   return lineNumbers;
 }
 
-function childValues(value: AstroNode): ReadonlyArray<unknown> {
-  return Object.entries(value).flatMap(([key, child]) => (key === 'parent' ? [] : [child]));
-}
-
 function isComposedCopy(
-  value: AstroNode,
+  value: JsonRecord,
   isInsidePlus: boolean,
   textPrefixes: ReadonlyArray<string>,
 ): boolean {
-  const isComposed =
-    stringProperty(value, 'type') === 'TemplateLiteral' || (isPlusNode(value) && !isInsidePlus);
+  const isComposed = value.type === 'TemplateLiteral' || (isPlusNode(value) && !isInsidePlus);
   return isComposed && hasAstroCopyText(value, textPrefixes);
 }
 
-function startOf(value: AstroNode): number {
+function startOf(value: JsonRecord): number {
   return typeof value.start === 'number' ? value.start : 0;
 }
 
-function isPlusNode(value: AstroNode): boolean {
-  return (
-    stringProperty(value, 'type') === 'BinaryExpression' &&
-    stringProperty(value, 'operator') === '+'
-  );
+function isPlusNode(value: JsonRecord): boolean {
+  return value.type === 'BinaryExpression' && value.operator === '+';
 }
 
 function astroMemberPath(value: unknown): string | null {
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return null;
   }
-  if (stringProperty(value, 'type') === 'Identifier') {
-    return stringProperty(value, 'name');
+  if (value.type === 'Identifier') {
+    return textAt(value, ['name']);
   }
   const objectPath = astroMemberPath(value.object);
-  const property = stringProperty(value.property, 'name');
+  const property = textAt(value, ['property', 'name']);
   if (objectPath == null || property == null) {
     return null;
   }
@@ -180,45 +176,31 @@ function hasAstroCopyText(value: unknown, textPrefixes: ReadonlyArray<string>): 
   if (Array.isArray(value)) {
     return value.some((item) => hasAstroCopyText(item, textPrefixes));
   }
-  if (!isAstroNode(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   const memberPath = astroMemberPath(value);
   if (
-    stringProperty(value, 'type') === 'MemberExpression' &&
+    value.type === 'MemberExpression' &&
     memberPath != null &&
     isCopyTextPath(memberPath, textPrefixes)
   ) {
     return true;
   }
-  return Object.entries(value).some(
-    ([key, child]) => key !== 'parent' && hasAstroCopyText(child, textPrefixes),
-  );
+  return Object.values(value).some((child) => hasAstroCopyText(child, textPrefixes));
 }
 
-function hasScriptCopyText(
-  node: typescript.Node,
-  source: typescript.SourceFile,
-  textPrefixes: ReadonlyArray<string>,
-): boolean {
-  if (
-    typescript.isPropertyAccessExpression(node) &&
-    isCopyTextPath(node.getText(source), textPrefixes)
-  ) {
-    return true;
-  }
-  return (
-    typescript.forEachChild(node, (child) => hasScriptCopyText(child, source, textPrefixes)) ===
-    true
+function hasScriptCopyText(node: typescript.Node, textPrefixes: ReadonlyArray<string>): boolean {
+  return descendants(node).some(
+    (child) =>
+      typescript.isPropertyAccessExpression(child) && isCopyTextPath(child.getText(), textPrefixes),
   );
 }
 
 function isCopyConsumer(root: string, filePath: string): boolean {
   const path = relativePath(root, filePath);
   return (
-    (isScriptFile(path) || isAstroFile(path)) &&
-    !isCopyFile(path) &&
-    !skippedConsumerFolders.some((folder) => path.startsWith(folder))
+    (isScriptFile(path) || isAstroFile(path)) && !isCopyFile(path) && !path.startsWith(TEST_FOLDER)
   );
 }
 
@@ -226,16 +208,9 @@ function isCopyTextPath(path: string, textPrefixes: ReadonlyArray<string>): bool
   return textPrefixes.some((prefix) => `${path}.`.startsWith(prefix));
 }
 
-function isEmbeddedBlock(value: AstroNode): boolean {
-  if (stringProperty(value, 'type') !== 'JSXElement' || !isAstroNode(value.openingElement)) {
-    return false;
-  }
-  const name = stringProperty(value.openingElement.name, 'name')?.toLowerCase();
-  return name === 'script' || name === 'style';
-}
-
-function isReferencedKey(text: string, key: string, referencePattern: RegExp): boolean {
-  return [...text.matchAll(referencePattern)].some(([, referencedKey]) => referencedKey === key);
+function isEmbeddedBlock(value: JsonRecord): boolean {
+  const name = textAt(value, ['openingElement', 'name', 'name'])?.toLowerCase();
+  return value.type === 'JSXElement' && (name === 'script' || name === 'style');
 }
 
 function isQuotedKey(text: string, key: string): boolean {
@@ -255,13 +230,6 @@ function placeholderKeys(text: string): ReadonlyArray<string> {
     keys.push(propertyNameText(property.name));
   }
   return keys;
-}
-
-function propertyNameText(name: typescript.PropertyName): string {
-  if (typescript.isIdentifier(name) || typescript.isStringLiteral(name)) {
-    return name.text;
-  }
-  return name.getText();
 }
 
 function referencedKeys(
@@ -287,22 +255,19 @@ function scriptCompositionOffsets(
   source: typescript.SourceFile,
   textPrefixes: ReadonlyArray<string>,
 ): ReadonlyArray<number> {
-  const offsets: number[] = [];
-  const visit = (node: typescript.Node): void => {
-    const isPlus =
-      typescript.isBinaryExpression(node) &&
-      node.operatorToken.kind === typescript.SyntaxKind.PlusToken &&
-      !isPlusOperand(node);
-    if (
-      (isPlus || typescript.isTemplateExpression(node)) &&
-      hasScriptCopyText(node, source, textPrefixes)
-    ) {
-      offsets.push(node.getStart(source));
-    }
-    typescript.forEachChild(node, visit);
-  };
-  visit(source);
-  return offsets;
+  return descendants(source).flatMap((node) =>
+    (typescript.isTemplateExpression(node) || (isPlus(node) && !isPlusOperand(node))) &&
+    hasScriptCopyText(node, textPrefixes)
+      ? [node.getStart(source)]
+      : [],
+  );
+}
+
+function isPlus(node: typescript.Node): boolean {
+  return (
+    typescript.isBinaryExpression(node) &&
+    node.operatorToken.kind === typescript.SyntaxKind.PlusToken
+  );
 }
 
 function isPlusOperand(node: typescript.Node): boolean {
@@ -310,34 +275,20 @@ function isPlusOperand(node: typescript.Node): boolean {
   while (typescript.isParenthesizedExpression(parent)) {
     ({ parent } = parent);
   }
-  return (
-    typescript.isBinaryExpression(parent) &&
-    parent.operatorToken.kind === typescript.SyntaxKind.PlusToken
-  );
+  return isPlus(parent);
 }
 
 function textProperties(text: string): ReadonlyArray<typescript.ObjectLiteralElementLike> {
-  const properties: typescript.ObjectLiteralElementLike[] = [];
-  const visit = (node: typescript.Node): void => {
-    const textObject = textObjectLiteral(node);
-    if (textObject == null) {
-      typescript.forEachChild(node, visit);
-      return;
-    }
-    properties.push(...textObject.properties);
-  };
-  visit(parsedSource('copy.ts', text));
-  return properties;
+  return descendants(parsedSource('copy.ts', text)).flatMap(
+    (node) => textObjectLiteral(node)?.properties ?? [],
+  );
 }
 
 function textObjectLiteral(node: typescript.Node): typescript.ObjectLiteralExpression | null {
   if (!typescript.isPropertyAssignment(node) || propertyNameText(node.name) !== 'text') {
     return null;
   }
-  let { initializer } = node;
-  while (typescript.isAsExpression(initializer) || typescript.isSatisfiesExpression(initializer)) {
-    ({ expression: initializer } = initializer);
-  }
+  const initializer = withoutWrapper(node.initializer);
   return typescript.isObjectLiteralExpression(initializer) ? initializer : null;
 }
 

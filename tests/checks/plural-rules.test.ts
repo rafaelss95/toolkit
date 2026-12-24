@@ -3,7 +3,7 @@ import { pluralProblems } from '#source/checks/plural-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return pluralProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return pluralProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('a list of named items has a plural name', () => {

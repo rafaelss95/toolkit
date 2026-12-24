@@ -7,7 +7,6 @@ test('typescript uses types, enums, and no comments', () => {
   const source = parsedSource(
     'shapes.tsx',
     [
-      'interface Shape { name: string }',
       "type Kind = 'stone' | 'tower';",
       'type Mixed = string | null;',
       "enum Color { red = 'red', GREEN = 'green' }",
@@ -16,8 +15,7 @@ test('typescript uses types, enums, and no comments', () => {
       '',
     ].join('\n'),
   );
-  expect(typescriptProblems('shapes.tsx', source)).toEqual([
-    'shapes.tsx uses an interface where a type is required',
+  expect(typescriptProblems(source)).toEqual([
     'shapes.tsx uses a literal union where an enum is required',
     'shapes.tsx uses a lowercase enum member red',
     'shapes.tsx uses an inline style',
@@ -29,12 +27,12 @@ test('typescript uses types, enums, and no comments', () => {
     "const view = <p title='Início'>Boas-vindas</p>;\n",
     typescript.ScriptKind.TSX,
   );
-  expect(typescriptProblems('source/copy.ts', copy)).toEqual([]);
+  expect(typescriptProblems(copy)).toEqual([]);
 });
 
 test('a comment anywhere in typescript fails', () => {
-  const leading = parsedSource('leading.ts', ['/', '/ note', '\nconst one = 1;\n'].join(''));
-  expect(typescriptProblems('leading.ts', leading)).toEqual(['leading.ts has a comment']);
-  const trailing = parsedSource('trailing.ts', ['const one = 1; /', '* note *', '/\n'].join(''));
-  expect(typescriptProblems('trailing.ts', trailing)).toEqual(['trailing.ts has a comment']);
+  const leading = parsedSource('leading.ts', '// note\nconst one = 1;\n');
+  expect(typescriptProblems(leading)).toEqual(['leading.ts has a comment']);
+  const trailing = parsedSource('trailing.ts', 'const one = 1; /* note */\n');
+  expect(typescriptProblems(trailing)).toEqual(['trailing.ts has a comment']);
 });

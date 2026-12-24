@@ -36,12 +36,9 @@ jobs:
           path: project
           sparse-checkout: toolkit.config.json
           sparse-checkout-cone-mode: false
-      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          cache: pnpm
           node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
       - run: node bin/toolkit.js merge
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -35,7 +35,7 @@ function keepCommittedLooks(): void {
     if (!isPictureFile(file) || !hasSameLook(ROOT, file)) {
       continue;
     }
-    runCommand({ parameters: ['checkout', '--quiet', '--', file], program: 'git', root: ROOT });
+    runCommand(ROOT, 'git', ['checkout', '--quiet', '--', file]);
     process.stdout.write(`${file} looks the same, so the committed file stays\n`);
   }
 }

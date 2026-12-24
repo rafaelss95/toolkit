@@ -3,7 +3,7 @@ import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { parsedSource } from '#source/checks/syntax-tree';
 
 function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return emptyResultProblems('fruit.ts', parsedSource('fruit.ts', lines.join('\n')));
+  return emptyResultProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
 test('a function without a result returns null, not an empty string', () => {

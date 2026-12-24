@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac } from 'node:crypto';
+import { createDecipheriv, createHmac } from 'node:crypto';
 import { IncompleteKeyError } from '#source/errors/incomplete-key-error';
 import { KeyFormatError } from '#source/errors/key-format-error';
 import { KeyHeaderError } from '#source/errors/key-header-error';
@@ -30,12 +30,6 @@ export function decryptedFile(file: Buffer, key: GitCryptKey): Buffer {
     throw new WrongKeyError();
   }
   return plain;
-}
-
-export function encryptedFile(plain: Buffer, key: GitCryptKey): Buffer {
-  const nonce = nonceOf(plain, key);
-  const cipher = createCipheriv('aes-256-ctr', key.aesKey, counterStart(nonce));
-  return Buffer.concat([fileHeader, nonce, cipher.update(plain), cipher.final()]);
 }
 
 export function gitCryptKey(keyFile: Buffer): GitCryptKey {

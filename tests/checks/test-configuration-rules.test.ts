@@ -64,5 +64,5 @@ test('another file is left alone', () => {
 });
 
 function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
-  return testConfigurationProblems(filePath, parsedSource(filePath, lines.join('\n')));
+  return testConfigurationProblems(parsedSource(filePath, lines.join('\n')));
 }
