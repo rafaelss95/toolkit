@@ -60,10 +60,16 @@ test('the place follows a newer revision, another folder, and a folder with a re
   vi.stubEnv('PLAYWRIGHT_BROWSERS_PATH', browserFolder(['chromium-1100', 'firefox-900']));
   useInstalledBrowsers(root);
   expect(programOf('chromium-1200')).toBe('chromium-1100');
-  const newerFolder = browserFolder(['chromium-1100', 'chromium-1150', 'webkit_mac14-2200']);
+  const newerFolder = browserFolder([
+    'chromium-1100',
+    'chromium-1150',
+    'webkit-2250',
+    'webkit_mac14-2200',
+  ]);
   vi.stubEnv('PLAYWRIGHT_BROWSERS_PATH', relative(process.cwd(), newerFolder));
   useInstalledBrowsers(root);
   expect(programOf('chromium-1200')).toBe('chromium-1150');
+  expect(programOf('webkit-2300')).toBe('webkit-2250');
   expect(programOf('webkit_mac14-2200')).toBe('webkit_mac14-2200');
   expect(isEngineInstalled('firefox')).toBe(false);
   expect(isEngineInstalled('webkit')).toBe(true);

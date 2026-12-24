@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { naturalOrder } from '#source/checks/natural-order';
-import { jsonRecord, listAt, textAt, valueAt } from '#source/json-values';
+import { jsonRecord, listAt, textAt } from '#source/json-values';
 
 const LIST_FILE_NAME = 'browsers.json';
 const LINK_FOLDER = 'node_modules/.cache/toolkit/browsers';
@@ -93,10 +93,9 @@ function packageFolderBeside(folder: string, levels: ReadonlyArray<string>, name
 function missingNames(root: string, installedNames: ReadonlyArray<string>): ReadonlyArray<string> {
   const names: string[] = [];
   for (const browser of pinnedBrowsers(root)) {
-    const hasOneRevision = valueAt(browser, ['revisionOverrides']) == null;
     const revision = textAt(browser, ['revision']) ?? '';
     const name = `${(textAt(browser, ['name']) ?? '').replaceAll('-', '_')}-${revision}`;
-    if (hasOneRevision && !installedNames.includes(name)) {
+    if (!installedNames.includes(name)) {
       names.push(name);
     }
   }
