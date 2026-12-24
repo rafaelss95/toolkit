@@ -4,7 +4,12 @@ import type { SourceText } from '#source/checks/files';
 import { templateText } from '#source/checks/astro-sections';
 import { isAstroFile, relativePath } from '#source/checks/file-kinds';
 import { markupTags } from '#source/checks/markup-tags';
-import { configurationAt, lockedSecretProblems, SECRET_FILE_NAME } from '#source/configuration';
+import {
+  CONFIGURATION_FILE_NAME,
+  configurationAt,
+  lockedSecretProblems,
+  SECRET_FILE_NAME,
+} from '#source/configuration';
 import { importedFiles } from '#source/import-graph';
 
 const ASTRO_ENDING_PATTERN = /\.astro$/u;
@@ -37,15 +42,19 @@ export function pageCoverageProblems(
     if (isCovered || (hasSecretFile && isSecretPage(root, filePath, route))) {
       continue;
     }
-    problems.push(`${filePath} is a page that no check opens, ${addressHint(route)}`);
+    problems.push(
+      `${filePath} is a page that no check opens, ${addressHint(route, hasSecretFile)}`,
+    );
   }
   return problems;
 }
 
-function addressHint(route: string): string {
-  return isDynamic(route)
-    ? `add one address of ${route}, with a real value in the brackets, to pages in toolkit.config.json`
-    : `add its address ${route.length === 0 ? '/' : route} to pages in toolkit.config.json`;
+function addressHint(route: string, hasSecretFile: boolean): string {
+  if (!isDynamic(route)) {
+    return `add its address ${route.length === 0 ? '/' : route} to pages in ${CONFIGURATION_FILE_NAME}`;
+  }
+  const hint = `add one address of ${route}, with a real value in the brackets, to pages in ${CONFIGURATION_FILE_NAME}`;
+  return hasSecretFile ? `${hint}, or in ${SECRET_FILE_NAME} when the address is secret` : hint;
 }
 
 function isDynamic(route: string): boolean {

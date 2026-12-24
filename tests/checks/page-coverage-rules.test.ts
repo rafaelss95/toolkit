@@ -86,7 +86,9 @@ test('a page of the open secret file counts, and its address stays out of the pr
   ).toEqual([]);
   const problems = problemsOf({ ...files, 'toolkit.secret.json': settingsOf(['/game/hidden/']) });
   expect(problems).toHaveLength(1);
-  expect(problems.join('\n')).toContain('one address of /club/[key]');
+  expect(problems.join('\n')).toContain(
+    'add one address of /club/[key], with a real value in the brackets, to pages in toolkit.config.json, or in toolkit.secret.json when the address is secret',
+  );
   expect(problems.join('\n')).not.toContain('hidden');
 });
 
