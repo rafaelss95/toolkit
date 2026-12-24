@@ -51,8 +51,6 @@ jobs:
           test-arguments: --project=${{ matrix.project }}
       - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-        with:
-          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
@@ -138,8 +136,6 @@ jobs:
       - if: steps.packages.outputs.browsers != ''
         uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-        with:
-          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - if: steps.packages.outputs.browsers != ''
         run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
@@ -166,8 +162,6 @@ jobs:
           browsers: chromium webkit
       - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-        with:
-          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
 
@@ -208,8 +202,6 @@ jobs:
           browsers: chromium
       - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-        with:
-          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
         timeout-minutes: 5

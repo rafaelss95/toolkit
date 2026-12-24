@@ -109,6 +109,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit new-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
+- `toolkit pictures`, in CI, encrypts the pictures and the fonts of a build for the cache with the key in `GIT_CRYPT_KEY`, and `--open` puts them back before the next build
 - `toolkit pull-request`, in CI, removes the lines that credit a coding tool from the pull request description and fails while a commit still carries them. It also asks for pictures in a pull request that changes the interface
 - `toolkit push-branch`, in CI, pushes what `toolkit update-branch` made and shows on the pull request each section that changed, before and after
 - `toolkit screenshots` compares each section of the pages with its saved picture, and `--update` saves the new ones

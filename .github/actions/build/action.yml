@@ -1,16 +1,10 @@
 name: Build
-description: Builds the site, starting from the pictures and the fonts of an earlier build when it may keep them
-
-inputs:
-  has-cache:
-    default: 'false'
-    description: Whether they may go to the cache, which anyone who opens a pull request can read
-    required: false
+description: Builds the site, starting from the pictures and the fonts of an earlier build. A project with encrypted files keeps them encrypted, with the key in GIT_CRYPT_KEY
 
 runs:
   using: composite
   steps:
-    - if: inputs.has-cache == 'true'
+    - if: env.GIT_CRYPT_KEY == ''
       uses: actions/cache@v4
       with:
         key: build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
@@ -18,5 +12,23 @@ runs:
           node_modules/.astro/assets
           node_modules/.astro/fonts
         restore-keys: build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
+    - id: pictures
+      if: env.GIT_CRYPT_KEY != ''
+      uses: actions/cache/restore@v4
+      with:
+        key: locked-build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
+        path: node_modules/.cache/toolkit/pictures
+        restore-keys: locked-build-${{ hashFiles('astro.config.*') }}-${{ hashFiles('node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
+    - if: steps.pictures.outputs.cache-matched-key != ''
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" pictures --open
+      shell: bash
     - run: npm run build --if-present
       shell: bash
+    - if: env.GIT_CRYPT_KEY != '' && steps.pictures.outputs.cache-hit != 'true'
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" pictures
+      shell: bash
+    - if: env.GIT_CRYPT_KEY != '' && steps.pictures.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.pictures.outputs.cache-primary-key }}
+        path: node_modules/.cache/toolkit/pictures

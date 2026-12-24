@@ -4,7 +4,7 @@ import { KeyFormatError } from '#source/errors/key-format-error';
 import { KeyHeaderError } from '#source/errors/key-header-error';
 import { PlainFileError } from '#source/errors/plain-file-error';
 import { WrongKeyError } from '#source/errors/wrong-key-error';
-import { decryptedFile, gitCryptKey, isEncryptedFile } from '#source/git-crypt';
+import { decryptedFile, encryptedFile, gitCryptKey, isEncryptedFile } from '#source/git-crypt';
 import { encrypted, keyFile, SECRET_TEXT } from '#tests/secret-tree';
 
 const KEY_VERSION_INDEX = 12;
@@ -13,6 +13,10 @@ const key = gitCryptKey(keyFile);
 
 test('opens a file that git-crypt encrypted', () => {
   expect(decryptedFile(encrypted, key).toString()).toBe(SECRET_TEXT);
+});
+
+test('encrypts a file the way git-crypt does', () => {
+  expect(encryptedFile(Buffer.from(SECRET_TEXT), key).equals(encrypted)).toBe(true);
 });
 
 test('tells an encrypted file from a plain one', () => {

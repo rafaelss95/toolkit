@@ -1,4 +1,4 @@
-import { createDecipheriv, createHmac } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac } from 'node:crypto';
 import { IncompleteKeyError } from '#source/errors/incomplete-key-error';
 import { KeyFormatError } from '#source/errors/key-format-error';
 import { KeyHeaderError } from '#source/errors/key-header-error';
@@ -8,6 +8,7 @@ import { WrongKeyError } from '#source/errors/wrong-key-error';
 const AES_KEY_FIELD = 3;
 const AES_KEY_LENGTH = 32;
 const BLOCK_COUNTER_LENGTH = 4;
+const CIPHER_NAME = 'aes-256-ctr';
 const END_FIELD = 0;
 const FIELD_HEADER_LENGTH = 8;
 const fileHeader = Buffer.from('\0GITCRYPT\0', 'latin1');
@@ -24,12 +25,18 @@ export function decryptedFile(file: Buffer, key: GitCryptKey): Buffer {
   }
   const nonceEnd = fileHeader.length + NONCE_LENGTH;
   const nonce = file.subarray(fileHeader.length, nonceEnd);
-  const decipher = createDecipheriv('aes-256-ctr', key.aesKey, counterStart(nonce));
+  const decipher = createDecipheriv(CIPHER_NAME, key.aesKey, counterStart(nonce));
   const plain = Buffer.concat([decipher.update(file.subarray(nonceEnd)), decipher.final()]);
   if (!nonceOf(plain, key).equals(nonce)) {
     throw new WrongKeyError();
   }
   return plain;
+}
+
+export function encryptedFile(plain: Buffer, key: GitCryptKey): Buffer {
+  const nonce = nonceOf(plain, key);
+  const cipher = createCipheriv(CIPHER_NAME, key.aesKey, counterStart(nonce));
+  return Buffer.concat([fileHeader, nonce, cipher.update(plain), cipher.final()]);
 }
 
 export function gitCryptKey(keyFile: Buffer): GitCryptKey {
