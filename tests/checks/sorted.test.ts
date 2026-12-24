@@ -1,15 +1,10 @@
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { checkSorted } from '#source/checks/sorted';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
 const GITIGNORE = '*.log\n.env\n';
 const README = '<!-- sort:names -->\n\n- alpha\n- beta\n\n<!-- /sort:names -->\n';
-
-test('the repository is sorted', () => {
-  expect(checkSorted(repositoryRoot())).toEqual([]);
-});
 
 test('json keys are sorted at every level', () => {
   const root = writeTree({

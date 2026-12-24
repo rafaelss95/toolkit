@@ -46,12 +46,13 @@ jobs:
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-          has-build: true
       - uses: rafaelss95/toolkit/.github/actions/install-packages@main
         with:
           test-arguments: --project=${{ matrix.project }}
-      - run: npm run build --if-present
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --workers=100%
         timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
@@ -115,15 +116,16 @@ jobs:
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-          has-build: true
       - id: packages
         uses: rafaelss95/toolkit/.github/actions/install-packages@main
         with:
           has-only-new-tests: true
           test-arguments: --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - if: steps.packages.outputs.browsers != ''
-        run: npm run build --if-present
+        uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - if: steps.packages.outputs.browsers != ''
         run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }} --workers=100%
         timeout-minutes: 5
@@ -145,12 +147,13 @@ jobs:
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-          has-build: true
       - uses: rafaelss95/toolkit/.github/actions/install-packages@main
         with:
           browsers: chromium webkit
-      - run: npm run build --if-present
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
 
@@ -186,12 +189,13 @@ jobs:
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
           git-crypt-key: ${{ secrets.git-crypt-key }}
-          has-build: true
       - uses: rafaelss95/toolkit/.github/actions/install-packages@main
         with:
           browsers: chromium
-      - run: npm run build --if-present
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
         timeout-minutes: 5

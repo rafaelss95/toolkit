@@ -1,14 +1,10 @@
 name: Set up
-description: Installs Node and the packages of the project, opens its encrypted files, and brings the pictures of an earlier build
+description: Installs Node and the packages of the project, and opens its encrypted files
 
 inputs:
   git-crypt-key:
     default: ''
     description: The git-crypt key in base64
-    required: false
-  has-build:
-    default: 'false'
-    description: Whether the job builds the site
     required: false
 
 runs:
@@ -31,11 +27,3 @@ runs:
         GIT_CRYPT_KEY: ${{ inputs.git-crypt-key }}
       run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" unlock
       shell: bash
-    - if: inputs.has-build == 'true' && inputs.git-crypt-key == ''
-      uses: actions/cache@v4
-      with:
-        key: build-${{ hashFiles('pnpm-lock.yaml', 'package-lock.json') }}-${{ hashFiles('src/assets/**') }}
-        path: node_modules/.astro
-        restore-keys: |
-          build-${{ hashFiles('pnpm-lock.yaml', 'package-lock.json') }}-
-          build-

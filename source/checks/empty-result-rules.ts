@@ -1,10 +1,7 @@
 import typescript from 'typescript';
-import { descendants } from '#source/checks/syntax-tree';
+import { descendants, placeOf } from '#source/checks/syntax-tree';
 
-export function emptyResultProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
+export function emptyResultProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const node of descendants(source)) {
     if (
@@ -15,10 +12,7 @@ export function emptyResultProblems(
     ) {
       continue;
     }
-    const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
-    problems.push(
-      `${filePath}:${String(line + 1)} returns an empty string for no result, return null`,
-    );
+    problems.push(`${placeOf(node)} returns an empty string for no result, return null`);
   }
   return problems;
 }

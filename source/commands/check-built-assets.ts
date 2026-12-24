@@ -22,7 +22,12 @@ if (existsSync(BUILD_FOLDER)) {
     }
   }
   process.exitCode = reportProblems(
-    [problems, unshownAssetProblems(assetPaths, builtTexts)].flat(),
+    [
+      problems,
+      unshownAssetProblems(assetPaths, builtTexts, (assetPath) =>
+        readFileSync(assetPath, 'base64'),
+      ),
+    ].flat(),
   );
 } else {
   process.exitCode = reportProblems(['run npm run build before checking the built images']);

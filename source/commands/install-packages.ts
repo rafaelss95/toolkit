@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { jsonRecord, textAt } from '#source/json-values';
-import { hasMachineFiles, openMachineFiles, recordMachineFiles } from '#source/machine-files';
+import { openMachineFiles, recordMachineFiles } from '#source/machine-files';
 import { cacheKeys, sortedWords } from '#source/machine-packages';
-import { newTestOption } from '#source/new-tests';
+import { newTestOptions } from '#source/new-tests';
 import { runCommand, setStepOutput } from '#source/shell';
 import { browsersOfTests } from '#source/test-browsers';
 
@@ -19,6 +19,7 @@ const SYSTEM_ROOT = '/';
 const archiveOptions = ['--include=*.deb', '--exclude=*', '--dirs'] as const;
 const {
   BROWSERS: browserText = '',
+  HAS_FILES: fileText = '',
   HAS_ONLY_NEW_TESTS: newTestText = '',
   ImageVersion: imageVersion = '',
   PACKAGES: packageText = '',
@@ -74,14 +75,14 @@ function testBrowsers(): ReadonlyArray<string> {
   if (testArguments.length === 0) {
     return [];
   }
-  const options = newTestText === 'true' ? [newTestOption(ROOT)] : [];
+  const options = newTestText === 'true' ? newTestOptions(ROOT) : [];
   return browsersOfTests(ROOT, [testArguments, options].flat());
 }
 
 const machineFolders = { folder: FILES_FOLDER, root: SYSTEM_ROOT };
 if (process.argv.includes('--plan')) {
   plan();
-} else if (hasMachineFiles(FILES_FOLDER)) {
+} else if (fileText === 'true') {
   openMachineFiles(machineFolders);
 } else {
   recordMachineFiles(machineFolders, install);

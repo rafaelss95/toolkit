@@ -1,16 +1,14 @@
 import typescript from 'typescript';
 import { isCopyFile } from '#source/checks/file-kinds';
+import { placeOf } from '#source/checks/syntax-tree';
 
 const NUMBER_PATTERN = /\d+(?:[.,:/]\d+)*/gu;
 const ALLOWED_AFTER_PATTERN = /^(?:[ºª]|%)/u;
 const ALLOWED_BEFORE_PATTERN = /(?:\bartigo\s|\p{L})$/u;
 const WHOLE_PERCENT_TEXT = '100';
 
-export function copyNumberProblems(
-  filePath: string,
-  source: typescript.SourceFile,
-): ReadonlyArray<string> {
-  if (!isCopyFile(filePath)) {
+export function copyNumberProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  if (!isCopyFile(source.fileName)) {
     return [];
   }
   const problems: string[] = [];
@@ -23,9 +21,8 @@ export function copyNumberProblems(
       if (number == null) {
         continue;
       }
-      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
       problems.push(
-        `${filePath}:${String(line + 1)} writes the number ${number} in the copy, take it as a parameter so the caller passes the number from the module that owns it`,
+        `${placeOf(node)} writes the number ${number} in the copy, take it as a parameter so the caller passes the number from the module that owns it`,
       );
     }
     typescript.forEachChild(node, visit);

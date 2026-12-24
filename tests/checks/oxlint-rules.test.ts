@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
 const EXTRA_IGNORED_NUMBER = 2;
@@ -34,17 +33,13 @@ const validConfiguration = {
 const EXCEPTIONS =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
-test('the repository oxlint configuration keeps the recommended settings', () => {
-  expect(oxlintConfigurationProblems(repositoryRoot())).toEqual([]);
-});
-
 test('a valid configuration with a documented exception passes', () => {
   expect(problems(validConfiguration)).toEqual([]);
 });
 
 test('a missing or commented configuration fails', () => {
   expect(oxlintConfigurationProblems(writeTree({}))).toEqual(['.oxlintrc.json is missing']);
-  const commented = writeTree({ '.oxlintrc.json': ['{ /', '/ note\n}'].join('') });
+  const commented = writeTree({ '.oxlintrc.json': '{ // note\n}' });
   expect(oxlintConfigurationProblems(commented)).toEqual([
     '.oxlintrc.json is not plain JSON without comments',
   ]);

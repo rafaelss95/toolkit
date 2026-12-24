@@ -53,6 +53,7 @@ runs:
     - if: steps.plan.outputs.files-key != ''
       env:
         BROWSERS: ${{ steps.plan.outputs.browsers }}
+        HAS_FILES: ${{ steps.files.outputs.cache-hit }}
         PACKAGES: ${{ inputs.packages }}
       run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" install-packages
       shell: bash

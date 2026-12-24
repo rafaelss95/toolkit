@@ -119,6 +119,8 @@ Browser tests have one file per feature, named after the script in `src/scripts`
 
 Run the project check, which includes `toolkit check`, before handing off a change. When the page changes, also build it and run the browser tests, and update the screenshots only for an intended visual change. For a reported UI regression, add a browser test that reproduces the behavior.
 
+While you work, run only the browser tests of the parts you change, with `toolkit browser-tests <names>`. Every browser test runs once, as the last step, after the project check, `toolkit pages`, a look at the page, and the merge of the target branch, since any later change asks for another run.
+
 After changing visible layout or interaction, inspect the affected page in a browser at the relevant viewport and theme. Check both themes when the changed styles are shared. Review the browser console and the final diff. If a browser check cannot run, report the blocker and do not claim visual verification.
 
 ## Dependencies and commits

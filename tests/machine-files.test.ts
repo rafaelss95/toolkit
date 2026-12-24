@@ -3,7 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { DownloadError } from '#source/errors/download-error';
-import { hasMachineFiles, openMachineFiles, recordMachineFiles } from '#source/machine-files';
+import { openMachineFiles, recordMachineFiles } from '#source/machine-files';
 import { callsOf, useFakePrograms } from '#tests/fake-programs';
 import { writeTree } from '#tests/temporary-files';
 
@@ -18,14 +18,12 @@ test('what an install changes comes back on a machine that never ran it', () => 
   const root = writeTree({ 'etc/grapes': 'green', 'home/notes': 'one', 'usr/share/plums': 'old' });
   const folder = join(root, 'home/files');
   useFakePrograms(root, { sudo: ['exec "$@"'] });
-  expect(hasMachineFiles(folder)).toBe(false);
   recordMachineFiles({ folder, root }, () => {
     execFileSync('sleep', [CLOCK_TICK_IN_SECONDS]);
     writeFileSync(join(root, 'etc/grapes'), 'red');
     writeFileSync(join(root, 'usr/pears'), 'new');
     writeFileSync(join(root, 'home/notes'), 'two');
   });
-  expect(hasMachineFiles(folder)).toBe(true);
   writeFileSync(join(root, 'etc/grapes'), 'green');
   writeFileSync(join(root, 'home/notes'), 'one');
   writeFileSync(join(root, 'usr/share/plums'), 'mine');
@@ -44,6 +42,5 @@ test('an install that fails leaves nothing to bring back', () => {
   expect(() => {
     recordMachineFiles({ folder, root }, failedInstall);
   }).toThrow(DownloadError);
-  expect(existsSync(folder)).toBe(true);
-  expect(hasMachineFiles(folder)).toBe(false);
+  expect(existsSync(join(folder, 'files.tar'))).toBe(false);
 });

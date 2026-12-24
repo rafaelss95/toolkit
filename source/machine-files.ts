@@ -14,10 +14,6 @@ const largeFolders = [
 const MARK_NAME = 'start';
 const systemFolders = ['etc', 'usr', 'var/cache/fontconfig', 'var/lib/dpkg'] as const;
 
-export function hasMachineFiles(folder: string): boolean {
-  return existsSync(join(folder, ARCHIVE_NAME));
-}
-
 export function openMachineFiles({ folder, root }: MachineFolders): void {
   execFileSync(
     'sudo',

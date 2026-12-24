@@ -1,10 +1,17 @@
 import typescript from 'typescript';
+import type { NamedVariable } from '#source/checks/syntax-tree';
 import { frontmatterSection } from '#source/checks/astro-sections';
 import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { frameworkFunctionNames, frameworkValueNames } from '#source/checks/framework-names';
 import { projectScripts } from '#source/checks/project-program';
-import { descendants, isTopLevelVariable, parsedSource } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  isConst,
+  isNamedVariable,
+  isTopLevelVariable,
+  parsedSource,
+} from '#source/checks/syntax-tree';
 
 const UPPER_CASE_PATTERN = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
 const singleValueClassNames = new Set<string>(['Date', 'RegExp']);
@@ -29,12 +36,9 @@ export function constantCaseProblems(root: string): ReadonlyArray<string> {
   return problems;
 }
 
-function constantDeclarations(source: typescript.SourceFile): ReadonlyArray<NamedDeclaration> {
-  return descendants(source).filter(
-    (node): node is NamedDeclaration =>
-      typescript.isVariableDeclaration(node) &&
-      typescript.isIdentifier(node.name) &&
-      (node.parent.flags & typescript.NodeFlags.Const) !== 0,
+function constantDeclarations(source: typescript.SourceFile): ReadonlyArray<NamedVariable> {
+  return descendants(source).flatMap((node) =>
+    isNamedVariable(node) && isConst(node) ? [node] : [],
   );
 }
 
@@ -91,6 +95,3 @@ function topLevelNameProblems(
     ? [`${filePath} names ${name} in upper case, which is not for a list, an object, or a function`]
     : [];
 }
-
-type IdentifierName = { name: typescript.Identifier };
-type NamedDeclaration = IdentifierName & typescript.VariableDeclaration;
