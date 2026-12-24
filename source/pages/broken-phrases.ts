@@ -9,13 +9,13 @@ import type {
 import { settle } from '#source/pages/page-scroll';
 import { readPhrasesOfPage, readValues } from '#source/pages/phrase-parts';
 
-const DOUBLE_SEPARATOR_PATTERN = /[·|,]\s+[·|,]|,,/u;
+const DOUBLE_SEPARATOR_PATTERN = /[·•|,]\s+[·•|,]|,,/u;
 const ESCAPED_VALUE_PATTERN =
   /\[object \w+\]|(?<![\p{L}\d_-])(?:Invalid Date|NaN|null|undefined|\d{4}-(?:0\d|1[0-2])-[0-3]\d(?:T[\d.:]+Z?)?)(?![\p{L}\d_-])/u;
 const GLUED_PATTERN = /[,;:]␟\p{L}|(?<!\d)[,;:]␟\d|[.!?]␟\p{Lu}|\d␟\p{Lu}\p{Ll}/u;
 const GLUED_WORD_PATTERN = /\p{L}{3}␟\d|\p{Ll}{2}␟\p{Lu}\p{Ll}/u;
-const LOOSE_END_PATTERN = /\S\s*[·|]$/u;
-const LOOSE_START_PATTERN = /^[·|,]\s*\S/u;
+const LOOSE_END_PATTERN = /\S\s*[·•|]$/u;
+const LOOSE_START_PATTERN = /^[·•|,]\s*\S/u;
 const MAXIMUM_SEAM_RATIO = 0.05;
 const PICTURE_PATTERN = /\u{FFFC}/gu;
 const SAME_LINE_SHARE_RATIO = 0.5;

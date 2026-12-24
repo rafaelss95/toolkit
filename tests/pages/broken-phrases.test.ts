@@ -145,6 +145,7 @@ test('a separator with nothing beside it is found', async () => {
       '<p><span>Kit</span> · <span></span></p>',
       '<p><span></span>, Aracaju</p>',
       '<p>Kit · <span></span> · 40 etiquetas</p>',
+      '<p>Kit pequeno • </p>',
       '</main>',
     ].join(''),
   );
@@ -153,6 +154,7 @@ test('a separator with nothing beside it is found', async () => {
     `"Kit ·" ${advice}`,
     `", Aracaju" ${advice}`,
     `"Kit · · 40 etiquetas" ${advice}`,
+    `"Kit pequeno •" ${advice}`,
   ]);
 });
 
@@ -169,6 +171,7 @@ test('a separator between two values, also of other blocks, is left out', async 
       '<p class="row" dir="rtl"><span>Kit grande</span><span>· 60 etiquetas</span></p>',
       '<p><i class="icon"></i> · 4,9</p>',
       '<ul><li>· Vinil</li><li>· Papel</li></ul>',
+      '<p><b>Milene</b> • Aracaju</p>',
       '<ul class="row">\n<li><a href="/">Kits</a> |</li>\n<li>Kit pequeno</li>\n</ul>',
       '<ul>\n<li>· Cola</li>\n<li>· Tesoura</li>\n</ul>',
       '<h1><span class="block">Para a mochila,</span><span class="block">o caderno e mais</span></h1>',
