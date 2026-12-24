@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { ASTRO_PATH } from '#source/preview-server';
@@ -6,6 +7,7 @@ import { git, startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
 
+const BLOCKED_NETWORK = "globalThis.fetch = () => Promise.reject(new Error('no network'));\n";
 const BROKEN_MODULE = "throw new Error('loaded the module of the project');\n";
 const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const LINT_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*import\(extensions\)/gmu;
@@ -45,6 +47,29 @@ test('a project with the same import names never replaces the modules of the too
     });
     expect([stderr, stdout].join('')).not.toContain('loaded the module of the project');
   }
+});
+
+test('the commands of the small CI jobs run before any package is installed', () => {
+  const root = writeTree({ 'network.js': BLOCKED_NETWORK });
+  for (const name of ['bin', 'package.json', 'source']) {
+    cpSync(join(repositoryRoot(), name), join(root, name), { recursive: true });
+  }
+  const messages = [
+    'commit-title',
+    'merge',
+    'pull-request',
+    'secrets',
+    'time-limit',
+    'update-pull-requests',
+  ].map(
+    (command) =>
+      spawnSync(process.execPath, ['--import', './network.js', 'bin/toolkit.js', command], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { PATH: process.env.PATH },
+      }).stderr,
+  );
+  expect(messages).toEqual(['', '', '', expect.stringContaining('Error: no network'), '', '']);
 });
 
 test('a command says which package the project has to install', () => {

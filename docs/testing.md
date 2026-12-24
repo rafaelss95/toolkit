@@ -135,6 +135,8 @@ GitHub creates a job right after the last job it needs ends, so the command adds
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 
+A small job, such as the one that checks the title, only needs Node. `bin/loader.js` reads the TypeScript files with what Node brings, so these jobs run the command without the install of the packages.
+
 `.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the workflows below. The repetition of the new tests and the page checks have jobs of their own, so they run beside the full tests. `templates/ci.yml` calls it.
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
