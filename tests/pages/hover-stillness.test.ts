@@ -5,6 +5,7 @@ import { fixturePage } from '#tests/pages/fixture-page';
 
 const LIFT_STYLE =
   'main { padding: 80px; } .card { height: 100px; position: relative; transition: translate 0.2s; width: 200px; } .card:hover { translate: 0 -8px; }';
+const LONG_MOTION_IN_MILLISECONDS = 100_000;
 const ROW_STYLE =
   'main { display: flex; gap: 8px; padding: 80px; } button { border: 0; height: 40px; overflow: hidden; padding: 0; width: 60px; }';
 
@@ -88,10 +89,10 @@ test('a floating control that is laid out again is found, and one that uncovers 
   ]);
 });
 
-test('a tooltip, a floating panel, and a card behind a floating control push nothing', async () => {
+test('a tooltip, a floating panel, an arrow, and a card behind a floating control push nothing', async () => {
   const page = await movingPage(
-    `${LIFT_STYLE} .card:hover::before { content: ""; height: 10px; inset: 100% 0 auto; position: absolute; } .hint { opacity: 0; position: absolute; top: 40px; } .menu { position: relative; } .menu:hover .hint { opacity: 1; top: 50px; } .chat { height: 20px; left: 100px; position: fixed; top: 100px; } .chat:hover { --shape: 1; }`,
-    '<main><p class="card">Grapes</p><div class="menu">Menu<span class="hint">All the fruits</span></div><button class="chat">Chat</button></main>',
+    `${LIFT_STYLE} .card:hover::before { content: ""; height: 10px; inset: 100% 0 auto; position: absolute; } .hint { opacity: 0; position: absolute; top: 40px; } .menu { position: relative; } .menu:hover .hint { opacity: 1; top: 50px; } .chat { height: 20px; left: 100px; position: fixed; top: 100px; } .chat:hover { --shape: 1; } .arrow { display: inline-block; } .more:hover + .arrow { translate: 4px; }`,
+    '<main><p class="card">Grapes</p><div class="menu">Menu<span class="hint">All the fruits</span></div><button class="chat">Chat</button><a class="more" href="/">More</a><i class="arrow">to</i></main>',
   );
   await expect(hoverStillnessProblems(page)).resolves.toEqual([]);
 });
@@ -141,4 +142,14 @@ test('one part stands for its look, and a covered or hidden one is left out', as
     '<main><p class="card">Grapes</p><div class="cover"></div></main>',
   );
   await expect(hoverStillnessProblems(covered)).resolves.toEqual([]);
+});
+
+test('a long motion somewhere else does not hold the check', async () => {
+  const page = await movingPage(LIFT_STYLE, '<main><p class="card">Grapes</p><b>Pears</b></main>');
+  await page.evaluate((durationInMilliseconds) => {
+    document.addEventListener('mousemove', () => {
+      document.querySelector('b')?.animate([{ rotate: '9deg' }], durationInMilliseconds);
+    });
+  }, LONG_MOTION_IN_MILLISECONDS);
+  await expect(hoverStillnessProblems(page)).resolves.toHaveLength(1);
 });

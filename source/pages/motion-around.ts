@@ -4,9 +4,7 @@ import type { PagePart } from '#source/pages/page-point';
 const roundLimits = { maximumRoundCount: 100, neededStillRoundCount: 2 } as const;
 
 export async function showAround(part: PagePart): Promise<void> {
-  await part.evaluate((element) => {
-    element.scrollIntoView({ behavior: 'instant', block: 'center' });
-  });
+  await part.evaluate(scrollToCenter);
   await skipMotionAround(part);
 }
 
@@ -55,4 +53,28 @@ async function endMotionAround(
   }
 }
 
+function scrollToCenter(part: Element): void {
+  const boxes: ScrolledBox[] = [];
+  for (let box = part.parentElement; box != null; box = box.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(box);
+    boxes.push({ box, left: box.scrollLeft, overflowX, overflowY, top: box.scrollTop });
+  }
+  part.scrollIntoView({ behavior: 'instant', block: 'center' });
+  for (const { box, left, overflowX, overflowY, top } of boxes) {
+    box.scrollTo({
+      behavior: 'instant',
+      left: overflowX === 'hidden' ? left : box.scrollLeft,
+      top: overflowY === 'hidden' ? top : box.scrollTop,
+    });
+  }
+}
+
 type RoundLimits = { maximumRoundCount: number; neededStillRoundCount: number };
+
+type ScrolledBox = {
+  box: Element;
+  left: number;
+  overflowX: string;
+  overflowY: string;
+  top: number;
+};

@@ -45,3 +45,20 @@ test('a part is shown in the middle of the screen, and the motion of the styles 
     }),
   ).resolves.toBe('0.5');
 });
+
+test('only a box that a visitor can scroll is scrolled to show a part', async () => {
+  const page = await fixturePage(
+    '.stage { height: 300px; margin-top: 200vh; overflow: hidden; } .tall { height: 900px; padding-top: 250px; } .row { display: flex; overflow: auto hidden; } p { flex: none; width: 90vw; }',
+    '<main><div class="stage"><div class="tall"><div class="row"><p>Grapes</p><p class="last">Pears</p></div></div></div></main>',
+  );
+  const pears = await page.locator('.last').elementHandle();
+  await showAround(pears);
+  await expect(reachableCenter(pears)).resolves.not.toBeNull();
+  const offsets = await page
+    .locator('.stage, .row')
+    .evaluateAll((boxes) => boxes.map(({ scrollLeft, scrollTop }) => [scrollLeft > 0, scrollTop]));
+  expect(offsets).toEqual([
+    [false, 0],
+    [true, 0],
+  ]);
+});

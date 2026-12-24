@@ -4,7 +4,7 @@ import type { PagePart, PagePoint } from '#source/pages/page-point';
 import { edgePoints, hoverParts, hoverState, lostEdges } from '#source/pages/hover-state';
 import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
-import { scrollMain, settle } from '#source/pages/page-scroll';
+import { scrollMain } from '#source/pages/page-scroll';
 import { stateRules } from '#source/pages/state-rules';
 
 const LAYOUT_SHIFT_IN_PIXELS = 3;
@@ -61,7 +61,7 @@ async function partProblems(page: Page, part: PagePart): Promise<ReadonlyArray<s
     return [];
   }
   await page.mouse.move(0, 0);
-  await settle(page);
+  await skipMotionAround(part);
   const away = await hoverState(part);
   const again = await stateBehindPointer(page, part, center);
   await part.evaluate(letPointerPass, false);

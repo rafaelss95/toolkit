@@ -127,7 +127,8 @@ function readNeighbors(part: Element): ReadonlyArray<NeighborBox> {
       continue;
     }
     const { ariaLabel, childNodes, dataset, textContent } = neighbor;
-    const key = dataset.toolkitNeighbor ?? '';
+    const { transform, translate } = getComputedStyle(neighbor);
+    const key = [dataset.toolkitNeighbor, transform, translate].join('/');
     if (neighbor.matches(controlSelector) && !neighbor.contains(part)) {
       addBox(key, ariaLabel ?? textContent, neighbor.getBoundingClientRect());
     }
