@@ -1,16 +1,21 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportProblems } from '#source/checks/report';
+import { concurrentResults } from '#source/concurrent-results';
 import { isRecord } from '#source/json-values';
 import { ASTRO_PATH } from '#source/preview-server';
+import { commandResult } from '#source/shell';
 
 const ASTRO_CHECK_FOLDER = 'node_modules/@astrojs/check';
+const COMMAND_FOLDER = join(import.meta.dirname, 'commands');
 const COMPILER_PATH = 'node_modules/typescript/bin/tsc';
 const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
+const loaderOptions = ['--import', import.meta.resolve('#bin/loader.js')] as const;
 const MAIN_BRANCH_NAME = 'main';
 const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
 const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
@@ -165,24 +170,10 @@ function runWithPackages(current: Command): number | Promise<number> {
       ]);
 }
 
-function runChecks(): number {
-  let exitCode = 0;
-  for (const [current, ...options] of checkCommands) {
-    const result = spawnSync(process.execPath, [[cliPath, current], options].flat(), {
-      stdio: 'inherit',
-    });
-    exitCode = Math.max(exitCode, result.status ?? 1);
-  }
-  return exitCode;
-}
-
-function runAstroTypes(): number {
-  if (!existsSync(ASTRO_PATH)) {
-    return 0;
-  }
-  return existsSync(ASTRO_CHECK_FOLDER)
-    ? runTool(ASTRO_PATH, ['check', '--minimumFailingSeverity', 'hint'])
-    : reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
+function runChecks(): Promise<number> {
+  return runTogether(
+    checkCommands.map(([current, ...options]) => [[cliPath, current], options].flat()),
+  );
 }
 
 function runFormatters(): number {
@@ -228,16 +219,22 @@ function runNewTests(): number {
   return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
 }
 
-function runTypes(): number {
+function runTypes(): number | Promise<number> {
   if (!existsSync(TYPES_CONFIGURATION_FILE_NAME)) {
     return 0;
+  }
+  const hasAstro = existsSync(ASTRO_PATH);
+  if (hasAstro && !existsSync(ASTRO_CHECK_FOLDER)) {
+    return reportProblems(['toolkit types needs @astrojs/check to read the types in Astro files']);
   }
   const compilerPath = existsSync(COMPILER_PATH)
     ? COMPILER_PATH
     : packageFile('typescript/package.json', 'bin/tsc');
-  const astroExitCode = runAstroTypes();
-  const compilerExitCode = runTool(compilerPath, ['--noEmit']);
-  return Math.max(astroExitCode, compilerExitCode, runScript('check-constant-names.ts'));
+  return runTogether([
+    ...(hasAstro ? [[ASTRO_PATH, 'check', '--minimumFailingSeverity', 'hint']] : []),
+    [compilerPath, '--noEmit'],
+    [...loaderOptions, join(COMMAND_FOLDER, 'check-constant-names.ts')],
+  ]);
 }
 
 function targetBranchName(): string {
@@ -251,10 +248,19 @@ async function runModule(path: string): Promise<number> {
 }
 
 function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): number {
-  return runTool(join(import.meta.dirname, 'commands', name), scriptArguments, [
-    '--import',
-    import.meta.resolve('#bin/loader.js'),
-  ]);
+  return runTool(join(COMMAND_FOLDER, name), scriptArguments, loaderOptions);
+}
+
+async function runTogether(runs: ReadonlyArray<ReadonlyArray<string>>): Promise<number> {
+  const results = await concurrentResults(
+    runs.map(
+      (parameters) => () =>
+        commandResult({ parameters, program: process.execPath, root: process.cwd() }),
+    ),
+    availableParallelism(),
+  );
+  process.stdout.write(results.map(({ output }) => output).join(''));
+  return Math.max(...results.map(({ exitCode }) => exitCode));
 }
 
 function runTool(
