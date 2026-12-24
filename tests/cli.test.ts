@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync } from 'node:fs';
+import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { ASTRO_PATH } from '#source/preview-server';
@@ -118,6 +118,23 @@ test('a project without scripts passes the lint, and a path that matches nothing
       spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root }).status,
   );
   expect(statuses).toEqual([0, 1]);
+});
+
+test('the format puts the styles in order, and its check leaves them to the style rules', () => {
+  const root = writeTree({
+    'package.json': '{\n  "name": "grapes"\n}\n',
+    'src/Vine.astro': '<p>Vine</p>\n<style>\n  p {\n    top: 0;\n    color: red;\n  }\n</style>\n',
+    'src/vine.css': '.vine {\n  top: 0;\n}\n\n.grape {\n  top: 0;\n}\n',
+  });
+  const [checkStatus, formatStatus] = [['format', '--check'], ['format']].map(
+    (commandArguments) =>
+      spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root }).status,
+  );
+  expect([checkStatus, formatStatus]).toEqual([0, 0]);
+  expect(readFileSync(join(root, 'src/vine.css'), 'utf8')).toBe(
+    '.grape {\n  top: 0;\n}\n\n.vine {\n  top: 0;\n}\n',
+  );
+  expect(readFileSync(join(root, 'src/Vine.astro'), 'utf8')).toContain('color: red;\n    top: 0;');
 });
 
 test('the lint finds the extension of a TypeScript file in an import, and no other extension', () => {

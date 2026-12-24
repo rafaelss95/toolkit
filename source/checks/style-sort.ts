@@ -1,0 +1,56 @@
+import type { AtRule, ChildNode, Container, Rule } from 'postcss';
+import { parse } from 'postcss';
+import { sortStyleOrder } from '#source/checks/css-order-rules';
+import { naturalOrder } from '#source/checks/natural-order';
+
+const SPACE_PATTERN = /\s+/gu;
+const conditionalAtRules = new Set<string>(['container', 'media', 'supports']);
+
+export function sortedStyle(text: string): string {
+  const root = parse(text);
+  sortBlocks(root);
+  root.walk((node) => {
+    if (node.type === 'rule' || (node.type === 'atrule' && conditionalAtRules.has(node.name))) {
+      sortBlocks(node);
+    }
+  });
+  return sortStyleOrder(root.toString());
+}
+
+function blockHeader(block: Block): string {
+  const header = block.type === 'rule' ? block.selector : `@${block.name} ${block.params}`;
+  return header.replaceAll(SPACE_PATTERN, ' ').trim();
+}
+
+function blockOrder(one: Block, other: Block): number {
+  if (one.type !== other.type) {
+    return one.type === 'rule' ? -1 : 1;
+  }
+  return naturalOrder(blockHeader(one), blockHeader(other));
+}
+
+function isBlock(node: ChildNode): node is Block {
+  return node.type === 'rule' || (node.type === 'atrule' && node.nodes != null);
+}
+
+function sortBlocks(container: Container): void {
+  const nodes = container.nodes ?? [];
+  if (nodes.some(({ type }) => type === 'comment')) {
+    return;
+  }
+  const blocks = nodes.filter((node) => isBlock(node));
+  const spaces = blocks.map(({ raws }) => raws.before);
+  const sorted = blocks.toSorted(blockOrder);
+  let blockIndex = 0;
+  for (const [index, node] of nodes.entries()) {
+    const block = isBlock(node) ? sorted[blockIndex] : null;
+    if (block == null) {
+      continue;
+    }
+    nodes[index] = block;
+    block.raws.before = spaces[blockIndex] ?? '';
+    blockIndex += 1;
+  }
+}
+
+type Block = AtRule | Rule;

@@ -15,7 +15,7 @@
 - `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
 - `toolkit duplicates` runs jscpd on the scripts and style sheets and fails on any block of at least 5 lines and 50 tokens that appears twice
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies and `const` declarations
+- `toolkit format --check` runs oxfmt, the Astro formatter, and the blank line check for function bodies and `const` declarations. Without `--check` it writes the format, and first puts the rules and properties of each style in the order that `toolkit styles` asks for
 - `toolkit hooks` writes the `commit-msg` and `pre-commit` hooks of Git
 - `toolkit lighthouse`, after the build, runs Lighthouse on the phone and desktop presets
 - `toolkit line-endings` checks that tracked text files use LF and end with a newline
@@ -73,6 +73,10 @@ The run stops after a few failures and prints a dot for each test. `--max-failur
 ## Page checks
 
 `toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`, in Chromium and in WebKit, the engine of Safari. A problem says the screen, the theme, and when it only happens in Safari. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
+
+A name after the command picks a page or a check, as in `toolkit pages home focus-ring`. A check takes its name from its function, so `focusRingProblems` is `focus-ring`. The check of `robots.txt` and the sitemap reads every page, so it stays out when only some pages run.
+
+Outside CI, the checks of Safari stay out when the folder that `PLAYWRIGHT_BROWSERS_PATH` names has no WebKit, and the command says so. In CI a missing engine fails.
 
 - `accessibility.ts` runs axe on every screen of the page, on the desktop and the phone in both themes, and on the tablet and the phone on its side in the light theme
 - `broken-links.ts` follows each link to the same site and fails when the page, or the part after the `#`, does not exist
