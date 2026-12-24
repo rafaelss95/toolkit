@@ -3,6 +3,14 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ARCHIVE_NAME = 'files.tar';
+const largeFolders = [
+  'usr/lib/google-cloud-sdk',
+  'usr/local',
+  'usr/share/dotnet',
+  'usr/share/miniconda',
+  'usr/share/swift',
+  'usr/src',
+] as const;
 const MARK_NAME = 'start';
 const systemFolders = ['etc', 'usr', 'var/cache/fontconfig', 'var/lib/dpkg'] as const;
 
@@ -24,10 +32,13 @@ export function recordMachineFiles({ folder, root }: MachineFolders, install: ()
   writeFileSync(markPath, '');
   install();
   const folders = systemFolders.filter((name) => existsSync(join(root, name)));
-  const changedPaths = execFileSync('sudo', ['find', ...folders, '-cnewer', markPath, '-print0'], {
-    cwd: root,
-    maxBuffer: Number.POSITIVE_INFINITY,
-  });
+  const skipOptions = largeFolders.flatMap((name) => ['-path', name, '-prune', '-o']);
+  const changeOptions = ['-cnewer', markPath, '-print0'];
+  const changedPaths = execFileSync(
+    'sudo',
+    [['find'], folders, skipOptions, changeOptions].flat(),
+    { cwd: root, maxBuffer: Number.POSITIVE_INFINITY },
+  );
   const listArguments = ['--no-recursion', '--null', '--files-from', '-'];
   execFileSync(
     'sudo',

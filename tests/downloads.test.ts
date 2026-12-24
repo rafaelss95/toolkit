@@ -11,8 +11,6 @@ test('a download returns the bytes of the file', async () => {
 });
 
 test('a download that the server refuses stops with its error', async () => {
-  vi.stubGlobal('fetch', () =>
-    Promise.resolve(new Response(null, { status: 404 })),
-  );
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
   await expect(downloadedFile(address)).rejects.toThrow(DownloadError);
 });
