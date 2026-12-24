@@ -47,6 +47,25 @@ test('a style never reverses the order of the markup', async () => {
   ]);
 });
 
+test.each(['(max-width: 45rem)', '(min-width: 45rem)', '(width < 45rem)'])(
+  'a media query with the raw width %s asks for a named breakpoint',
+  async (condition) => {
+    const style = `@media ${condition} {}\n`;
+    await expect(projectWarnings({ 'src/styles/card.css': style })).resolves.toContainEqual({
+      line: 1,
+      rule: 'media-feature-name-disallowed-list',
+      text: 'Use a named @custom-media breakpoint instead of a raw width (media-feature-name-disallowed-list)',
+    });
+  },
+);
+
+test('a named breakpoint and its definition hold no raw width', async () => {
+  const style = '@custom-media --small (max-width: 45rem);\n@media (--small) {}\n';
+  await expect(ruleNames('src/styles/card.css', style)).resolves.not.toContain(
+    'media-feature-name-disallowed-list',
+  );
+});
+
 test('the style block of an Astro component is linted too', async () => {
   const component = '---\n---\n<style>\n  .card {\n    color: red;\n  }\n</style>\n';
   await expect(ruleNames('src/components/Card.astro', component)).resolves.toEqual([

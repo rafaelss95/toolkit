@@ -1,54 +1,44 @@
 import { expect, test } from 'vitest';
-import {
-  customPropertyOrderProblems,
-  propertyOrderProblems,
-  sortStyleOrder,
-} from '#source/checks/css-order-rules';
+import { propertyOrderProblems } from '#source/checks/css-order-rules';
 
-test('custom properties are alphabetical', () => {
-  const sorted = ':root {\n  --color-gold: gold;\n  --color-red: red;\n}\n';
-  expect(customPropertyOrderProblems('style.css', sorted)).toEqual([]);
+const PROBLEM = 'style.css properties are not in safe alphabetical order';
+
+test('properties are alphabetical only where the cascade stays the same', () => {
+  for (const style of [
+    '.card { gap: 1rem; padding: 1rem; }',
+    '.card { inset: 0; bottom: 1rem; }',
+    '.card { color: var(--a); width: 1rem; width: 2rem; }',
+    ".card { color: var(--x); content: 'b;a'; }",
+  ]) {
+    expect(propertyOrderProblems('style.css', style)).toEqual([]);
+  }
+  for (const style of [
+    '.card { padding: 1rem; gap: 1rem; }',
+    '.card { width: 1rem; color: var(--a); width: 2rem; }',
+    '@media print { .card { top: 0; left: 0; } }',
+  ]) {
+    expect(propertyOrderProblems('style.css', style)).toEqual([PROBLEM]);
+  }
+});
+
+test('custom properties are alphabetical across a block', () => {
+  const sorted = ':root { --color-gold: gold; --color-red: red; }';
+  expect(propertyOrderProblems('style.css', sorted)).toEqual([]);
   const unsorted =
-    ':root {\n  --color-red: red;\n  color: var(--color-red);\n  --color-gold: gold;\n}\n';
-  expect(customPropertyOrderProblems('style.css', unsorted)).toEqual([
-    'style.css custom properties are not alphabetical',
-  ]);
+    ':root { --color-red: red; color: var(--a); color: var(--b); --color-gold: gold; }';
+  expect(propertyOrderProblems('style.css', unsorted)).toEqual([PROBLEM]);
 });
 
 test('a number inside a custom property name sorts as a number', () => {
-  const sorted =
-    ':root {\n  --space-2: 0.125rem;\n  --space-8: 0.5rem;\n  --space-10: 0.625rem;\n}\n';
-  expect(customPropertyOrderProblems('style.css', sorted)).toEqual([]);
-  const textOrder = ':root {\n  --space-10: 0.625rem;\n  --space-2: 0.125rem;\n}\n';
-  expect(customPropertyOrderProblems('style.css', textOrder)).toEqual([
-    'style.css custom properties are not alphabetical',
-  ]);
-});
-
-test('properties are alphabetical only where the cascade stays the same', () => {
-  const unsorted = '.card {\n  padding: 1rem;\n  gap: 1rem;\n}\n';
-  expect(propertyOrderProblems('style.css', unsorted)).toEqual([
-    'style.css properties are not in safe alphabetical order',
-  ]);
-  expect(sortStyleOrder(unsorted)).toBe('.card {\n  gap: 1rem;\n  padding: 1rem;\n}\n');
-  const shorthand = '.card {\n  inset: 0;\n  bottom: 1rem;\n}\n';
-  expect(propertyOrderProblems('style.css', shorthand)).toEqual([]);
-  const repeated = '.card {\n  width: 1rem;\n  color: var(--a);\n  width: 2rem;\n}\n';
-  expect(sortStyleOrder(repeated)).toBe(
-    '.card {\n  color: var(--a);\n  width: 1rem;\n  width: 2rem;\n}\n',
-  );
-  const nested = '@media print {\n  .card {\n    top: 0;\n    left: 0;\n  }\n}\n/* end */\n';
-  expect(sortStyleOrder(nested)).toBe(
-    '@media print {\n  .card {\n    left: 0;\n    top: 0;\n  }\n}\n/* end */\n',
-  );
-  expect(sortStyleOrder(".card { content: 'b;a'; color: var(--x); }")).toBe(
-    ".card { color: var(--x); content: 'b;a'; }",
-  );
+  const sorted = ':root { --space-2: 0.125rem; --space-8: 0.5rem; --space-10: 0.625rem; }';
+  expect(propertyOrderProblems('style.css', sorted)).toEqual([]);
+  const textOrder = ':root { --space-10: 0.625rem; --space-2: 0.125rem; }';
+  expect(propertyOrderProblems('style.css', textOrder)).toEqual([PROBLEM]);
 });
 
 test('a nested rule keeps its place, and no declaration crosses it', () => {
   const nested = '.card {\n  width: 1rem;\n\n  a:hover {\n    top: 0;\n  }\n\n  color: red;\n}\n';
-  expect(sortStyleOrder(nested)).toBe(nested);
+  expect(propertyOrderProblems('style.css', nested)).toEqual([]);
   const rules = 'p:hover {\n  top: 0;\n}\n\na:hover {\n  top: 0;\n}\n';
-  expect(sortStyleOrder(rules)).toBe(rules);
+  expect(propertyOrderProblems('style.css', rules)).toEqual([]);
 });

@@ -2,61 +2,46 @@ import type { Root } from 'postcss';
 import type { Plugin, PostcssResult, Rule } from 'stylelint';
 import { relative } from 'node:path';
 import stylelint from 'stylelint';
-import { breakpointProblems } from '#source/checks/breakpoint-rules';
 import { componentClassProblems } from '#source/checks/component-class-rules';
-import { customPropertyOrderProblems, propertyOrderProblems } from '#source/checks/css-order-rules';
+import { propertyOrderProblems } from '#source/checks/css-order-rules';
 import { overrideProblems } from '#source/checks/css-override-rules';
 import { cssQuoteProblems } from '#source/checks/css-quote-rules';
 import { cssProblems } from '#source/checks/css-rules';
 import { cssSpacingProblems } from '#source/checks/css-spacing-rules';
 import { cssDepthProblems } from '#source/checks/depth-rules';
-import { durationProblems } from '#source/checks/duration-rules';
-import { fontSizeProblems } from '#source/checks/font-size-rules';
 import { globalProblems } from '#source/checks/global-rules';
 import { componentHoverProblems, hoverMoveProblems } from '#source/checks/hover-move-rules';
 import { hoverQueryProblems } from '#source/checks/hover-query-rules';
-import { layerProblems } from '#source/checks/layer-rules';
-import { letterSpacingProblems } from '#source/checks/letter-spacing-rules';
-import { lineHeightProblems } from '#source/checks/line-height-rules';
 import { marginProblems } from '#source/checks/margin-rules';
 import { fadeProblems, reducedMotionProblems } from '#source/checks/motion-rules';
 import { pressProblems } from '#source/checks/press-rules';
-import { radiusProblems } from '#source/checks/radius-rules';
 import { ruleOrderProblems } from '#source/checks/rule-order-rules';
 import { selectedColorProblems } from '#source/checks/selected-color-rules';
-import { spacingProblems } from '#source/checks/spacing-rules';
 import { tokenSizeProblems } from '#source/checks/token-size-rules';
+import { tokenValueProblems } from '#source/checks/token-value-rules';
 import { userSelectProblems } from '#source/checks/user-select-rules';
 
 const PLUGIN_NAMESPACE = 'toolkit';
 const RULE_DOCUMENTATION_URL =
   'https://github.com/rafaelss95/toolkit/blob/main/docs/testing.md#what-each-check-enforces';
 const styleChecks = [
-  { check: breakpointProblems, name: 'breakpoint' },
   { check: componentClassProblems, name: 'component-class' },
   { check: componentHoverProblems, name: 'component-hover' },
-  { check: customPropertyOrderProblems, name: 'custom-property-order' },
   { check: cssDepthProblems, name: 'depth' },
-  { check: durationProblems, name: 'duration-token' },
   { check: fadeProblems, name: 'fade' },
-  { check: fontSizeProblems, name: 'font-size-token' },
   { check: globalProblems, name: 'global-escape' },
   { check: hoverMoveProblems, name: 'hover-move' },
   { check: hoverQueryProblems, name: 'hover-query' },
-  { check: layerProblems, name: 'layer-token' },
-  { check: letterSpacingProblems, name: 'letter-spacing-token' },
-  { check: lineHeightProblems, name: 'line-height-token' },
   { check: marginProblems, name: 'margin' },
   { check: pressProblems, name: 'press' },
   { check: propertyOrderProblems, name: 'property-order' },
-  { check: radiusProblems, name: 'radius-token' },
   { check: reducedMotionProblems, name: 'reduced-motion' },
   { check: ruleOrderProblems, name: 'rule-order' },
   { check: cssSpacingProblems, name: 'rule-spacing' },
   { check: selectedColorProblems, name: 'selected-color' },
-  { check: spacingProblems, name: 'spacing-token' },
   { check: cssQuoteProblems, name: 'string-quotes' },
   { check: tokenSizeProblems, name: 'token-size' },
+  { check: tokenValueProblems, name: 'token-value' },
   { check: overrideProblems, name: 'unique-declaration' },
   { check: userSelectProblems, name: 'user-select' },
   { check: cssProblems, name: 'values' },
