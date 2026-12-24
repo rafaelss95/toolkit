@@ -88,6 +88,8 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 
 The checks that watch a page load run alone, because a busy machine changes what they see. The others run at the same time, one for each processor of the machine. Each opens a browser context of its own, and the problems keep the order of the list.
 
+A check that throws stops alone. `source/pages/page-check.ts` turns the error into a problem with the name of the check, the page, the screen, and the theme, without the address, and the other checks go on.
+
 In WebKit, on the phone, it runs the card, icon, sideways scroll, text, theme, and touch checks, and looks for errors in the console.
 
 The tests of this repository open small pages of their own in the same browser, so `pnpm run check` needs `pnpm exec playwright install chromium webkit` once.
