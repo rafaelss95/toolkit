@@ -149,6 +149,13 @@ test('a short control and a text that leaves its box are found on the phone', as
   await expect(openDialogProblems(desktop)).resolves.toEqual([]);
 });
 
+test('a value that escaped from the code is found in the dialog', async () => {
+  const body = `<p>Vinyl NaN</p>${dialog('<p>Kit undefined</p>')}`;
+  await expect(openDialogProblems(await dialogPage('', body))).resolves.toEqual([
+    'the text of <p> shows "undefined" in "Kit undefined", write it for people or leave it out, in the dialog of "Zoom"',
+  ]);
+});
+
 test('one opener of each look is pressed, the one with the longest text', async () => {
   const page = await dialogPage(
     '',

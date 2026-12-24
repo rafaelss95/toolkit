@@ -42,5 +42,5 @@ export function fixtureBrowser(): Browser {
 }
 
 export function fixtureDocument(style: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><title>Fixture</title><meta name="viewport" content="width=device-width"><style>body { margin: 0; font: 16px/1.5 sans-serif; } ${style}</style></head><body>${body}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fixture</title><meta name="viewport" content="width=device-width"><style>body { margin: 0; font: 16px/1.5 sans-serif; } ${style}</style></head><body>${body}</body></html>`;
 }

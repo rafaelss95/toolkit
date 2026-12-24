@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Box } from '#source/pages/dialog-pictures';
 import { accessibilityProblems } from '#source/pages/accessibility';
+import { brokenPhraseProblems } from '#source/pages/broken-phrases';
 import { reachablePoint } from '#source/pages/control-motion';
 import { holdPictures, isBrighterThanPage, pictureLooks } from '#source/pages/dialog-pictures';
 import {
@@ -77,6 +78,8 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
       await touchAreaProblems(page, selectors.opened),
       await dialogTextFitProblems(page, selectors.opened),
     );
+  } else {
+    insideProblems.push(await brokenPhraseProblems(page, selectors.opened));
   }
   return [
     movedProblem ?? [],

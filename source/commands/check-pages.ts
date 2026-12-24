@@ -7,6 +7,7 @@ import { concurrentResults } from '#source/concurrent-results';
 import { configuration, lockedSecretProblems } from '#source/configuration';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
+import { brokenPhraseProblems } from '#source/pages/broken-phrases';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
@@ -48,6 +49,7 @@ const pageChecks = [
   { check: accessibilityProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: accessibilityProblems, options: { screen: PageScreen.TABLET } },
   { check: brokenLinkProblems, options: {} },
+  { check: brokenPhraseProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: dialogOpenerProblems, options: {} },
