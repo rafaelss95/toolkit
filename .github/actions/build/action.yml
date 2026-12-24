@@ -1,10 +1,10 @@
 name: Build
-description: Builds the site, starting from the pictures of an earlier build when it may keep them
+description: Builds the site, starting from the pictures and the fonts of an earlier build when it may keep them
 
 inputs:
   has-cache:
     default: 'false'
-    description: Whether the pictures may go to the cache, which anyone who opens a pull request can read
+    description: Whether they may go to the cache, which anyone who opens a pull request can read
     required: false
 
 runs:
@@ -14,7 +14,9 @@ runs:
       uses: actions/cache@v4
       with:
         key: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-${{ hashFiles('src/assets/**') }}
-        path: node_modules/.astro/assets
+        path: |
+          node_modules/.astro/assets
+          node_modules/.astro/fonts
         restore-keys: build-${{ hashFiles('astro.config.*', 'node_modules/astro/package.json', 'node_modules/sharp/package.json', 'node_modules/.pnpm/node_modules/sharp/package.json') }}-
     - run: npm run build --if-present
       shell: bash
