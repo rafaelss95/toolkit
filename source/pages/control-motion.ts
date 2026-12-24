@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
+const MAXIMUM_SCROLL_COUNT = 3;
+const PICTURE_LIMIT_IN_MILLISECONDS = 5000;
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -110,19 +112,35 @@ async function forEachControl(
     if (shareOf(name, share.count) !== share.index) {
       continue;
     }
-    const element = page.locator(controlSelector(index));
-    await element.evaluate((control) => {
-      control.scrollIntoView({ behavior: 'instant', block: 'center' });
-    });
-    await settle(page);
-    const point = await element.evaluate(reachablePoint);
+    const point = await shownPoint(page, index);
     if (point == null) {
       continue;
     }
+    const element = page.locator(controlSelector(index));
     await page.evaluate(takeTransitions);
     const look = await element.evaluate(readLook, lookProperties);
     await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
   }
+}
+
+async function loadShownPictures(limitInMilliseconds: number): Promise<void> {
+  const loads: Promise<unknown>[] = [];
+  for (const image of document.images) {
+    const { bottom, top } = image.getBoundingClientRect();
+    if (image.complete || bottom < 0 || top > globalThis.innerHeight) {
+      continue;
+    }
+    loads.push(
+      new Promise((resolve) => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      }),
+    );
+  }
+  const limit = new Promise((resolve) => {
+    globalThis.setTimeout(resolve, limitInMilliseconds);
+  });
+  await Promise.race([Promise.all(loads), limit]);
 }
 
 function markControls(attributeName: string): ReadonlyArray<string> {
@@ -197,6 +215,22 @@ async function release(page: Page): Promise<void> {
 
 function shareOf(name: string, count: number): number {
   return createHash('sha256').update(name).digest().readUInt32BE() % count;
+}
+
+async function shownPoint(page: Page, index: number): Promise<ControlPoint | null> {
+  const element = page.locator(controlSelector(index));
+  for (let scrollCount = 0; scrollCount < MAXIMUM_SCROLL_COUNT; scrollCount += 1) {
+    await element.evaluate((control) => {
+      control.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+    await page.evaluate(loadShownPictures, PICTURE_LIMIT_IN_MILLISECONDS);
+    await settle(page);
+    const point = await element.evaluate(reachablePoint);
+    if (point != null) {
+      return point;
+    }
+  }
+  return null;
 }
 
 function takeTransitions(): ReadonlyArray<string> {
