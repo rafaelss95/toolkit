@@ -5,10 +5,11 @@ import { showAround, skipMotionAround, stopStyledMotion } from '#source/pages/mo
 import { reachableCenter } from '#source/pages/page-point';
 import { partLabel } from '#source/pages/part-label';
 import { stateRules } from '#source/pages/state-rules';
-import { stayOnPage } from '#source/pages/stay-on-page';
 
-const MAXIMUM_PRESS_COUNT = 3;
+const LISTENING_ATTRIBUTE_NAME = 'data-toolkit-listening';
 const PART_ATTRIBUTE_NAME = 'data-toolkit-false-control';
+const PRESS_EVENT_PATTERN =
+  /^(?:click|dblclick|mousedown|mouseup|pointerdown|pointerup|touchend|touchstart)$/u;
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -20,27 +21,20 @@ const lookProperties = [
 
 export async function falseControlProblems(page: Page): Promise<ReadonlyArray<string>> {
   await stopStyledMotion(page);
+  await markListeningParts(page);
   const rules = await stateRules(page, ':active');
   await page.evaluate(markReactingParts, {
     attributeName: PART_ATTRIBUTE_NAME,
+    listeningAttributeName: LISTENING_ATTRIBUTE_NAME,
     pressedSelectors: rules.map(({ selector }) => selector),
   });
-  const parts = await page.$$(`[${PART_ATTRIBUTE_NAME}]`);
-  if (parts.length === 0) {
-    return [];
-  }
-  await stayOnPage(page);
-  let requestCount = 0;
-  page.on('request', () => {
-    requestCount += 1;
-  });
-  const readAnswers = async (): Promise<string> =>
-    [requestCount, await page.evaluate(readPageState)].join(' ');
-  await page.evaluate(countAnswers, PART_ATTRIBUTE_NAME);
   const problems: string[] = [];
-  for (const part of parts) {
-    const press = await silentPress(page, part, readAnswers);
-    if (press == null || (!press.hasPointer && !press.hasReaction)) {
+  for (const part of await page.$$(`[${PART_ATTRIBUTE_NAME}]`)) {
+    const press = await pressOf(page, part);
+    if (press == null || !(press.hasPointer || press.hasReaction)) {
+      continue;
+    }
+    if (await part.evaluate(isAnswered)) {
       continue;
     }
     problems.push(
@@ -52,32 +46,72 @@ export async function falseControlProblems(page: Page): Promise<ReadonlyArray<st
   return problems;
 }
 
-function countAnswers(attributeName: string): void {
-  const { dataset } = document.documentElement;
-  const addAnswer = (): void => {
-    dataset.toolkitAnswers = String(Number(dataset.toolkitAnswers ?? '0') + 1);
-  };
-  const addMotion = ({ target }: Event): void => {
-    const part = target instanceof Element ? target.closest(`[${attributeName}]`) : null;
-    const isMovedByScript = part
-      ?.getAnimations({ subtree: true })
-      .some((motion) => !(motion instanceof CSSAnimation || motion instanceof CSSTransition));
-    if (isMovedByScript === true) {
-      addAnswer();
+function isAnswered(part: Element): boolean {
+  const answers: string[] = [];
+  const addChanges = (records: ReadonlyArray<MutationRecord>): void => {
+    for (const { attributeName, target, type } of records) {
+      answers.push([type, attributeName, target.nodeName].join(' '));
     }
   };
-  globalThis.addEventListener('beforeunload', addAnswer);
-  globalThis.addEventListener('click', addMotion);
-  globalThis.addEventListener('pointerdown', addMotion);
+  const observer = new MutationObserver(addChanges);
+  const answersOf = (target: Element): string => {
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
+    }
+    addChanges(observer.takeRecords());
+    return answers.splice(0).join(', ');
+  };
+  observer.observe(document, {
+    attributes: true,
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
   globalThis.open = (): null => {
-    addAnswer();
+    answers.push('open');
     return null;
   };
+  const navigation: unknown = Reflect.get(globalThis, 'navigation');
+  if (navigation instanceof EventTarget) {
+    navigation.addEventListener('navigate', (event) => {
+      event.preventDefault();
+      answers.push(event.type);
+    });
+  }
+  answersOf(document.body);
+  return answersOf(part) !== answersOf(document.body);
 }
 
-function markReactingParts({ attributeName, pressedSelectors }: PartSearch): void {
-  const control =
-    'a[href], area, audio, button, canvas, embed, iframe, input, label, object, option, select, summary, textarea, video, [contenteditable], [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="option"], [role="radio"], [role="slider"], [role="switch"], [role="tab"]';
+async function markListeningParts(page: Page): Promise<void> {
+  const session = await page.context().newCDPSession(page);
+  const { result: body } = await session.send('Runtime.evaluate', { expression: 'document.body' });
+  const { listeners } = await session.send('DOMDebugger.getEventListeners', {
+    depth: -1,
+    objectId: body.objectId ?? '',
+  });
+  const nodeIds = new Set<number>();
+  for (const { backendNodeId, type } of listeners) {
+    if (backendNodeId == null || !PRESS_EVENT_PATTERN.test(type)) {
+      continue;
+    }
+    nodeIds.add(backendNodeId);
+  }
+  for (const backendNodeId of nodeIds) {
+    const { object } = await session.send('DOM.resolveNode', { backendNodeId });
+    await session.send('Runtime.callFunctionOn', {
+      functionDeclaration: `function () { this === document.body || this.setAttribute('${LISTENING_ATTRIBUTE_NAME}', ''); }`,
+      objectId: object.objectId ?? '',
+    });
+  }
+  await session.detach();
+}
+
+function markReactingParts({
+  attributeName,
+  listeningAttributeName,
+  pressedSelectors,
+}: PartSearch): void {
+  const control = `a[href], area, audio, button, canvas, embed, iframe, input, label, object, option, select, summary, textarea, video, [contenteditable], [${listeningAttributeName}], [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="option"], [role="radio"], [role="slider"], [role="switch"], [role="tab"]`;
   const answering = `${control}, :is(${control}) *, :has(${control}), [tabindex]:not([tabindex="-1"])`;
   const plainCursors = new Set(['auto', 'default', 'pointer']);
   const looks = new Set<string>();
@@ -99,9 +133,25 @@ function markReactingParts({ attributeName, pressedSelectors }: PartSearch): voi
   }
 }
 
-function readPageState(): string {
-  const { body, documentElement } = document;
-  return [documentElement.dataset.toolkitAnswers, location.href, body.outerHTML].join(' ');
+async function pressOf(page: Page, part: PagePart): Promise<Press | null> {
+  await showAround(part);
+  const center = await reachableCenter(part);
+  if (center == null) {
+    return null;
+  }
+  await page.mouse.move(center.leftInPixels, center.topInPixels);
+  await skipMotionAround(part);
+  const rest = await part.evaluate(readPart, lookProperties);
+  await page.mouse.down();
+  await skipMotionAround(part);
+  const pressed = await part.evaluate(readPart, lookProperties);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  return {
+    hasPointer: rest.hasPointer,
+    hasReaction: rest.look !== pressed.look,
+    label: partLabel(rest),
+  };
 }
 
 function readPart(part: HTMLElement, properties: ReadonlyArray<string>): ReactingPart {
@@ -116,38 +166,11 @@ function readPart(part: HTMLElement, properties: ReadonlyArray<string>): Reactin
   };
 }
 
-async function silentPress(
-  page: Page,
-  part: PagePart,
-  readAnswers: () => Promise<string>,
-): Promise<Press | null> {
-  await showAround(part);
-  for (let pressCount = 0; pressCount < MAXIMUM_PRESS_COUNT; pressCount += 1) {
-    const center = await reachableCenter(part);
-    if (center == null) {
-      return null;
-    }
-    await page.mouse.move(center.leftInPixels, center.topInPixels);
-    await skipMotionAround(part);
-    const answers = await readAnswers();
-    const rest = await part.evaluate(readPart, lookProperties);
-    await page.mouse.down();
-    await skipMotionAround(part);
-    const pressed = await part.evaluate(readPart, lookProperties);
-    await page.mouse.up();
-    await skipMotionAround(part);
-    if ((await readAnswers()) === answers) {
-      return {
-        hasPointer: rest.hasPointer,
-        hasReaction: rest.look !== pressed.look,
-        label: partLabel(rest),
-      };
-    }
-  }
-  return null;
-}
-
-type PartSearch = { attributeName: string; pressedSelectors: ReadonlyArray<string> };
+type PartSearch = {
+  attributeName: string;
+  listeningAttributeName: string;
+  pressedSelectors: ReadonlyArray<string>;
+};
 
 type Press = { hasPointer: boolean; hasReaction: boolean; label: string };
 

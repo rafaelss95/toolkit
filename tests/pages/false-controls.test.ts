@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from 'vitest';
 import { falseControlProblems } from '#source/pages/false-controls';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { FIXTURE_ADDRESS, fixturePage } from '#tests/pages/fixture-page';
 
 const PRESS_STYLE =
   'main { padding: 40px; } .press { transition: scale 0.2s; width: 200px; } .press:active { scale: 0.9; } .hand { cursor: pointer; width: 200px; }';
@@ -35,25 +35,36 @@ test('a press that only paints its answer in the cursor, and one nobody sees, pa
   await expect(falseControlProblems(page)).resolves.toEqual([]);
 });
 
-test('a part that a script answers, by itself or from the page, is a control', async () => {
+test('a part that listens for a press is a control, whatever its answer is', async () => {
   const page = await pressPage(
     [
-      '<main><p class="press own">Own</p><p class="hand shared" data-open>Shared</p><p class="hand toy">Toy</p><p class="hand away">Away</p><p class="hand popup">Popup</p><p class="hand search">Search</p><output></output></main>',
-      '<script>const open = () => document.querySelector("output").append("Open"); const listen = (selector, answer) => document.querySelector(selector).addEventListener("click", answer);',
-      'listen(".own", open); listen(".away", () => location.assign("/pears")); listen(".popup", () => window.open("/pears")); listen(".search", () => fetch("/pears"));',
-      'listen(".toy", ({ currentTarget }) => currentTarget.animate([{ rotate: "9deg" }], 10));',
-      'document.addEventListener("click", ({ target }) => target.closest("[data-open]") && open());</script>',
+      '<main><p class="press own">Own</p><p class="hand"><b class="inner">Inner</b></p><div class="list"><p class="hand">Row</p></div></main>',
+      '<script>for (const part of document.querySelectorAll(".own, .inner, .list")) part.addEventListener("pointerdown", () => scrollTo(0, 0));</script>',
     ].join('\n'),
   );
   await expect(falseControlProblems(page)).resolves.toEqual([]);
 });
 
-test('what the page writes on every click, or by itself once, is no answer', async () => {
+test('a part that the whole page answers for is a control, also when it is pressed again', async () => {
+  const page = await pressPage(
+    [
+      '<main><p class="hand" data-pick>Pick</p><p class="hand away" data-go="/pears">Away</p><p class="hand popup" data-open="/pears">Popup</p><p class="hand theme" data-theme-name="dark">Dark</p></main><button aria-expanded="false">Menu</button>',
+      '<script>document.addEventListener("click", ({ target }) => { const { dataset } = target; if (dataset.pick != null) { target.classList.add("picked"); return; }',
+      'if (dataset.go) location.assign(dataset.go); if (dataset.open) open(dataset.open); if (dataset.themeName) document.documentElement.dataset.theme = dataset.themeName;',
+      'document.querySelector("button").setAttribute("aria-expanded", "false"); });</script>',
+    ].join('\n'),
+  );
+  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  expect(page.url()).toBe(FIXTURE_ADDRESS);
+});
+
+test('what the page writes on every click, on the first one, or by itself is no answer', async () => {
   const page = await pressPage(
     [
       '<main><button aria-expanded="false">Menu</button><p class="press">Small</p><output></output></main>',
-      '<script>document.addEventListener("click", () => document.querySelector("button").setAttribute("aria-expanded", "false"));',
-      'document.addEventListener("click", () => document.querySelector("output").append("Late"), { once: true });</script>',
+      '<script>const output = document.querySelector("output"); const tick = () => { output.textContent = String(performance.now()); requestAnimationFrame(tick); }; tick();',
+      'document.addEventListener("click", () => document.querySelector("button").setAttribute("aria-expanded", "false"));',
+      'document.addEventListener("click", () => fetch("/report")); document.addEventListener("pointerdown", () => output.append("Late"), { once: true });</script>',
     ].join('\n'),
   );
   await expect(falseControlProblems(page)).resolves.toEqual([
