@@ -15,15 +15,14 @@ export function newTestOptions(root: string): ReadonlyArray<string> {
 function fetchBranch(root: string, name: string, reference: string): void {
   const parameters = ['fetch', '--depth=1', '--quiet', 'origin', `${name}:${reference}`];
   try {
-    runCommand({ parameters, program: 'git', root });
+    runCommand(root, 'git', parameters);
   } catch (error) {
     throw new MissingBranchError(name, { cause: error });
   }
 }
 
 function hasReference(root: string, reference: string): boolean {
-  const parameters = ['rev-parse', '--quiet', '--verify', reference];
-  return isCommandSuccessful({ parameters, program: 'git', root });
+  return isCommandSuccessful(root, 'git', ['rev-parse', '--quiet', '--verify', reference]);
 }
 
 function targetBranchName(): string {

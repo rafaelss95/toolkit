@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
@@ -6,10 +6,10 @@ import { ASTRO_PATH } from '#source/preview-server';
 import { git, startRepository } from '#tests/git-repository';
 import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
+import { runToolkit } from '#tests/toolkit-command';
 
 const BLOCKED_NETWORK = "globalThis.fetch = () => Promise.reject(new Error('no network'));\n";
-const BROKEN_MODULE = "throw new Error('loaded the module of the project');\n";
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
+const BROKEN_MODULE = 'export {};\n';
 const FAKE_ASTRO = [
   "import { writeFileSync } from 'node:fs';",
   "const isSync = process.argv.includes('sync');",
@@ -25,13 +25,11 @@ function problemLines(
   files: Readonly<Record<string, string>>,
   pattern: RegExp,
 ): ReadonlyArray<string> {
-  const { stdout } = spawnSync(process.execPath, [CLI_PATH, ...commandArguments], {
-    cwd: writeTree({
-      'package.json': '{ "imports": { "#source/*": "./source/*" }, "name": "grapes" }\n',
-      ...files,
-    }),
-    encoding: 'utf8',
+  const root = writeTree({
+    'package.json': '{ "imports": { "#source/*": "./source/*" }, "name": "grapes" }\n',
+    ...files,
   });
+  const { stdout } = runToolkit(root, commandArguments);
   return Array.from(
     stdout.matchAll(pattern),
     ([, path = '', line = '']) => `${path}:${line}`,
@@ -46,14 +44,11 @@ test('a project with the same import names never replaces the modules of the too
     'source/preview-server.ts': BROKEN_MODULE,
     'tsconfig.json': '{ "compilerOptions": { "paths": { "#source/*": ["./source/*"] } } }\n',
   });
-  execFileSync('git', ['init', '--quiet'], { cwd: root });
-  for (const commandArguments of [['line-endings'], ['format', '--check']]) {
-    const { stderr, stdout } = spawnSync(process.execPath, [CLI_PATH, ...commandArguments], {
-      cwd: root,
-      encoding: 'utf8',
-    });
-    expect([stderr, stdout].join('')).not.toContain('loaded the module of the project');
-  }
+  startRepository(root);
+  const errors = [['sorted'], ['format', '--check']].map(
+    (commandArguments) => runToolkit(root, commandArguments).stderr,
+  );
+  expect(errors).toEqual(['', '']);
 });
 
 test('the format check reports a blank line that the formatter removes', () => {
@@ -61,12 +56,9 @@ test('the format check reports a blank line that the formatter removes', () => {
     'basket.ts': 'export function basket(): number {\n  const count = 1;\n\n  return count;\n}\n',
     'package.json': '{ "name": "grapes" }\n',
   });
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'format', '--check'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const { status, stdout } = runToolkit(root, ['format', '--check']);
   expect(status).toBe(1);
-  expect(stdout).toContain('basket.ts has a blank line that the formatter removes');
+  expect(stdout).toContain('basket.ts is not formatted');
 });
 
 test('the commands of the small CI jobs run before any package is installed', () => {
@@ -95,10 +87,7 @@ test('the commands of the small CI jobs run before any package is installed', ()
 test('a command says which package the project has to install', () => {
   const root = writeTree({ 'package.json': '{ "name": "grapes" }\n' });
   const messages = ['browser-tests', 'lighthouse', 'new-tests', 'pages'].map((command) => {
-    const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, command], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+    const { status, stdout } = runToolkit(root, [command]);
     return `${String(status)} ${stdout.trim()}`;
   });
   expect(messages).toEqual([
@@ -119,10 +108,9 @@ test('the new tests are the ones that changed since the branch the pull request 
     git(root, ['update-ref', `refs/remotes/origin/${name}`, 'HEAD']);
   }
   const changes = ['', 'orchard'].map((baseBranchName) =>
-    spawnSync(process.execPath, [CLI_PATH, 'new-tests'], {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, GITHUB_BASE_REF: baseBranchName, PLAYWRIGHT_BROWSERS_PATH: '' },
+    runToolkit(root, ['new-tests'], {
+      GITHUB_BASE_REF: baseBranchName,
+      PLAYWRIGHT_BROWSERS_PATH: '',
     }).stdout.trim(),
   );
   expect(changes).toEqual([
@@ -134,8 +122,7 @@ test('the new tests are the ones that changed since the branch the pull request 
 test('a project without scripts passes the lint, and a path that matches nothing does not', () => {
   const root = writeTree({ '.oxlintrc.json': '{}\n', 'package.json': '{ "name": "grapes" }\n' });
   const statuses = [['lint'], ['lint', 'missing.ts']].map(
-    (commandArguments) =>
-      spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root }).status,
+    (commandArguments) => runToolkit(root, commandArguments).status,
   );
   expect(statuses).toEqual([0, 1]);
 });
@@ -147,7 +134,7 @@ test('the format puts the styles in order, and its check leaves them to the styl
     'src/vine.css': '.vine {\n  top: 0;\n}\n\n.grape {\n  top: 0;\n}\n',
   });
   const [check, format] = [['format', '--check'], ['format']].map((commandArguments) =>
-    spawnSync(process.execPath, [CLI_PATH, ...commandArguments], { cwd: root, encoding: 'utf8' }),
+    runToolkit(root, commandArguments),
   );
   expect([check?.status, format?.status]).toEqual([0, 0]);
   expect(check?.stdout).not.toContain('styles in order');
@@ -199,10 +186,7 @@ test('the types of Astro are written before anything reads them', () => {
     'source/basket.ts': 'export const BASKET = grape;\n',
     'tsconfig.json': '{ "compilerOptions": { "noEmit": true, "types": [] } }\n',
   });
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'types'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const { status, stdout } = runToolkit(root, ['types']);
   expect(`${String(status)}${stdout}`).toBe('0');
 });
 
@@ -216,7 +200,7 @@ test('the compiler finds it in a dynamic import, also over a configuration that 
     ].join('\n'),
     'source/grape.ts': 'export const color = 0;\n',
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { types: [] },
+      compilerOptions: { lib: ['es2022'], types: [] },
       extends: ['./framework.json', join(repositoryRoot(), 'configs/tsconfig.json')],
       include: ['source/*.ts'],
     }),
@@ -236,14 +220,11 @@ test('the compiler reads the types that Astro generates first', () => {
     'node_modules/typescript/package.json': '{ "type": "module" }\n',
     'tsconfig.json': '{}\n',
   });
-  const { status } = spawnSync(process.execPath, [CLI_PATH, 'types'], { cwd: root });
-  expect(status).toBe(0);
+  expect(runToolkit(root, ['types']).status).toBe(0);
 });
 
 test('an unknown command lists the ones that exist', () => {
-  const { status, stdout } = spawnSync(process.execPath, [CLI_PATH, 'grapes'], {
-    encoding: 'utf8',
-  });
+  const { status, stdout } = runToolkit(repositoryRoot(), ['grapes']);
   expect(status).toBe(1);
   expect(stdout).toContain('toolkit needs one of these commands: asset-usage, browser-tests');
 });

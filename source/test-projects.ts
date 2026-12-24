@@ -10,11 +10,11 @@ export function testProjects(
   testArguments: ReadonlyArray<string>,
 ): ReadonlyArray<TestProject> {
   const listArguments = ['test', '--list', '--pass-with-no-tests', `--reporter=${REPORTER_PATH}`];
-  const lines = commandLines({
-    parameters: [listArguments, testArguments].flat(),
-    program: join(root, PLAYWRIGHT_PATH),
+  const lines = commandLines(
     root,
-  });
+    join(root, PLAYWRIGHT_PATH),
+    [listArguments, testArguments].flat(),
+  );
   const projects: unknown = JSON.parse(lines.at(-1) ?? '[]');
   return Array.isArray(projects)
     ? projects.map((project: unknown) => ({

@@ -67,7 +67,7 @@ function plan(): void {
 }
 
 function run(program: string, parameters: ReadonlyArray<string>): void {
-  runCommand({ parameters, program, root: ROOT });
+  runCommand(ROOT, program, parameters);
 }
 
 function testBrowsers(): ReadonlyArray<string> {

@@ -12,19 +12,17 @@ import { writeTree } from '#tests/temporary-files';
 
 test('a command runs in its folder and returns its lines', () => {
   const root = writeTree({ 'a.txt': '', 'b.txt': '' });
-  expect(commandLines({ parameters: [], program: 'ls', root })).toEqual(['a.txt', 'b.txt']);
-  expect(isCommandSuccessful({ parameters: ['a.txt'], program: 'ls', root })).toBe(true);
-  expect(isCommandSuccessful({ parameters: ['c.txt'], program: 'ls', root })).toBe(false);
-  runCommand({ parameters: ['b.txt'], program: 'rm', root });
-  expect(commandLines({ parameters: [], program: 'ls', root })).toEqual(['a.txt']);
+  expect(commandLines(root, 'ls', [])).toEqual(['a.txt', 'b.txt']);
+  expect(isCommandSuccessful(root, 'ls', ['a.txt'])).toBe(true);
+  expect(isCommandSuccessful(root, 'ls', ['c.txt'])).toBe(false);
+  runCommand(root, 'rm', ['b.txt']);
+  expect(commandLines(root, 'ls', [])).toEqual(['a.txt']);
 });
 
 test('the result of a command brings all it printed and how it ended', async () => {
   const root = writeTree({ 'a.txt': '' });
   const results = await Promise.all(
-    ['echo grapes >&2; exit 3', 'ls'].map((script) =>
-      commandResult({ parameters: ['-c', script], program: 'sh', root }),
-    ),
+    ['echo grapes >&2; exit 3', 'ls'].map((script) => commandResult(root, 'sh', ['-c', script])),
   );
   expect(results).toEqual([
     { exitCode: 3, output: 'grapes\n' },

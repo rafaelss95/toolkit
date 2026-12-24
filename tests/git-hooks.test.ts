@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { installHooks } from '#source/git-hooks';
+import { git } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
 const OWNER_EXECUTE_BIT = 0o100;
@@ -37,6 +37,6 @@ function hookText(root: string, name: string): string {
 
 function repositoryWith(files: Readonly<Record<string, string>>): string {
   const root = writeTree({ 'README.md': '# Grapes\n', ...files });
-  execFileSync('git', ['init', '--quiet', '--template='], { cwd: root });
+  git(root, ['init', '--quiet', '--template=']);
   return root;
 }

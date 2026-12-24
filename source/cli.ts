@@ -21,8 +21,7 @@ const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
 const loaderOptions = ['--import', import.meta.resolve('#bin/loader.js')] as const;
 const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
 const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
-const [, cliPath = ''] = process.argv;
-const [command = '', ...commandArguments] = process.argv.slice(FIRST_ARGUMENT_INDEX);
+const [, cliPath = '', command = '', ...commandArguments] = process.argv;
 const IS_CHECK_MODE = commandArguments.includes('--check');
 
 export enum Command {
@@ -41,7 +40,6 @@ export enum Command {
   HOOKS = 'hooks',
   INSTALL_PACKAGES = 'install-packages',
   LIGHTHOUSE = 'lighthouse',
-  LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
   LIVE_SITE = 'live-site',
   MERGE = 'merge',
@@ -69,7 +67,6 @@ const checkCommands = [
   [Command.STYLES],
   [Command.FORMAT, '--check'],
   [Command.SORTED],
-  [Command.LINE_ENDINGS],
   [Command.SOURCE],
   [Command.DUPLICATES],
   [Command.DEAD_CODE],
@@ -88,7 +85,6 @@ const moduleCommands = {
   [Command.HOOKS]: '#source/commands/install-hooks',
   [Command.INSTALL_PACKAGES]: '#source/commands/install-packages',
   [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
-  [Command.LINE_ENDINGS]: '#source/commands/check-line-endings',
   [Command.LIVE_SITE]: '#source/commands/check-live-site',
   [Command.MERGE]: '#source/commands/merge-pull-request',
   [Command.NEW_TEST_PARTS]: '#source/commands/plan-new-tests',
@@ -113,10 +109,6 @@ const neededPackages: NeededPackages = {
   [Command.PAGES]: ['@playwright/test'],
   [Command.SCREENSHOTS]: ['@playwright/test'],
 };
-
-function commandFrom(text: string): Command | null {
-  return isCommand(text) ? text : null;
-}
 
 function duplicateArguments(): ReadonlyArray<string> {
   if (existsSync(DUPLICATE_CONFIGURATION_FILE_NAME)) {
@@ -208,11 +200,8 @@ function runFormatters(): number {
     packageFile('oxfmt/package.json', 'bin/oxfmt'),
     [checkOption, sharedFormatArguments()].flat(),
   );
-  const scripts = ['format-astro.ts', 'strip-function-blank-lines.ts'];
-  const scriptExitCodes = [IS_CHECK_MODE ? [] : ['sort-styles.ts'], scripts]
-    .flat()
-    .map((script) => runScript(script, checkOption));
-  return Math.max(oxfmtExitCode, ...scriptExitCodes);
+  const sortExitCode = IS_CHECK_MODE ? 0 : runScript('sort-styles.ts');
+  return Math.max(oxfmtExitCode, sortExitCode, runScript('format-sources.ts', checkOption));
 }
 
 function runLint(): number {
@@ -260,10 +249,7 @@ function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): n
 
 async function runTogether(runs: ReadonlyArray<ReadonlyArray<string>>): Promise<number> {
   const results = await concurrentResults(
-    runs.map(
-      (parameters) => () =>
-        commandResult({ parameters, program: process.execPath, root: process.cwd() }),
-    ),
+    runs.map((parameters) => () => commandResult(process.cwd(), process.execPath, parameters)),
     availableParallelism(),
   );
   process.stdout.write(results.map(({ output }) => output).join(''));
@@ -298,11 +284,9 @@ function writeAstroTypes(): number {
   return existsSync(ASTRO_PATH) ? runTool(ASTRO_PATH, ['sync']) : 0;
 }
 
-const CURRENT = commandFrom(command);
-process.exitCode =
-  CURRENT == null
-    ? reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`])
-    : await runWithPackages(CURRENT);
+process.exitCode = isCommand(command)
+  ? await runWithPackages(command)
+  : reportProblems([`toolkit needs one of these commands: ${Object.values(Command).join(', ')}`]);
 
 type ModuleCommand = keyof typeof moduleCommands;
 

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { vi } from 'vitest';
 
 export const gitAuthor = {
   GIT_AUTHOR_EMAIL: 'someone@example.com',
@@ -12,15 +13,11 @@ export function commitAll(root: string, message: string): void {
   git(root, ['commit', '--message', message, '--quiet']);
 }
 
-export function git(
-  root: string,
-  parameters: ReadonlyArray<string>,
-  environment: Readonly<Record<string, string>> = gitAuthor,
-): string {
+export function git(root: string, parameters: ReadonlyArray<string>): string {
   return execFileSync('git', [...parameters], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, ...environment },
+    env: { ...process.env, ...gitAuthor },
     stdio: ['ignore', 'pipe', 'ignore'],
   });
 }
@@ -34,4 +31,10 @@ export function startRepositoryWithOrigin(root: string, originRoot: string): voi
   git(originRoot, ['init', '--bare', '--initial-branch=main', '--quiet']);
   startRepository(root);
   git(root, ['remote', 'add', 'origin', originRoot]);
+}
+
+export function useGitAuthor(): void {
+  for (const [name, value] of Object.entries(gitAuthor)) {
+    vi.stubEnv(name, value);
+  }
 }

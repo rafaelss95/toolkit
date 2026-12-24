@@ -1,12 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { startRepository } from '#tests/git-repository';
-import { repositoryRoot } from '#tests/repository-root';
 import { writeTree } from '#tests/temporary-files';
+import { runToolkit } from '#tests/toolkit-command';
 
-const CLI_PATH = join(repositoryRoot(), 'bin/toolkit.js');
 const PLAYWRIGHT_CALL_PATTERN = /^test .*$/gmu;
 const PLAYWRIGHT_CONFIGURATION = `export default {
   projects: [
@@ -18,15 +16,10 @@ const PLAYWRIGHT_CONFIGURATION = `export default {
 `;
 
 function browserTests(root: string, parameters: ReadonlyArray<string>): BrowserTestRun {
-  const { status, stdout } = spawnSync(
-    process.execPath,
-    [CLI_PATH, 'browser-tests', ...parameters],
-    {
-      cwd: root,
-      encoding: 'utf8',
-      env: { ...process.env, CI: '', PLAYWRIGHT_BROWSERS_PATH: join(root, 'browsers') },
-    },
-  );
+  const { status, stdout } = runToolkit(root, ['browser-tests', ...parameters], {
+    CI: '',
+    PLAYWRIGHT_BROWSERS_PATH: join(root, 'browsers'),
+  });
   return { calls: stdout.match(PLAYWRIGHT_CALL_PATTERN) ?? [], output: stdout, status };
 }
 

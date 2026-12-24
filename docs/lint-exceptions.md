@@ -26,7 +26,7 @@ Remove the row in the same change that turns the rule back on.
 | `jest/require-hook`                          | Browser code in `src` and a command in `scripts` run at module top level. Tests keep the rule.                                                                                                      |
 | `jest/require-top-level-describe`            | A test file does not wrap every case in describe.                                                                                                                                                   |
 | `max-statements`                             | `max-depth`, `max-lines`, and `max-lines-per-function` already bound a function.                                                                                                                    |
-| `no-await-in-loop`                           | Files are formatted one after another so each write finishes before the next read.                                                                                                                  |
+| `no-await-in-loop`                           | One step waits for the one before it, such as a write before the next read or a click before the next picture.                                                                                      |
 | `no-continue`                                | An early `continue` keeps a loop body flat instead of wrapping it in an `if`.                                                                                                                       |
 | `no-ternary`                                 | A short choice stays a ternary and `no-nested-ternary` stops nesting.                                                                                                                               |
 | `one-var`                                    | Each binding stays its own declaration.                                                                                                                                                             |
@@ -62,7 +62,7 @@ Remove the row in the same change that turns the rule back on.
 - `declaration-no-important` is off for `src/styles/reset.css`, where `[hidden]` must win over any display a class sets.
 - `no-descending-specificity` is off, because rules are alphabetical and `toolkit/unique-declaration` already keeps two rules from setting the same property on one element.
 - `plugin/use-baseline` holds style sheets to features that are Baseline widely available and allows `@custom-media`, which the build compiles away, and `::selection`, `:fullscreen`, `overscroll-behavior`, `scrollbar-width`, and `user-select: none`, which a browser without them skips while the page keeps working.
-- `property-no-vendor-prefix` allows `-webkit-text-size-adjust`, which Safari on iPhone still needs.
+- `property-no-vendor-prefix` allows `-webkit-text-size-adjust` and `-webkit-user-select`, which Safari still needs.
 - `selector-no-qualifying-type` allows a type with an attribute, as in `a[href]`.
 - `value-keyword-case` skips the font stack tokens, whose family names keep their capitals.
 

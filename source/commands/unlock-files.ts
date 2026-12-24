@@ -19,7 +19,7 @@ const ROOT = process.cwd();
 const { GIT_CRYPT_KEY } = process.env;
 
 async function gitCryptProgram(): Promise<string> {
-  if (isCommandSuccessful({ parameters: ['--version'], program: PROGRAM_NAME, root: ROOT })) {
+  if (isCommandSuccessful(ROOT, PROGRAM_NAME, ['--version'])) {
     return PROGRAM_NAME;
   }
   const program = await downloadedFile(new URL(GIT_CRYPT_ADDRESS));
