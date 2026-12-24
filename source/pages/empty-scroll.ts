@@ -40,18 +40,22 @@ async function endFreeHeight(page: Page): Promise<number> {
 
 function contentRoom(scroller: Element): ContentRoom {
   const main = document.querySelector('main');
+  const drawnSelector =
+    'a[href], button, canvas, embed, iframe, img, input, object, select, svg, textarea, video';
   const contents = [...scroller.querySelectorAll('*')].filter((element) => {
-    const { backgroundColor, backgroundImage, borderBottomWidth } = getComputedStyle(element);
+    const { backgroundColor, backgroundImage, borderWidth, boxShadow } = getComputedStyle(element);
     const hasSurface =
       !/^rgba\(.* 0\)$/u.test(backgroundColor) ||
-      backgroundImage !== 'none' ||
-      borderBottomWidth !== '0px';
+      `${backgroundImage} ${boxShadow}` !== 'none none' ||
+      borderWidth !== '0px';
     const hasText = [...element.childNodes].some(
       (node) => node instanceof Text && node.data.trim().length > 0,
     );
-    return (
-      hasSurface || hasText || element.matches('a[href], button, canvas, img, input, svg, video')
+    const hasDrawnSide = ['::after', '::before'].some(
+      (side) => !['none', 'normal'].includes(getComputedStyle(element, side).content),
     );
+    const isDrawn = element.shadowRoot != null || element.matches(drawnSelector);
+    return hasSurface || hasText || hasDrawnSide || isDrawn;
   });
   let contentEndInPixels = 0;
   for (const element of contents) {
@@ -59,11 +63,7 @@ function contentRoom(scroller: Element): ContentRoom {
     while (holder != null && holder !== scroller && getComputedStyle(holder).position !== 'fixed') {
       holder = holder.parentElement;
     }
-    if (
-      holder !== scroller ||
-      element.contains(main) ||
-      !element.checkVisibility({ visibilityProperty: true })
-    ) {
+    if (holder !== scroller || element.contains(main) || !element.checkVisibility()) {
       continue;
     }
     contentEndInPixels = Math.max(contentEndInPixels, element.getBoundingClientRect().bottom);

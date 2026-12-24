@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { themeSwitchProblems } from '#source/pages/theme-switch';
 import { fixturePage } from '#tests/pages/fixture-page';
 
-const APPLY_THEME = "document.documentElement.dataset.theme = 'dark';";
+const APPLY_THEME =
+  "const { dataset } = document.documentElement; dataset.theme = dataset.theme === 'dark' ? 'light' : 'dark';";
 const COLOR_STYLE =
   '.shop { background: oklch(1 0 0); color: rgb(20 20 20); padding: 20px; } [data-theme="dark"] .shop { background: color-mix(in srgb, black 90%, white); color: oklch(0.95 0 0); }';
 const SLOW_STYLE = `${COLOR_STYLE} .shop { transition: background-color 0.25s, color 0.25s; }`;
@@ -39,6 +40,16 @@ test('a text whose surface changes at once is found when only the text takes its
   ]);
 });
 
+test('a text is found when the tokens of the theme take their time', async () => {
+  const tokenStyle =
+    '@property --ink { inherits: true; initial-value: black; syntax: "<color>"; } html { --ink: black; transition: --ink 0.25s; } [data-theme="dark"] { --ink: white; } .shop { background: white; color: var(--ink); } [data-theme="dark"] .shop { background: black; }';
+  await expect(switchProblems(tokenStyle, TEXTS)).resolves.toEqual([
+    expect.stringMatching(
+      /^hides "Grapes", "Pears" for a moment .* during the transition of html \(--ink\), /u,
+    ),
+  ]);
+});
+
 test('a theme that comes some frames after the press is measured too', async () => {
   const lateAction = `requestAnimationFrame(() => { requestAnimationFrame(() => { ${APPLY_THEME} }); });`;
   await expect(switchProblems(SLOW_STYLE, TEXTS, lateAction)).resolves.toEqual([
@@ -60,6 +71,18 @@ test('a fade passes where the text stays lighter than its surface or sits on a p
   );
   const pictureStyle = `${SLOW_STYLE} .picture { background: linear-gradient(gold, gold); }`;
   await expect(switchProblems(pictureStyle, '<p class="picture">Grapes</p>')).resolves.toEqual([]);
+});
+
+test('a drawing and a text of one theme are left alone', async () => {
+  const drawingStyle = `${COLOR_STYLE} .shop { transition: color 0.25s; } svg { background: maroon; } i { transition: none; }`;
+  await expect(
+    switchProblems(
+      drawingStyle,
+      '<svg height="40" width="90"><text fill="white" y="20">Grapes</text></svg>',
+    ),
+  ).resolves.toEqual([]);
+  const noteStyle = `${COLOR_STYLE} .note { position: absolute; transition: color 0.25s; } [data-theme="dark"] .note { visibility: hidden; }`;
+  await expect(switchProblems(noteStyle, '<p class="note">Light</p>')).resolves.toEqual([]);
 });
 
 test('what gets another size with the theme is found with what it pushes', async () => {
@@ -85,11 +108,19 @@ test('a page that loses its place with the theme is found', async () => {
   ]);
 });
 
+test('what moves at the same time as the theme and stays there is left alone', async () => {
+  const action = `${APPLY_THEME} document.querySelector('.note')?.remove(); document.querySelector('h1').style.marginLeft = '40px';`;
+  const content = `<p class="note">Light</p>${TEXTS}`;
+  await expect(
+    switchProblems('.note { position: absolute; right: 0; }', content, action),
+  ).resolves.toEqual([]);
+});
+
 test('the toggle, a drawing, and what moves by itself may move', async () => {
   const style =
     '[data-theme="dark"] i { padding-left: 10px; } [data-theme="dark"] .drawing a { margin-left: 10px; } .floating { animation: float 1s infinite; position: relative; } @keyframes float { to { left: 90px; } }';
   const content =
-    '<div aria-hidden="true" class="drawing"><a href="/">Star</a></div><a class="floating" href="/">Leaf</a><a class="ticking" href="/">Clock</a><script>const step = () => { const clock = document.querySelector(".ticking"); clock.style.paddingLeft = (clock.getBoundingClientRect().width + 5) % 300 + "px"; requestAnimationFrame(step); }; requestAnimationFrame(step);</script>';
+    '<div aria-hidden="true" class="drawing"><a href="/">Star</a></div><a class="floating" href="/">Leaf</a><a class="ticking" href="/">Clock</a><script>const step = () => { const clock = document.querySelector(".ticking"); clock.style.paddingLeft = clock.getBoundingClientRect().width + 5 + "px"; requestAnimationFrame(step); }; requestAnimationFrame(step);</script>';
   await expect(switchProblems(style, content)).resolves.toEqual([]);
 });
 

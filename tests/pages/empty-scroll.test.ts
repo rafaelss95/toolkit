@@ -40,6 +40,20 @@ test('a card counts as content down to its border', async () => {
   ).resolves.toEqual([]);
 });
 
+test('what the page draws without a text of its own counts as content', async () => {
+  const style = '.art { border: 0; display: block; height: 1500px; }';
+  for (const [artStyle, art] of [
+    ['', '<iframe class="art" srcdoc="Map"></iframe>'],
+    ['.art::after { content: ""; }', '<div class="art"></div>'],
+    ['.art { box-shadow: 0 0 9px gold; }', '<div class="art"></div>'],
+    ['', '<div class="art"><template shadowrootmode="open">Figs</template></div>'],
+  ] as const) {
+    await expect(
+      scrollProblems(`${style} ${artStyle}`, `<main><p>Grapes</p>${art}</main>`),
+    ).resolves.toEqual([]);
+  }
+});
+
 test('the room for a fixed bar passes only when the bar would cover the content', async () => {
   const bar = '<footer class="bar">Buy</footer>';
   const content = (height: number): string =>

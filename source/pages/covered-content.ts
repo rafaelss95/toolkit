@@ -88,13 +88,18 @@ function markFloating(): void {
   const main = document.querySelector('main');
   for (const element of document.querySelectorAll<HTMLElement>('body *')) {
     const { position } = getComputedStyle(element);
-    if (!['fixed', 'sticky'].includes(position) || element.contains(main)) {
+    if (
+      !['fixed', 'sticky'].includes(position) ||
+      element.contains(main) ||
+      !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    ) {
       continue;
     }
     element.toggleAttribute('data-toolkit-fixed', position === 'fixed');
     const { bottom, top } = element.getBoundingClientRect();
     const isNotice =
-      element.querySelector('h1, h2, h3, h4') != null && element.querySelector('button') != null;
+      element.matches('[role$="dialog"]') ||
+      (element.querySelector('h1, h2, h3, h4') != null && element.querySelector('button') != null);
     if (isNotice || (top + bottom) / sideCount < innerHeight / sideCount) {
       continue;
     }

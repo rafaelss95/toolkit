@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import type { PagePlaces } from '#source/pages/part-places';
+import type { PagePlaces, PlaceReader } from '#source/pages/part-places';
 import { coveredContentProblems } from '#source/pages/covered-content';
 import { scrollMain, SCROLLER_SELECTOR } from '#source/pages/page-scroll';
-import { markParts, readPlaces } from '#source/pages/part-places';
+import { placeReader } from '#source/pages/part-places';
 import { passEveryScreen, skipMotion } from '#source/pages/skip-motion';
 
 const ARRIVAL_WHEEL_IN_PIXELS = 1_000_000;
@@ -10,8 +10,8 @@ const NEEDED_MOVE_COUNT = 2;
 const PUSH_COUNT = 3;
 const PUSH_WHEEL_IN_PIXELS = 200;
 const SCREEN_BACK_RATIO = -1;
-const STEADY_FRAME_COUNT = 6;
 const TOLERANCE_IN_PIXELS = 1;
+const frameLimits = { maximumFrameCount: 180, neededFrameCount: 6 } as const;
 
 export async function pageEndProblems(page: Page): Promise<ReadonlyArray<string>> {
   await passEveryScreen(page);
@@ -56,37 +56,54 @@ export function pushedProblems(moments: ReadonlyArray<PagePlaces>): ReadonlyArra
 async function pushProblems(page: Page): Promise<ReadonlyArray<string>> {
   await page.evaluate(scrollMain, SCREEN_BACK_RATIO);
   await skipMotion(page);
-  await markParts(page, '[aria-hidden="true"]');
+  const readPlaces = await placeReader(page, '[aria-hidden="true"]');
   const scroller = page.locator(SCROLLER_SELECTOR);
   const lengthInPixels = await scroller.evaluate(
     ({ clientHeight, scrollHeight }) => scrollHeight - clientHeight,
   );
-  const point = await scroller.evaluate(wheelPoint);
-  if (point == null || lengthInPixels <= TOLERANCE_IN_PIXELS) {
+  if (lengthInPixels <= TOLERANCE_IN_PIXELS || !(await pointAtScroller(page))) {
     return [];
   }
-  await page.mouse.move(point.leftInPixels, point.topInPixels);
-  const arrival = await placesAfterWheel(page, ARRIVAL_WHEEL_IN_PIXELS);
-  if (arrival.scrollTop < lengthInPixels - TOLERANCE_IN_PIXELS) {
+  const arrival = await placesAfterWheel(page, readPlaces, ARRIVAL_WHEEL_IN_PIXELS);
+  if (arrival.scrollTop < lengthInPixels - TOLERANCE_IN_PIXELS || !(await pointAtScroller(page))) {
     return [];
   }
-  const moments = [arrival, await readPlaces(page)];
+  const moments = [arrival, await readPlaces()];
   for (let pushCount = 0; pushCount < PUSH_COUNT; pushCount += 1) {
-    moments.push(await placesAfterWheel(page, PUSH_WHEEL_IN_PIXELS));
+    moments.push(await placesAfterWheel(page, readPlaces, PUSH_WHEEL_IN_PIXELS));
   }
   return pushedProblems(moments);
 }
 
-async function placesAfterWheel(page: Page, distanceInPixels: number): Promise<PagePlaces> {
-  await page.mouse.wheel(0, distanceInPixels);
-  await page.locator(SCROLLER_SELECTOR).evaluate(waitForSteadyScroll, STEADY_FRAME_COUNT);
-  return readPlaces(page);
+async function pointAtScroller(page: Page): Promise<boolean> {
+  const point = await page.locator(SCROLLER_SELECTOR).evaluate(wheelPoint);
+  if (point != null) {
+    await page.mouse.move(point.leftInPixels, point.topInPixels);
+  }
+  return point != null;
 }
 
-async function waitForSteadyScroll(scroller: Element, neededFrameCount: number): Promise<void> {
-  let steadyFrameCount = 0;
+async function placesAfterWheel(
+  page: Page,
+  readPlaces: PlaceReader,
+  distanceInPixels: number,
+): Promise<PagePlaces> {
+  await page.mouse.wheel(0, distanceInPixels);
+  await page.locator(SCROLLER_SELECTOR).evaluate(waitForSteadyScroll, frameLimits);
+  return readPlaces();
+}
+
+async function waitForSteadyScroll(
+  scroller: Element,
+  { maximumFrameCount, neededFrameCount }: FrameLimits,
+): Promise<void> {
   let scrollTop = -1;
-  while (steadyFrameCount < neededFrameCount) {
+  let steadyFrameCount = 0;
+  for (
+    let frameCount = 0;
+    frameCount < maximumFrameCount && steadyFrameCount < neededFrameCount;
+    frameCount += 1
+  ) {
     await new Promise((resolve) => {
       requestAnimationFrame(resolve);
     });
@@ -122,5 +139,7 @@ function wheelPoint(scroller: Element): ScreenPoint | null {
   }
   return null;
 }
+
+type FrameLimits = { maximumFrameCount: number; neededFrameCount: number };
 
 type ScreenPoint = { leftInPixels: number; topInPixels: number };

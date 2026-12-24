@@ -16,24 +16,24 @@ const switchLimits = { lateRoundCount: 3, maximumRoundCount: 60 } as const;
 const switchedProperties = ['background-color', 'color'] as const;
 
 export async function switchBlinks(page: Page, toggle: Locator): Promise<ReadonlyArray<TextBlink>> {
-  await page.evaluate(markTexts);
-  const moments = [await page.evaluate(readLooks)];
+  const texts = await page.evaluateHandle(distinctTexts);
+  const moments = [await texts.evaluate(readLooks)];
   const hold = await page.evaluateHandle(holdTransitions, switchedProperties);
-  await toggle.evaluate(pressToggle, { ...switchLimits, hold });
-  moments.push(await page.evaluate(readLooks));
+  await toggle.evaluate(pressToggle, { ...switchLimits, hold, texts });
+  moments.push(await texts.evaluate(readLooks));
   for (let stepNumber = 1; stepNumber <= STEP_COUNT; stepNumber += 1) {
     const hasTransitions = await hold.evaluate(moveHold, stepNumber / STEP_COUNT);
     if (!hasTransitions) {
       break;
     }
-    moments.push(await page.evaluate(readLooks));
+    moments.push(await texts.evaluate(readLooks));
   }
-  const chains = await page.evaluate(readChains, hold);
+  const chains = await texts.evaluate(readChains, hold);
   await hold.evaluate(({ release }) => {
     release();
   });
   await skipMotion(page);
-  moments.push(await page.evaluate(readLooks));
+  moments.push(await texts.evaluate(readLooks));
   const channels = await colorChannels(page, moments.flat());
   return chains.flatMap(({ links, text }, index) => {
     const contrast = hiddenContrast(
@@ -52,7 +52,7 @@ export function causeOf(links: ReadonlyArray<ChainLink>): string {
       'background-color': isInSurface,
       color: isInherited,
     };
-    const found = properties.filter((property) => watched[property] === true);
+    const found = properties.filter((property) => watched[property] ?? true);
     if (found.length > 0) {
       causes.push(`${name} (${found.join(', ')})`);
     }
@@ -114,7 +114,9 @@ function holdTransitions(properties: ReadonlyArray<string>): TransitionHold {
     for (const animation of isOver ? [] : document.getAnimations()) {
       const { effect } = animation;
       const isColorTransition =
-        animation instanceof CSSTransition && properties.includes(animation.transitionProperty);
+        animation instanceof CSSTransition &&
+        (properties.includes(animation.transitionProperty) ||
+          animation.transitionProperty.startsWith('--'));
       if (
         !isColorTransition ||
         !(effect instanceof KeyframeEffect && effect.pseudoElement == null) ||
@@ -153,16 +155,16 @@ function holdTransitions(properties: ReadonlyArray<string>): TransitionHold {
   return { catchNew, moveTo, release, starts };
 }
 
-function markTexts(): void {
+function distinctTexts(): ReadonlyArray<Element> {
   const minimumSizeInPixels = 2;
-  const looks = new Set<string>();
-  for (const element of document.querySelectorAll<HTMLElement>('body *')) {
+  const texts = new Map<string, Element>();
+  for (const element of document.querySelectorAll('body *')) {
     const { height, width } = element.getBoundingClientRect();
     const hasText = [...element.childNodes].some(
       (node) => node instanceof Text && node.data.trim().length > 0,
     );
     if (
-      !hasText ||
+      !(hasText && element instanceof HTMLElement) ||
       Math.min(height, width) < minimumSizeInPixels ||
       !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     ) {
@@ -175,12 +177,11 @@ function markTexts(): void {
     const { backgroundColor } = getComputedStyle(surface ?? document.documentElement);
     const { color } = getComputedStyle(element);
     const look = [element.localName, element.className, color, backgroundColor].join(' ');
-    if (looks.has(look)) {
-      continue;
+    if (!texts.has(look)) {
+      texts.set(look, element);
     }
-    element.dataset.toolkitText = String(looks.size);
-    looks.add(look);
   }
+  return [...texts.values()];
 }
 
 function moveHold({ moveTo }: TransitionHold, ratio: number): boolean {
@@ -189,10 +190,10 @@ function moveHold({ moveTo }: TransitionHold, ratio: number): boolean {
 
 async function pressToggle(
   toggle: Element,
-  { hold, lateRoundCount, maximumRoundCount }: SwitchPress,
+  { hold, lateRoundCount, maximumRoundCount, texts }: SwitchPress,
 ): Promise<void> {
   const painted = new Set<Element>();
-  for (const text of document.querySelectorAll('[data-toolkit-text]')) {
+  for (const text of texts) {
     let element: Element | null = text;
     while (element != null) {
       painted.add(element);
@@ -223,11 +224,14 @@ async function pressToggle(
   }
 }
 
-function readChains({ starts }: TransitionHold): ReadonlyArray<TextChain> {
+function readChains(
+  texts: ReadonlyArray<Element>,
+  { starts }: TransitionHold,
+): ReadonlyArray<TextChain> {
   const owned = Map.groupBy(starts.keys(), ({ effect }) =>
     effect instanceof KeyframeEffect ? effect.target : null,
   );
-  return Array.from(document.querySelectorAll('[data-toolkit-text]'), (text) => {
+  return texts.map((text) => {
     const links: ChainLink[] = [];
     let element: Element | null = text;
     while (element != null) {
@@ -265,8 +269,11 @@ function readChannels(
   });
 }
 
-function readLooks(): ReadonlyArray<TextLook | null> {
-  return Array.from(document.querySelectorAll('[data-toolkit-text]'), (text) => {
+function readLooks(texts: ReadonlyArray<Element>): ReadonlyArray<TextLook | null> {
+  return texts.map((text) => {
+    if (!text.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
+      return null;
+    }
     const layerColors: string[] = [];
     let element: Element | null = text;
     while (element != null) {
@@ -290,7 +297,12 @@ export type ChainLink = {
 
 type ColorChannels = ReadonlyMap<string, ReadonlyArray<number>>;
 
-type SwitchPress = { hold: TransitionHold; lateRoundCount: number; maximumRoundCount: number };
+type SwitchPress = {
+  hold: TransitionHold;
+  lateRoundCount: number;
+  maximumRoundCount: number;
+  texts: ReadonlyArray<Element>;
+};
 
 export type TextBlink = { cause: string; contrast: number; text: string };
 

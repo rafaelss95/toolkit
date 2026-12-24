@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import type { PagePlaces, PartPlace } from '#source/pages/part-places';
+import type { PagePlaces } from '#source/pages/part-places';
 import type { TextBlink } from '#source/pages/text-blinks';
-import { scrollMain, SCROLLER_SELECTOR } from '#source/pages/page-scroll';
-import { markParts, readPlaces } from '#source/pages/part-places';
+import { SCROLLER_SELECTOR } from '#source/pages/page-scroll';
+import { placeReader } from '#source/pages/part-places';
 import { quotedText } from '#source/pages/quoted-text';
 import { passEveryScreen } from '#source/pages/skip-motion';
 import { switchBlinks } from '#source/pages/text-blinks';
@@ -18,12 +18,13 @@ export async function themeSwitchProblems(page: Page): Promise<ReadonlyArray<str
   }
   await passEveryScreen(page);
   await scrollToMiddle(page);
-  await markParts(page, `[aria-hidden="true"], ${TOGGLE_SELECTOR}`);
-  const before = await readPlaces(page);
-  const still = await readPlaces(page);
+  const readPlaces = await placeReader(page, `[aria-hidden="true"], ${TOGGLE_SELECTOR}`);
+  const before = await readPlaces();
   const blinks = await switchBlinks(page, toggle);
-  const after = await readPlaces(page);
-  return [blinkProblems(blinks), moveProblems({ after, before, still })].flat();
+  const after = await readPlaces();
+  await toggle.dispatchEvent('click');
+  const back = await readPlaces();
+  return [blinkProblems(blinks), moveProblems({ after, back, before })].flat();
 }
 
 function blinkProblems(blinks: ReadonlyArray<TextBlink>): ReadonlyArray<string> {
@@ -35,18 +36,18 @@ function blinkProblems(blinks: ReadonlyArray<TextBlink>): ReadonlyArray<string> 
   });
 }
 
-function moveProblems({ after, before, still }: SwitchPlaces): ReadonlyArray<string> {
+function moveProblems({ after, back, before }: SwitchPlaces): ReadonlyArray<string> {
   const scrolledInPixels = after.scrollTop - before.scrollTop;
   const names: string[] = [];
-  for (const [index, place] of before.parts.entries()) {
-    const distance = distanceBetween(place, after.parts[index], scrolledInPixels);
+  for (const [index, { name }] of before.parts.entries()) {
+    const distance = movedDistance(before, after, index);
     if (
       distance <= TOLERANCE_IN_PIXELS ||
-      distanceBetween(place, still.parts[index], 0) > TOLERANCE_IN_PIXELS
+      movedDistance(before, back, index) > TOLERANCE_IN_PIXELS
     ) {
       continue;
     }
-    names.push(`${place.name} by ${distance.toFixed(0)} pixels`);
+    names.push(`${name} by ${distance.toFixed(0)} pixels`);
   }
   const problems: string[] = [];
   if (names.length > 0) {
@@ -63,14 +64,12 @@ function moveProblems({ after, before, still }: SwitchPlaces): ReadonlyArray<str
   return problems;
 }
 
-function distanceBetween(
-  one: PartPlace,
-  other: PartPlace | undefined,
-  scrolledInPixels: number,
-): number {
-  if (other == null || !one.isVisible || !other.isVisible) {
+function movedDistance(before: PagePlaces, after: PagePlaces, index: number): number {
+  const [one, other] = [before.parts[index], after.parts[index]];
+  if (one?.isVisible !== true || other?.isVisible !== true) {
     return 0;
   }
+  const scrolledInPixels = after.scrollTop - before.scrollTop;
   const side = Math.max(Math.abs(other.left - one.left), Math.abs(other.right - one.right));
   const moves = [other.bottom - one.bottom, other.top - one.top];
   const onScreen = Math.max(...moves.map((move) => Math.abs(move)));
@@ -79,7 +78,6 @@ function distanceBetween(
 }
 
 async function scrollToMiddle(page: Page): Promise<void> {
-  await page.evaluate(scrollMain, 0);
   await page.locator(SCROLLER_SELECTOR).evaluate((scroller) => {
     const sideCount = 2;
     const top = (scroller.scrollHeight - scroller.clientHeight) / sideCount;
@@ -87,4 +85,4 @@ async function scrollToMiddle(page: Page): Promise<void> {
   });
 }
 
-type SwitchPlaces = { after: PagePlaces; before: PagePlaces; still: PagePlaces };
+type SwitchPlaces = { after: PagePlaces; back: PagePlaces; before: PagePlaces };

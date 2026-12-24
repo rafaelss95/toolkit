@@ -53,6 +53,15 @@ test('a part that jumps on every push is found while the page keeps its place', 
   ]);
 });
 
+test('a list with a scroll of its own that ends up under the pointer is left alone', async () => {
+  await expect(
+    endProblems(
+      '.list { height: 90vh; margin: 0; overflow: auto; }',
+      '<main><div class="space"></div><ul class="list"><li class="space">Pears</li></ul></main>',
+    ),
+  ).resolves.toEqual([]);
+});
+
 test('one move after the arrival and a part that moves by itself are left alone', () => {
   const { high, low } = tops;
   const once = [places(0, high), places(0, high), places(0, low), places(0, low)];
@@ -71,11 +80,12 @@ test('an empty layer, a notice that closes, and a bar at the top cover nothing',
   await expect(
     endProblems('.bar { background: none; }', `${BODY}<div class="bar"></div>`),
   ).resolves.toEqual([]);
-  await expect(
-    endProblems(
-      '',
-      `${BODY}<div class="bar"><h2>Cookies</h2><button type="button">No</button></div>`,
-    ),
-  ).resolves.toEqual([]);
+  await expect(endProblems('.bar { opacity: 0; }', `${BODY}${BAR}`)).resolves.toEqual([]);
+  for (const notice of [
+    '<div class="bar"><h2>Cookies</h2><button type="button">No</button></div>',
+    '<div aria-label="Cookies" class="bar" role="dialog">Cookies</div>',
+  ]) {
+    await expect(endProblems('', `${BODY}${notice}`)).resolves.toEqual([]);
+  }
   await expect(endProblems('.bar { bottom: auto; top: 0; }', `${BODY}${BAR}`)).resolves.toEqual([]);
 });
