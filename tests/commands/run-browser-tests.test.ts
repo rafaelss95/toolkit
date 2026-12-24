@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { startRepository } from '#tests/git-repository';
@@ -63,6 +63,24 @@ test('a file that passed runs again only after a change or when asked', () => {
   expect(rest).not.toContain('home');
   writeFileSync(join(root, 'tests/browser/grape.spec.ts'), '// changed\n');
   expect(browserTests(root, ['home']).calls).toHaveLength(1);
+});
+
+test('an engine installed later runs the files that passed without it', () => {
+  const root = shop();
+  expect(browserTests(root, ['home']).calls).toHaveLength(1);
+  mkdirSync(join(root, 'browsers/webkit-2300'));
+  const { calls } = browserTests(root, ['home']);
+  expect(calls).toEqual([
+    String.raw`test /tests/browser/home\.spec\.ts$ --max-failures=10 --reporter=dot`,
+  ]);
+});
+
+test('a machine without any engine of the project says so and runs nothing', () => {
+  const root = shop();
+  rmSync(join(root, 'browsers/chromium-1200'), { recursive: true });
+  const { calls, output, status } = browserTests(root, []);
+  expect([calls, status]).toEqual([[], 1]);
+  expect(output).toContain('no engine of the browser tests is installed');
 });
 
 test('a run that failed or that was narrowed by an option never counts as passed', () => {

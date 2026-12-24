@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import type { BrowserProject } from '#source/browser-test-run';
 import {
   browserProjects,
   chosenTestFiles,
@@ -27,21 +28,12 @@ const IS_AGAIN = options.includes(AGAIN_OPTION);
 const playwrightOptions = options.filter((option) => option !== AGAIN_OPTION);
 const IS_WHOLE_RUN = playwrightOptions.length === 0;
 
-async function availableProjectOptions(): Promise<ReadonlyArray<string>> {
+async function availableProjects(): Promise<AvailableProjects> {
   const address = pathToFileURL(join(ROOT, CONFIGURATION_FILE_NAME)).href;
   const configuration: unknown = await import(address);
   const projects = browserProjects(valueAt(configuration, ['default']));
   const missing = projects.filter(({ engine }) => !isEngineInstalled(engine));
-  if (missing.length === 0) {
-    return playwrightOptions;
-  }
-  for (const { engine, name } of missing) {
-    process.stdout.write(`${engine} is not installed, so only CI runs the ${name} tests\n`);
-  }
-  return withProjects(
-    playwrightOptions,
-    projects.filter((project) => !missing.includes(project)),
-  );
+  return { missing, projects: projects.filter((project) => !missing.includes(project)) };
 }
 
 function browserTestFiles(): ReadonlyArray<string> {
@@ -64,10 +56,22 @@ function filesToRun(files: ReadonlyArray<string>, identity: string): ReadonlyArr
   return remainingFiles;
 }
 
-async function runPlaywright(patterns: ReadonlyArray<string>): Promise<number> {
-  const testOptions = withDefaultOptions(await availableProjectOptions());
+function runPlaywright(
+  patterns: ReadonlyArray<string>,
+  { missing, projects }: AvailableProjects,
+): number {
+  for (const { engine, name } of missing) {
+    process.stdout.write(`${engine} is not installed, so only CI runs the ${name} tests\n`);
+  }
+  const testOptions = withDefaultOptions(
+    missing.length === 0 ? playwrightOptions : withProjects(playwrightOptions, projects),
+  );
   const testArguments = [[PLAYWRIGHT_PATH, 'test'], patterns, testOptions].flat();
   return spawnSync(process.execPath, testArguments, { stdio: 'inherit' }).status ?? 1;
+}
+
+function runIdentity({ projects }: AvailableProjects): string {
+  return [contentIdentity(ROOT), ...projects.map(({ name }) => name)].join(' ');
 }
 
 async function runTests(): Promise<number> {
@@ -76,7 +80,11 @@ async function runTests(): Promise<number> {
   if (problems.length > 0) {
     return reportProblems(problems);
   }
-  const identity = contentIdentity(ROOT);
+  const available = await availableProjects();
+  if (available.missing.length > 0 && available.projects.length === 0) {
+    return reportProblems(['no engine of the browser tests is installed on this machine']);
+  }
+  const identity = runIdentity(available);
   const remainingFiles = filesToRun(files, identity);
   if (remainingFiles.length === 0) {
     return 0;
@@ -87,11 +95,16 @@ async function runTests(): Promise<number> {
   }
   const isEveryFile = remainingFiles.length === testFiles.length;
   const patterns = isEveryFile ? [] : remainingFiles.map((path) => filePattern(path));
-  const exitCode = await runPlaywright(patterns);
-  if (exitCode === 0 && IS_WHOLE_RUN && contentIdentity(ROOT) === identity) {
+  const exitCode = runPlaywright(patterns, available);
+  if (exitCode === 0 && IS_WHOLE_RUN && runIdentity(available) === identity) {
     savePassedTestFiles(ROOT, identity, remainingFiles);
   }
   return exitCode;
 }
 
 process.exitCode = await runTests();
+
+type AvailableProjects = {
+  missing: ReadonlyArray<BrowserProject>;
+  projects: ReadonlyArray<BrowserProject>;
+};
