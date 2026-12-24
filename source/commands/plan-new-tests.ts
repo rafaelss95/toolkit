@@ -6,7 +6,8 @@ import { testProjects } from '#source/test-projects';
 const ROOT = process.cwd();
 const names: unknown = JSON.parse(process.env.PLAYWRIGHT_PROJECTS ?? '[]');
 const projectOptions = Array.isArray(names) ? names.map((name) => `--project=${String(name)}`) : [];
-const parts = newTestParts(testProjects(ROOT, [projectOptions, newTestOptions(ROOT)].flat()));
+const testArguments = [projectOptions, '--no-deps', newTestOptions(ROOT)].flat();
+const parts = newTestParts(testProjects(ROOT, testArguments));
 if (parts.length === 0) {
   setStepOutput('parts', '[]');
 } else {

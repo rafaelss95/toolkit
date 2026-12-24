@@ -18,13 +18,24 @@ const CONFIGURATION = [
   '});',
   '',
 ].join('\n');
+const DEPENDENCY_CONFIGURATION = [
+  "import { defineConfig } from '@playwright/test';",
+  '',
+  'export default defineConfig({',
+  '  projects: [',
+  "    { dependencies: ['setup'], name: 'desktop' },",
+  "    { name: 'setup', testMatch: 'setup.ts' },",
+  '  ],',
+  '});',
+  '',
+].join('\n');
 const GRAPES_TEST = "import { test } from '@playwright/test';\n\ntest('grapes', () => {});\n";
 
 function project(files: Readonly<Record<string, string>>): string {
   const root = writeTree({
-    ...files,
     'package.json': '{ "type": "module" }\n',
     'playwright.config.ts': CONFIGURATION,
+    ...files,
   });
   symlinkSync(join(repositoryRoot(), 'node_modules'), join(root, 'node_modules'));
   return root;
@@ -45,6 +56,18 @@ test('a run tells the projects of its tests, and none when it has no test', () =
     [{ browserName: 'chromium', name: 'desktop', testCount: 1 }],
     [],
   ]);
+});
+
+test('a project that another one waits for is in the list only when it runs too', () => {
+  const root = project({
+    'grapes.spec.ts': GRAPES_TEST,
+    'playwright.config.ts': DEPENDENCY_CONFIGURATION,
+    'setup.ts': GRAPES_TEST,
+  });
+  const names = [['--project=desktop'], ['--project=desktop', '--no-deps']].map((testArguments) =>
+    testProjects(root, testArguments).map(({ name }) => name),
+  );
+  expect(names).toEqual([['desktop', 'setup'], ['desktop']]);
 });
 
 test('a test file that does not load tells the reason', () => {
