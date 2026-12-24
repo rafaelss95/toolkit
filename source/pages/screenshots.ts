@@ -111,10 +111,10 @@ async function pictureChanges(
 
 function paintAgain(): void {
   const { body } = document;
-  const { display } = body.style;
-  body.style.display = 'none';
+  const { visibility } = body.style;
+  body.style.visibility = 'hidden';
   body.getBoundingClientRect();
-  body.style.display = display;
+  body.style.visibility = visibility;
 }
 
 function savedPaths(root: string): ReadonlyArray<string> {

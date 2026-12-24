@@ -95,15 +95,13 @@ test('two pages that take the same name stop the pictures', async () => {
 test('each page is painted again in its final place before its pictures', async () => {
   const root = writeTree({});
   const style =
-    'section { animation: enter 1ms; background: white; height: 200px; } .again { background: gold; } @keyframes enter { from { opacity: 0.5; } }';
+    'section { background: white; height: 200px; transition: visibility 1ms; } .again { background: gold; }';
   const body = '<main><section class="again" id="fruit"></section></main>';
   await updateScreenshots(fixtureBrowser(), await picturedSite(root, style, body));
-  const script =
-    "let startCount = 0; document.addEventListener('animationstart', ({ target }) => { startCount += 1; target.classList.toggle('again', startCount > 1); });";
   const painted = await picturedSite(
     root,
     style,
-    `<script>${script}</script>${body.replace('class="again" ', '')}`,
+    `${body.replace('class="again" ', '')}<script>document.querySelector('section').addEventListener('transitionrun', ({ target }) => { target.className = 'again'; });</script>`,
   );
   await expect(screenshotProblems(fixtureBrowser(), painted)).resolves.toEqual([]);
 });
