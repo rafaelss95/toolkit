@@ -109,7 +109,7 @@ A job named `all-checks` waits for every other job and passes only when none fai
 
 The action in `.github/actions/set-up` installs Node and the packages of a project and opens its encrypted files.
 
-The action in `.github/actions/build` builds the site from the pictures and the fonts of an earlier build, since Astro makes only the ones that are missing. A change in the configuration or in the version of Astro starts again from nothing. A project with encrypted files always does, because the cache would hold them open.
+The action in `.github/actions/build` builds the site from the pictures and the fonts of an earlier build, since Astro makes only the ones that are missing. A change in the configuration or in the version of Astro starts again from nothing. Anyone who opens a pull request can read the cache, so a project with encrypted files keeps its pictures there encrypted with the same key. A new key also starts again from nothing.
 
 The action in `.github/actions/install-packages` installs browsers and system packages, and only the browsers that the tests of the job open. The first job on a new version of the machine of GitHub installs them, starting from the packages of the version before, and saves each file that the install changed. The next jobs only put those files back.
 
