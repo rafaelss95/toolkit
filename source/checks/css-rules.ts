@@ -67,6 +67,7 @@ const colorPropertyNames = new Set<string>([
   'text-decoration-color',
 ]);
 const DECLARATION_PATTERN = /([a-z-]+)\s*:\s*([^;{}]+)/giu;
+const FONT_FACE_PATTERN = /@font-face\s*\{[^{}]*\}/giu;
 const gradientPrefixes = [
   'color-mix(',
   'conic-gradient(',
@@ -91,7 +92,7 @@ export function cssProblems(filePath: string, text: string): ReadonlyArray<strin
   return [
     problems,
     colorProblems(filePath, declarations),
-    fontProblems(filePath, declarations),
+    fontProblems(filePath, declarationsIn(stripped.replaceAll(FONT_FACE_PATTERN, ''))),
     borderProblems(filePath, declarations),
     selectorProblems(filePath, withoutComments(stripped)),
   ].flat();

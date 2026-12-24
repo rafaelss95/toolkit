@@ -73,6 +73,15 @@ test('a selector is a class, an element, or document state', () => {
   ]);
 });
 
+test('a font names itself only where it is declared', () => {
+  const declared =
+    "@font-face { font-family: 'Body Font'; src: url('body.woff2') format('woff2'); }";
+  expect(cssProblems('fonts.css', `${declared}\n`)).toEqual([]);
+  expect(cssProblems('fonts.css', `${declared}\n.label { font-family: 'Body Font'; }\n`)).toEqual([
+    'fonts.css font-family must use a CSS variable',
+  ]);
+});
+
 test('every animation name has keyframes', () => {
   const style = [
     '@keyframes fall { to { opacity: 1; } }',
