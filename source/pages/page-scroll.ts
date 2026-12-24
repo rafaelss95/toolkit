@@ -5,7 +5,8 @@ const MAXIMUM_ROUND_COUNT = 100;
 const MAXIMUM_SCREEN_COUNT = 100;
 const MOTION_LIMIT_IN_MILLISECONDS = 5000;
 const NEEDED_STILL_ROUND_COUNT = 3;
-const SCREEN_STEP_RATIO = 0.8;
+export const SCREEN_STEP_RATIO = 0.8;
+export const SCROLLER_SELECTOR = '[data-toolkit-scroller]';
 
 export function visitEveryScreen(page: Page, visit: () => Promise<void>): Promise<void> {
   return visitEveryStep(page, visit, (stepRatio) => page.evaluate(scrollMain, stepRatio));
@@ -87,7 +88,7 @@ function scrollDialog({ dialog, stepRatio }: DialogStep): boolean {
   return target.scrollTop !== before;
 }
 
-function scrollMain(stepRatio: number): boolean {
+export function scrollMain(stepRatio: number): boolean {
   const main = document.querySelector('main') ?? document.body;
   let scroller: Element | null = main;
   while (
@@ -98,6 +99,10 @@ function scrollMain(stepRatio: number): boolean {
     scroller = scroller.parentElement;
   }
   const target = scroller ?? document.scrollingElement ?? document.documentElement;
+  for (const element of document.querySelectorAll('[data-toolkit-scroller]')) {
+    element.toggleAttribute('data-toolkit-scroller', false);
+  }
+  target.toggleAttribute('data-toolkit-scroller', true);
   const before = target.scrollTop;
   const top = stepRatio === 0 ? 0 : before + target.clientHeight * stepRatio;
   target.scrollTo({ behavior: 'instant', top });
