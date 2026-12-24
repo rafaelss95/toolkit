@@ -11,6 +11,7 @@ export function isBuiltImageAsset(filePath: string): boolean {
 export function unshownAssetProblems(
   assetPaths: ReadonlyArray<string>,
   builtTexts: ReadonlyArray<string>,
+  readBase64: (assetPath: string) => string,
 ): ReadonlyArray<string> {
   const problems: string[] = [];
   for (const assetPath of assetPaths) {
@@ -19,6 +20,10 @@ export function unshownAssetProblems(
     }
     const builtNamePattern = builtFilePattern(assetPath);
     if (builtTexts.some((text) => builtNamePattern.test(text))) {
+      continue;
+    }
+    const embeddedAddress = `;base64,${readBase64(assetPath)}`;
+    if (builtTexts.some((text) => text.includes(embeddedAddress))) {
       continue;
     }
     problems.push(`${assetPath} is imported but no built page shows it`);
