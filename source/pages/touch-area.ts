@@ -12,7 +12,7 @@ export async function touchAreaProblems(page: Page): Promise<ReadonlyArray<strin
   for (const control of await page.locator(CONTROL_SELECTOR).all()) {
     const { areas, name } = await control.evaluate(touchAreas, {
       minimum: minimumArea,
-      starts: await controlPoints(page, control),
+      starts: await controlPoints(control),
     });
     const [largest] = areas.toSorted((one, other) => shareOfMinimum(other) - shareOfMinimum(one));
     if (largest == null) {

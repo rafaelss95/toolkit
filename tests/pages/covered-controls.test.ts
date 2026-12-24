@@ -27,6 +27,17 @@ test('a field under its card is found, and one partly covered still answers', as
   ]);
 });
 
+test('a layer without a class takes the name of the box that holds it, unless the control is in it', async () => {
+  const page = await fixturePage(
+    `${STYLE} i { inset: 0; position: absolute; }`,
+    '<main class="shop"><div class="holder"><button type="button">Buy</button><i></i></div><div class="holder"><button type="button">Sell</button><div class="cover"><i></i></div></div></main>',
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    'no click reaches <button> "Buy", <i> lies on top of it, move one of them or give the one on top pointer-events: none',
+    'no click reaches <button> "Sell", <div class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
+  ]);
+});
+
 test('a layer that does the same as what it covers has no problem', async () => {
   const page = await fixturePage(
     `${STYLE} .choice { margin: 0; opacity: 0; }`,
@@ -86,6 +97,15 @@ test('a notice that leaves with an answer has no problem, and a bar that stays h
   await expect(coveredControlProblems(staying)).resolves.toEqual([
     'no click reaches <button> "Buy", <div class="notice"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
+});
+
+test('a notice whose answer is a link with the role of a button leaves too', async () => {
+  const page = await fixturePage(
+    `${STYLE} .notice { background: gold; height: 200px; inset: 0 0 auto; position: fixed; }`,
+    '<main><button type="button">Buy</button></main><div class="notice"><a onclick="this.parentElement.remove()" role="button" tabindex="0">Accept</a></div>',
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(page.locator('.notice').count()).resolves.toBe(0);
 });
 
 test('a notice that takes its own controls away does not mix up the others', async () => {

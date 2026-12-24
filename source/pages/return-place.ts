@@ -112,9 +112,9 @@ async function follow(page: Page): Promise<LinkPlace | null> {
   if ((await link.count()) === 0) {
     return null;
   }
-  await controlPoints(page, link);
+  await controlPoints(link);
   await settle(page);
-  const spot = await link.evaluate(reachedSpot, await controlPoints(page, link));
+  const spot = await link.evaluate(reachedSpot, await controlPoints(link));
   if (spot == null) {
     return null;
   }

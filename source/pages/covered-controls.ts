@@ -13,7 +13,7 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
   await settle(page);
   const covered: CoveredControl[] = [];
   for (const control of await page.locator(CONTROL_SELECTOR).all()) {
-    const cover = await coverOf(page, control);
+    const cover = await coverOf(control);
     if (cover == null) {
       continue;
     }
@@ -25,7 +25,7 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
   const problems = new Set<string>();
   for (const { control, cover } of covered) {
     const isGone = (await control.count()) === 0;
-    if (isGone || (await coverOf(page, control)) == null) {
+    if (isGone || (await coverOf(control)) == null) {
       continue;
     }
     problems.add(
@@ -37,7 +37,7 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
 
 async function answerNotices(page: Page): Promise<void> {
   for (const notice of await page.locator(NOTICE_SELECTOR).all()) {
-    for (const button of await notice.locator('button').all()) {
+    for (const button of await notice.locator('button, [role="button"]').all()) {
       if (!(await notice.isVisible())) {
         break;
       }
@@ -49,13 +49,13 @@ async function answerNotices(page: Page): Promise<void> {
   }
 }
 
-async function coverOf(page: Page, control: Locator): Promise<PagePart | null> {
-  const found = await control.evaluateHandle(elementOnTop, await controlPoints(page, control));
+async function coverOf(control: Locator): Promise<PagePart | null> {
+  const found = await control.evaluateHandle(elementOnTop, await controlPoints(control));
   const cover = found.asElement();
-  if (cover == null || (await cover.evaluate(isOtherSlide, await control.elementHandle()))) {
-    return null;
-  }
-  return cover.evaluate(readCover);
+  const covered = await control.elementHandle();
+  return cover == null || (await cover.evaluate(isOtherSlide, covered))
+    ? null
+    : cover.evaluate(readCover, covered);
 }
 
 function elementOnTop(control: Element, points: ReadonlyArray<ControlPoint>): Element | null {
@@ -103,13 +103,14 @@ function markControl(control: Element, { index, name }: ControlMark): void {
   control.setAttribute(name, index);
 }
 
-function readCover(cover: Element): PagePart {
+function readCover(cover: Element, control: Element | null): PagePart {
   let layer: Element | null = cover;
   while (layer != null && !/fixed|sticky/u.test(getComputedStyle(layer).position)) {
     layer = layer.parentElement;
   }
   layer?.toggleAttribute('data-toolkit-notice', true);
-  const { classList, localName } = cover.closest('[class]') ?? cover;
+  const named = cover.closest('[class]');
+  const { classList, localName } = named?.contains(control) === false ? named : cover;
   return { classNames: [...classList], localName };
 }
 

@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { settle } from '#source/pages/page-scroll';
+import type { Locator } from '@playwright/test';
 
 const NAME_LENGTH_IN_CHARACTERS = 40;
 const SPACE_PATTERN = /\s+/gu;
@@ -14,20 +13,7 @@ export async function controlLabel(control: Locator): Promise<string> {
   return `<${localName}> "${text}"`;
 }
 
-export async function controlPoints(
-  page: Page,
-  control: Locator,
-): Promise<ReadonlyArray<ControlPoint>> {
-  const { height, width } = page.viewportSize() ?? { height: 0, width: 0 };
-  const points = await control.evaluate(centeredPoints, pointShares);
-  const isOnScreen = points.some(
-    ({ leftInPixels, topInPixels }) =>
-      leftInPixels >= 0 && leftInPixels < width && topInPixels >= 0 && topInPixels < height,
-  );
-  if (isOnScreen || points.length === 0) {
-    return points;
-  }
-  await settle(page);
+export function controlPoints(control: Locator): Promise<ReadonlyArray<ControlPoint>> {
   return control.evaluate(centeredPoints, pointShares);
 }
 

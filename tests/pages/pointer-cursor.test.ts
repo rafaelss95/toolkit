@@ -42,6 +42,14 @@ test('each kind of control needs the hand, and one stands for every other with i
   ]);
 });
 
+test('a hand that the style sheet sets while the mouse is over the control counts', async () => {
+  const page = await fixturePage(
+    'main { padding: 40px; } button:hover { cursor: pointer; }',
+    '<main><button type="button">Buy</button><button class="other" type="button">Sell</button></main>',
+  );
+  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+});
+
 test('a part inside a control counts, and a link over two lines is measured on its text', async () => {
   const page = await fixturePage(
     `${STYLE} .buy { padding: 0; } .price { cursor: default; display: block; height: 40px; width: 80px; } p { width: 120px; }`,
@@ -54,7 +62,7 @@ test('a part inside a control counts, and a link over two lines is measured on i
 
 test('a text field, a cursor chosen on purpose, and a control that answers nothing are left out', async () => {
   const page = await fixturePage(
-    `${STYLE} .off { cursor: not-allowed; } .still { cursor: default; } .zoom { cursor: zoom-in; } .drag { cursor: grab; } .brush { cursor: url("brush.png"), auto; } .hidden { opacity: 0; } .away { left: -500px; position: absolute; } .outside { cursor: default; opacity: 0; position: absolute; }`,
+    `${STYLE} .off { cursor: not-allowed; } .still { cursor: default; } .zoom { cursor: zoom-in; } .drag { cursor: grab; } .compare { cursor: ew-resize; } .brush { cursor: url("brush.png"), auto; } .hidden { opacity: 0; } .away { left: -500px; position: absolute; } .outside { cursor: default; opacity: 0; position: absolute; }`,
     [
       '<main>',
       '<label>Name <input type="text"></label>',
@@ -65,6 +73,7 @@ test('a text field, a cursor chosen on purpose, and a control that answers nothi
       '<button aria-selected="true" class="still" role="tab" type="button">Pears</button>',
       '<button class="zoom" type="button">Zoom</button>',
       '<button class="drag" type="button">Drag</button>',
+      '<button class="compare" type="button">Compare</button>',
       '<button class="brush" type="button">Paint</button>',
       '<button class="hidden still" type="button">Hidden</button>',
       '<button class="away still" type="button">Away</button>',

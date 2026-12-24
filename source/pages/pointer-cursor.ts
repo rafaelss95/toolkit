@@ -5,7 +5,7 @@ import { settle } from '#source/pages/page-scroll';
 
 const CONTROL_SELECTOR =
   'a[href], button, input[type="button"], input[type="checkbox"], input[type="image"], input[type="radio"], input[type="reset"], input[type="submit"], label, select, summary, [role="button"], [role="checkbox"], [role="menuitem"], [role="radio"], [role="switch"], [role="tab"]';
-const handCursors = new Set<string>(['grab', 'grabbing', 'help', 'pointer', 'zoom-in', 'zoom-out']);
+const silentCursors = new Set<string>(['auto', 'default', 'not-allowed', 'text']);
 
 export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<string>> {
   await settle(page);
@@ -16,12 +16,15 @@ export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<s
     if (look == null) {
       continue;
     }
-    for (const { cursor, ...part } of await control.evaluate(
-      touchedParts,
-      await controlPoints(page, control),
-    )) {
+    const points = await controlPoints(control);
+    const [middle] = points;
+    if (middle == null) {
+      continue;
+    }
+    await page.mouse.move(middle.leftInPixels, middle.topInPixels);
+    for (const { cursor, ...part } of await control.evaluate(touchedParts, points)) {
       const kind = [look, partLabel(part), cursor].join(' ');
-      if (handCursors.has(cursor) || cursor.startsWith('url(') || looks.has(kind)) {
+      if (!silentCursors.has(cursor) || looks.has(kind)) {
         continue;
       }
       looks.add(kind);
