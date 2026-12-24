@@ -131,7 +131,13 @@ CI skips a draft pull request. A workflow that listens to `pull_request` uses `o
 
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
 
-The action in `.github/actions/install-browsers` keeps the browsers and their system packages in the cache, so a slow package mirror does not hold every job. When the machine of GitHub gets a new version, it starts from the packages of the version before and downloads only the ones that changed. The one in `.github/actions/install-packages` does the same for the system packages that a project asks for.
+The action in `.github/actions/set-up` installs Node and the packages of a project and opens its encrypted files.
+
+The action in `.github/actions/build` builds the site from the pictures and the fonts of an earlier build, since Astro makes only the ones that are missing. A change in the configuration or in the version of Astro starts again from nothing. A project with encrypted files always does, because the cache would hold them open.
+
+The action in `.github/actions/install-packages` installs browsers and system packages, and only the browsers that the tests of the job open. The first job on a new version of the machine of GitHub installs them, starting from the packages of the version before, and saves each file that the install changed. The next jobs only put those files back.
+
+A job that repeats new tests first asks Playwright for the list, with the arguments of the run itself, and stops there when its part of the list is empty.
 
 The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests or builds stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
 

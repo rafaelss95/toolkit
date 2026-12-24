@@ -53,12 +53,14 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 
 <!-- sorted -->
 
-- `browser` runs the Playwright tests of the project, one job for each name in `playwright-projects`, after the ones that changed ran three times each
+- `browser` runs the Playwright tests of the project, in two jobs for each name in `playwright-projects`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
+- `new-tests` runs the Playwright tests that changed three times each
+- `pages`, with `has-site: true`, builds the site and runs `toolkit pages`
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
-- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, `toolkit pages`, and `toolkit screenshots`
+- `site`, with `has-site: true`, builds the site and runs `toolkit built-assets`, `toolkit lighthouse`, and `toolkit screenshots`
 - `time-limit` runs `toolkit time-limit` after the other jobs, and a private project needs `actions: read` in the permissions of the job that calls them
 - `tool-attribution` removes the lines that credit a coding tool from the description, and fails when a commit has one
 
@@ -69,7 +71,7 @@ What the jobs need from the project:
 <!-- sorted -->
 
 - `@astrojs/check`, in an Astro project, for `check`
-- `@playwright/test`, for `browser` and `site`
+- `@playwright/test`, for `browser`, `new-tests`, `pages`, and `site`
 - `lighthouse`, for `site`
 - `.node-version`, for every job
 
@@ -98,6 +100,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order. `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
+- `toolkit install-packages`, in CI, installs the browsers and system packages of a job, or puts back the files of an earlier install
 - `toolkit lighthouse` runs Lighthouse on the built site
 - `toolkit line-endings` checks that text files use LF and end with a newline
 - `toolkit lint` runs oxlint with type information

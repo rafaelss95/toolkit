@@ -7,6 +7,7 @@ import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { useInstalledBrowsers } from '#source/installed-browsers';
 import { isRecord } from '#source/json-values';
+import { newTestOptions } from '#source/new-tests';
 import { ASTRO_PATH } from '#source/preview-server';
 import { commandResult } from '#source/shell';
 
@@ -18,8 +19,6 @@ const DUPLICATE_CONFIGURATION_FILE_NAME = '.jscpd.json';
 const FIRST_ARGUMENT_INDEX = 2;
 const FORMAT_CONFIGURATION_FILE_NAME = '.oxfmtrc.json';
 const loaderOptions = ['--import', import.meta.resolve('#bin/loader.js')] as const;
-const MAIN_BRANCH_NAME = 'main';
-const newTestArguments = ['test', '--pass-with-no-tests', '--repeat-each=3'] as const;
 const PLAYWRIGHT_PATH = 'node_modules/@playwright/test/cli.js';
 const TYPES_CONFIGURATION_FILE_NAME = 'tsconfig.json';
 const [, cliPath = ''] = process.argv;
@@ -40,6 +39,7 @@ export enum Command {
   FORMAT = 'format',
   GENERATED = 'generated',
   HOOKS = 'hooks',
+  INSTALL_PACKAGES = 'install-packages',
   LIGHTHOUSE = 'lighthouse',
   LINE_ENDINGS = 'line-endings',
   LINT = 'lint',
@@ -85,6 +85,7 @@ const moduleCommands = {
   [Command.ENCRYPTED]: '#source/commands/check-encrypted',
   [Command.GENERATED]: '#source/commands/check-generated',
   [Command.HOOKS]: '#source/commands/install-hooks',
+  [Command.INSTALL_PACKAGES]: '#source/commands/install-packages',
   [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
   [Command.LINE_ENDINGS]: '#source/commands/check-line-endings',
   [Command.LIVE_SITE]: '#source/commands/check-live-site',
@@ -222,25 +223,11 @@ function runLint(): number {
   );
 }
 
-function hasBranch(name: string): boolean {
-  const reference = `refs/remotes/origin/${name}`;
-  const verificationArguments = ['rev-parse', '--quiet', '--verify', reference];
-  if (spawnSync('git', verificationArguments, { stdio: 'ignore' }).status === 0) {
-    return true;
-  }
-  const downloadArguments = ['fetch', '--depth=1', '--quiet', 'origin', `${name}:${reference}`];
-  return spawnSync('git', downloadArguments, { stdio: 'inherit' }).status === 0;
-}
-
 function runNewTests(): number {
-  const baseBranchName = targetBranchName();
-  if (!hasBranch(baseBranchName)) {
-    return reportProblems([
-      `toolkit new-tests needs the ${baseBranchName} branch of origin to compare with`,
-    ]);
-  }
-  const changeArguments = [`--only-changed=origin/${baseBranchName}`];
-  return runTool(PLAYWRIGHT_PATH, [newTestArguments, changeArguments, commandArguments].flat());
+  return runTool(
+    PLAYWRIGHT_PATH,
+    [['test', '--pass-with-no-tests'], newTestOptions(process.cwd()), commandArguments].flat(),
+  );
 }
 
 async function runTypes(): Promise<number> {
@@ -258,11 +245,6 @@ async function runTypes(): Promise<number> {
     [...loaderOptions, join(COMMAND_FOLDER, 'check-constant-names.ts')],
   ]);
   return Math.max(writeExitCode, astroExitCode, typesExitCode);
-}
-
-function targetBranchName(): string {
-  const name = process.env.GITHUB_BASE_REF ?? '';
-  return name.length === 0 ? MAIN_BRANCH_NAME : name;
 }
 
 async function runModule(path: string): Promise<number> {

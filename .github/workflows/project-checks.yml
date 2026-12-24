@@ -38,29 +38,27 @@ jobs:
       fail-fast: false
       matrix:
         project: ${{ fromJSON(inputs.playwright-projects) }}
+        shard:
+          - 1/2
+          - 2/2
     steps:
       - uses: actions/checkout@v4
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
-      - run: npm run build --if-present
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        with:
+          test-arguments: --project=${{ matrix.project }}
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-      - run: node_modules/.bin/playwright test --project=${{ matrix.project }}
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
+      - run: node_modules/.bin/playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
         uses: actions/upload-artifact@v4
         with:
-          name: browser-test-report-${{ matrix.project }}
+          name: browser-test-report-${{ matrix.project }}-${{ strategy.job-index }}
           path: playwright-report/
           retention-days: 7
 
@@ -71,18 +69,9 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
+          git-crypt-key: ${{ secrets.git-crypt-key }}
       - run: node_modules/.bin/toolkit check
       - run: npm run test --if-present
 
@@ -96,25 +85,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
-      - if: hashFiles('node_modules/@playwright/test/package.json') != ''
-        uses: rafaelss95/toolkit/.github/actions/install-browsers@main
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
         with:
-          browsers: chromium
-      - if: inputs.system-packages != ''
-        uses: rafaelss95/toolkit/.github/actions/install-packages@main
-        with:
+          browsers: ${{ hashFiles('node_modules/@playwright/test/package.json') != '' && 'chromium' || '' }}
           packages: ${{ inputs.system-packages }}
         timeout-minutes: 15
       - run: node_modules/.bin/toolkit generated --check
@@ -137,22 +113,21 @@ jobs:
           - 2/2
     steps:
       - uses: actions/checkout@v4
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
-      - run: npm run build --if-present
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - id: packages
+        uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        with:
+          has-only-new-tests: true
+          test-arguments: --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+      - if: steps.packages.outputs.browsers != ''
+        uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
-      - run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
+      - if: steps.packages.outputs.browsers != ''
+        run: node_modules/.bin/toolkit new-tests --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
         uses: actions/upload-artifact@v4
@@ -169,21 +144,16 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
-      - run: npm run build --if-present
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        with:
+          browsers: chromium webkit
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
 
@@ -216,21 +186,16 @@ jobs:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
       - uses: actions/checkout@v4
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: rafaelss95/toolkit/.github/actions/set-up@main
         with:
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
-          node-version-file: .node-version
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('pnpm-lock.yaml') == ''
-        run: npm ci
-      - if: env.GIT_CRYPT_KEY != ''
-        run: node_modules/.bin/toolkit unlock
-      - uses: rafaelss95/toolkit/.github/actions/install-browsers@main
-      - run: npm run build --if-present
+          git-crypt-key: ${{ secrets.git-crypt-key }}
+      - uses: rafaelss95/toolkit/.github/actions/install-packages@main
+        with:
+          browsers: chromium
+      - uses: rafaelss95/toolkit/.github/actions/build@main
         timeout-minutes: 5
+        with:
+          has-cache: ${{ env.GIT_CRYPT_KEY == '' }}
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
         timeout-minutes: 5

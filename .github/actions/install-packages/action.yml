@@ -1,39 +1,71 @@
 name: Install packages
-description: Installs system packages, from the cache when it has them
+description: Installs browsers and system packages, from the cache when it has them
+
 inputs:
+  browsers:
+    default: ''
+    description: The Playwright browsers to install, separated by spaces
+    required: false
+  has-only-new-tests:
+    default: 'false'
+    description: Whether test-arguments counts only the tests that the pull request changed
+    required: false
   packages:
-    description: The packages to install, separated by spaces
-    required: true
+    default: ''
+    description: The system packages to install, separated by spaces
+    required: false
+  test-arguments:
+    default: ''
+    description: The arguments of a Playwright run, to install the browsers of its tests
+    required: false
+
+outputs:
+  browsers:
+    description: The browsers it installed, empty when the Playwright run has no test
+    value: ${{ steps.plan.outputs.browsers }}
 
 runs:
   using: composite
   steps:
-    - id: machine
-      run: printf 'version=%s\n' "$ImageVersion" >> "$GITHUB_OUTPUT"
+    - id: plan
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        HAS_ONLY_NEW_TESTS: ${{ inputs.has-only-new-tests }}
+        PACKAGES: ${{ inputs.packages }}
+        TEST_ARGUMENTS: ${{ inputs.test-arguments }}
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" install-packages --plan
       shell: bash
-    - run: sudo apt-get clean
-      shell: bash
-    - id: packages
+    - id: files
+      if: steps.plan.outputs.files-key != ''
       uses: actions/cache/restore@v4
       with:
-        key: system-packages-${{ steps.machine.outputs.version }}-${{ inputs.packages }}
+        key: ${{ steps.plan.outputs.files-key }}
+        path: |
+          ~/.cache/machine-files
+          ~/.cache/ms-playwright
+    - id: packages
+      if: steps.plan.outputs.files-key != '' && steps.files.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.plan.outputs.packages-key }}
         path: ~/.cache/system-packages
-        restore-keys: system-packages-
-    - if: steps.packages.outputs.cache-matched-key != ''
-      run: sudo rsync --include=*.deb --exclude=* --dirs "$HOME/.cache/system-packages/" /var/cache/apt/archives/
+        restore-keys: ${{ steps.plan.outputs.packages-prefix }}
+    - if: steps.plan.outputs.files-key != ''
+      env:
+        BROWSERS: ${{ steps.plan.outputs.browsers }}
+        HAS_FILES: ${{ steps.files.outputs.cache-hit }}
+        PACKAGES: ${{ inputs.packages }}
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" install-packages
       shell: bash
-    - run: sudo apt-get update
-      shell: bash
-    - run: sudo apt-get install --yes ${{ inputs.packages }}
-      shell: bash
-    - if: steps.packages.outputs.cache-hit != 'true'
-      run: sudo apt-get autoclean
-      shell: bash
-    - if: steps.packages.outputs.cache-hit != 'true'
-      run: rsync --delete --include=*.deb --exclude=* --dirs /var/cache/apt/archives/ "$HOME/.cache/system-packages/"
-      shell: bash
-    - if: steps.packages.outputs.cache-hit != 'true'
+    - if: steps.plan.outputs.files-key != '' && steps.files.outputs.cache-hit != 'true' && steps.packages.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
-        key: ${{ steps.packages.outputs.cache-primary-key }}
+        key: ${{ steps.plan.outputs.packages-key }}
         path: ~/.cache/system-packages
+    - if: steps.plan.outputs.files-key != '' && steps.files.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.plan.outputs.files-key }}
+        path: |
+          ~/.cache/machine-files
+          ~/.cache/ms-playwright
