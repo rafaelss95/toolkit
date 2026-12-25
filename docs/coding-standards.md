@@ -86,6 +86,8 @@ A line height token is unitless and named by how tight or loose it is, such as `
 
 The override check reads the `@custom-media` definitions, so it knows which breakpoints exclude each other. Pair a breakpoint that starts at a width with one that ends there, so two queries split the widths into bands that never overlap.
 
+A line, a shadow, an easing, or a gradient that several places share is a variable of the root, such as `--line-thin: 0.0625rem solid var(--color-border)`, and a component reads it instead of writing it again. When a component needs the same value for another reason, that reason gets a root variable of its own.
+
 Hover motion lives in shared classes of one style sheet, so every card moves the same way. A surface inside a card moves with its card and does not move on its own.
 
 Buttons, links, tabs, and thumbnails are controls, not cards. They keep their own hover color and press.
