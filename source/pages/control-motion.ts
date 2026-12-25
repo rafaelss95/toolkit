@@ -7,6 +7,7 @@ import { reachableCenter } from '#source/pages/page-point';
 import { shortText } from '#source/pages/part-label';
 import { skipMotionAround } from '#source/pages/skip-motion';
 
+const COLOR_PATTERN = /color$|^(?:fill|stroke)$/u;
 const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 
 export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -29,7 +30,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
       changes.push({ abruptProperties, moment: 'when chosen' });
     }
     await release(page);
-    for (const { abruptProperties, moment } of changes) {
+    for (const { abruptProperties, moment } of withoutTradedColors(changes)) {
       if (abruptProperties.length === 0) {
         continue;
       }
@@ -167,6 +168,18 @@ function readMotions(control: Element): ReadonlyArray<string> {
   return motions;
 }
 
+function withoutTradedColors(changes: ReadonlyArray<AbruptChange>): ReadonlyArray<AbruptChange> {
+  const isTraded = changes.some(({ abruptProperties }) =>
+    ['background-color', 'color'].every((property) => abruptProperties.includes(property)),
+  );
+  return changes.map(({ abruptProperties, moment }) => ({
+    abruptProperties: abruptProperties.filter(
+      (property) => !(isTraded && COLOR_PATTERN.test(property)),
+    ),
+    moment,
+  }));
+}
+
 async function release(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
@@ -177,6 +190,8 @@ function takeTransitions(): ReadonlyArray<string> {
   delete document.documentElement.dataset.toolkitTransitions;
   return toolkitTransitions.split(' ');
 }
+
+type AbruptChange = { abruptProperties: ReadonlyArray<string>; moment: string };
 
 type ChoiceState = { canBeChosen: boolean; isDrawnByBrowser: boolean };
 

@@ -105,6 +105,12 @@ test('a choice paints its face in a child, and each change of it needs a transit
   await expect(controlMotionProblems(smooth)).resolves.toEqual([]);
 });
 
+test('a choice that trades the color of its text with its surface changes both at once', async () => {
+  const style = `${CHOICE_STYLE} .face { background: white; color: maroon; transition: border-color 0.05s, scale 0.05s; } label:hover .face { background: seashell; } input:checked + .face { background: maroon; color: white; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
 test('a choice that ignores a press is found, and one that the browser draws is not', async () => {
   const ignoring = await realFramePage(
     'main { padding: 40px; } input { appearance: none; opacity: 0; position: absolute; }',
