@@ -19,6 +19,7 @@ import { settle } from '#source/pages/page-scroll';
 const LAYOUT_DISPLAY_PATTERN = /flex|grid/u;
 const LIST_TAG_PATTERN = /^(?:dd|dt|li)$/u;
 const LONE_PLACE = '0/0';
+const MAXIMUM_CARD_COUNT = 12;
 const MAXIMUM_SHORT_LINE_COUNT = 4;
 const QUOTE_TAG_PATTERN = /^(?:blockquote|q)$/u;
 const SIDE_COUNT = 2;
@@ -57,7 +58,8 @@ function unevenRows(parts: ReadonlyArray<PagePart>, screenWidth: number): Readon
       const wholeCards = cards.filter((card) => !isCut(card, screenWidth));
       const { lines, shifts } = unevenTexts(wholeCards);
       const isScrolled = wholeCards.length < cards.length;
-      problems.push(...(isScrolled || lines.length === 0 ? shifts.slice(0, 1) : lines));
+      const comparesLines = !isScrolled && !isInGallery(cards, children) && lines.length > 0;
+      problems.push(...(comparesLines ? lines : shifts.slice(0, 1)));
     }
   }
   return problems;
@@ -81,6 +83,11 @@ function isCut({ box: { left, right }, parent }: PagePart, screenWidth: number):
         right > holder.box.right + TOLERANCE_IN_PIXELS);
   }
   return isOutside;
+}
+
+function isInGallery(cards: ReadonlyArray<PagePart>, siblings: ReadonlyArray<PagePart>): boolean {
+  const looks = new Set(cards.map(({ look }) => look));
+  return siblings.filter(({ look }) => looks.has(look)).length > MAXIMUM_CARD_COUNT;
 }
 
 function isLevel(one: PagePart, other: PagePart): boolean {

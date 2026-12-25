@@ -147,6 +147,24 @@ test('a row that scrolls sideways compares only the places of the cards on the s
   ]);
 });
 
+test('a gallery of many cards compares only places', async () => {
+  const style = `${STYLE} .row { display: grid; grid-template-columns: repeat(2, 150px); }`;
+  const names = Array.from({ length: 11 }, (_item, index) => card(`Drawing ${String(index)}`));
+  const named = await fixturePage(style, row(card('Pencils<br>and pens'), card('Books'), ...names));
+  await expect(rowConsistencyProblems(named)).resolves.toEqual([]);
+  const shifted = await fixturePage(
+    style,
+    row(
+      '<div class="card"><p>Pencils<br>and pens</p><h3>9 colors</h3></div>',
+      '<div class="card"><p>Books</p><h3>7 colors</h3></div>',
+      ...names,
+    ),
+  );
+  await expect(rowConsistencyProblems(shifted)).resolves.toEqual([
+    `"9 colors" in "Pencilsand pens" sits 24 pixels lower than "7 colors" in "Books" beside it, pin it to the same place in every card, ${EVERY_WIDTH}`,
+  ]);
+});
+
 test('the controls of a row have the same height', async () => {
   const style =
     '.row { align-items: center; display: flex; gap: 10px; } a, button, input { background: gold; border: 0; box-sizing: border-box; height: 44px; padding: 0 16px; }';
