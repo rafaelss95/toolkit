@@ -7,6 +7,7 @@ import { writeTree } from '#tests/temporary-files';
 import { runToolkit } from '#tests/toolkit-command';
 
 const FIRST_COMMIT = '1f0c5a7e9b3d2468ace013579bdf02468ace1357';
+const LOCK_FILE_COMMAND = 'cp package.json pnpm-lock.yaml';
 const OTHER_COMMIT = '2e1d6b8fac4e3579bdf124680ace13579bdf2468';
 const PULL_REQUEST_LIST_NAME = 'pull-requests.txt';
 const TITLE_FIELD_PATTERN = /--raw-field=title=/gu;
@@ -19,6 +20,15 @@ function manifest(commit: string): string {
 function newVersion(toolkitRoot: string): string {
   git(toolkitRoot, ['commit', '--allow-empty', '--message', 'feat: a new check', '--quiet']);
   return git(toolkitRoot, ['rev-parse', 'HEAD']).trim();
+}
+
+function openUpdate(): OpenUpdate {
+  const root = project();
+  const toolkitRoot = toolkit();
+  newVersion(toolkitRoot);
+  update(toolkitRoot, root);
+  showPullRequests(root, [`12 ${UPDATE_BRANCH}`]);
+  return { root, toolkitRoot };
 }
 
 function project(): string {
@@ -36,7 +46,7 @@ function project(): string {
       '  */compare/*) echo "feat: a new check (#8)" ;;',
       'esac',
     ],
-    pnpm: ['cp package.json pnpm-lock.yaml'],
+    pnpm: [LOCK_FILE_COMMAND],
   });
   showPullRequests(root, []);
   return root;
@@ -94,11 +104,7 @@ test('a new version opens a pull request with the lock file up to date', () => {
 });
 
 test('the next version goes into the open pull request, on top of the current main', () => {
-  const root = project();
-  const toolkitRoot = toolkit();
-  newVersion(toolkitRoot);
-  update(toolkitRoot, root);
-  showPullRequests(root, [`12 ${UPDATE_BRANCH}`]);
+  const { root, toolkitRoot } = openUpdate();
   pushFrom(root, 'main', { 'notes.txt': 'main\n', 'pnpm-lock.yaml': 'another package\n' });
   const commit = newVersion(toolkitRoot);
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
@@ -110,11 +116,7 @@ test('the next version goes into the open pull request, on top of the current ma
 });
 
 test('a fix that someone commits to the pull request stays', () => {
-  const root = project();
-  const toolkitRoot = toolkit();
-  newVersion(toolkitRoot);
-  update(toolkitRoot, root);
-  showPullRequests(root, [`12 ${UPDATE_BRANCH}`]);
+  const { root, toolkitRoot } = openUpdate();
   pushFrom(root, UPDATE_BRANCH, { 'notes.txt': 'fixed\n' });
   const commit = newVersion(toolkitRoot);
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
@@ -125,6 +127,33 @@ test('a fix that someone commits to the pull request stays', () => {
     'fix: a change by hand',
     'build: update the toolkit',
   ]);
+});
+
+test('a merge of main by hand is not a fix, so the branch starts again from main', () => {
+  const { root, toolkitRoot } = openUpdate();
+  pushFrom(root, 'main', { 'notes.txt': 'main\n' });
+  git(root, ['switch', '--quiet', UPDATE_BRANCH]);
+  git(root, ['merge', '--quiet', 'main']);
+  git(root, ['push', '--quiet', 'origin', UPDATE_BRANCH]);
+  newVersion(toolkitRoot);
+  expect(update(toolkitRoot, root)).toMatch(/^0 /u);
+  expect(subjectsOnBranch(root)).toEqual(['build: update the toolkit']);
+});
+
+test('a fix that arrives while the update runs stays', () => {
+  const { root, toolkitRoot } = openUpdate();
+  const otherRoot = writeTree({});
+  const address = git(root, ['remote', 'get-url', 'origin']).trim();
+  git(otherRoot, ['clone', '--branch', UPDATE_BRANCH, '--quiet', address, '.']);
+  writeFileSync(join(otherRoot, 'notes.txt'), 'fixed\n');
+  commitAll(otherRoot, 'fix: a change by hand');
+  useFakePrograms(root, {
+    pnpm: [LOCK_FILE_COMMAND, `git -C ${otherRoot} push --quiet origin ${UPDATE_BRANCH}`],
+  });
+  const commit = newVersion(toolkitRoot);
+  expect(update(toolkitRoot, root)).toMatch(/^0 /u);
+  expect(pushedText(root, 'package.json')).toBe(manifest(commit));
+  expect(pushedText(root, 'notes.txt')).toBe('fixed\n');
 });
 
 test('a branch left by a closed pull request starts again from main', () => {
@@ -165,3 +194,5 @@ test('a project on the last version has nothing to update, and one without the t
   expect(update(toolkitRoot, root)).toBe('1 package.json does not pin the toolkit to a commit');
   expect(callsOf(root)).toBe('');
 });
+
+type OpenUpdate = { root: string; toolkitRoot: string };

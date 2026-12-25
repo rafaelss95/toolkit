@@ -14,6 +14,7 @@ import {
 } from '#source/toolkit-update';
 
 const { GIT_AUTHOR_NAME: authorName = '', PROJECT_FOLDER: projectFolder = '' } = process.env;
+const MAXIMUM_ATTEMPT_COUNT = 3;
 const PULL_REQUESTS_PATH = 'repos/{owner}/{repo}/pulls';
 const TITLE = 'build: update the toolkit';
 const TOOLKIT_ROOT = process.cwd();
@@ -32,6 +33,25 @@ function openPullRequests(): ReadonlyArray<PullRequestBranch> {
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
+}
+
+function pushUpdate(commit: string, isOpen: boolean, attemptNumber = 1): void {
+  const startRef = isOpen ? branchToStartFrom(projectFolder, authorName) : MAIN_REF;
+  const switchParameters = ['--no-track', '--force-create', UPDATE_BRANCH, startRef];
+  runCommand(projectFolder, 'git', ['switch', ...switchParameters]);
+  pinCommit(projectFolder, commit);
+  writeLockFile(projectFolder);
+  commitChanges(projectFolder, '.', TITLE);
+  if (isCommandSuccessful(projectFolder, 'git', ['diff', '--quiet', UPDATE_REF, 'HEAD'])) {
+    return;
+  }
+  const pushParameters = ['push', '--force-with-lease', 'origin', UPDATE_BRANCH];
+  if (attemptNumber === MAXIMUM_ATTEMPT_COUNT) {
+    runCommand(projectFolder, 'git', pushParameters);
+  } else if (!isCommandSuccessful(projectFolder, 'git', pushParameters)) {
+    runCommand(projectFolder, 'git', ['fetch', 'origin']);
+    pushUpdate(commit, isOpen, attemptNumber + 1);
+  }
 }
 
 function showPullRequest(number: string | null, body: string): void {
@@ -62,15 +82,7 @@ function updateProject(commit: string, previousCommit: string): void {
     return;
   }
   const current = pullRequests.find(({ branch }) => branch === UPDATE_BRANCH);
-  const startRef = current == null ? MAIN_REF : branchToStartFrom(projectFolder, authorName);
-  const switchParameters = ['--no-track', '--force-create', UPDATE_BRANCH, startRef];
-  runCommand(projectFolder, 'git', ['switch', ...switchParameters]);
-  pinCommit(projectFolder, commit);
-  writeLockFile(projectFolder);
-  commitChanges(projectFolder, '.', TITLE);
-  if (!isCommandSuccessful(projectFolder, 'git', ['diff', '--quiet', UPDATE_REF, 'HEAD'])) {
-    runCommand(projectFolder, 'git', ['push', '--force-with-lease', 'origin', UPDATE_BRANCH]);
-  }
+  pushUpdate(commit, current != null);
   const subjects = commandLines(projectFolder, 'gh', [
     'api',
     `repos/${TOOLKIT_REPOSITORY}/compare/${previousCommit}...${commit}`,

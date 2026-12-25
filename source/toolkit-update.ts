@@ -13,7 +13,12 @@ export const UPDATE_BRANCH = 'toolkit-update';
 export const UPDATE_REF = `origin/${UPDATE_BRANCH}`;
 
 export function branchToStartFrom(root: string, authorName: string): string {
-  const names = commandLines(root, 'git', ['log', '--format=%an', `${MAIN_REF}..${UPDATE_REF}`]);
+  const names = commandLines(root, 'git', [
+    'log',
+    '--format=%an',
+    '--no-merges',
+    `${MAIN_REF}..${UPDATE_REF}`,
+  ]);
   const hasWorkOfOthers = names.some((name) => name !== authorName && name !== BOT_NAME);
   return hasWorkOfOthers ? UPDATE_REF : MAIN_REF;
 }
