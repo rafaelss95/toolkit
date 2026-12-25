@@ -5,6 +5,10 @@ function props(fields: ReadonlyArray<string>): string {
   return ['---', 'type Props = {', ...fields, '};', '---', '<div />'].join('\n');
 }
 
+function propsReader(typeLine: string, read = '{ size } = Astro.props'): string {
+  return ['---', typeLine, `const ${read};`, '---', '<div>{size}</div>'].join('\n');
+}
+
 test('a component takes props that name the choice instead of a class', () => {
   const button = [
     '---',
@@ -82,4 +86,52 @@ test('a component keeps at most one boolean prop and picks its look with enums',
   ).toEqual([
     'src/components/Card.astro takes 2 boolean props, pick the look with an enum and keep at most one boolean for a state',
   ]);
+});
+
+test('the type of the props has no other name than Props', () => {
+  for (const typeLine of [
+    'type Properties = { size: Size };',
+    "import type { Props as IconProps } from '#source/props/icons';",
+  ]) {
+    expect(componentPropProblems('src/components/Card.astro', propsReader(typeLine))).toEqual([
+      'src/components/Card.astro reads Astro.props without a type named Props, the only name that Astro checks',
+    ]);
+  }
+});
+
+test('a component without a type for the props it reads is a problem', () => {
+  expect(
+    componentPropProblems('src/components/Card.astro', '<div>{Astro.props.size}</div>'),
+  ).toEqual([
+    'src/components/Card.astro reads Astro.props without a type named Props, the only name that Astro checks',
+  ]);
+  expect(componentPropProblems('src/components/Card.astro', '<div />')).toEqual([]);
+});
+
+test('the type Props is declared in the component or imported', () => {
+  for (const typeLine of [
+    'interface Props { size: Size }',
+    'type Props = { size: Size };',
+    'type Props = IconProps;',
+    "import type { Props } from '#source/props/card';",
+    "import type { IconProps as Props, IconSize } from '#source/props/icons';",
+  ]) {
+    expect(componentPropProblems('src/components/Card.astro', propsReader(typeLine))).toEqual([]);
+  }
+});
+
+test('a component reads its props without a cast', () => {
+  const typeLine = 'type Props = { size?: string };';
+  expect(
+    componentPropProblems(
+      'src/components/Card.astro',
+      propsReader(typeLine, '{ size } = Astro.props as Props'),
+    ),
+  ).toEqual(['src/components/Card.astro casts Astro.props, name its type Props and drop the as']);
+  expect(
+    componentPropProblems(
+      'src/components/Card.astro',
+      propsReader(typeLine, 'size = Astro.props.size as Size'),
+    ),
+  ).toEqual([]);
 });
