@@ -7,6 +7,10 @@ const installParameters = {
   npm: ['ci'],
   pnpm: ['install', '--frozen-lockfile'],
 } as const satisfies Record<string, ReadonlyArray<string>>;
+const lockParameters = {
+  npm: ['install', '--ignore-scripts', '--package-lock-only'],
+  pnpm: ['install', '--ignore-scripts', '--lockfile-only', '--no-frozen-lockfile'],
+} as const satisfies Record<PackageManager, ReadonlyArray<string>>;
 const PNPM_LOCK_FILE_NAME = 'pnpm-lock.yaml';
 
 export function installPackages(root: string): void {
@@ -29,6 +33,11 @@ export function scriptProblems(root: string, script: string): ReadonlyArray<stri
   }
   const lines = stdout.split('\n').filter((line) => line.trim().length > 0);
   return lines.length === 0 ? [`${script} failed`] : lines;
+}
+
+export function writeLockFile(root: string): void {
+  const program = packageManagerOf(root);
+  runCommand(root, program, lockParameters[program]);
 }
 
 function packageManagerOf(root: string): PackageManager {

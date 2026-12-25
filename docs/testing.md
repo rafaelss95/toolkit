@@ -141,6 +141,8 @@ The tests in `tests/pages` spend their time waiting for a browser, so the CI of 
 
 `.github/workflows/live-site.yml`, `.github/workflows/update-branch.yml`, and `.github/workflows/update-pull-requests.yml` are off until a project copies the file of the same name from `templates`. The README says what each one does.
 
+`.github/workflows/update-projects.yml` runs only in this repository and calls `toolkit update-project` once for each project. It downloads only the files at the root of the project and runs no script of a package while it writes the lockfile, so the pictures of a shop never slow it and no package reads the token. The commits carry the name `toolkit`, so the update of a branch does not take them for its own and makes the screenshots again.
+
 ### Automatic merge
 
 `.github/workflows/merge-pull-requests.yml` runs `toolkit merge`. It is off until a project copies `templates/merge-pull-requests.yml`, as the README shows. `source/merge-readiness.ts` decides. A pull request is ready when all of these hold.
