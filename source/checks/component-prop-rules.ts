@@ -10,13 +10,19 @@ const elementComponents = new Set<string>(['Image', 'Picture']);
 const CLASS_PROP_PATTERN = /^\s*class\??\s*:/mu;
 const BOOLEAN_PROP_PATTERN = /^\s*\w+\??\s*:\s*boolean\s*;/gmu;
 const MAXIMUM_BOOLEAN_PROP_COUNT = 1;
+const PROPS_CAST_PATTERN = /\bAstro\.props\s+as\b/u;
+const PROPS_NAME_PATTERN = /^(?:export )?type Props\b|^import\b[^;]*\bProps\s*[,}]/mu;
+const PROPS_READ_PATTERN = /\bAstro\.props\b/u;
 
 export function componentPropProblems(filePath: string, text: string): ReadonlyArray<string> {
   if (!isAstroFile(filePath)) {
     return [];
   }
   const { frontmatter, frontmatterBlock, props } = componentParts(text);
-  const problems = [...propTypeProblems(filePath, props)];
+  const problems = [
+    propNameProblems(filePath, text, frontmatter),
+    propTypeProblems(filePath, props),
+  ].flat();
   const dynamicTags = dynamicTagsOf(frontmatter);
   for (const [, component = ''] of text
     .slice(frontmatterBlock.length)
@@ -45,6 +51,23 @@ function dynamicTagsOf(frontmatter: string): ReadonlySet<string> {
     }
   }
   return dynamicTags;
+}
+
+function propNameProblems(
+  filePath: string,
+  text: string,
+  frontmatter: string,
+): ReadonlyArray<string> {
+  const problems: string[] = [];
+  if (PROPS_READ_PATTERN.test(text) && !PROPS_NAME_PATTERN.test(frontmatter)) {
+    problems.push(
+      `${filePath} reads Astro.props without a type named Props, the only name that Astro checks`,
+    );
+  }
+  if (PROPS_CAST_PATTERN.test(text)) {
+    problems.push(`${filePath} casts Astro.props, name its type Props and drop the as`);
+  }
+  return problems;
 }
 
 function propTypeProblems(filePath: string, props: string): ReadonlyArray<string> {
