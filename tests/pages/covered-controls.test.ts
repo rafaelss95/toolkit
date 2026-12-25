@@ -166,6 +166,15 @@ test('an answer that loads the page again or that is a drawing does not stop the
   ]);
 });
 
+test('a notice that is gone once its answer loads the page again covers nothing', async () => {
+  const page = await fixturePage(
+    `${STYLE} .notice { background: gold; height: 200px; inset: 0 0 auto; position: fixed; }`,
+    '<main><button type="button">Buy</button></main><div class="notice"><button onclick="location.reload()" type="button">Accept</button></div>',
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(page.locator('.notice').isVisible()).resolves.toBe(false);
+});
+
 test('a notice that trades its buttons is answered to the end, and so is the next one', async () => {
   const style = `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .last { height: 300px; inset: 300px 0 auto; } .space { height: 350px; }`;
   const traded = await fixturePage(style, tradingNotice("this.parentElement.innerHTML = 'Saved'"));
