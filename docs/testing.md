@@ -135,6 +135,8 @@ A small job, such as the one that checks the title, only needs Node. `bin/loader
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
 
+The tests in `tests/pages` spend their time waiting for a browser, so the CI of this repository runs them in jobs of their own. The coverage counts no file of `source/pages`, so only the other tests measure it.
+
 `.github/workflows/live-site.yml`, `.github/workflows/update-branch.yml`, and `.github/workflows/update-pull-requests.yml` are off until a project copies the file of the same name from `templates`. The README says what each one does.
 
 ### Automatic merge
