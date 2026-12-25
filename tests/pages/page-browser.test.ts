@@ -8,6 +8,11 @@ import {
 } from '#source/pages/page-browser';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
 import { touchAreaProblems } from '#source/pages/touch-area';
+import { emptyPage, FIXTURE_ADDRESS } from '#tests/pages/fixture-page';
+
+const FONT_ADDRESS = 'http://localhost/square.ttf';
+const SQUARE_FONT_PATH = 'tests/fixtures/square-letter.ttf';
+const TEN_LETTERS_WIDTH_IN_PIXELS = 64;
 
 test('a page opens with the screen and the theme it is asked for', async () => {
   const browser = await launchBrowser();
@@ -26,8 +31,23 @@ test('a page opens with the screen and the theme it is asked for', async () => {
   await browser.close();
 });
 
+test('a letter keeps its own width, as on a phone, instead of a whole number of pixels', async () => {
+  const page = await emptyPage();
+  await page.route(FONT_ADDRESS, (route) => route.fulfill({ path: SQUARE_FONT_PATH }));
+  await page.route(FIXTURE_ADDRESS, (route) =>
+    route.fulfill({
+      body: '<!doctype html><html lang="en"><style>@font-face { font-family: Square; src: url("square.ttf") } span { font: 10px Square }</style><span>aaaaaaaaaa</span></html>',
+      contentType: 'text/html',
+    }),
+  );
+  await page.goto(FIXTURE_ADDRESS);
+  await page.evaluate(() => document.fonts.ready.then(() => null));
+  const box = await page.locator('span').boundingBox();
+  expect(box?.width).toBeCloseTo(TEN_LETTERS_WIDTH_IN_PIXELS);
+});
+
 test('the checks run in the engine of Safari too', async () => {
-  const browser = await launchBrowser(PageEngine.SAFARI);
+  const browser = await launchBrowser({ engine: PageEngine.SAFARI });
   const page = await newPage(browser, { screen: PageScreen.PHONE });
   await page.setContent(
     '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><main><button style="height: 20px" type="button">Buy grapes</button><p style="width: 500px">Grapes</p></main></html>',

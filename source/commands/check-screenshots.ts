@@ -12,7 +12,7 @@ const ROOT = process.cwd();
 
 async function comparedSite(siteAddress: string): Promise<ReadonlyArray<string>> {
   const { pages, screenshotTime } = configuration();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ hasRoundedLetters: true });
   const site = { pages, root: ROOT, siteAddress, time: screenshotTime };
   try {
     if (!IS_UPDATE) {

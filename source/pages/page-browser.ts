@@ -4,6 +4,7 @@ import { PAGE_TOOLS_SCRIPT } from '#source/pages/page-tools';
 
 const CLOSED_PROXY_ADDRESS = 'http://127.0.0.1:9';
 const LOCAL_HOSTS = 'localhost,127.0.0.1';
+const TRUE_LETTER_WIDTHS_SWITCH = '--font-render-hinting=none';
 
 export enum PageEngine {
   CHROMIUM = 'Chromium',
@@ -34,10 +35,16 @@ const screenOptions = {
   [PageScreen.TABLET]: { hasTouch: true, isMobile: true, viewport: { height: 1180, width: 820 } },
 } as const satisfies Record<PageScreen, ScreenOptions>;
 
-export function launchBrowser(engine = PageEngine.CHROMIUM): Promise<Browser> {
+export function launchBrowser({
+  engine = PageEngine.CHROMIUM,
+  hasRoundedLetters = false,
+}: BrowserOptions = {}): Promise<Browser> {
   switch (engine) {
     case PageEngine.CHROMIUM:
-      return chromium.launch(launchOptions);
+      return chromium.launch({
+        ...launchOptions,
+        args: hasRoundedLetters ? [] : [TRUE_LETTER_WIDTHS_SWITCH],
+      });
     case PageEngine.SAFARI:
       return webkit.launch(launchOptions);
   }
@@ -64,6 +71,8 @@ export async function newPage(
   await context.addInitScript({ content: PAGE_TOOLS_SCRIPT });
   return context.newPage();
 }
+
+type BrowserOptions = { engine?: PageEngine; hasRoundedLetters?: boolean };
 
 export type PageOptions = {
   densityNumber?: number;

@@ -274,7 +274,7 @@ async function siteProblems(
 ): Promise<ReadonlyArray<string>> {
   const chromium = await launchBrowser();
   const safari = isEngineInstalled(SAFARI_ENGINE_NAME)
-    ? await launchBrowser(PageEngine.SAFARI)
+    ? await launchBrowser({ engine: PageEngine.SAFARI })
     : null;
   if (safari == null) {
     process.stdout.write(`${SAFARI_ENGINE_NAME} is not installed, so only CI checks Safari\n`);
