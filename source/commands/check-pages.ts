@@ -260,11 +260,11 @@ function searchTasks(browser: Browser, siteAddress: string): ReadonlyArray<PageT
 
 function resultsOf(
   tasks: ReadonlyArray<SiteTask>,
-  share: MachineShare,
+  laneCount: number,
 ): Promise<ReadonlyArray<PageResult>> {
   return concurrentResults(
-    shareOf(tasks, share).map(({ page, run }) => async () => ({ found: await run(), page })),
-    availableParallelism(),
+    tasks.map(({ page, run }) => async () => ({ found: await run(), page })),
+    laneCount,
   );
 }
 
@@ -283,14 +283,17 @@ async function siteProblems(
     address: new URL(settings.path, siteAddress).href,
     settings,
   }));
-  const firstTasks = [
+  const loneTasks = [
     searchTasks(chromium, siteAddress).map((run) => ({ page: null, run })),
     pages.flatMap((page) => loadTasks(chromium, page).map((run) => ({ page, run }))),
   ].flat();
   const tasks = pages.flatMap((page) =>
     pageTasks({ chromium, safari }, page.address).map((run) => ({ page, run })),
   );
-  const results = [await resultsOf(firstTasks, share), await resultsOf(tasks, share)].flat();
+  const results = [
+    await resultsOf(shareOf(loneTasks, share), 1),
+    await resultsOf(shareOf(tasks, share), availableParallelism()),
+  ].flat();
   const problems = foundOn(results, null);
   for (const page of pages) {
     const label = pageName(page.settings);
