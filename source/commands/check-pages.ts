@@ -15,6 +15,7 @@ import { brokenLinkProblems } from '#source/pages/broken-links';
 import { brokenPhraseProblems } from '#source/pages/broken-phrases';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
+import { coveredControlProblems } from '#source/pages/covered-controls';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
 import { emptyScrollProblems } from '#source/pages/empty-scroll';
@@ -35,6 +36,8 @@ import { loadedPage, problemsOf, problemsOnPage, readAndClose } from '#source/pa
 import { pageEndProblems } from '#source/pages/page-end';
 import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
+import { pointerCursorProblems } from '#source/pages/pointer-cursor';
+import { returnPlaceProblems } from '#source/pages/return-place';
 import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
@@ -62,6 +65,8 @@ const pageChecks = [
   { check: brokenPhraseProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
   { check: controlMotionProblems, options: { hasReducedMotion: false }, shareCount: 8 },
+  { check: coveredControlProblems, options: {} },
+  { check: coveredControlProblems, options: { screen: PageScreen.PHONE } },
   { check: dialogOpenerProblems, options: {} },
   { check: disabledControlProblems, options: {} },
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
@@ -77,13 +82,16 @@ const pageChecks = [
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
-  { check: pageEndProblems, options: { hasReducedMotion: false } },
-  { check: pageEndProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: openDialogProblems, options: {} },
   { check: openDialogProblems, options: { theme: PageTheme.DARK } },
   { check: openDialogProblems, options: { screen: PageScreen.PHONE } },
+  { check: pageEndProblems, options: { hasReducedMotion: false } },
+  { check: pageEndProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: pageHeadProblems, options: {} },
+  { check: pointerCursorProblems, options: {} },
   { check: reducedMotionProblems, options: {} },
+  { check: returnPlaceProblems, options: {} },
+  { check: returnPlaceProblems, options: { screen: PageScreen.PHONE } },
   { check: scriptOrderProblems, options: {} },
   { check: sidewaysScrollProblems, options: {} },
   { check: skipLinkProblems, options: {} },

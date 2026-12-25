@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
 export const dialogSelectors = {
@@ -6,21 +6,6 @@ export const dialogSelectors = {
   open: 'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]',
   trigger: '[aria-haspopup]:not([aria-haspopup="false"])',
 } as const;
-
-export async function visitWithoutLeaving(page: Page, visit: () => Promise<void>): Promise<void> {
-  const address = page.url();
-  page.context().on('page', (popup) => {
-    void popup.close();
-  });
-  const stayOnPage = (route: Route): Promise<void> =>
-    route.request().isNavigationRequest() &&
-    withoutHash(route.request().url()) !== withoutHash(address)
-      ? route.abort('aborted')
-      : route.fallback();
-  await page.route('**/*', stayOnPage);
-  await visit();
-  await page.unroute('**/*', stayOnPage);
-}
 
 export async function openTarget(page: Page): Promise<string | null> {
   const name = await page.evaluate(noteTarget, dialogSelectors.open);
@@ -70,12 +55,6 @@ export function targetTrigger({ index, trigger }: TriggerSearch): string | null 
   }
   control.dataset.toolkitTarget = '';
   return control.getAttribute('aria-haspopup') ?? 'none';
-}
-
-function withoutHash(address: string): string {
-  const url = new URL(address);
-  url.hash = '';
-  return url.href;
 }
 
 type TriggerSearch = { index: number; trigger: string };

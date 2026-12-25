@@ -10,9 +10,9 @@ import {
   pressTarget,
   reload,
   targetTrigger,
-  visitWithoutLeaving,
 } from '#source/pages/dialog-triggers';
 import { settle } from '#source/pages/page-scroll';
+import { withoutLeaving } from '#source/pages/page-visit';
 import { waitForShownPictures } from '#source/pages/shown-pictures';
 import { dialogTextFitProblems } from '#source/pages/text-fit';
 import { CONTROL_SELECTOR, dialogTouchAreaProblems } from '#source/pages/touch-area';
@@ -30,7 +30,7 @@ export async function openDialogProblems(page: Page): Promise<ReadonlyArray<stri
   const address = page.url();
   const indexes = openersOfEachLook(await page.evaluate(readOpeners, selectors));
   const problems = new Set<string>();
-  await visitWithoutLeaving(page, async () => {
+  await withoutLeaving(page, async () => {
     for (const [visitCount, index] of indexes.entries()) {
       if (visitCount > 0) {
         await reload(page, address);

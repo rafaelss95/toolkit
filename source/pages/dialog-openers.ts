@@ -1,11 +1,6 @@
 import type { Page } from '@playwright/test';
-import {
-  dialogSelectors,
-  openTarget,
-  reload,
-  targetTrigger,
-  visitWithoutLeaving,
-} from '#source/pages/dialog-triggers';
+import { dialogSelectors, openTarget, reload, targetTrigger } from '#source/pages/dialog-triggers';
+import { withoutLeaving } from '#source/pages/page-visit';
 
 const MAXIMUM_TRIGGER_COUNT = 100;
 const menuPopups = new Set<string>(['menu', 'true']);
@@ -15,7 +10,7 @@ const TRAILING_MARK_PATTERN = /(?:\.{3}|…|:)$/u;
 export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<string>> {
   const address = page.url();
   const problems: string[] = [];
-  await visitWithoutLeaving(page, async () => {
+  await withoutLeaving(page, async () => {
     for (let index = 0; index < MAXIMUM_TRIGGER_COUNT; index += 1) {
       const popup = await page.evaluate(targetTrigger, { index, trigger: dialogSelectors.trigger });
       if (popup == null) {
