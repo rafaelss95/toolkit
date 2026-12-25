@@ -7,8 +7,19 @@ test('the description lists the changes with links to the pull requests of the t
     previousCommit: 'aaaaaaa1',
     subjects: ['fix: keep issue #7 closed (#53)', 'feat: start'],
   });
-  expect(description).toContain('from `aaaaaaa` to `bbbbbbb`');
-  expect(description).toContain(
-    ['- fix: keep issue #7 closed (rafaelss95/toolkit#53)', '- feat: start', ''].join('\n'),
+  expect(description).toBe(
+    [
+      '## What changed',
+      '',
+      'Moves the toolkit from `aaaaaaa` to `bbbbbbb`, with [these changes](https://github.com/rafaelss95/toolkit/compare/aaaaaaa1...bbbbbbb2):',
+      '',
+      '- fix: keep issue #7 closed (rafaelss95/toolkit#53)',
+      '- feat: start',
+      '',
+      '## Screenshots or videos',
+      '',
+      'No visible change.',
+      '',
+    ].join('\n'),
   );
 });

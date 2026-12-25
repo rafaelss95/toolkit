@@ -57,8 +57,6 @@ export function updateDescription({ commit, previousCommit, subjects }: ToolkitC
       (subject) => `- ${subject.replace(PULL_REQUEST_REFERENCE_PATTERN, `${TOOLKIT_REPOSITORY}#`)}`,
     ),
     '',
-    'While this pull request is open, the next change of the toolkit goes into it too. A fix that someone commits here stays.',
-    '',
     '## Screenshots or videos',
     '',
     'No visible change.',
