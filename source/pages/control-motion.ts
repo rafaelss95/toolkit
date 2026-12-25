@@ -151,18 +151,20 @@ function readControl(control: Element): ReadControl {
 
 function tradingNames(changes: ReadonlyArray<PartChange>, look: Look): ReadonlyArray<string> {
   const names: string[] = [];
-  const isChanged = (part: string, color: string): boolean =>
-    changes.some(({ name, property }) => name === part && property === color);
+  const surfacesOf = (part: string): ReadonlyArray<string> =>
+    [part, `${part}::before`, `${part}::after`].filter((surface) =>
+      changes.some(({ name, property }) => name === surface && property === 'background-color'),
+    );
   for (const { name, property } of changes) {
     if (property !== 'color') {
       continue;
     }
-    let surface = name;
-    while (surface.length > 0 && !isChanged(surface, 'background-color')) {
-      surface = look[surface]?.parentName ?? '';
+    let part = name;
+    while (part.length > 0 && surfacesOf(part).length === 0) {
+      part = look[part]?.parentName ?? '';
     }
-    if (surface.length > 0) {
-      names.push(name, surface);
+    if (part.length > 0) {
+      names.push(name, ...surfacesOf(part));
     }
   }
   return names;

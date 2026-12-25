@@ -111,6 +111,21 @@ test('a choice that trades the color of its text with its surface changes both a
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('a surface that a style draws trades its color with the text too', async () => {
+  const style = `${CHOICE_STYLE} .face { color: maroon; position: relative; transition: border-color 0.05s, scale 0.05s; z-index: 0; } .face::before { background: white; content: ''; inset: 0; position: absolute; z-index: -1; } input:checked + .face { background: none; color: white; } input:checked + .face::before { background: maroon; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
+test('a button inside a choice answers by script like any other', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; } label { display: block; padding: 40px; transition: opacity 0.05s; width: 200px; } label:active { opacity: 0.9; }',
+    `<main><label><input type="checkbox">Kit<button class="more" type="button">More</button></label></main><script>document.querySelector('.more').addEventListener('pointerdown', ({ currentTarget }) => { currentTarget.animate([{ scale: 1 }, { scale: 0.9 }], 100); });</script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
 test('an unrelated color that jumps beside a trade is found', async () => {
   const style = `${CHOICE_STYLE} .face { background: white; color: maroon; transition: border-color 0.05s, scale 0.05s; } input:checked + .face { background: maroon; color: white; } label { transition: none; } label:hover { background: ivory; }`;
   const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });

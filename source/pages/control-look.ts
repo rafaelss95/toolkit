@@ -139,11 +139,15 @@ function markLooks(attributeName: string): void {
 }
 
 function nameParts(attributeName: string): void {
-  for (const control of document.querySelectorAll<HTMLElement>(`[${attributeName}]`)) {
+  const controls = [...document.querySelectorAll<HTMLElement>(`[${attributeName}]`)];
+  for (const control of controls) {
+    control.dataset.toolkitPart = `${control.getAttribute(attributeName) ?? ''}-0`;
+  }
+  for (const control of controls) {
     const field = control instanceof HTMLLabelElement ? control.control : null;
     const inner = field == null ? [] : [field, ...control.querySelectorAll<HTMLElement>('*')];
-    for (const [index, part] of [control, ...inner].entries()) {
-      part.dataset.toolkitPart ??= `${control.getAttribute(attributeName) ?? ''}-${String(index)}`;
+    for (const [index, part] of inner.entries()) {
+      part.dataset.toolkitPart ??= `${control.getAttribute(attributeName) ?? ''}-${String(index + 1)}`;
     }
   }
 }
@@ -209,14 +213,14 @@ function watchAnimations(): void {
     }
     remember(animation);
   }
-  document.addEventListener('animationstart', ({ animationName, target }) => {
-    const animations = target instanceof Element ? target.getAnimations({ subtree: true }) : [];
-    remember(
-      animations.find(
-        (animation) =>
-          animation instanceof CSSAnimation && animation.animationName === animationName,
-      ),
-    );
+  document.addEventListener('animationstart', ({ animationName, pseudoElement, target }) => {
+    const started = document.getAnimations().find((animation) => {
+      const isNamed =
+        animation instanceof CSSAnimation && animation.animationName === animationName;
+      const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
+      return isNamed && effect?.target === target && (effect.pseudoElement ?? '') === pseudoElement;
+    });
+    remember(started);
   });
   const animate: unknown = Reflect.get(Element.prototype, 'animate');
   if (typeof animate !== 'function') {
