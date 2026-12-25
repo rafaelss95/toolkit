@@ -3,7 +3,6 @@ import { availableParallelism } from 'node:os';
 import type { ConcurrentTask } from '#source/concurrent-results';
 import type { PageSettings } from '#source/configuration';
 import type { NamedCheck } from '#source/page-selection';
-import type { ControlShare } from '#source/pages/control-motion';
 import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
@@ -19,8 +18,10 @@ import { coveredControlProblems } from '#source/pages/covered-controls';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
 import { disabledControlProblems } from '#source/pages/disabled-controls';
 import { emptyScrollProblems } from '#source/pages/empty-scroll';
+import { falseControlProblems } from '#source/pages/false-controls';
 import { focusRingProblems } from '#source/pages/focus-ring';
 import { footerLinkProblems } from '#source/pages/footer-links';
+import { hoverStillnessProblems } from '#source/pages/hover-stillness';
 import { iconAlignmentProblems } from '#source/pages/icon-alignment';
 import { hiddenImageProblems, imageSharpnessProblems } from '#source/pages/images';
 import { largeLettersProblems } from '#source/pages/large-letters';
@@ -64,7 +65,7 @@ const pageChecks = [
   { check: brokenLinkProblems, options: {} },
   { check: brokenPhraseProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
-  { check: controlMotionProblems, options: { hasReducedMotion: false }, shareCount: 8 },
+  { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: coveredControlProblems, options: {} },
   { check: coveredControlProblems, options: { screen: PageScreen.PHONE } },
   { check: dialogOpenerProblems, options: {} },
@@ -72,6 +73,7 @@ const pageChecks = [
   { check: earlyVideoProblems, options: { hasReducedMotion: false } },
   { check: earlyVideoProblems, options: { hasReducedMotion: false, screen: PageScreen.PHONE } },
   { check: emptyScrollProblems, options: {} },
+  { check: falseControlProblems, options: { hasReducedMotion: false } },
   { check: focusRingProblems, options: {} },
   { check: focusRingProblems, options: { theme: PageTheme.DARK } },
   { check: footerLinkProblems, options: {} },
@@ -79,6 +81,7 @@ const pageChecks = [
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.PHONE_ON_ITS_SIDE } },
   { check: hiddenImageProblems, options: { screen: PageScreen.TABLET } },
+  { check: hoverStillnessProblems, options: { hasReducedMotion: false } },
   { check: iconAlignmentProblems, options: {} },
   { check: imageSharpnessProblems, options: { densityNumber: 3, screen: PageScreen.PHONE } },
   { check: largeLettersProblems, options: {} },
@@ -148,11 +151,11 @@ async function loadProblems(
 async function checkedProblems(
   browser: Browser,
   address: string,
-  { check, options, share }: SharedCheck,
+  { check, options }: PageCheck,
 ): Promise<ReadonlyArray<string>> {
   const { screen = PageScreen.DESKTOP, theme = PageTheme.LIGHT } = options;
   const problems = await problemsOnPage({
-    check: (page) => check(page, share),
+    check,
     name: checkName(check),
     open: () => openPage(browser, address, options),
   });
@@ -206,30 +209,22 @@ async function openPage(
 
 function pageTasks({ chromium, safari }: PageBrowsers, address: string): ReadonlyArray<PageTask> {
   const tasks = selectedChecks(pageChecks).map(
-    (sharedCheck) => () => checkedProblems(chromium, address, sharedCheck),
+    (pageCheck) => () => checkedProblems(chromium, address, pageCheck),
   );
   return safari == null ? tasks : [tasks, safariTasks(safari, address)].flat();
 }
 
 function safariTasks(safari: Browser, address: string): ReadonlyArray<PageTask> {
   const tasks = selectedChecks(safariChecks).map(
-    (sharedCheck) => async () => inSafari(await checkedProblems(safari, address, sharedCheck)),
+    (pageCheck) => async () => inSafari(await checkedProblems(safari, address, pageCheck)),
   );
   return isSelected(pageErrorProblems)
     ? [async () => inSafari(await safariLoadProblems(safari, address)), ...tasks]
     : tasks;
 }
 
-function selectedChecks(pageChecksOfEngine: ReadonlyArray<PageCheck>): ReadonlyArray<SharedCheck> {
-  return pageChecksOfEngine.flatMap(({ check, options, shareCount: count = 1 }) =>
-    isSelected(check)
-      ? [...Array.from({ length: count }).keys()].map((index) => ({
-          check,
-          options,
-          share: { count, index },
-        }))
-      : [],
-  );
+function selectedChecks(pageChecksOfEngine: ReadonlyArray<PageCheck>): ReadonlyArray<PageCheck> {
+  return pageChecksOfEngine.filter(({ check }) => isSelected(check));
 }
 
 async function listedPaths(browser: Browser, siteAddress: string): Promise<ReadonlyArray<string>> {
@@ -303,16 +298,8 @@ if (startProblems.length > 0) {
 
 type PageBrowsers = { chromium: Browser; safari: Browser | null };
 
-type PageCheck = {
-  check: (page: Page, share: ControlShare) => Promise<ReadonlyArray<string>>;
-  options: PageOptions;
-  shareCount?: number;
-};
+type PageCheck = { check: (page: Page) => Promise<ReadonlyArray<string>>; options: PageOptions };
 
 type PageResult = { address: string; found: ReadonlyArray<string>; settings: PageSettings };
 
 type PageTask = ConcurrentTask<ReadonlyArray<string>>;
-
-type SharedCheck = Omit<PageCheck, 'shareCount'> & WithShare;
-
-type WithShare = { share: ControlShare };

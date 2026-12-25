@@ -2,7 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import type { Box } from '#source/pages/dialog-pictures';
 import { dialogAccessibilityProblems } from '#source/pages/accessibility';
 import { dialogPhraseProblems } from '#source/pages/broken-phrases';
-import { reachablePoint } from '#source/pages/control-motion';
 import { holdPictures, isBrighterThanPage, pictureLooks } from '#source/pages/dialog-pictures';
 import {
   dialogSelectors,
@@ -11,6 +10,7 @@ import {
   reload,
   targetTrigger,
 } from '#source/pages/dialog-triggers';
+import { reachablePoint } from '#source/pages/page-point';
 import { settle } from '#source/pages/page-scroll';
 import { withoutLeaving } from '#source/pages/page-visit';
 import { waitForShownPictures } from '#source/pages/shown-pictures';

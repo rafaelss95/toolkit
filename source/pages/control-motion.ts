@@ -1,48 +1,46 @@
 import type { Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
-import { settle } from '#source/pages/page-scroll';
+import type { Look, PartChange } from '#source/pages/control-look';
+import type { PagePart, PagePoint } from '#source/pages/page-point';
+import { controlLook, controlsOfPage, isDriven, lookChanges } from '#source/pages/control-look';
+import { showAround } from '#source/pages/motion-around';
+import { reachableCenter } from '#source/pages/page-point';
+import { shortText } from '#source/pages/part-label';
+import { skipMotionAround } from '#source/pages/skip-motion';
 
-const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
+const COLOR_PATTERN = /color$|^(?:fill|stroke)$/u;
 const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
-const lookProperties = [
-  'background-color',
-  'border-top-color',
-  'box-shadow',
-  'color',
-  'fill',
-  'opacity',
-  'rotate',
-  'scale',
-  'stroke',
-  'text-decoration-color',
-  'transform',
-  'translate',
-] as const;
-const wholeShare: ControlShare = { count: 1, index: 0 };
+const movingProperties = ['rotate', 'scale', 'transform', 'translate'] as const;
 
-export async function controlMotionProblems(
-  page: Page,
-  share = wholeShare,
-): Promise<ReadonlyArray<string>> {
+export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await forEachControl(page, share, async (control) => {
+  await page.route('**/*', (route) =>
+    route.request().isNavigationRequest() ? route.abort('aborted') : route.fallback(),
+  );
+  await forEachControl(page, async (control) => {
     await page.mouse.move(control.leftInPixels, control.topInPixels);
-    const hover = await changeOf(page, control);
+    const hover = await changeOf(control);
     await page.mouse.down();
-    const press = await changeOf(page, { ...control, look: hover.look, motions: hover.motions });
+    const press = await changeOf({ ...control, look: hover.look });
+    const changes = [
+      { ...hover, moment: 'on hover' },
+      { ...press, moment: 'when pressed' },
+    ];
+    if (control.canBeChosen) {
+      await page.mouse.up();
+      const chosen = await changeOf({ ...control, ...press });
+      changes.push({ ...chosen, moment: 'when chosen' });
+    }
     await release(page);
-    for (const [moment, { abruptProperties }] of [
-      ['on hover', hover],
-      ['when pressed', press],
-    ] as const) {
-      if (abruptProperties.length === 0) {
+    for (const { abruptChanges, moment } of withoutTradedColors(changes)) {
+      if (abruptChanges.length === 0) {
         continue;
       }
+      const properties = new Set(abruptChanges.map(({ property }) => property));
       problems.push(
-        `${control.label} changes ${abruptProperties.join(', ')} at once ${moment}, give it a transition`,
+        `${control.label} changes ${[...properties].join(', ')} at once ${moment}, give it a transition`,
       );
     }
-    if (!press.hasChanged) {
+    if (!press.hasChanged && !control.isDrawnByBrowser) {
       problems.push(`${control.label} does not answer a press`);
     }
   });
@@ -51,79 +49,60 @@ export async function controlMotionProblems(
 
 export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
-  await forEachControl(page, wholeShare, async ({ index, label, leftInPixels, topInPixels }) => {
-    const element = page.locator(controlSelector(index));
-    const rest = await element.boundingBox();
+  await forEachControl(page, async ({ label, leftInPixels, part, topInPixels }) => {
+    const rest = await part.evaluate(readBoxes);
     await page.mouse.move(leftInPixels, topInPixels);
     await page.mouse.down();
-    await settle(page);
-    const pressed = await element.boundingBox();
+    await skipMotionAround(part);
+    const pressed = await part.evaluate(readBoxes);
     await release(page);
-    if (JSON.stringify(rest) !== JSON.stringify(pressed)) {
+    await skipMotionAround(part);
+    const isMoved = rest.some(
+      (box, index) => box != null && pressed[index] != null && box !== pressed[index],
+    );
+    if (isMoved) {
       problems.push(`${label} moves under the pointer with reduced motion`);
     }
   });
   return problems;
 }
 
-export function changedProperties(before: Look, after: Look): ReadonlyArray<string> {
-  const changed: string[] = [];
-  for (const [property, value] of Object.entries(after)) {
-    const followsText =
-      property !== 'color' && before[property] === before.color && value === after.color;
-    if (before[property] === value || followsText) {
-      continue;
-    }
-    changed.push(property);
-  }
-  return changed;
-}
-
-async function changeOf(page: Page, { index, look, motions }: Control): Promise<ControlChange> {
-  const element = page.locator(controlSelector(index));
-  const currentMotions = await element.evaluate(readMotions);
-  const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
-  await settle(page);
-  const after = await element.evaluate(readLook, lookProperties);
-  const transitioned = await page.evaluate(takeTransitions);
-  const changed = changedProperties(look, after);
+async function changeOf({ look, part }: Control): Promise<ControlChange> {
+  await skipMotionAround(part);
+  const { animatedNames, easedNames, hasNewMotion, look: after } = await controlLook(part);
+  const changes = lookChanges(look, after).filter((change) => !isDriven(change, animatedNames));
+  const abrupt = changes.filter(
+    ({ name, property }) => !easedNames.includes(`${name}/${property}`),
+  );
+  const movingNames = new Set([animatedNames, easedNames].flat());
   return {
-    abruptProperties: hasNewMotion
-      ? []
-      : changed.filter((property) => !transitioned.includes(property)),
-    hasChanged: hasNewMotion || changed.length > 0,
+    abruptChanges: abrupt.filter(({ name, property }) => {
+      const isColorOfMovingMark =
+        COLOR_PATTERN.test(property) &&
+        !name.endsWith('-0') &&
+        movingProperties.some((moving) => movingNames.has(`${name}/${moving}`));
+      return !isColorOfMovingMark;
+    }),
+    hasChanged: hasNewMotion || changes.length > 0,
     look: after,
-    motions: await element.evaluate(readMotions),
+    tradingNames: tradingNames(abrupt, after),
   };
-}
-
-function controlSelector(index: number): string {
-  return `[${CONTROL_ATTRIBUTE_NAME}="${String(index)}"]`;
 }
 
 async function forEachControl(
   page: Page,
-  share: ControlShare,
   visit: (control: Control) => Promise<void>,
 ): Promise<void> {
   await page.evaluate(loadPictures, PICTURE_LIMIT_IN_MILLISECONDS);
-  const looks = await page.evaluate(markControls, CONTROL_ATTRIBUTE_NAME);
-  for (const [index, name] of looks.entries()) {
-    if (shareOf(name, share.count) !== share.index) {
-      continue;
-    }
-    const element = page.locator(controlSelector(index));
-    await element.evaluate((control) => {
-      control.scrollIntoView({ behavior: 'instant', block: 'center' });
-    });
-    await settle(page);
-    const point = await element.evaluate(reachablePoint);
+  for (const part of await controlsOfPage(page)) {
+    await showAround(part);
+    const point = await reachableCenter(part);
     if (point == null) {
       continue;
     }
-    await page.evaluate(takeTransitions);
-    const look = await element.evaluate(readLook, lookProperties);
-    await visit({ ...point, index, look, motions: await element.evaluate(readMotions) });
+    const { name, word, ...control } = await part.evaluate(readControl);
+    const { look } = await controlLook(part);
+    await visit({ ...point, ...control, label: `the ${word} "${shortText(name)}"`, look, part });
   }
 }
 
@@ -147,99 +126,87 @@ async function loadPictures(limitInMilliseconds: number): Promise<void> {
   await Promise.race([Promise.all(loads), limit]);
 }
 
-function markControls(attributeName: string): ReadonlyArray<string> {
-  const looks = new Set<string>();
-  const selector = 'a[href], button, summary, [role="button"], [role="tab"]';
-  for (const control of document.querySelectorAll(selector)) {
-    const look = [control.tagName, ...[...control.classList].toSorted()].join('.');
-    if (
-      looks.has(look) ||
-      !control.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
-      control.matches(':disabled, [aria-disabled="true"]')
-    ) {
-      continue;
-    }
-    control.setAttribute(attributeName, String(looks.size));
-    looks.add(look);
-  }
-  document.addEventListener('transitionrun', ({ propertyName, target }) => {
-    if (target instanceof Element && target.hasAttribute(attributeName)) {
-      document.documentElement.dataset.toolkitTransitions = `${document.documentElement.dataset.toolkitTransitions ?? ''} ${propertyName}`;
-    }
-  });
-  return [...looks];
-}
-
-export function reachablePoint(control: Element): ControlPoint | null {
-  const { height, left, top, width } = control.getBoundingClientRect();
-  const sideCount = 2;
-  const leftInPixels = left + width / sideCount;
-  const topInPixels = top + height / sideCount;
-  const hit = document.elementFromPoint(leftInPixels, topInPixels);
-  if (hit == null || !control.contains(hit)) {
-    return null;
-  }
-  const name = (control.getAttribute('aria-label') ?? control.textContent ?? '')
-    .replaceAll(/\s+/gu, ' ')
-    .trim();
-  return {
-    label: `the ${control.matches('a') ? 'link' : 'button'} "${name}"`,
-    leftInPixels,
-    topInPixels,
-  };
-}
-
-function readLook(control: Element, properties: ReadonlyArray<string>): Look {
-  const style = getComputedStyle(control);
-  return Object.fromEntries(
-    properties.map((property) => [property, style.getPropertyValue(property)]),
+function readBoxes(control: Element): ReadonlyArray<string | null> {
+  const field = control instanceof HTMLLabelElement ? control.control : null;
+  const parts = field == null ? [control] : [control, field, ...control.querySelectorAll('*')];
+  return parts.map((part) =>
+    part.getClientRects().length === 0 ? null : JSON.stringify(part.getBoundingClientRect()),
   );
 }
 
-function readMotions(control: Element): ReadonlyArray<string> {
-  const motions: string[] = [];
-  for (const animation of control.getAnimations()) {
-    if (animation instanceof CSSTransition) {
+function readControl(control: Element): ReadControl {
+  const field = control instanceof HTMLLabelElement ? control.control : null;
+  const isDrawnByBrowser =
+    field != null &&
+    getComputedStyle(field).appearance !== 'none' &&
+    field.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const word = control.matches('a') ? 'link' : 'button';
+  return {
+    canBeChosen: field != null && control.querySelector('a[href], button') == null,
+    isDrawnByBrowser,
+    name: control.ariaLabel ?? control.textContent,
+    word: field == null ? word : 'choice',
+  };
+}
+
+function partsAround(part: string, look: Look): ReadonlyArray<string> {
+  const { parentName = '' } = look[part] ?? {};
+  return parentName.length > 0 ? [part, ...partsAround(parentName, look)] : [part];
+}
+
+function tradingNames(changes: ReadonlyArray<PartChange>, look: Look): ReadonlyArray<string> {
+  const names: string[] = [];
+  const surfaces = new Set(
+    changes.flatMap(({ name, property }) => (property === 'background-color' ? [name] : [])),
+  );
+  for (const { name, property } of changes) {
+    if (property !== 'color') {
       continue;
     }
-    if (animation.id.length === 0) {
-      animation.id =
-        animation instanceof CSSAnimation ? animation.animationName : crypto.randomUUID();
+    const surface = partsAround(name, look)
+      .flatMap((part) => [part, `${part}::before`, `${part}::after`])
+      .find((part) => surfaces.has(part) && look[part]?.isSurface === true);
+    if (surface != null) {
+      names.push(name, surface);
     }
-    motions.push(animation.id);
   }
-  return motions;
+  return names;
+}
+
+function withoutTradedColors(changes: ReadonlyArray<MomentChange>): ReadonlyArray<MomentChange> {
+  const names = new Set(changes.flatMap((change) => change.tradingNames));
+  return changes.map(({ abruptChanges, ...change }) => ({
+    ...change,
+    abruptChanges: abruptChanges.filter(
+      ({ name, property }) => !(names.has(name) && COLOR_PATTERN.test(property)),
+    ),
+  }));
 }
 
 async function release(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
   await page.mouse.up();
-  await settle(page);
 }
 
-function shareOf(name: string, count: number): number {
-  return createHash('sha256').update(name).digest().readUInt32BE() % count;
-}
+type ChoiceState = { canBeChosen: boolean; isDrawnByBrowser: boolean };
 
-function takeTransitions(): ReadonlyArray<string> {
-  const { toolkitTransitions = '' } = document.documentElement.dataset;
-  delete document.documentElement.dataset.toolkitTransitions;
-  return toolkitTransitions.split(' ');
-}
-
-type Control = ControlPoint & MeasuredLook;
+type Control = ChoiceState & ControlLabel & MeasuredLook & PagePoint;
 
 type ControlChange = {
-  abruptProperties: ReadonlyArray<string>;
+  abruptChanges: ReadonlyArray<PartChange>;
   hasChanged: boolean;
   look: Look;
-  motions: ReadonlyArray<string>;
+  tradingNames: ReadonlyArray<string>;
 };
 
-type ControlPoint = { label: string; leftInPixels: number; topInPixels: number };
+type ControlLabel = { label: string };
 
-export type ControlShare = { count: number; index: number };
+type ControlName = { name: string; word: string };
 
-type Look = Readonly<Record<string, string>>;
+type MeasuredLook = { look: Look; part: PagePart };
 
-type MeasuredLook = { index: number; look: Look; motions: ReadonlyArray<string> };
+type Moment = { moment: string };
+
+type MomentChange = ControlChange & Moment;
+
+type ReadControl = ChoiceState & ControlName;
