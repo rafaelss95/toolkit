@@ -38,6 +38,8 @@ The run stops after a few failures and prints a dot for each test. `--max-failur
 
 `toolkit pages` starts the preview server of the built site and opens every page listed in `toolkit.config.json`, in Chromium and in WebKit, the engine of Safari. A problem says the screen, the theme, and when it comes from Safari. A request to another host goes to a closed port, so no visit of a check reaches analytics. A check waits until the fonts are ready and nothing moves.
 
+Chromium on a machine without a screen rounds the width of each letter of a web font to a whole pixel, so a line that fits on a phone could break in two. The page checks open it with `--font-render-hinting=none`, which keeps the true width. `toolkit screenshots` keeps the rounded letters, since the saved pictures have them.
+
 A name after the command picks a page or a check, as in `toolkit pages home focus-ring`. A check takes its name from its function, so `focusRingProblems` is `focus-ring`. A page also answers to its path, which picks it when a check has the same name. The check of `robots.txt` and the sitemap reads every page, so it stays out when only some pages run.
 
 `PAGES_SHARD` runs one part of the checks on each machine, as in `PAGES_SHARD=1/2 toolkit pages`. CI uses it, and the parts together run every check once.
