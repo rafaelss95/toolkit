@@ -5,7 +5,7 @@ import { commandLines, commandText, isCommandSuccessful, runCommand } from '#sou
 
 export const BOT_NAME = 'github-actions[bot]';
 const MAIN_MERGE_MESSAGE = 'build: merge main';
-const MAIN_REF = 'origin/main';
+export const MAIN_REF = 'origin/main';
 const screenshotStatuses = new Map<string, ScreenshotStatus>([
   ['A', ScreenshotStatus.ADDED],
   ['D', ScreenshotStatus.REMOVED],

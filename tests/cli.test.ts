@@ -72,6 +72,7 @@ test('the commands of the small CI jobs run before any package is installed', ()
     'pull-request',
     'secrets',
     'time-limit',
+    'update-project',
     'update-pull-requests',
   ].map(
     (command) =>
@@ -81,7 +82,7 @@ test('the commands of the small CI jobs run before any package is installed', ()
         env: { PATH: process.env.PATH },
       }).stderr,
   );
-  expect(messages).toEqual(['', '', '', expect.stringContaining('Error: no network'), '', '']);
+  expect(messages).toEqual(['', '', '', expect.stringContaining('Error: no network'), '', '', '']);
 });
 
 test('a command says which package the project has to install', () => {

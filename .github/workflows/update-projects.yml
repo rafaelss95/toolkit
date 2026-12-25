@@ -1,0 +1,53 @@
+name: Update projects
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: update-projects
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - atelie-espaco-criativo
+          - knockdown
+          - natal-colorido
+    env:
+      GIT_AUTHOR_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_AUTHOR_NAME: toolkit
+      GIT_COMMITTER_EMAIL: 41898283+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: toolkit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: project
+          repository: rafaelss95/${{ matrix.project }}
+          sparse-checkout: |
+            /*
+            !/*/
+          sparse-checkout-cone-mode: false
+          token: ${{ secrets.PROJECTS_TOKEN }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node bin/toolkit.js update-project
+        env:
+          GH_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
+          PROJECT_FOLDER: project

@@ -127,6 +127,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and checks the case of the constants
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
+- `toolkit update-project`, in the CI of this repository, opens the pull request that brings a project to the last version of the toolkit, or updates the open one
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
 <!-- /sort:commands -->
@@ -187,6 +188,15 @@ It is off until a project copies `templates/update-branch.yml` and `templates/up
 - When `main` moves, the second workflow starts that update on every pull request that now conflicts
 - With the [token](#token), the push starts the checks. Without it the push comes from the workflow itself, and GitHub starts no check on it
 - `system-packages` and `artifact-paths`, both optional, install packages with `apt-get` and attach files to the run
+
+## Update of the toolkit
+
+Each change of `main` in this repository runs `.github/workflows/update-projects.yml`. It opens the pull request `build: update the toolkit` in each project of its list, with the new commit in `package.json` and in the lockfile, and with the changes that come in the description.
+
+- While that pull request is open, the next change goes into it. The branch starts again from the current `main` of the project, so it does not conflict. When someone committed a fix there, the branch stays and the new version goes on top
+- A project waits while another open pull request changes its version of the toolkit, since the two would conflict. The first change of the toolkit after that one goes in opens the update
+- The workflow merges nothing. In a project with the [automatic merge](#automatic-merge), the update goes in by itself once its checks pass, like any other pull request
+- The secret `PROJECTS_TOKEN` of this repository is a fine-grained token of the owner, only for the projects of the list, with permission to write contents and pull requests. A new project goes in the list and in the repositories of that token
 
 ## Live site
 

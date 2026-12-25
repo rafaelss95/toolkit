@@ -59,6 +59,7 @@ export enum Command {
   TYPES = 'types',
   UNLOCK = 'unlock',
   UPDATE_BRANCH = 'update-branch',
+  UPDATE_PROJECT = 'update-project',
   UPDATE_PULL_REQUESTS = 'update-pull-requests',
 }
 
@@ -102,6 +103,7 @@ const moduleCommands = {
   [Command.TIME_LIMIT]: '#source/commands/check-time-limit',
   [Command.UNLOCK]: '#source/commands/unlock-files',
   [Command.UPDATE_BRANCH]: '#source/commands/update-branch',
+  [Command.UPDATE_PROJECT]: '#source/commands/update-project',
   [Command.UPDATE_PULL_REQUESTS]: '#source/commands/update-pull-requests',
 } as const satisfies Readonly<Partial<Record<Command, string>>>;
 const neededPackages: NeededPackages = {
