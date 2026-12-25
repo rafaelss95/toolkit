@@ -12,7 +12,9 @@ export async function withoutLeaving<T>(page: Page, visit: () => Promise<T>): Pr
       : route.fallback();
   await page.route('**/*', stayOnPage);
   const result = await visit();
-  await Promise.all(closings);
+  for (const closing of closings) {
+    await closing;
+  }
   await page.unroute('**/*', stayOnPage);
   return result;
 }
