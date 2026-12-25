@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { centeredContentProblems } from '#source/pages/centered-content';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { fixturePage, realFramePage } from '#tests/pages/fixture-page';
 
 const ARROW = '<svg class="arrow" width="20" height="20"><path d="M0 0h20v20h-20z" /></svg>';
 const DOT = '<svg width="20" height="20"><path d="M0 0h20v20h-20z" /></svg>';
@@ -128,7 +128,7 @@ test('an empty room below the content that has a reason is left out', async () =
 });
 
 test('a button that shows only after the scroll is measured', async () => {
-  const page = await fixturePage(
+  const page = await realFramePage(
     `${STYLE} main { height: 5000px; } .surface { opacity: 0; position: fixed; top: 0; } svg { margin-top: 12px; }`,
     `${surface(DOT)}<script>addEventListener('scroll', () => { document.querySelector('.surface').style.opacity = scrollY > 0 && scrollY < 2000 ? 1 : 0; });</script>`,
   );

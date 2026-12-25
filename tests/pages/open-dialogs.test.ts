@@ -114,6 +114,32 @@ test('a dialog brighter than the page in the dark theme is found', async () => {
   await expect(openDialogProblems(same)).resolves.toEqual([]);
 });
 
+test('a dark layer over the dialog picture dims it like a filter does', async () => {
+  for (const style of [
+    layerStyle('rgb(0 0 0 / 20%)'),
+    layerStyle('oklch(0 0 0 / 20%)', '.layer { transform: scale(1.5); }'),
+    '.layer { background: black; } .layer img { opacity: 0.8; }',
+  ]) {
+    await expect(layeredProblems(style)).resolves.toEqual([]);
+  }
+});
+
+test('a layer that does not darken the dialog picture leaves it bright', async () => {
+  for (const style of [
+    layerStyle('transparent'),
+    layerStyle('rgb(255 255 255 / 20%)'),
+    layerStyle('rgb(0 0 0 / 20%)', '.layer::before { content: none; }'),
+    layerStyle('rgb(0 0 0 / 20%)', '.layer::before { height: 10px; }'),
+    layerStyle('rgb(0 0 0 / 20%)', '.layer::before { left: 100%; }'),
+    layerStyle('rgb(0 0 0 / 20%)', '.layer img { position: relative; z-index: 1; }'),
+    '.layer { background: black; height: 40px; overflow: hidden; }',
+  ]) {
+    await expect(layeredProblems(style)).resolves.toEqual([
+      'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
+    ]);
+  }
+});
+
 test('a page that leaves some pictures bright only answers for the one under the opener', async () => {
   const pictures = `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}"><img alt="Figs" src="${PICTURE_ADDRESS}">`;
   const bright = dialog(`<img alt="Pears" src="${PICTURE_ADDRESS}">`);
@@ -175,7 +201,7 @@ test('a faint text and a button without a name are found in the dialog, also aft
 
 test('a dialog written inside a small box that hides what leaves it is read whole', async () => {
   const page = await dialogPage(
-    '.card { height: 60px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); }',
+    '.card { height: 40px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); }',
     `<div class="card">${dialog('<p class="note">Picked today</p>')}</div>`,
   );
   await expect(openDialogProblems(page)).resolves.toEqual([
@@ -199,7 +225,7 @@ test('a tall dialog is read to its end when the layer around it scrolls', async 
 
 test('a sheet fixed to the screen is read whole though a small box holds it', async () => {
   const page = await dialogPage(
-    '.card { height: 60px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); } [role="dialog"] { background: white; inset: 300px 0 0; position: fixed; }',
+    '.card { height: 40px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); } [role="dialog"] { background: white; inset: 300px 0 0; position: fixed; }',
     [
       '<button aria-haspopup="dialog" data-opens="sheet" type="button">Sort</button>',
       '<div class="card"><div aria-label="Sort" hidden id="sheet" role="dialog" tabindex="-1">',
@@ -300,4 +326,18 @@ async function dialogPage(
     route.fulfill({ body: picture, contentType: 'image/png' }),
   );
   return page;
+}
+
+async function layeredProblems(style: string): Promise<ReadonlyArray<string>> {
+  const layered = dialog(`<div class="layer"><img alt="Pears" src="${PICTURE_ADDRESS}"></div>`);
+  const page = await dialogPage(
+    `${DIM_STYLE} ${style}`,
+    `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}">${layered}`,
+    { theme: PageTheme.DARK },
+  );
+  return openDialogProblems(page);
+}
+
+function layerStyle(color: string, style = ''): string {
+  return `.layer { position: relative; } .layer::before { background: ${color}; content: ''; inset: 0; position: absolute; } ${style}`;
 }
