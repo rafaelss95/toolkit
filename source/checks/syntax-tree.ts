@@ -89,9 +89,7 @@ export function scriptTexts(filePath: string, text: string): ReadonlyArray<Scrip
   }
   const frontmatter = frontmatterSection(text);
   const scripts = scriptSections(text);
-  return frontmatter == null
-    ? scripts
-    : [[frontmatter], scripts.filter(({ start }) => start > frontmatter.end)].flat();
+  return frontmatter == null ? scripts : [[frontmatter], scripts].flat();
 }
 
 export function statementsOf(node: typescript.Node): ReadonlyArray<typescript.Statement> {

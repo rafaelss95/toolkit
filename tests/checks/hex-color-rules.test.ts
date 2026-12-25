@@ -46,6 +46,7 @@ test('a private member in a component is no color either', () => {
     'class Ring {',
     '  #face = 1;',
     "  markup = '<script>const ring = 1;</script>';",
+    "  opening = '<script>';",
     '  #bead = 1;',
     '}',
     '---',
@@ -59,6 +60,6 @@ test('a private member in a component is no color either', () => {
   ].join('\n');
   const sourceTexts = [{ filePath: '/repository/src/components/Ring.astro', text }];
   expect(hexColorProblems('/repository', sourceTexts, defaultConfiguration())).toStrictEqual([
-    'src/components/Ring.astro:8 must not use a hex color literal, define a CSS custom property and read it with var()',
+    'src/components/Ring.astro:9 must not use a hex color literal, define a CSS custom property and read it with var()',
   ]);
 });
