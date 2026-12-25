@@ -81,7 +81,7 @@ test('a style with a layer or a comment stays, since its order has a meaning', (
   const rules = '.vine {\n  top: 0;\n  color: red;\n}\n\n.grape {\n  top: 0;\n}\n';
   const comment = ['/', '* first *', '/'].join('');
   const styles = [`@layer base, theme;\n\n${rules}`, `${comment}\n${rules}`];
-  expect(styles.map((style) => sortedStyle(style))).toEqual(styles);
+  expect(styles.map((style) => sortedStyle(style))).toStrictEqual(styles);
 });
 
 test('only the style blocks of a component change', () => {

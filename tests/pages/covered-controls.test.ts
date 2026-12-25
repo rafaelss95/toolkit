@@ -18,11 +18,11 @@ test('a control under another element is found, and the element is named', async
     STYLE,
     '<main><div class="holder"><button type="button">Buy</button><span class="astro-1 cover"></span></div><button type="button">Free</button></main>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
   await page.addStyleTag({ content: '.cover { pointer-events: none; }' });
-  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a field under its card is found, and one partly covered still answers', async () => {
@@ -30,7 +30,7 @@ test('a field under its card is found, and one partly covered still answers', as
     `${STYLE} .card::after { content: ""; inset: 0; position: absolute; } .half { height: 20px; }`,
     '<main><div class="card holder"><input aria-label="Name" type="text"></div><div class="holder"><button type="button">Buy</button><span class="cover half"></span></div></main>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <input> "Name", <div class="card"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
@@ -40,7 +40,7 @@ test('a layer without a class takes the name of the box that holds it, unless th
     `${STYLE} i { inset: 0; position: absolute; }`,
     '<main class="shop"><div class="holder"><button type="button">Buy</button><i></i></div><div class="holder"><button type="button">Sell</button><div class="cover"><i></i></div></div></main>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <i> lies on top of it, move one of them or give the one on top pointer-events: none',
     'no click reaches <button> "Sell", <div class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
@@ -56,7 +56,7 @@ test('a layer that does the same as what it covers has no problem', async () => 
       '</main>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('what no click is meant to reach yet is left out', async () => {
@@ -73,7 +73,7 @@ test('what no click is meant to reach yet is left out', async () => {
       '</main>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('cards of one list that overlap are not slides', async () => {
@@ -81,7 +81,7 @@ test('cards of one list that overlap are not slides', async () => {
     'main { padding: 40px; } .card { background: gold; height: 100px; position: relative; width: 200px; } .card + .card { margin-top: -60px; } button { bottom: 0; height: 40px; position: absolute; }',
     '<main><div class="card"><button type="button">One</button></div><div class="card"><button type="button">Two</button></div></main>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "One", <div class="card"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
@@ -96,13 +96,13 @@ test('a notice that leaves with an answer has no problem, and a bar that stays h
   const style =
     'main { padding: 10px; } .notice:not([hidden]) { background: gold; display: flex; gap: 200px; height: 80px; inset: 0 0 auto; padding-left: 200px; position: fixed; }';
   const leaving = await fixturePage(style, notice);
-  await expect(coveredControlProblems(leaving)).resolves.toEqual([]);
+  await expect(coveredControlProblems(leaving)).resolves.toStrictEqual([]);
   await expect(leaving.locator('.notice').isVisible()).resolves.toBe(false);
   const staying = await fixturePage(
     style,
     notice.replaceAll('type="button">Accept', 'data-stays type="button">Accept'),
   );
-  await expect(coveredControlProblems(staying)).resolves.toEqual([
+  await expect(coveredControlProblems(staying)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <div class="notice"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
@@ -112,7 +112,7 @@ test('the message names what still covers the control once the notices are answe
     `${STYLE} .cover, .notice { background: gold; } .notice { height: 200px; inset: 0 0 auto; position: fixed; }`,
     '<main><div class="holder"><button type="button">Buy</button><span class="cover"></span></div></main><div class="notice"><button onclick="this.parentElement.remove()" type="button">Accept</button></div>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
@@ -125,7 +125,7 @@ test('a control taller than the screen is found, and one line of a link is enoug
       '<p class="holder note"><a href="/grapes">Grapes of the valley and pears</a><i></i></p></main>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });
@@ -139,7 +139,7 @@ test('a covered link is found though another line of it is clipped, and a form a
       '<script>document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector(".notice").hidden = true; });</script>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/^no click reaches <a> "Grapes of the valley and pears", /u),
   ]);
 });
@@ -149,7 +149,7 @@ test('a link that still answers on a clipped line is reached', async () => {
     `${STYLE} .clip { height: 40px; overflow: clip; position: relative; width: 150px; } .clip i { background: gold; height: 24px; left: 0; position: absolute; top: 0; width: 150px; }`,
     '<main><p class="clip"><a href="/grapes">Grapes of the valley and pears</a><i></i></p></main>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('an answer that loads the page again or that is a drawing does not stop the check', async () => {
@@ -161,7 +161,7 @@ test('an answer that loads the page again or that is a drawing does not stop the
       '<svg height="20" onclick="this.parentElement.hidden = true" role="button" width="20"><rect height="20" width="20" /></svg></div>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/^no click reaches <button> "Free", <span class="cover"> /u),
   ]);
 });
@@ -169,11 +169,11 @@ test('an answer that loads the page again or that is a drawing does not stop the
 test('a notice that trades its buttons is answered to the end, and so is the next one', async () => {
   const style = `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .last { height: 300px; inset: 300px 0 auto; } .space { height: 350px; }`;
   const traded = await fixturePage(style, tradingNotice("this.parentElement.innerHTML = 'Saved'"));
-  await expect(coveredControlProblems(traded)).resolves.toEqual([
+  await expect(coveredControlProblems(traded)).resolves.toStrictEqual([
     'no click reaches <button> "Buy", <div class="notice"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
   const gone = await fixturePage(style, tradingNotice("this.parentElement.outerHTML = ''"));
-  await expect(coveredControlProblems(gone)).resolves.toEqual([]);
+  await expect(coveredControlProblems(gone)).resolves.toStrictEqual([]);
 });
 
 test('a notice whose answer is a link with the role of a button leaves too', async () => {
@@ -181,7 +181,7 @@ test('a notice whose answer is a link with the role of a button leaves too', asy
     `${STYLE} .notice { background: gold; height: 200px; inset: 0 0 auto; position: fixed; }`,
     '<main><button type="button">Buy</button></main><div class="notice"><a onclick="this.parentElement.remove()" role="button" tabindex="0">Accept</a></div>',
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
   await expect(page.locator('.notice').count()).resolves.toBe(0);
 });
 
@@ -194,7 +194,7 @@ test('a notice that takes its own controls away does not mix up the others', asy
       '<main><button type="button">Buy</button><div class="holder"><button type="button">Free</button><span class="cover"></span></div></main>',
     ].join(''),
   );
-  await expect(coveredControlProblems(page)).resolves.toEqual([
+  await expect(coveredControlProblems(page)).resolves.toStrictEqual([
     'no click reaches <button> "Free", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
 });

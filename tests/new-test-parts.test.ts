@@ -7,7 +7,7 @@ test('a project gets one more part when its new tests are too many for one', () 
     { browserName: 'webkit', name: 'iphone', testCount: 360 },
     { browserName: 'chromium', name: 'tablet', testCount: 0 },
   ]);
-  expect(parts).toEqual([
+  expect(parts).toStrictEqual([
     { project: 'desktop', shard: '1/2' },
     { project: 'desktop', shard: '2/2' },
     { project: 'iphone', shard: '1/1' },

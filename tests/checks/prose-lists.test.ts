@@ -6,7 +6,7 @@ test('a list written in a sentence follows the alphabet', () => {
     unsortedLists(
       'Read `utm_source`, `utm_campaign`, and `utm_content` or `pear`, `Grape` or `fig`.',
     ),
-  ).toEqual([
+  ).toStrictEqual([
     {
       items: ['utm_source', 'utm_campaign', 'utm_content'],
       sortedItems: ['utm_campaign', 'utm_content', 'utm_source'],
@@ -21,5 +21,5 @@ test('a sorted list, numbers by value, a pair, and plain words are left alone', 
     'It ignores `-10`, `-2`, `0`, and `1.5`.',
     'Set `pear` and `grape`, or pick red, blue, and green.',
   ];
-  expect(lines.flatMap((line) => unsortedLists(line))).toEqual([]);
+  expect(lines.flatMap((line) => unsortedLists(line))).toStrictEqual([]);
 });

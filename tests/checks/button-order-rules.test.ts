@@ -13,11 +13,11 @@ test('the secondary button comes before the primary one', () => {
     '</div>',
   ].join('\n');
   const hint = 'puts the secondary button after the primary one, write it first';
-  expect(buttonOrderProblems('Form.astro', markup)).toEqual([
+  expect(buttonOrderProblems('Form.astro', markup)).toStrictEqual([
     `Form.astro:3 ${hint}`,
     `Form.astro:7 ${hint}`,
   ]);
-  expect(buttonOrderProblems('Form.tsx', markup)).toEqual([
+  expect(buttonOrderProblems('Form.tsx', markup)).toStrictEqual([
     `Form.tsx:3 ${hint}`,
     `Form.tsx:7 ${hint}`,
   ]);
@@ -38,10 +38,10 @@ test('the right order, buttons of other groups, and other files are left alone',
     '<div><p><Button tone={ButtonTone.SECONDARY} /></p></div>',
     '<p><Badge tone={BadgeTone.PRIMARY} /><Button tone={ButtonTone.SECONDARY} /></p>',
   ].join('\n');
-  expect(buttonOrderProblems('Form.astro', markup)).toEqual([]);
+  expect(buttonOrderProblems('Form.astro', markup)).toStrictEqual([]);
   const reversed = '<p><A tone={T.PRIMARY} /><A tone={T.SECONDARY} /></p>';
-  expect(buttonOrderProblems('form.ts', reversed)).toEqual([]);
+  expect(buttonOrderProblems('form.ts', reversed)).toStrictEqual([]);
   expect(
     buttonOrderProblems('Form.astro', '<A tone={T.PRIMARY} /><A tone={T.SECONDARY} />'),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

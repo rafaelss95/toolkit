@@ -46,7 +46,7 @@ test('the answer of GitHub becomes the list of open pull requests', () => {
   const answer = listing(pullRequest);
   expect(mainCommitOf(answer)).toBe('f00dcafe');
   expect(openPullRequestCount(answer)).toBe(1);
-  expect(openPullRequests(answer)).toEqual([
+  expect(openPullRequests(answer)).toStrictEqual([
     {
       contexts: [
         {
@@ -88,8 +88,8 @@ test('the answer of GitHub becomes the list of open pull requests', () => {
 test('what the answer leaves out never makes a pull request ready', () => {
   expect(mainCommitOf({ errors: [] })).toBeNull();
   expect(openPullRequestCount({ errors: [] })).toBe(0);
-  expect(openPullRequests({ errors: [] })).toEqual([]);
-  expect(openPullRequests(listing({}))).toEqual([
+  expect(openPullRequests({ errors: [] })).toStrictEqual([]);
+  expect(openPullRequests(listing({}))).toStrictEqual([
     {
       contexts: [],
       description: '',
@@ -123,7 +123,7 @@ test('the runs of a workflow use the same words as the checks of a pull request'
       { conclusion: null, name: 'Deploy', status: 'in_progress' },
     ],
   };
-  expect(workflowRuns(answer)).toEqual([
+  expect(workflowRuns(answer)).toStrictEqual([
     {
       conclusion: 'SUCCESS',
       name: 'CI',
@@ -139,7 +139,7 @@ test('the runs of a workflow use the same words as the checks of a pull request'
       workflowName: null,
     },
   ]);
-  expect(workflowRuns({ message: 'Not Found' })).toEqual([]);
+  expect(workflowRuns({ message: 'Not Found' })).toStrictEqual([]);
 });
 
 function listing(node: unknown): unknown {

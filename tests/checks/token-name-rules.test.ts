@@ -12,7 +12,7 @@ function problemsOf(packageName: string | null, style: string): ReadonlyArray<st
 test('a token does not carry the name of the project', () => {
   const style =
     ':root {\n  --grapes-red: red;\n  --green: var(--grapes-red);\n}\n@property --grapes-shop-gap { syntax: "*"; }\n';
-  expect(problemsOf('@owner/grapes-shop', style)).toEqual([
+  expect(problemsOf('@owner/grapes-shop', style)).toStrictEqual([
     '/shop/src/styles/tokens.css names --grapes-red after the project, write --red',
     '/shop/src/styles/tokens.css names --grapes-shop-gap after the project, write --gap',
   ]);
@@ -20,10 +20,12 @@ test('a token does not carry the name of the project', () => {
 
 test('a project named after a common word only guards its whole name', () => {
   const style = ':root { --color-red: red; --color-book-red: red; }';
-  expect(problemsOf('color-book', style)).toEqual([
+  expect(problemsOf('color-book', style)).toStrictEqual([
     '/shop/src/styles/tokens.css names --color-book-red after the project, write --red',
   ]);
-  expect(problemsOf(null, style)).toEqual([]);
-  expect(problemsOf('', style)).toEqual([]);
-  expect(tokenNameProblems('/shop', [{ filePath: '/shop/package.json', text: '{ ' }])).toEqual([]);
+  expect(problemsOf(null, style)).toStrictEqual([]);
+  expect(problemsOf('', style)).toStrictEqual([]);
+  expect(
+    tokenNameProblems('/shop', [{ filePath: '/shop/package.json', text: '{ ' }]),
+  ).toStrictEqual([]);
 });

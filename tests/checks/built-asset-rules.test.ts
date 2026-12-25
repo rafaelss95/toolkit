@@ -26,7 +26,7 @@ test('an image counts as shown when a built page or script links any build of it
       builtTexts,
       readAsset,
     ),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a small image counts as shown when the build writes it inside a style', () => {
@@ -36,13 +36,13 @@ test('a small image counts as shown when the build writes it inside a style', ()
       builtTexts,
       readAsset,
     ),
-  ).toEqual(['src/assets/faces/frown.webp is imported but no built page shows it']);
+  ).toStrictEqual(['src/assets/faces/frown.webp is imported but no built page shows it']);
 });
 
 test('a small drawing counts as shown when the build writes it as text', () => {
   expect(
     unshownAssetProblems(['src/assets/wave.svg', 'src/assets/sea.svg'], builtTexts, readAsset),
-  ).toEqual(['src/assets/sea.svg is imported but no built page shows it']);
+  ).toStrictEqual(['src/assets/sea.svg is imported but no built page shows it']);
 });
 
 test('an image that only reaches the build folder is reported', () => {
@@ -52,7 +52,7 @@ test('an image that only reaches the build folder is reported', () => {
       builtTexts,
       readAsset,
     ),
-  ).toEqual([
+  ).toStrictEqual([
     'src/assets/pages/eagle.webp is imported but no built page shows it',
     'src/assets/pages/sandcastle-color.webp is imported but no built page shows it',
   ]);
@@ -65,5 +65,5 @@ test('only images in src/assets are checked', () => {
       builtTexts,
       readAsset,
     ),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

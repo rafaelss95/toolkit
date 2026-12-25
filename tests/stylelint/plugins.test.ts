@@ -9,7 +9,7 @@ test('every check of the toolkit has a rule name of its own', () => {
 test('a problem names its rule and the line of the style sheet', async () => {
   const style =
     '.card {\n  color: var(--text);\n  margin-top: 1rem;\n}\n\n.badge {\n  color: var(--text);\n}\n';
-  await expect(projectWarnings({ 'src/styles/card.css': style })).resolves.toEqual([
+  await expect(projectWarnings({ 'src/styles/card.css': style })).resolves.toStrictEqual([
     {
       line: 1,
       rule: 'toolkit/margin',
@@ -40,7 +40,7 @@ test('a problem with a line of its own points at that line of the Astro file', a
     '',
   ].join('\n');
   const warnings = await projectWarnings({ 'src/components/Card.astro': component });
-  expect(warnings.filter(({ rule }) => rule === 'toolkit/global-escape')).toEqual([
+  expect(warnings.filter(({ rule }) => rule === 'toolkit/global-escape')).toStrictEqual([
     {
       line: 9,
       rule: 'toolkit/global-escape',

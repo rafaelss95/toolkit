@@ -13,7 +13,7 @@ async function paintCount(page: Page, visit: () => Promise<void>): Promise<numbe
   await fixtureBrowser().startTracing(page, { categories: ['devtools.timeline'] });
   await visit();
   const trace = await fixtureBrowser().stopTracing();
-  return trace.toString().split('"name":"Paint"').length - 1;
+  return String(trace).split('"name":"Paint"').length - 1;
 }
 
 test('every text is painted again, and a still page is not', async () => {

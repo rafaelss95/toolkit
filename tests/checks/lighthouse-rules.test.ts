@@ -19,20 +19,23 @@ const slowScores = {
 } as const satisfies Record<LighthouseCategory, number>;
 
 test('accessibility, best practices, and SEO need 100 and performance needs 90', () => {
-  expect(lighthouseProblems('phone', perfectScores)).toEqual([]);
+  expect(lighthouseProblems('phone', perfectScores)).toStrictEqual([]);
   expect(
     lighthouseProblems('phone', {
       ...perfectScores,
       [LighthouseCategory.PERFORMANCE]: 0.89,
       [LighthouseCategory.SEO]: 0.92,
     }),
-  ).toEqual(['phone performance scored 89 and needs 90', 'phone seo scored 92 and needs 100']);
+  ).toStrictEqual([
+    'phone performance scored 89 and needs 90',
+    'phone seo scored 92 and needs 100',
+  ]);
 });
 
 test('a category without a score fails', () => {
   expect(
     lighthouseProblems('desktop', { ...perfectScores, [LighthouseCategory.ACCESSIBILITY]: null }),
-  ).toEqual(['desktop accessibility scored nothing and needs 100']);
+  ).toStrictEqual(['desktop accessibility scored nothing and needs 100']);
 });
 
 test('the summary lists every category', () => {

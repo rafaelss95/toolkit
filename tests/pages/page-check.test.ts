@@ -18,8 +18,8 @@ test('a check gives its problems and closes its page', async () => {
     pages.push(page);
     return Promise.resolve(['has no grapes']);
   });
-  expect(problems).toEqual(['has no grapes']);
-  expect(pages.map((page) => page.isClosed())).toEqual([true]);
+  expect(problems).toStrictEqual(['has no grapes']);
+  expect(pages.map((page) => page.isClosed())).toStrictEqual([true]);
 });
 
 test('a check that throws becomes a problem with its name and closes its page', async () => {
@@ -30,10 +30,10 @@ test('a check that throws becomes a problem with its name and closes its page', 
       throw new TypeError('The vine is gone.');
     });
   });
-  expect(problems).toEqual([
+  expect(problems).toStrictEqual([
     'stops the check grapeProblems before its end: page.evaluate: TypeError: The vine is gone',
   ]);
-  expect(pages.map((page) => page.isClosed())).toEqual([true]);
+  expect(pages.map((page) => page.isClosed())).toStrictEqual([true]);
 });
 
 test('a page that does not open closes and becomes a problem that keeps its address out', async () => {
@@ -51,12 +51,14 @@ test('a page that does not open closes and becomes a problem that keeps its addr
   expect(problems.join('')).toMatch(
     /^stops the check grapeProblems before its end: page\.goto: net::\w+ at the page$/u,
   );
-  expect(pages.map((page) => page.isClosed())).toEqual([true]);
+  expect(pages.map((page) => page.isClosed())).toStrictEqual([true]);
 });
 
 test('a check without a page keeps the other checks going too', async () => {
   const problems = await problemsOf('vineProblems', () => {
     throw new RangeError('No vines.');
   });
-  expect(problems).toEqual(['stops the check vineProblems before its end: RangeError: No vines']);
+  expect(problems).toStrictEqual([
+    'stops the check vineProblems before its end: RangeError: No vines',
+  ]);
 });

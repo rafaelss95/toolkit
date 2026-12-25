@@ -22,7 +22,7 @@ test('a site file is checked by every rule that applies to it', () => {
       ':root {\n  --color-gold: gold;\n}\n\n@media (max-width: 45rem) {\n  .a .b .c .d {}\n}\n',
     'src/styles/theme.css': '.vine {}\r\n',
   });
-  expect(checkSourceRules(root)).toEqual([
+  expect(checkSourceRules(root)).toStrictEqual([
     '.oxlintrc.json is missing',
     '.github/pull_request_template.md must ask for pictures before and after, copy it from templates of @rafaelss95/toolkit',
     `${join(root, 'package.json')} does not check the format, run toolkit check in a script`,

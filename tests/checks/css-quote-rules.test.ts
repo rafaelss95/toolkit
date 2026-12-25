@@ -8,7 +8,7 @@ test('a string in a style sheet takes single quotes, as the code does', () => {
     '@import url("tokens.css");',
   ].join('\n');
   const hint = 'with double quotes, use single quotes as the code does';
-  expect(cssQuoteProblems('card.css', style)).toEqual([
+  expect(cssQuoteProblems('card.css', style)).toStrictEqual([
     `card.css:1 writes "red" ${hint}`,
     `card.css:2 writes "•" ${hint}`,
     `card.css:3 writes "tokens.css" ${hint}`,
@@ -22,5 +22,5 @@ test('single quotes, a text with an apostrophe, and the charset pass', () => {
     '.card::after { content: \'say "hi"\'; }',
     '.card::before { content: "it\'s"; }',
   ].join('\n');
-  expect(cssQuoteProblems('card.css', style)).toEqual([]);
+  expect(cssQuoteProblems('card.css', style)).toStrictEqual([]);
 });

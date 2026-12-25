@@ -38,12 +38,12 @@ afterEach(() => {
 
 test('a dialog that holds the place of its pictures has no problem', async () => {
   const page = await dialogPage('.late { aspect-ratio: 2; }', dialog(LATE_PICTURE));
-  await expect(openDialogProblems(page)).resolves.toEqual([]);
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a dialog that grows when its pictures arrive is found', async () => {
   const page = await dialogPage('', dialog(LATE_PICTURE));
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     'the dialog of "Zoom" goes from 240 by 120 to 240 by 220 pixels when its pictures arrive, give each picture a box with its ratio',
   ]);
 });
@@ -53,7 +53,7 @@ test('a control that a late picture pushes down is found', async () => {
     'dialog { box-sizing: border-box; height: 300px; }',
     dialog(`${LATE_PICTURE}<button type="button">Buy</button>`),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     '"Buy" moves in the dialog of "Zoom" when its pictures arrive, give each picture a box with its ratio',
   ]);
 });
@@ -65,14 +65,14 @@ test('a part that scrolls inside the dialog is not taken for one that moved', as
       `<div class="inner"><h3>Ripe</h3>${LATE_PICTURE}<div class="space"></div><button type="button">Buy</button></div>`,
     ),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([]);
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a dialog that changes with no late picture is left out', async () => {
   const script =
     "<script>let width = 300; const grow = () => { width += 1; document.querySelector('.note').style.width = width + 'px'; requestAnimationFrame(grow); }; grow();</script>";
   const page = await dialogPage('', `${dialog('<p class="note">Ripe</p>')}${script}`);
-  await expect(openDialogProblems(page)).resolves.toEqual([]);
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a dialog that closes when the window changes does not answer for the page', async () => {
@@ -83,13 +83,13 @@ test('a dialog that closes when the window changes does not answer for the page'
   ].join('');
   const style = '.wide { background: silver; width: 500px; }';
   const phone = await dialogPage(style, body, { screen: PageScreen.PHONE });
-  await expect(openDialogProblems(phone)).resolves.toEqual([]);
-  await expect(openDialogProblems(await dialogPage(style, body))).resolves.toEqual([]);
+  await expect(openDialogProblems(phone)).resolves.toStrictEqual([]);
+  await expect(openDialogProblems(await dialogPage(style, body))).resolves.toStrictEqual([]);
 });
 
 test('a focus ring that the mouse leaves on a button of the dialog is found', async () => {
   const page = await dialogPage('', dialog('', { attributes: '' }));
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     'the mouse opens the dialog of "Zoom" with a focus ring on "Close", give the focus to the dialog itself',
   ]);
 });
@@ -99,26 +99,26 @@ test('a button that shows no ring and a field with the focus are left out', asyn
     'button:focus-visible { outline: none; }',
     dialog('', { attributes: '' }),
   );
-  await expect(openDialogProblems(bare)).resolves.toEqual([]);
+  await expect(openDialogProblems(bare)).resolves.toStrictEqual([]);
   const field = await dialogPage(
     '',
     dialog('<input aria-label="Name" autofocus>', { attributes: '' }),
   );
-  await expect(openDialogProblems(field)).resolves.toEqual([]);
+  await expect(openDialogProblems(field)).resolves.toStrictEqual([]);
 });
 
 test('a dialog brighter than the page in the dark theme is found', async () => {
   const pagePicture = `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}">`;
   const bright = dialog(`<img alt="Pears" src="${PICTURE_ADDRESS}">`);
   const page = await dialogPage(DIM_STYLE, `${pagePicture}${bright}`, { theme: PageTheme.DARK });
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
   ]);
   const light = await dialogPage(DIM_STYLE, `${pagePicture}${bright}`);
-  await expect(openDialogProblems(light)).resolves.toEqual([]);
+  await expect(openDialogProblems(light)).resolves.toStrictEqual([]);
   const wrapped = dialog(`<div class="dim"><img alt="Pears" src="${PICTURE_ADDRESS}"></div>`);
   const same = await dialogPage(DIM_STYLE, `${pagePicture}${wrapped}`, { theme: PageTheme.DARK });
-  await expect(openDialogProblems(same)).resolves.toEqual([]);
+  await expect(openDialogProblems(same)).resolves.toStrictEqual([]);
 });
 
 test('a dark layer over the dialog picture dims it like a filter does', async () => {
@@ -127,7 +127,7 @@ test('a dark layer over the dialog picture dims it like a filter does', async ()
     layerStyle('oklch(0 0 0 / 20%)', '.layer { transform: scale(1.5); }'),
     '.layer { background: black; } .layer img { opacity: 0.8; }',
   ]) {
-    await expect(layeredProblems(style)).resolves.toEqual([]);
+    await expect(layeredProblems(style)).resolves.toStrictEqual([]);
   }
 });
 
@@ -141,7 +141,7 @@ test('a layer that does not darken the dialog picture leaves it bright', async (
     layerStyle('rgb(0 0 0 / 20%)', '.layer img { position: relative; z-index: 1; }'),
     '.layer { background: black; height: 40px; overflow: hidden; }',
   ]) {
-    await expect(layeredProblems(style)).resolves.toEqual([
+    await expect(layeredProblems(style)).resolves.toStrictEqual([
       'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
     ]);
   }
@@ -151,13 +151,13 @@ test('a page that leaves some pictures bright only answers for the one under the
   const pictures = `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}"><img alt="Figs" src="${PICTURE_ADDRESS}">`;
   const bright = dialog(`<img alt="Pears" src="${PICTURE_ADDRESS}">`);
   const mixed = await dialogPage(DIM_STYLE, `${pictures}${bright}`, { theme: PageTheme.DARK });
-  await expect(openDialogProblems(mixed)).resolves.toEqual([]);
+  await expect(openDialogProblems(mixed)).resolves.toStrictEqual([]);
   const covered = await dialogPage(
     `${DIM_STYLE} .opener { height: 100px; left: 0; opacity: 0.99; position: absolute; top: 0; width: 200px; }`,
     `${pictures}${bright}`,
     { theme: PageTheme.DARK },
   );
-  await expect(openDialogProblems(covered)).resolves.toEqual([
+  await expect(openDialogProblems(covered)).resolves.toStrictEqual([
     'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
   ]);
 });
@@ -173,7 +173,7 @@ test('a page picture that only loads near the opener is compared too', async () 
     ].join(''),
     { theme: PageTheme.DARK },
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
   ]);
 });
@@ -188,7 +188,7 @@ test('a drawing and a small picture are left out of the dark theme', async () =>
     )}`,
     { theme: PageTheme.DARK },
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([]);
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a faint text and a button without a name are found in the dialog, also after a scroll', async () => {
@@ -198,7 +198,7 @@ test('a faint text and a button without a name are found in the dialog, also aft
       '<div class="space"></div><p class="faint note">Picked today</p><button type="button"></button>',
     )}`,
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(
       /^\.note fails color-contrast: .*contrast of 1\.67.*, in the dialog of "Zoom"$/u,
     ),
@@ -211,7 +211,7 @@ test('a dialog written inside a small box that hides what leaves it is read whol
     '.card { height: 40px; overflow: hidden; width: 60px; } .note { color: rgb(200 200 200); }',
     `<div class="card">${dialog('<p class="note">Picked today</p>')}</div>`,
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/^p fails color-contrast: .*, in the dialog of "Zoom"$/u),
   ]);
 });
@@ -225,7 +225,7 @@ test('a tall dialog is read to its end when the layer around it scrolls', async 
       '<div class="space"></div><p class="note">By name</p></div></div>',
     ].join(''),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/fails color-contrast: .*, in the dialog of "Sort"$/u),
   ]);
 });
@@ -239,7 +239,7 @@ test('a sheet fixed to the screen is read whole though a small box holds it', as
       '<p class="note">By name</p></div></div>',
     ].join(''),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/fails color-contrast: .*, in the dialog of "Sort"$/u),
   ]);
 });
@@ -254,26 +254,26 @@ test('a short control and a text that leaves its box are found on the phone', as
   const style =
     '.short { height: 30px; } .tag { background: silver; font: 20px/1.5 monospace; white-space: nowrap; width: 310px; } dialog { max-width: none; padding: 0; }';
   const page = await dialogPage(style, body, { screen: PageScreen.PHONE });
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     '"Buy" answers a finger on an area 30 pixels tall, and it needs 44, in the dialog of "Zoom"',
     '"Ripe grapes of the valley" leaves its box with letters 1.3 times as large at 320 pixels, in the dialog of "Zoom"',
     '"Ripe grapes of the valley" leaves its box with letters 1.3 times as large at 360 pixels, in the dialog of "Zoom"',
     '"Ripe grapes of the valley" leaves its box with letters 1.3 times as large at 390 pixels, in the dialog of "Zoom"',
   ]);
-  expect(page.viewportSize()).toEqual({ height: 844, width: 390 });
+  expect(page.viewportSize()).toStrictEqual({ height: 844, width: 390 });
   const desktop = await dialogPage(style, body);
-  await expect(openDialogProblems(desktop)).resolves.toEqual([]);
+  await expect(openDialogProblems(desktop)).resolves.toStrictEqual([]);
   vi.mocked(configuration).mockReturnValue({
     ...defaultConfiguration(),
     skippedPageChecks: { 'text-fit': 'the letters keep their size', 'touch-area': 'a mouse only' },
   });
   const lenient = await dialogPage(style, body, { screen: PageScreen.PHONE });
-  await expect(openDialogProblems(lenient)).resolves.toEqual([]);
+  await expect(openDialogProblems(lenient)).resolves.toStrictEqual([]);
 });
 
 test('a value that escaped from the code is found in the dialog', async () => {
   const body = `<p>Vinyl NaN</p>${dialog('<p>Kit undefined</p>')}`;
-  await expect(openDialogProblems(await dialogPage('', body))).resolves.toEqual([
+  await expect(openDialogProblems(await dialogPage('', body))).resolves.toStrictEqual([
     'the text of <p> shows "undefined" in "Kit undefined", write it for people or leave it out, in the dialog of "Zoom"',
   ]);
 });
@@ -293,7 +293,7 @@ test('one opener of each look is pressed, the one with the longest text', async 
       '<button aria-haspopup="dialog" class="gone" hidden type="button">Hidden</button>',
     ].join(''),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     'the mouse opens the dialog of "Grapes of the valley" with a focus ring on "Close", give the focus to the dialog itself',
   ]);
 });
@@ -308,7 +308,7 @@ test('an opener under something else is still pressed, and a hidden dialog is no
       '<div aria-label="Sort" hidden id="sheet" role="dialog" tabindex="-1"><p class="note">By name</p></div>',
     ].join(''),
   );
-  await expect(openDialogProblems(page)).resolves.toEqual([
+  await expect(openDialogProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/fails color-contrast: .*, in the dialog of "Sort"$/u),
   ]);
 });

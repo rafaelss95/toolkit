@@ -11,10 +11,10 @@ const CURLY_TEXT = [
 ].join('');
 
 test('code writes straight quotes', () => {
-  expect(quoteProblems('source/copy.ts', `export const label = '${CURLY_TEXT}';\n`)).toEqual([
+  expect(quoteProblems('source/copy.ts', `export const label = '${CURLY_TEXT}';\n`)).toStrictEqual([
     `source/copy.ts uses a curly quote, write the straight quotes " and '`,
   ]);
-  expect(quoteProblems('source/copy.ts', `export const label = '"Salvar"';\n`)).toEqual([]);
-  expect(quoteProblems('docs/notes.md', CURLY_TEXT)).toEqual([]);
-  expect(quoteProblems('image.png', CURLY_TEXT)).toEqual([]);
+  expect(quoteProblems('source/copy.ts', `export const label = '"Salvar"';\n`)).toStrictEqual([]);
+  expect(quoteProblems('docs/notes.md', CURLY_TEXT)).toStrictEqual([]);
+  expect(quoteProblems('image.png', CURLY_TEXT)).toStrictEqual([]);
 });

@@ -6,10 +6,10 @@ test('hover and selected never share a background', () => {
     '.row:not([aria-selected="true"]):hover { background-color: var(--mist); }',
     '.row[aria-selected="true"] { background-color: var(--mist); }',
     '.tab { @media (hover: hover) { &:hover { color: red; } } }',
-    '.tab:hover .icon { background: var(--pine); }',
-    '.tab.is-active .icon { background: var(--pine); }',
+    '.tab:hover .icon { background-color: var(--pine); }',
+    '.tab.is-active .icon { background-color: var(--pine); }',
   ].join('\n');
-  expect(selectedColorProblems('table.css', style)).toEqual([
+  expect(selectedColorProblems('table.css', style)).toStrictEqual([
     'table.css:2 paints .row with var(--mist) both on hover and when it is selected, use two colors',
     'table.css:5 paints .tab .icon with var(--pine) both on hover and when it is selected, use two colors',
   ]);
@@ -23,5 +23,5 @@ test('two colors, another element, and a selected row on hover pass', () => {
     '.card:checked { background-color: var(--mist); }',
     '@media (prefers-color-scheme: dark) { .row[aria-selected="true"] { background-color: var(--mist); } }',
   ].join('\n');
-  expect(selectedColorProblems('table.css', style)).toEqual([]);
+  expect(selectedColorProblems('table.css', style)).toStrictEqual([]);
 });

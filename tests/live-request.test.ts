@@ -19,8 +19,8 @@ async function settingsWith(changes: Partial<LiveSiteSettings>): Promise<LiveSit
 
 test('a site that answers with its texts has no problem', async () => {
   const settings = await settingsWith({});
-  await expect(problemsNow(writeTree({}), settings)).resolves.toEqual([]);
-  await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toEqual([]);
+  await expect(problemsNow(writeTree({}), settings)).resolves.toStrictEqual([]);
+  await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toStrictEqual([]);
 });
 
 test('a problem of any page that stays after three tries counts', async () => {
@@ -30,7 +30,7 @@ test('a problem of any page that stays after three tries counts', async () => {
       { path: '/menu/', texts: [] },
     ],
   });
-  await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toEqual([
+  await expect(lastingProblems(writeTree({}), settings, quickPatience)).resolves.toStrictEqual([
     { kind: LiveProblemKind.SITE, text: '/ does not contain pears' },
     { kind: LiveProblemKind.SITE, text: '/menu/ answers 404' },
   ]);
@@ -38,7 +38,7 @@ test('a problem of any page that stays after three tries counts', async () => {
 
 test('a site that does not answer is a problem', async () => {
   const settings = await settingsWith({ address: 'http://127.0.0.1:9/' });
-  await expect(problemsNow(writeTree({}), settings)).resolves.toEqual([
+  await expect(problemsNow(writeTree({}), settings)).resolves.toStrictEqual([
     { kind: LiveProblemKind.SITE, text: '/ answers 0' },
   ]);
 });
@@ -49,7 +49,7 @@ test('each line that the script of the project prints is a problem', async () =>
       scripts: { 'check:price': 'echo "The price is wrong" && exit 1' },
     }),
   });
-  await expect(problemsNow(root, await settingsWith({ script: 'check:price' }))).resolves.toEqual([
-    { kind: LiveProblemKind.PROJECT, text: 'The price is wrong' },
-  ]);
+  await expect(
+    problemsNow(root, await settingsWith({ script: 'check:price' })),
+  ).resolves.toStrictEqual([{ kind: LiveProblemKind.PROJECT, text: 'The price is wrong' }]);
 });

@@ -6,14 +6,14 @@ const LANE_COUNT = 2;
 test('the results keep the order of the tasks, whichever ends first', async () => {
   const { promise: secondEnded, resolve: endSecond } = Promise.withResolvers<string>();
   const tasks = [
-    async () => `apple after ${await secondEnded}`,
-    () => {
+    async (): Promise<string> => `apple after ${await secondEnded}`,
+    (): Promise<string> => {
       endSecond('banana');
       return Promise.resolve('banana');
     },
-    () => Promise.resolve('cherry'),
+    (): Promise<string> => Promise.resolve('cherry'),
   ];
-  await expect(concurrentResults(tasks, LANE_COUNT)).resolves.toEqual([
+  await expect(concurrentResults(tasks, LANE_COUNT)).resolves.toStrictEqual([
     'apple after banana',
     'banana',
     'cherry',
@@ -38,7 +38,7 @@ test('no more tasks run at once than there are lanes', async () => {
 
 test('a task that fails rejects the whole list', async () => {
   const failure = new RangeError('The grape is sour.');
-  await expect(concurrentResults([() => Promise.reject(failure)], LANE_COUNT)).rejects.toThrow(
-    failure,
-  );
+  await expect(
+    concurrentResults([(): Promise<never> => Promise.reject(failure)], LANE_COUNT),
+  ).rejects.toThrow(failure);
 });

@@ -6,36 +6,37 @@ test('a style sheet uses rem and variables', () => {
     '.card { margin: 0.5rem; }',
     '/* note */',
     '.title { padding: 4px; font-size: 1em; }',
-    '.stone { color: red; background: var(--color-gold); fill: currentColor; }',
-    ".tower { background: url('tower.svg'); border-color: rgb(0 0 0); }",
-    '.glow { background: linear-gradient(var(--color-gold), var(--color-red)); }',
-    '.shine { background: radial-gradient(#fff, var(--color-red)); }',
+    '.stone { color: red; background-color: var(--color-gold); fill: currentColor; }',
+    ".tower { background-image: url('tower.svg'); border-color: rgb(0 0 0); }",
+    '.glow { background-image: linear-gradient(var(--color-gold), var(--color-red)); }',
+    '.stripes { background-image: repeating-linear-gradient(var(--color-gold) 0 1rem, transparent 1rem 2rem); }',
+    '.shine { background-image: radial-gradient(#fff, var(--color-red)); }',
     '.ribbon { font-family: var(--font-body); }',
     '.label { font-family: serif; }',
     '.frame { border: 0.1rem solid var(--color-gold); border-radius: 1rem; }',
     '.edge { border: thin solid #000; }',
     '',
   ].join('\n');
-  expect(cssProblems('style.css', style)).toEqual([
+  expect(cssProblems('style.css', style)).toStrictEqual([
     'style.css has a comment',
     'style.css uses px or em instead of rem',
     'style.css color must use a CSS variable',
     'style.css border-color must use a CSS variable',
-    'style.css background must use a CSS variable',
+    'style.css background-image must use a CSS variable',
     'style.css font-family must use a CSS variable',
     'style.css border must use rem and a CSS variable',
   ]);
-  expect(cssProblems('type.css', '.kicker { letter-spacing: 0.16em; }\n')).toEqual([]);
-  expect(cssProblems('tokens.css', ':root { --letter-spacing-wide: 0.05em; }\n')).toEqual([]);
-  expect(cssProblems('tokens.css', ':root { --space-wide: 0.05em; }\n')).toEqual([
+  expect(cssProblems('type.css', '.kicker { letter-spacing: 0.16em; }\n')).toStrictEqual([]);
+  expect(cssProblems('tokens.css', ':root { --letter-spacing-wide: 0.05em; }\n')).toStrictEqual([]);
+  expect(cssProblems('tokens.css', ':root { --space-wide: 0.05em; }\n')).toStrictEqual([
     'tokens.css uses px or em instead of rem',
   ]);
-  expect(cssProblems('type.css', '.kicker { letter-spacing: 1px; }\n')).toEqual([
+  expect(cssProblems('type.css', '.kicker { letter-spacing: 1px; }\n')).toStrictEqual([
     'type.css uses px or em instead of rem',
   ]);
-  expect(cssProblems('type.css', '@media (min-width: 40em) { .a { gap: 1rem; } }\n')).toEqual([
-    'type.css uses px or em instead of rem',
-  ]);
+  expect(cssProblems('type.css', '@media (min-width: 40em) { .a { gap: 1rem; } }\n')).toStrictEqual(
+    ['type.css uses px or em instead of rem'],
+  );
 });
 
 test('a selector is a class, an element, or document state', () => {
@@ -63,7 +64,7 @@ test('a selector is a class, an element, or document state', () => {
     '.list > :not(:last-child), .row:nth-child(2) { gap: 1rem; }',
     '',
   ].join('\n');
-  expect(cssProblems('selectors.css', style)).toEqual([
+  expect(cssProblems('selectors.css', style)).toStrictEqual([
     'selectors.css selector is not a class: #hero',
     'selectors.css selector is not a class: *',
     'selectors.css selector is not a class: .list :is(.item, li):not(#first)',
@@ -74,10 +75,10 @@ test('a selector is a class, an element, or document state', () => {
 test('a font names itself only where it is declared', () => {
   const declared =
     "@font-face { font-family: 'Body Font'; src: url('body.woff2') format('woff2'); }";
-  expect(cssProblems('fonts.css', `${declared}\n`)).toEqual([]);
-  expect(cssProblems('fonts.css', `${declared}\n.label { font-family: 'Body Font'; }\n`)).toEqual([
-    'fonts.css font-family must use a CSS variable',
-  ]);
+  expect(cssProblems('fonts.css', `${declared}\n`)).toStrictEqual([]);
+  expect(
+    cssProblems('fonts.css', `${declared}\n.label { font-family: 'Body Font'; }\n`),
+  ).toStrictEqual(['fonts.css font-family must use a CSS variable']);
 });
 
 test('every animation name has keyframes', () => {
@@ -89,5 +90,5 @@ test('every animation name has keyframes', () => {
     '.tower { animation: sparkle 1s; }',
     '',
   ].join('\n');
-  expect(missingKeyframeNames(style)).toEqual(['sparkle', 'twinkle']);
+  expect(missingKeyframeNames(style)).toStrictEqual(['sparkle', 'twinkle']);
 });

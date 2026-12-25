@@ -35,14 +35,14 @@ test('the first pictures are saved, and a page that stays the same passes', asyn
   const root = writeTree({});
   expect(hasSavedScreenshots(root)).toBe(false);
   const site = await picturedSite(root, 'section { height: 200px; }');
-  await expect(updateScreenshots(fixtureBrowser(), site)).resolves.toEqual(
+  await expect(updateScreenshots(fixtureBrowser(), site)).resolves.toStrictEqual(
     ['desktop', 'phone', 'phone-on-its-side', 'tablet'].flatMap((screen) => [
       `tests/screenshots/${screen}/light-home-fruit.png`,
       `tests/screenshots/${screen}/light-home-day.png`,
     ]),
   );
   expect(hasSavedScreenshots(root)).toBe(true);
-  await expect(screenshotProblems(fixtureBrowser(), site)).resolves.toEqual([]);
+  await expect(screenshotProblems(fixtureBrowser(), site)).resolves.toStrictEqual([]);
 });
 
 test('a section that changes, one that is new, and one that is gone are found', async () => {
@@ -60,7 +60,9 @@ test('a section that changes, one that is new, and one that is gone are found', 
   );
   const problems = await screenshotProblems(fixtureBrowser(), changed);
   const hint = 'run toolkit screenshots --update when the change is intended';
-  expect(problems.filter((problem) => problem.startsWith('tests/screenshots/desktop/'))).toEqual([
+  expect(
+    problems.filter((problem) => problem.startsWith('tests/screenshots/desktop/')),
+  ).toStrictEqual([
     expect.stringMatching(
       /light-home-fruit\.png changes in \d+ pixels, look at it in test-results/u,
     ),
@@ -74,7 +76,7 @@ test('a section that changes, one that is new, and one that is gone are found', 
   expect(existsSync(join(reportPath, 'light-home-fruit.png'))).toBe(true);
   expect(existsSync(join(reportPath, 'light-home-fruit-difference.png'))).toBe(true);
   await updateScreenshots(fixtureBrowser(), changed);
-  await expect(screenshotProblems(fixtureBrowser(), changed)).resolves.toEqual([]);
+  await expect(screenshotProblems(fixtureBrowser(), changed)).resolves.toStrictEqual([]);
 });
 
 test('a page with a name gives that name to its pictures instead of its address', async () => {

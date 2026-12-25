@@ -21,24 +21,24 @@ test('a first visit follows the device and the choice of the visitor stays', asy
     STYLE,
     themedBody([FIRST_THEME_SCRIPT, SAVED_THEME_SCRIPT, TOGGLE_SCRIPT]),
   );
-  await expect(themeProblems(page)).resolves.toEqual([]);
+  await expect(themeProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a page without a button for the theme is left alone', async () => {
   const page = await fixturePage(STYLE, '<main></main>');
-  await expect(themeProblems(page)).resolves.toEqual([]);
+  await expect(themeProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a page that ignores the device is found', async () => {
   const page = await fixturePage(STYLE, themedBody([TOGGLE_SCRIPT]));
-  await expect(themeProblems(page)).resolves.toEqual([
+  await expect(themeProblems(page)).resolves.toStrictEqual([
     'shows the same colors on a first visit, whatever the theme of the device',
   ]);
 });
 
 test('a button that does nothing and a choice that is forgotten are found', async () => {
   const broken = await fixturePage(STYLE, themedBody([FIRST_THEME_SCRIPT, SAVED_THEME_SCRIPT]));
-  await expect(themeProblems(broken)).resolves.toEqual([
+  await expect(themeProblems(broken)).resolves.toStrictEqual([
     'does not switch to the light theme with its button',
     'does not switch to the dark theme with its button',
   ]);
@@ -50,7 +50,7 @@ test('a button that does nothing and a choice that is forgotten are found', asyn
       TOGGLE_SCRIPT,
     ]),
   );
-  await expect(themeProblems(forgetful)).resolves.toEqual([
+  await expect(themeProblems(forgetful)).resolves.toStrictEqual([
     'forgets the light theme a visitor chose when the page loads again',
     'forgets the dark theme a visitor chose when the page loads again',
   ]);

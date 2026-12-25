@@ -12,7 +12,7 @@ test('a map of an enum fails the type check when a member is missing', () => {
       "const names = { [Fruit.GRAPE]: 'grape', [Fruit.PEAR]: 'pear' };",
       "const colors = { [Fruit.GRAPE]: 'red' } as const;",
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts maps Fruit in names without a check, end it with satisfies Record<Fruit, ...>',
     'fruit.ts maps Fruit in colors without a check, end it with satisfies Record<Fruit, ...>',
   ]);
@@ -27,5 +27,5 @@ test('a checked map, a typed one, and keys that are no enum member are left alon
       'let basket;',
       "const { name } = { name: 'red' };",
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

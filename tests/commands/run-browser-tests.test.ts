@@ -40,7 +40,7 @@ function shop(playwright = 'console.log(process.argv.slice(2).join(" "));\n'): s
 test('a run opens the engines that are installed and says which one only CI has', () => {
   const { calls, output, status } = browserTests(shop(), []);
   expect(status).toBe(0);
-  expect(calls).toEqual([
+  expect(calls).toStrictEqual([
     'test --max-failures=10 --reporter=dot --project=desktop --project=phone',
   ]);
   expect(output).toContain('webkit is not installed, so only CI runs the iphone tests');
@@ -49,7 +49,7 @@ test('a run opens the engines that are installed and says which one only CI has'
 test('a file that passed runs again only after a change or when asked', () => {
   const root = shop();
   expect(browserTests(root, ['home']).calls).toHaveLength(1);
-  expect(browserTests(root, ['home']).calls).toEqual([]);
+  expect(browserTests(root, ['home']).calls).toStrictEqual([]);
   expect(browserTests(root, ['home', '--again']).calls).toHaveLength(1);
   const [rest = ''] = browserTests(root, []).calls;
   expect(rest).toContain('grape');
@@ -63,7 +63,7 @@ test('an engine installed later runs the files that passed without it', () => {
   expect(browserTests(root, ['home']).calls).toHaveLength(1);
   mkdirSync(join(root, 'browsers/webkit-2300'));
   const { calls } = browserTests(root, ['home']);
-  expect(calls).toEqual([
+  expect(calls).toStrictEqual([
     String.raw`test /tests/browser/home\.spec\.ts$ --max-failures=10 --reporter=dot`,
   ]);
 });
@@ -72,7 +72,7 @@ test('a machine without any engine of the project says so and runs nothing', () 
   const root = shop();
   rmSync(join(root, 'browsers/chromium-1200'), { recursive: true });
   const { calls, output, status } = browserTests(root, []);
-  expect([calls, status]).toEqual([[], 1]);
+  expect([calls, status]).toStrictEqual([[], 1]);
   expect(output).toContain('no engine of the browser tests is installed');
 });
 
@@ -88,13 +88,13 @@ test('a run that failed or that was narrowed by an option never counts as passed
 test('a name without a file and a build that fails stop before the tests', () => {
   const root = shop();
   const unknown = browserTests(root, ['vine']);
-  expect([unknown.status, unknown.calls]).toEqual([1, []]);
+  expect([unknown.status, unknown.calls]).toStrictEqual([1, []]);
   writeFileSync(
     join(root, 'package.json'),
     '{ "name": "grapes", "scripts": { "build": "echo The build broke && exit 1" } }\n',
   );
   const broken = browserTests(root, []);
-  expect([broken.status, broken.calls]).toEqual([1, []]);
+  expect([broken.status, broken.calls]).toStrictEqual([1, []]);
   expect(broken.output).toContain('The build broke');
 });
 

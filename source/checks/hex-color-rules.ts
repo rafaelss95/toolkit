@@ -1,6 +1,8 @@
+import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
 import type { Configuration } from '#source/configuration';
 import { isAstroFile, isTypeScriptSourceFile, relativePath } from '#source/checks/file-kinds';
+import { descendants, parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const allowedHexLinePatterns = [/name="theme-color"/u, /type="color"/u] as const;
@@ -21,7 +23,7 @@ export function hexColorProblems(
     ) {
       continue;
     }
-    for (const [lineIndex, line] of text.split('\n').entries()) {
+    for (const [lineIndex, line] of withoutPrivateNames(path, text).split('\n').entries()) {
       if (!HEX_COLOR_PATTERN.test(line) || isAllowedHexLine(path, line)) {
         continue;
       }
@@ -43,4 +45,21 @@ function isHexCheckedFile(path: string): boolean {
     return false;
   }
   return isTypeScriptSourceFile(path) || isAstroFile(path);
+}
+
+function withoutPrivateNames(path: string, text: string): string {
+  const parts: string[] = [];
+  let start = 0;
+  for (const section of scriptTexts(path, text)) {
+    const source = parsedSource(path, section.text, section.kind);
+    for (const node of descendants(source)) {
+      if (!typescript.isPrivateIdentifier(node)) {
+        continue;
+      }
+      parts.push(text.slice(start, section.start + node.getStart(source)));
+      start = section.start + node.end;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.join('');
 }

@@ -18,7 +18,7 @@ test('a blank line separates top level functions and object methods', () => {
     '};',
     '',
   ].join('\n');
-  expect(blankLineBetweenMemberProblems(parsedSource('members.ts', text))).toEqual([
+  expect(blankLineBetweenMemberProblems(parsedSource('members.ts', text))).toStrictEqual([
     'members.ts must keep a blank line between one and other',
     'members.ts must keep a blank line between first and second',
   ]);

@@ -14,8 +14,20 @@
     "declaration-empty-line-before": "never",
     "declaration-no-important": true,
     "declaration-property-value-disallowed-list": [
-      { "flex-direction": ["/-reverse$/"], "flex-flow": ["/-reverse/"] },
-      { "message": "Write the markup in the order the page shows it" }
+      {
+        "/^(?:align|justify|place)-/": ["/\\bflex-(?:end|start)\\b/"],
+        "/^(?:border|outline)(?:-(?:block|bottom|inline|left|right|top)(?:-(?:end|start))?)?(?:-style)?$/": [
+          "none"
+        ],
+        "/^transition/": ["/(?:^|[\\s,])background(?:$|[\\s,])/"],
+        "flex": ["/^1 1 0(?:%|[a-z]+)?$/", "0 0 auto", "1 1 auto"],
+        "flex-direction": ["/-reverse$/"],
+        "flex-flow": ["/-reverse/"],
+        "text-align": ["left", "right"]
+      },
+      {
+        "message": "Write \"%s: %s\" the one way: an alignment as start or end, a border or an outline that is gone as 0, flex as 1, auto, or none, a transition of background-color, and a direction in the order of the markup"
+      }
     ],
     "font-weight-notation": "numeric",
     "import-notation": "string",
@@ -37,6 +49,19 @@
           "user-select": ["none"]
         },
         "ignoreSelectors": ["fullscreen", "selection"]
+      }
+    ],
+    "property-disallowed-list": [
+      [
+        "/^(?:border|inset|margin|padding|scroll-margin|scroll-padding)-(?:block|inline)-(?:end|start)(?:-|$)/",
+        "/^(?:max-|min-)?(?:block|inline)-size$/",
+        "background",
+        "flex-basis",
+        "flex-grow",
+        "flex-shrink"
+      ],
+      {
+        "message": "Write \"%s\" the one way: background-color or background-image, the flex shorthand, height or width, and a side as bottom, left, right, or top"
       }
     ],
     "property-no-vendor-prefix": [

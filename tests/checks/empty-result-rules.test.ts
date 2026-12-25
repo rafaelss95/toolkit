@@ -16,7 +16,7 @@ test('a function without a result returns null, not an empty string', () => {
       '  return text;',
       '}',
     ]),
-  ).toEqual(['fruit.ts:3 returns an empty string for no result, return null']);
+  ).toStrictEqual(['fruit.ts:3 returns an empty string for no result, return null']);
 });
 
 test('null, a text, and an empty string that is a part of a text are left alone', () => {
@@ -30,5 +30,5 @@ test('null, a text, and an empty string that is a part of a text are left alone'
       '  return;',
       '}',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

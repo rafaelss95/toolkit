@@ -11,7 +11,7 @@ test('a count of things is found, in words or in digits', () => {
     'Three ripe red grapes are left.': ['Three ripe red grapes'],
   };
   for (const [line, counted] of Object.entries(phrases)) {
-    expect(countedThings(line)).toEqual(counted);
+    expect(countedThings(line)).toStrictEqual(counted);
   }
 });
 
@@ -30,5 +30,5 @@ test('a measure, a limit, a pair in general, a date, and a version are left alon
     'Five plus two.',
     'It waits three continuous seconds.',
   ];
-  expect(lines.flatMap((line) => countedThings(line))).toEqual([]);
+  expect(lines.flatMap((line) => countedThings(line))).toStrictEqual([]);
 });

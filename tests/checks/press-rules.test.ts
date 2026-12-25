@@ -15,9 +15,9 @@ test('a clickable element has an active press', () => {
     '.row { cursor: default; }',
     '',
   ].join('\n');
-  expect(pressProblems('controls.css', style)).toEqual([
+  expect(pressProblems('controls.css', style)).toStrictEqual([
     'controls.css:1 gives .chip a pointer cursor without an :active press',
     'controls.css:7 gives .link a pointer cursor without an :active press',
   ]);
-  expect(pressProblems('page.css', '@media (hover: hover) { cursor: pointer; }')).toEqual([]);
+  expect(pressProblems('page.css', '@media (hover: hover) { cursor: pointer; }')).toStrictEqual([]);
 });

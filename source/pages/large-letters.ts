@@ -67,8 +67,7 @@ function markLeavingParts(toleranceInPixels: number): void {
   };
   const leaves = (element: HTMLElement, isFixed: boolean): boolean => {
     const { left, right, width } = element.getBoundingClientRect();
-    const isOutside =
-      left < -toleranceInPixels || right > globalThis.innerWidth + toleranceInPixels;
+    const isOutside = left < -toleranceInPixels || right > innerWidth + toleranceInPixels;
     const isTooFull = isFixed && element.scrollWidth > element.clientWidth + toleranceInPixels;
     return width > 0 && (isOutside || isTooFull);
   };

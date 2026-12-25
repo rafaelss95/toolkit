@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CommandResult } from '#source/shell';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { useInstalledBrowsers } from '#source/installed-browsers';
@@ -253,7 +254,10 @@ function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): n
 
 async function runTogether(runs: ReadonlyArray<ReadonlyArray<string>>): Promise<number> {
   const results = await concurrentResults(
-    runs.map((parameters) => () => commandResult(process.cwd(), process.execPath, parameters)),
+    runs.map(
+      (parameters) => (): Promise<CommandResult> =>
+        commandResult(process.cwd(), process.execPath, parameters),
+    ),
     availableParallelism(),
   );
   process.stdout.write(results.map(({ output }) => output).join(''));

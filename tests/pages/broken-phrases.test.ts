@@ -20,7 +20,7 @@ test('a number that leaves its unit on another line is found', async () => {
   );
   const advice =
     'breaks between two lines at 320, 360, 390, 768, 1440 pixels, keep it whole with a no-break space';
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([
     `"4x4 cm" ${advice}`,
     `"2 x 5 cm" ${advice}`,
     `"500 g" ${advice}`,
@@ -46,7 +46,7 @@ test('a whole measure, a count, and a number of another block are left out', asy
       '</main>',
     ].join(''),
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('the widths that break a measure are named together', async () => {
@@ -54,10 +54,10 @@ test('the widths that break a measure are named together', async () => {
     'p { font: 20px/1.5 monospace; margin: 0; }',
     '<main><p>Stickers made of vinyl 4x4 cm</p></main>',
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([
     '"4x4 cm" breaks between two lines at 320 pixels, keep it whole with a no-break space',
   ]);
-  expect(page.viewportSize()).toEqual({ height: 900, width: 1440 });
+  expect(page.viewportSize()).toStrictEqual({ height: 900, width: 1440 });
 });
 
 test('a value that escaped from the code is found in the texts and in the attributes', async () => {
@@ -73,7 +73,7 @@ test('a value that escaped from the code is found in the texts and in the attrib
     ].join(''),
   );
   const advice = 'write it for people or leave it out';
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([
     `the text of <p> shows "undefined" in "Kit undefined", ${advice}`,
     `the text of <p> shows "NaN" in "R$ NaN", ${advice}`,
     `the text of <p> shows "[object Object]" in "[object Object]", ${advice}`,
@@ -91,7 +91,7 @@ test('a word that only looks like a value and a script are left out', async () =
     '',
     '<main><p>Nan annulled 79 99921-1250 on 24/12/2026</p><code>undefined</code><script>const value = null;</script><time datetime="2026-12-24">Today</time></main>',
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('two texts that lost the space between them are found', async () => {
@@ -107,7 +107,7 @@ test('two texts that lost the space between them are found', async () => {
     ].join(''),
   );
   const advice = 'have no space between them, write one in the markup';
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([
     `"Inclui:" and "3 unidades" ${advice}`,
     `"2026" and "Todos os direitos" ${advice}`,
     `"Entrega:" and "em Aracaju" ${advice}`,
@@ -133,7 +133,7 @@ test('texts apart by a space, a gap, a picture, or a line are left out', async (
       '</main>',
     ].join(''),
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a text that the page hides is left out', async () => {
@@ -141,7 +141,7 @@ test('a text that the page hides is left out', async () => {
     `${NARROW_STYLE} .gone { visibility: hidden; }`,
     '<main><p>Kits</p><p class="gone">Vinyl 4x4 cm</p><p class="gone">Kit · <span></span></p><p class="gone"><b>Inclui:</b><i>3 kits</i></p></main>',
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a separator with nothing beside it is found', async () => {
@@ -157,7 +157,7 @@ test('a separator with nothing beside it is found', async () => {
     ].join(''),
   );
   const advice = 'has a loose separator, leave it out when the value beside it is empty';
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([
     `"Kit ·" ${advice}`,
     `", Aracaju" ${advice}`,
     `"Kit · · 40 etiquetas" ${advice}`,
@@ -185,7 +185,7 @@ test('a separator between two values, also of other blocks, is left out', async 
       '</main>',
     ].join(''),
   );
-  await expect(brokenPhraseProblems(page)).resolves.toEqual([]);
+  await expect(brokenPhraseProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('only the parts on the same line are glued', () => {
@@ -195,12 +195,12 @@ test('only the parts on the same line are glued', () => {
     parts: [label, next],
     text: 'Inclui:3 unidades',
   });
-  expect(gluedTexts(phrase(count))).toEqual(['"Inclui:" and "3 unidades"']);
+  expect(gluedTexts(phrase(count))).toStrictEqual(['"Inclui:" and "3 unidades"']);
   const before = part({ left: -100, parentIndex: 1, right: 0, text: '3 unidades' });
-  expect(gluedTexts(phrase(before))).toEqual(['"Inclui:" and "3 unidades"']);
+  expect(gluedTexts(phrase(before))).toStrictEqual(['"Inclui:" and "3 unidades"']);
   const below = { ...count, firstBox: { bottom: 60, left: 60, right: 70, top: 40 } };
-  expect(gluedTexts(phrase(below))).toEqual([]);
-  expect(gluedTexts(phrase({ ...count, parentIndex: 0 }))).toEqual([]);
+  expect(gluedTexts(phrase(below))).toStrictEqual([]);
+  expect(gluedTexts(phrase({ ...count, parentIndex: 0 }))).toStrictEqual([]);
 });
 
 function part({ left, parentIndex, right, text }: PartPlace): PhrasePart {

@@ -11,9 +11,9 @@ const toolBlockPatterns = [
 ] as const;
 
 export function mergeMessage(description: string): string {
-  const text = toolBlockPatterns.reduce(
-    (accumulator, pattern) => accumulator.replaceAll(pattern, ''),
-    description.replaceAll('\r\n', '\n'),
-  );
+  let text = description.replaceAll('\r\n', '\n');
+  for (const pattern of toolBlockPatterns) {
+    text = text.replaceAll(pattern, '');
+  }
   return withoutAttribution(text).replaceAll(WIDE_GAP_PATTERN, '\n\n').trim();
 }

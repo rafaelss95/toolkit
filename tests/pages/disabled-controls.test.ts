@@ -7,7 +7,7 @@ test('a disabled control shows that it takes no press', async () => {
     '.right { cursor: not-allowed; } .gone { display: none; }',
     '<main><button disabled>Send</button><a aria-disabled="true" aria-label="Next" href="/next/">Go</a><button class="right" disabled>Save</button><button class="gone" disabled>Gone</button><button>Open</button></main>',
   );
-  await expect(disabledControlProblems(page)).resolves.toEqual([
+  await expect(disabledControlProblems(page)).resolves.toStrictEqual([
     '<button> "Send" is disabled, give it cursor: not-allowed',
     '<a> "Next" is disabled, give it cursor: not-allowed',
   ]);

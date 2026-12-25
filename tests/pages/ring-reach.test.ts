@@ -14,30 +14,27 @@ const clip = {
 const ring = { box, clipBoxes: [clip], outlineReach: 4, restingShadow: 'none', shadow: 'none' };
 
 test('a ring reaches as far as its outline or its shadow, side by side', () => {
-  expect(sideReach(OUTLINE_IN_PIXELS, [])).toEqual({
+  expect(sideReach(OUTLINE_IN_PIXELS, [])).toStrictEqual({
     bottom: 1.5,
     left: 1.5,
     right: 1.5,
     top: 1.5,
   });
-  expect(sideReach(0, ['rgb(255, 0, 0) 0px 0px 0px 3px'])).toEqual({
+  expect(sideReach(0, ['rgb(255, 0, 0) 0px 0px 0px 3px'])).toStrictEqual({
     bottom: 2.5,
     left: 2.5,
     right: 2.5,
     top: 2.5,
   });
-  expect(sideReach(0, ['rgb(0, 0, 0) 4px 2px 0px 1px'])).toEqual({
+  expect(sideReach(0, ['rgb(0, 0, 0) 4px 2px 0px 1px'])).toStrictEqual({
     bottom: 2.5,
     left: -0.5,
     right: 4.5,
     top: -0.5,
   });
-  expect(sideReach(0, ['rgb(0, 0, 0) 0px 0px 2px -3px', 'red 0px 0px 0px 9px inset'])).toEqual({
-    bottom: -0.5,
-    left: -0.5,
-    right: -0.5,
-    top: -0.5,
-  });
+  expect(
+    sideReach(0, ['rgb(0, 0, 0) 0px 0px 2px -3px', 'red 0px 0px 0px 9px inset']),
+  ).toStrictEqual({ bottom: -0.5, left: -0.5, right: -0.5, top: -0.5 });
 });
 
 test('a box with hidden overflow cuts a ring that reaches past its side', () => {

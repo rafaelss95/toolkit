@@ -16,7 +16,7 @@ test('the update starts only on a pull request that conflicts with main', () => 
   });
   expect(status).toBe(0);
   expect(stdout).toBe('fix/menu conflicts with main\n');
-  expect(callsOf(root).split('\n')).toEqual([
+  expect(callsOf(root).split('\n')).toStrictEqual([
     'gh pr list --base=main --json=headRefName,isCrossRepository,isDraft,mergeable --limit=100 --repo=owner/shop',
     'gh workflow run update-branch.yml --raw-field=branch=fix/menu --ref=main --repo=owner/shop',
     '',

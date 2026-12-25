@@ -7,12 +7,12 @@ test('the browser tests fail on a flaky test and on a focused one', () => {
     problems('playwright.config.ts', [
       'export default defineConfig({ failOnFlakyTests: true, forbidOnly: true });',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   expect(
     problems('playwright.config.ts', [
       'export default defineConfig({ forbidOnly: false, use: { forbidOnly: true } });',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'playwright.config.ts must set failOnFlakyTests to true',
     'playwright.config.ts must set forbidOnly to true',
   ]);
@@ -28,7 +28,7 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
       '  sequence: { shuffle: true },',
       '} });',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   expect(
     problems('vitest.config.ts', [
       'export default defineConfig({ test: {',
@@ -36,7 +36,7 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
       '  statements: 100,',
       '} });',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'vitest.config.ts must fail under 90% coverage of branches',
     'vitest.config.ts must fail under 90% coverage of lines',
     'vitest.config.ts must fail under 90% coverage of statements',
@@ -53,14 +53,14 @@ test('a low threshold is read through a wrapper', () => {
       '  sequence: { shuffle: true },',
       '} });',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'vitest.config.ts must fail under 90% coverage of branches',
     'vitest.config.ts must fail under 90% coverage of lines',
   ]);
 });
 
 test('another file is left alone', () => {
-  expect(problems('astro.config.ts', ['export default {};'])).toEqual([]);
+  expect(problems('astro.config.ts', ['export default {};'])).toStrictEqual([]);
 });
 
 function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {

@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
-import { fadeProblems, reducedMotionProblems } from '#source/checks/motion-rules';
-
-function styleStoppedIn(query: string): string {
-  return `.card { animation: fall 2s; }\n@media ${query} { .card { animation: none; } }\n`;
-}
+import {
+  fadeProblems,
+  motionQueryProblems,
+  reducedMotionProblems,
+} from '#source/checks/motion-rules';
+import { parsedSource } from '#source/checks/syntax-tree';
 
 test('every motion respects reduced motion', () => {
   const style = [
@@ -12,9 +13,6 @@ test('every motion respects reduced motion', () => {
     '.toast {',
     '  @media (prefers-reduced-motion: no-preference) {',
     '    transition: translate 0.3s;',
-    '  }',
-    '  @media (prefers-reduced-motion: reduce) {',
-    '    transition: opacity 0.3s;',
     '  }',
     '}',
     '.stone { animation: twinkle 1s; }',
@@ -27,10 +25,11 @@ test('every motion respects reduced motion', () => {
     '@media (hover: hover) { transition: scale 1s; }',
     '',
   ].join('\n');
-  expect(reducedMotionProblems('motion.css', style)).toEqual([
-    'motion.css:1 animates .sand with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
-    'motion.css:2 animates .card with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
-    'motion.css:16 animates .menu with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
+  expect(reducedMotionProblems('motion.css', style)).toStrictEqual([
+    'motion.css:1 animates .sand with reduced motion on, move it into prefers-reduced-motion: no-preference',
+    'motion.css:2 animates .card with reduced motion on, move it into prefers-reduced-motion: no-preference',
+    'motion.css:8 animates .stone with reduced motion on, move it into prefers-reduced-motion: no-preference',
+    'motion.css:13 animates .menu with reduced motion on, move it into prefers-reduced-motion: no-preference',
   ]);
 });
 
@@ -47,8 +46,8 @@ test('a query that can match with reduced motion is not a guard', () => {
   ];
   for (const query of queries) {
     const style = `@media ${query} {\n  .card { animation: fall 2s; }\n}\n`;
-    expect(reducedMotionProblems('motion.css', style)).toEqual([
-      'motion.css:2 animates .card with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
+    expect(reducedMotionProblems('motion.css', style)).toStrictEqual([
+      'motion.css:2 animates .card with reduced motion on, move it into prefers-reduced-motion: no-preference',
     ]);
   }
 });
@@ -61,17 +60,25 @@ test('a query that asks for no preference beside something else is a guard', () 
   ];
   for (const query of queries) {
     const style = `@media ${query} { .card { animation: fall 2s; } }\n`;
-    expect(reducedMotionProblems('motion.css', style)).toEqual([]);
+    expect(reducedMotionProblems('motion.css', style)).toStrictEqual([]);
   }
 });
 
-test('an animation only stops in a query that matches with reduced motion', () => {
-  expect(reducedMotionProblems('motion.css', styleStoppedIn('(prefers-reduced-motion)'))).toEqual(
-    [],
-  );
-  expect(
-    reducedMotionProblems('motion.css', styleStoppedIn('not (prefers-reduced-motion: reduce)')),
-  ).toHaveLength(1);
+test('a script asks for motion with the same query as a style', () => {
+  const text = [
+    "const stillQuery = '(prefers-reduced-motion: reduce)';",
+    "const motionQuery = '(hover: none) and (prefers-reduced-motion: no-preference)';",
+    "const bareQuery = '(prefers-reduced-motion)';",
+    "const mouselessQuery = '(not (hover: hover)) and (prefers-reduced-motion: no-preference)';",
+    "const oppositeQuery = 'not (prefers-reduced-motion: no-preference)';",
+    '',
+  ].join('\n');
+  expect(motionQueryProblems(parsedSource('src/scripts/faq.ts', text))).toStrictEqual([
+    'src/scripts/faq.ts:1 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
+    'src/scripts/faq.ts:3 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
+    'src/scripts/faq.ts:5 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
+  ]);
+  expect(motionQueryProblems(parsedSource('tests/browser/faq.spec.ts', text))).toStrictEqual([]);
 });
 
 test('a transition names its property before or after its time', () => {
@@ -82,9 +89,9 @@ test('a transition names its property before or after its time', () => {
     '.badge { transition: 0.2s; }',
     '',
   ].join('\n');
-  expect(reducedMotionProblems('motion.css', style)).toEqual([
-    'motion.css:3 animates .toast with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
-    'motion.css:4 animates .badge with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
+  expect(reducedMotionProblems('motion.css', style)).toStrictEqual([
+    'motion.css:3 animates .toast with reduced motion on, move it into prefers-reduced-motion: no-preference',
+    'motion.css:4 animates .badge with reduced motion on, move it into prefers-reduced-motion: no-preference',
   ]);
 });
 
@@ -95,8 +102,8 @@ test('a fade needs no reduced motion guard', () => {
     '.toast { animation: fade-in 1s, fall 2s; }',
     '',
   ].join('\n');
-  expect(reducedMotionProblems('motion.css', style)).toEqual([
-    'motion.css:3 animates .toast with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce',
+  expect(reducedMotionProblems('motion.css', style)).toStrictEqual([
+    'motion.css:3 animates .toast with reduced motion on, move it into prefers-reduced-motion: no-preference',
   ]);
 });
 
@@ -110,7 +117,7 @@ test('an animation named fade only changes opacity', () => {
     '.card { scale: 1; }',
     '',
   ].join('\n');
-  expect(fadeProblems('motion.css', style)).toEqual([
+  expect(fadeProblems('motion.css', style)).toStrictEqual([
     'motion.css:3 changes translate in fade-up, and a fade- animation only changes opacity',
   ]);
 });

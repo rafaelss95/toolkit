@@ -10,7 +10,7 @@ test('a hover that reaches touch screens is found once for each rule', () => {
     '@media (hover: hover), (width >= 40rem) { .drawer:hover { color: red; } }',
   ].join('\n');
   const hint = 'outside (hover: hover), so a tap leaves a touch screen in that state';
-  expect(hoverQueryProblems('card.css', style)).toEqual([
+  expect(hoverQueryProblems('card.css', style)).toStrictEqual([
     `card.css:1 styles .card:hover ${hint}`,
     `card.css:2 styles .badge:hover .icon ${hint}`,
     `card.css:3 styles .cover:hover ${hint}`,
@@ -30,5 +30,5 @@ test('a hover inside its query, a rule without hover, and the scrollbar pass', (
     '.card:not([aria-selected="true"], :hover) { color: blue; }',
     '::-webkit-scrollbar-thumb:hover { background: red; }',
   ].join('\n');
-  expect(hoverQueryProblems('card.css', style)).toEqual([]);
+  expect(hoverQueryProblems('card.css', style)).toStrictEqual([]);
 });

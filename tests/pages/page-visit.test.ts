@@ -12,5 +12,5 @@ test('every window that a visit opens is closed before the next step', async () 
     }),
   );
   expect(title).toBe('Grapes');
-  expect(page.context().pages()).toEqual([page]);
+  expect(page.context().pages()).toStrictEqual([page]);
 });

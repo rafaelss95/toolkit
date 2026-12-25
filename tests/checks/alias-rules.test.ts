@@ -11,14 +11,16 @@ test('a constant that only renames an import or a module constant fails', () => 
     problemsOf(
       "import { DIAGRAM_COUNT } from '#source/numbers';\nconst diagramCount = DIAGRAM_COUNT;",
     ),
-  ).toEqual([
+  ).toStrictEqual([
     'source/sample.ts:2 renames DIAGRAM_COUNT to diagramCount, use DIAGRAM_COUNT directly',
   ]);
   expect(
     problemsOf(
       'const MARGIN_IN_PIXELS = 8;\nfunction frame(): void {\n  const left = MARGIN_IN_PIXELS;\n}',
     ),
-  ).toEqual(['source/sample.ts:3 renames MARGIN_IN_PIXELS to left, use MARGIN_IN_PIXELS directly']);
+  ).toStrictEqual([
+    'source/sample.ts:3 renames MARGIN_IN_PIXELS to left, use MARGIN_IN_PIXELS directly',
+  ]);
 });
 
 test('a snapshot of a variable that changes stays', () => {
@@ -26,10 +28,10 @@ test('a snapshot of a variable that changes stays', () => {
     problemsOf(
       'let copyCount = 0;\nfunction share(): void {\n  copyCount += 1;\n  const shownCount = copyCount;\n}',
     ),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   expect(
     problemsOf(
       'function move(unitX: number): number {\n  const normalY = unitX;\n  return normalY;\n}',
     ),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

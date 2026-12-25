@@ -101,13 +101,13 @@ function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>
     values.add(value);
     valuesByName.set(name, values);
   }
-  return [...valuesByName].reduce<ReadonlyArray<ReadonlyMap<string, string>>>(
-    (accumulator, [name, values]) =>
-      accumulator.flatMap((features) =>
-        Array.from(values, (value) => new Map(features).set(name, value)),
-      ),
-    [new Map()],
-  );
+  let combinations: Map<string, string>[] = [new Map<string, string>()];
+  for (const [name, values] of valuesByName) {
+    combinations = combinations.flatMap((features) =>
+      Array.from(values, (value) => new Map(features).set(name, value)),
+    );
+  }
+  return combinations;
 }
 
 function lengthSamples(text: string, dimension: string): ReadonlyArray<number> {

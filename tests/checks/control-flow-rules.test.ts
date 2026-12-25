@@ -36,7 +36,7 @@ test('equality on one value is a switch and exclusive tests use else if', () => 
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([
+  expect(controlFlowProblems(source)).toStrictEqual([
     'flow.ts compares kind with separate if statements, chain them with else if',
     'flow.ts compares kind with if instead of switch',
     'flow.ts negates a logical group instead of negating each condition',
@@ -62,7 +62,7 @@ test('tests of the same value that return still chain with else if', () => {
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([
+  expect(controlFlowProblems(source)).toStrictEqual([
     'calendar.ts compares day with separate if statements, chain them with else if',
   ]);
 });
@@ -88,7 +88,7 @@ test('a guard on another value and a chain with else if are allowed', () => {
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([]);
+  expect(controlFlowProblems(source)).toStrictEqual([]);
 });
 
 test('tests of the same value that can both pass stay separate', () => {
@@ -108,7 +108,7 @@ test('tests of the same value that can both pass stay separate', () => {
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([]);
+  expect(controlFlowProblems(source)).toStrictEqual([]);
 });
 
 test('a test or a ternary on an enum member is a switch', () => {
@@ -132,7 +132,7 @@ test('a test or a ternary on an enum member is a switch', () => {
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([
+  expect(controlFlowProblems(source)).toStrictEqual([
     'theme.ts branches on theme with if instead of switch',
     'theme.ts branches on theme with if instead of switch',
     'theme.ts chooses by theme with a ternary instead of switch',
@@ -154,7 +154,7 @@ test('a chain of tests on one enum is a switch', () => {
       '',
     ].join('\n'),
   );
-  expect(controlFlowProblems(source)).toEqual([
+  expect(controlFlowProblems(source)).toStrictEqual([
     'chain.ts compares theme with if instead of switch',
   ]);
 });

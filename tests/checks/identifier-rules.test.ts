@@ -27,7 +27,7 @@ test('an id is the skip target or the target of a reference', () => {
     { filePath: 'main.css', text: '@import "#styles/reset.css";\n' },
     { filePath: 'notes.md', text: '<div id="ignored"></div>\n' },
   ];
-  expect(identifierProblems(sourceTexts)).toEqual([
+  expect(identifierProblems(sourceTexts)).toStrictEqual([
     'page.astro gives loose an id',
     'menu.ts uses getElementById',
     'menu.ts selects #hero',
@@ -42,5 +42,7 @@ test('a markup file gives an id once', () => {
       text: '<label for="email"></label><input id="email"><p id="email"></p>\n',
     },
   ];
-  expect(identifierProblems(sourceTexts)).toEqual(['form.astro gives email an id more than once']);
+  expect(identifierProblems(sourceTexts)).toStrictEqual([
+    'form.astro gives email an id more than once',
+  ]);
 });

@@ -8,22 +8,22 @@ test('folders stay at most three levels deep', () => {
     '/repository/src/components/cards/grape/large/Card.astro',
     '/repository/vendor/a/b/c/d/e.ts',
   ];
-  expect(folderDepthProblems(root, filePaths)).toEqual([
+  expect(folderDepthProblems(root, filePaths)).toStrictEqual([
     'src/components/cards/grape/large/Card.astro is nested more than 3 folders deep',
   ]);
 });
 
 test('selectors nest at most three levels', () => {
-  expect(cssDepthProblems('style.css', '.a .b .c { gap: 1rem; }\n')).toEqual([]);
-  expect(cssDepthProblems('style.css', '.a .b .c .d { gap: 1rem; }\n')).toEqual([
+  expect(cssDepthProblems('style.css', '.a .b .c { gap: 1rem; }\n')).toStrictEqual([]);
+  expect(cssDepthProblems('style.css', '.a .b .c .d { gap: 1rem; }\n')).toStrictEqual([
     'style.css selector is nested 4 levels deep',
   ]);
   const nested = '.a { color: var(--x); .b { .c { gap: 1rem; } .d .e { gap: 1rem; } } }\n';
-  expect(cssDepthProblems('style.css', nested)).toEqual([
+  expect(cssDepthProblems('style.css', nested)).toStrictEqual([
     'style.css selector is nested 4 levels deep',
   ]);
   const media = '@media print { .a:is(.b .c, .d) > .e { gap: 1rem; } }\n';
-  expect(cssDepthProblems('style.css', media)).toEqual([]);
+  expect(cssDepthProblems('style.css', media)).toStrictEqual([]);
   const attribute = '.a[data-theme="dark mode"] .b .c { gap: 1rem; }\n';
-  expect(cssDepthProblems('style.css', attribute)).toEqual([]);
+  expect(cssDepthProblems('style.css', attribute)).toStrictEqual([]);
 });

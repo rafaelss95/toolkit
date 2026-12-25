@@ -25,7 +25,7 @@ test('markup has no comment, inline style, literal copy, or blank line', () => {
     '</section>',
     '',
   ].join('\n');
-  expect(markupProblems('hero.astro', text)).toEqual([
+  expect(markupProblems('hero.astro', text)).toStrictEqual([
     'hero.astro has a comment',
     'hero.astro uses an inline style',
     'hero.astro has visible text outside source/copy.ts',
@@ -35,74 +35,78 @@ test('markup has no comment, inline style, literal copy, or blank line', () => {
 });
 
 test('blank lines inside preformatted text and a text area stay', () => {
-  expect(markupProblems('page.astro', '<pre>one\n\ntwo</pre>\n')).toEqual([
+  expect(markupProblems('page.astro', '<pre>one\n\ntwo</pre>\n')).toStrictEqual([
     'page.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('page.astro', '<textarea>one\n\ntwo</textarea>\n')).toEqual([
+  expect(markupProblems('page.astro', '<textarea>one\n\ntwo</textarea>\n')).toStrictEqual([
     'page.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('page.astro', '<div>\n\n<p></p>\n<pre>one\n\ntwo</pre>\n</div>\n')).toEqual(
-    [
-      'page.astro has visible text outside source/copy.ts',
-      'page.astro has a blank line inside html',
-    ],
-  );
+  expect(
+    markupProblems('page.astro', '<div>\n\n<p></p>\n<pre>one\n\ntwo</pre>\n</div>\n'),
+  ).toStrictEqual([
+    'page.astro has visible text outside source/copy.ts',
+    'page.astro has a blank line inside html',
+  ]);
 });
 
 test('visible copy is found in attributes, expressions, and fragments', () => {
-  expect(markupProblems('a.astro', "<Image alt='Sand' src={sand} />\n")).toEqual([
+  expect(markupProblems('a.astro', "<Image alt='Sand' src={sand} />\n")).toStrictEqual([
     'a.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('b.astro', "<p>{'Ho'}</p>\n")).toEqual([
+  expect(markupProblems('b.astro', "<p>{'Ho'}</p>\n")).toStrictEqual([
     'b.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('c.astro', '<p title={`Grape`}></p>\n')).toEqual([
+  expect(markupProblems('c.astro', '<p title={`Grape`}></p>\n')).toStrictEqual([
     'c.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('d.astro', '<>Sand</>\n')).toEqual([
+  expect(markupProblems('d.astro', '<>Sand</>\n')).toStrictEqual([
     'd.astro has visible text outside source/copy.ts',
   ]);
-  expect(markupProblems('e.astro', "<p class='x' data-title='Kept'>{label}</p>\n")).toEqual([]);
-  expect(markupProblems('f.astro', '<p title={label} value={count}></p>\n')).toEqual([]);
-  expect(markupProblems('source/copy.ts', '<p>Boas-vindas</p>\n')).toEqual([]);
-  expect(markupProblems('g.astro', '---\nconst open = 1;\n')).toEqual([]);
-  expect(markupProblems('notes.md', '<p>Sand</p>\n')).toEqual([]);
+  expect(markupProblems('e.astro', "<p class='x' data-title='Kept'>{label}</p>\n")).toStrictEqual(
+    [],
+  );
+  expect(markupProblems('f.astro', '<p title={label} value={count}></p>\n')).toStrictEqual([]);
+  expect(markupProblems('source/copy.ts', '<p>Boas-vindas</p>\n')).toStrictEqual([]);
+  expect(markupProblems('g.astro', '---\nconst open = 1;\n')).toStrictEqual([]);
+  expect(markupProblems('notes.md', '<p>Sand</p>\n')).toStrictEqual([]);
 });
 
 test('html attributes are alphabetical', () => {
-  expect(markupProblems('a.html', '<a href="/" class="link">{x}</a>\n')).toEqual([
+  expect(markupProblems('a.html', '<a href="/" class="link">{x}</a>\n')).toStrictEqual([
     'a.html must sort the attributes alphabetically on <a>',
   ]);
-  expect(markupProblems('b.html', '<a class="link one" hidden href="/">{x}</a>\n')).toEqual([]);
+  expect(markupProblems('b.html', '<a class="link one" hidden href="/">{x}</a>\n')).toStrictEqual(
+    [],
+  );
   expect(
     markupProblems(
       'c.astro',
       '<Card class="a" title={x} />\n<a {...rest} href="/" class="b"></a>\n',
     ),
-  ).toEqual([]);
-  expect(markupProblems('d.astro', '<input type="checkbox" checked>\n')).toEqual([
+  ).toStrictEqual([]);
+  expect(markupProblems('d.astro', '<input type="checkbox" checked>\n')).toStrictEqual([
     'd.astro must sort the attributes alphabetically on <input>',
   ]);
 });
 
 test('an astro page uses the Image component', () => {
-  expect(markupProblems('grape.astro', '<img alt={label} src={grape}>\n')).toEqual([
+  expect(markupProblems('grape.astro', '<img alt={label} src={grape}>\n')).toStrictEqual([
     'grape.astro uses img instead of the Astro Image component',
   ]);
-  expect(markupProblems('grape.html', '<img alt={label} src={grape}>\n')).toEqual([]);
+  expect(markupProblems('grape.html', '<img alt={label} src={grape}>\n')).toStrictEqual([]);
 });
 
 test('a disabled control explains itself', () => {
-  expect(markupProblems('first.astro', '<button disabled>{label}</button>\n')).toEqual([
+  expect(markupProblems('first.astro', '<button disabled>{label}</button>\n')).toStrictEqual([
     'first.astro has a disabled control without aria-describedby',
   ]);
-  expect(markupProblems('second.astro', '<a aria-disabled="true" href="/">{label}</a>\n')).toEqual([
-    'second.astro has a disabled control without aria-describedby',
-  ]);
-  expect(markupProblems('third.astro', '<button disabled={isClosed}>{label}</button>\n')).toEqual([
-    'third.astro has a disabled control without aria-describedby',
-  ]);
-  expect(markupProblems('field.astro', '<input disabled name="fruit" />\n')).toEqual([
+  expect(
+    markupProblems('second.astro', '<a aria-disabled="true" href="/">{label}</a>\n'),
+  ).toStrictEqual(['second.astro has a disabled control without aria-describedby']);
+  expect(
+    markupProblems('third.astro', '<button disabled={isClosed}>{label}</button>\n'),
+  ).toStrictEqual(['third.astro has a disabled control without aria-describedby']);
+  expect(markupProblems('field.astro', '<input disabled name="fruit" />\n')).toStrictEqual([
     'field.astro has a disabled control without aria-describedby',
   ]);
   const described = [
@@ -110,12 +114,12 @@ test('a disabled control explains itself', () => {
     '<button data-part="disabled-reason" title={hint}>{label}</button>',
     '',
   ].join('\n');
-  expect(markupProblems('fourth.astro', described)).toEqual([]);
+  expect(markupProblems('fourth.astro', described)).toStrictEqual([]);
 });
 
 test('a line breaks in its own block', () => {
-  expect(markupProblems('field.astro', '<textarea>{a}<br>{b}</textarea>\n')).toEqual([]);
-  expect(markupProblems('first.astro', '<p>{first}<br />{second}</p>\n')).toEqual([
+  expect(markupProblems('field.astro', '<textarea>{a}<br>{b}</textarea>\n')).toStrictEqual([]);
+  expect(markupProblems('first.astro', '<p>{first}<br />{second}</p>\n')).toStrictEqual([
     'first.astro breaks a line with <br>, put each line in a block of its own',
   ]);
 });

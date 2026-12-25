@@ -14,7 +14,7 @@ test('every section of a page has a picture of its own, and a tall one has more'
     '<main><section data-part="Hero Area"></section><section class="menu card"></section><section class="gone" id="gone"></section><section></section><section class="menu"></section></main>',
   );
   const pictures = await pagePictures(page);
-  expect(pictures.map(({ image, name }) => `${name} ${pictureSize(image)}`)).toEqual([
+  expect(pictures.map(({ image, name }) => `${name} ${pictureSize(image)}`)).toStrictEqual([
     'hero-area 1440x300',
     'menu 1440x850',
     'menu-2 1440x570',
@@ -30,5 +30,5 @@ test('a page whose sections are all hidden has a picture of each screen', async 
     '<main><div><p>Grapes</p></div><section hidden></section></main>',
   );
   const pictures = await pagePictures(page);
-  expect(pictures.map(({ name }) => name)).toEqual(['screen-1', 'screen-2']);
+  expect(pictures.map(({ name }) => name)).toStrictEqual(['screen-1', 'screen-2']);
 });

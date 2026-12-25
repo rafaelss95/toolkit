@@ -36,7 +36,7 @@ test('every page has an address that the checks open', () => {
       'src/pages/privacy.astro': PAGE,
       'toolkit.config.json': settingsOf(['/labels/']),
     }),
-  ).toEqual([
+  ).toStrictEqual([
     'src/pages/index.astro is a page that no check opens, add its address / to pages in toolkit.config.json',
     'src/pages/labels/[slug].astro is a page that no check opens, add one address of /labels/[slug], with a real value in the brackets, to pages in toolkit.config.json',
     'src/pages/privacy.astro is a page that no check opens, add its address /privacy to pages in toolkit.config.json',
@@ -57,7 +57,7 @@ test('an address opens a page with any value in its brackets', () => {
         '/promoção',
       ]),
     }),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('an address with a page of its own does not open the page with brackets beside it', () => {
@@ -67,7 +67,7 @@ test('an address with a page of its own does not open the page with brackets bes
     'toolkit.config.json': settingsOf(['/labels/all']),
   });
   expect(problem).toContain('src/pages/labels/[slug].astro is a page that no check opens');
-  expect(others).toEqual([]);
+  expect(others).toStrictEqual([]);
 });
 
 test('an address opens only the most exact page that fits it', () => {
@@ -79,7 +79,7 @@ test('an address opens only the most exact page that fits it', () => {
     'toolkit.config.json': settingsOf(['/labels/basic', '/labels/kit-small', '/labels/stickers']),
   });
   expect(problem).toContain('src/pages/[...path].astro is a page that no check opens');
-  expect(others).toEqual([]);
+  expect(others).toStrictEqual([]);
 });
 
 test('a page in Markdown or plain HTML needs an address too', () => {
@@ -91,7 +91,7 @@ test('a page in Markdown or plain HTML needs an address too', () => {
       'src/pages/terms.md': '---\ntitle: Terms\n---\n# Terms\n',
       'toolkit.config.json': settingsOf(['/map']),
     }),
-  ).toEqual([
+  ).toStrictEqual([
     'src/pages/care.mdx is a page that no check opens, add its address /care to pages in toolkit.config.json',
     'src/pages/terms.md is a page that no check opens, add its address /terms to pages in toolkit.config.json',
   ]);
@@ -109,14 +109,14 @@ test('a redirect, an error page, a private file, and another file are no pages t
       'src/pages/robots.txt.ts': 'export const GET = robots;\n',
       'src/sections/Hero.astro': PAGE,
     }),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a page of the open secret file counts, and its address stays out of the problem', () => {
   const files = { ...secretSite, 'src/pages/club/[key].astro': PAGE };
   expect(
     problemsOf({ ...files, 'toolkit.secret.json': settingsOf(['/club/hidden', '/game/hidden/']) }),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   const problems = problemsOf({ ...files, 'toolkit.secret.json': settingsOf(['/game/hidden/']) });
   expect(problems).toHaveLength(1);
   expect(problems.join('\n')).toContain(
@@ -132,8 +132,8 @@ test('a page may sit only in a secret file that is locked or leaves it out', () 
       'src/pages/club/[key].astro': PAGE,
       'toolkit.secret.json': LOCKED_TEXT,
     }),
-  ).toEqual([]);
-  expect(problemsOf({ ...secretSite, 'toolkit.secret.json': '{}' })).toEqual([]);
+  ).toStrictEqual([]);
+  expect(problemsOf({ ...secretSite, 'toolkit.secret.json': '{}' })).toStrictEqual([]);
 });
 
 test('a page out of the search that hides no address still needs a check', () => {

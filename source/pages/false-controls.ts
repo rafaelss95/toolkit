@@ -182,8 +182,8 @@ function watchAnswers(): AnswerWatch {
       answers.set(event.type, '');
     });
   }
-  for (const name of ['fetch', 'open', 'setTimeout'] as const) {
-    const watched = new Proxy(globalThis[name], {
+  for (const [name, caller] of Object.entries({ fetch, open, setTimeout })) {
+    const watched = new Proxy(caller, {
       apply: (called, owner, parameters): unknown => {
         answers.set(name, '');
         return name === 'open' ? null : Reflect.apply(called, owner, parameters);

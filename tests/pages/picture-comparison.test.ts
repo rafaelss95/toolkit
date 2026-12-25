@@ -30,9 +30,9 @@ test('a picture with another color or another size is different', async () => {
   const pear = solidImage({ ...size, colorBytes: 'b4c83c' });
   const difference = await pictureDifference(page, grape, pear);
   expect(difference?.text).toBe('changes in 600 pixels');
-  expect(difference?.image?.subarray(1, 'PNG'.length + 1).toString()).toBe('PNG');
+  expect(String(difference?.image?.subarray(1, 'PNG'.length + 1))).toBe('PNG');
   const taller = solidImage({ ...size, colorBytes: '78285a', heightInPixels: 40 });
-  await expect(pictureDifference(page, grape, taller)).resolves.toEqual({
+  await expect(pictureDifference(page, grape, taller)).resolves.toStrictEqual({
     image: null,
     text: 'goes from 30x20 to 30x40 pixels',
   });

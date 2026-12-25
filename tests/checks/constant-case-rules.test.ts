@@ -28,7 +28,7 @@ test('a single value at the top level is named in upper case, also when it is wo
     'export const shareText = String(sharePath);',
     '',
   ].join('\n');
-  expect(problems({ 'values.ts': text })).toEqual([
+  expect(problems({ 'values.ts': text })).toStrictEqual([
     'values.ts names the top level value pageCount in camelCase, write it in upper case',
     'values.ts names the top level value isPreview in camelCase, write it in upper case',
     'values.ts names the top level value launchDate in camelCase, write it in upper case',
@@ -47,7 +47,7 @@ test('an object, a list, a set, and a map are named in camelCase', () => {
     'export const PRICES = new Map<string, number>();',
     '',
   ].join('\n');
-  expect(problems({ 'values.ts': text })).toEqual([
+  expect(problems({ 'values.ts': text })).toStrictEqual([
     'values.ts names SIZES in upper case, which is not for a list, an object, or a function',
     'values.ts names NAMES in upper case, which is not for a list, an object, or a function',
     'values.ts names PRICES in upper case, which is not for a list, an object, or a function',
@@ -62,7 +62,7 @@ test('a name that a framework asks for and a value without a known type are left
     'export const mode = settings.mode;',
     '',
   ].join('\n');
-  expect(problems({ 'route.ts': text })).toEqual([]);
+  expect(problems({ 'route.ts': text })).toStrictEqual([]);
 });
 
 test('a constant inside a function or a component is named in camelCase', () => {
@@ -77,7 +77,7 @@ test('a constant inside a function or a component is named in camelCase', () => 
   const component = "---\nconst VIEW_BOX = '0 0 24 24';\nconst title = 'Star';\n---\n<svg />\n";
   expect(
     problems({ 'Plain.astro': '<p />\n', 'Star.astro': component, 'total.ts': script }),
-  ).toEqual([
+  ).toStrictEqual([
     'Star.astro names VIEW_BOX in upper case, but it is not at the top level of a module',
     'total.ts names ITEM_COUNT in upper case, but it is not at the top level of a module',
   ]);
@@ -95,7 +95,7 @@ test('an enum member is a single value, and a constructor is not', () => {
     'export const PATTERN_CLASS = RegExp;',
     '',
   ].join('\n');
-  expect(problems({ 'values.ts': text })).toEqual([
+  expect(problems({ 'values.ts': text })).toStrictEqual([
     'values.ts names the top level value tone in camelCase, write it in upper case',
     'values.ts names the top level value level in camelCase, write it in upper case',
     'values.ts names the top level value step in camelCase, write it in upper case',
@@ -118,7 +118,7 @@ test('a script in JavaScript, outside the settings, or inside a component is rea
       'counted.js': 'export const pageCount = 48;\n',
       'scripts/other.ts': 'export const otherCount = 2;\n',
     }),
-  ).toEqual([
+  ).toStrictEqual([
     'counted.js names the top level value pageCount in camelCase, write it in upper case',
     'scripts/other.ts names the top level value otherCount in camelCase, write it in upper case',
     'Shop.astro names the top level value shopName in camelCase, write it in upper case',

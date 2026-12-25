@@ -13,11 +13,11 @@ const homePage = {
 };
 
 test('a project without a configuration gets the defaults', () => {
-  expect(configurationAt(writeTree({}))).toEqual(defaultConfiguration());
-  expect(configurationAt(writeTree({ [CONFIGURATION_PATH]: '[]' }))).toEqual(
+  expect(configurationAt(writeTree({}))).toStrictEqual(defaultConfiguration());
+  expect(configurationAt(writeTree({ [CONFIGURATION_PATH]: '[]' }))).toStrictEqual(
     defaultConfiguration(),
   );
-  expect(defaultConfiguration().pages).toEqual([homePage]);
+  expect(defaultConfiguration().pages).toStrictEqual([homePage]);
 });
 
 test('a project sets only what changes, page by page', () => {
@@ -39,7 +39,7 @@ test('a project sets only what changes, page by page', () => {
       skippedPageChecks: { 'page-head': 'the pages sit behind a login', theme: 1 },
     }),
   });
-  expect(configurationAt(root)).toEqual({
+  expect(configurationAt(root)).toStrictEqual({
     ...defaultConfiguration(),
     browserStorageFile: 'src/storage.ts',
     copyObjects: ['copy'],
@@ -61,9 +61,9 @@ test('a project sets only what changes, page by page', () => {
 test('the files to deliver go to the repository that the project names', () => {
   const delivery = { files: ['out/menu.pdf'], repository: 'shop/private' };
   const withRepository = JSON.stringify({ delivery });
-  expect(configurationAt(writeTree({ [CONFIGURATION_PATH]: withRepository })).delivery).toEqual(
-    delivery,
-  );
+  expect(
+    configurationAt(writeTree({ [CONFIGURATION_PATH]: withRepository })).delivery,
+  ).toStrictEqual(delivery);
   const withoutRepository = JSON.stringify({ delivery: { files: ['out/menu.pdf'] } });
   expect(
     configurationAt(writeTree({ [CONFIGURATION_PATH]: withoutRepository })).delivery,
@@ -81,26 +81,26 @@ test('an open secret file adds its pages and the texts to hide in the logs', () 
     }),
   });
   const { liveSite: settings, maskedTexts, pages } = configurationAt(root);
-  expect(settings?.pages).toEqual([
+  expect(settings?.pages).toStrictEqual([
     { path: '/', texts: [] },
     { path: '/grapes/hidden/', texts: ['grapes'] },
     { path: '/', texts: [] },
   ]);
-  expect(maskedTexts).toEqual(['hidden', '/grapes/hidden/']);
-  expect(pages.map(({ path }) => path)).toEqual(['/', '/grapes/hidden/']);
+  expect(maskedTexts).toStrictEqual(['hidden', '/grapes/hidden/']);
+  expect(pages.map(({ path }) => path)).toStrictEqual(['/', '/grapes/hidden/']);
 });
 
 test('a secret file still encrypted, or without a live site to join, changes nothing', () => {
   const encrypted = writeTree({ [SECRET_PATH]: '\0GITCRYPT\0pears' });
-  expect(configurationAt(encrypted)).toEqual(defaultConfiguration());
+  expect(configurationAt(encrypted)).toStrictEqual(defaultConfiguration());
   const pagesOnly = writeTree({ [SECRET_PATH]: JSON.stringify({ liveSitePages: [{}] }) });
   expect(configurationAt(pagesOnly).liveSite).toBeNull();
 });
 
 test('a secret file that is still encrypted stops the checks that need it', () => {
-  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '\0GITCRYPT\0pears' }))).toEqual([
+  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '\0GITCRYPT\0pears' }))).toStrictEqual([
     'toolkit.secret.json is still encrypted, give the workflow the git-crypt-key secret',
   ]);
-  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '{}' }))).toEqual([]);
-  expect(lockedSecretProblems(writeTree({}))).toEqual([]);
+  expect(lockedSecretProblems(writeTree({ [SECRET_PATH]: '{}' }))).toStrictEqual([]);
+  expect(lockedSecretProblems(writeTree({}))).toStrictEqual([]);
 });

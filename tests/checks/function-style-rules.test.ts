@@ -13,7 +13,7 @@ test('a top level function kept in a const is found', () => {
       'export const total = function () { return 1; };',
       'const compare = ((one, other) => one - other) satisfies Comparator;',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'menu.ts keeps the top level function close in a const, write it with function',
     'menu.ts keeps the top level function total in a const, write it with function',
     'menu.ts keeps the top level function compare in a const, write it with function',
@@ -28,7 +28,7 @@ test('a function written with function inside another one is found', () => {
       '  button.addEventListener("click", () => { function leave(): void {} leave(); });',
       '}',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'menu.ts writes the inner function close with function, keep an arrow function in a const',
     'menu.ts writes the inner function leave with function, keep an arrow function in a const',
   ]);
@@ -48,7 +48,7 @@ test('a top level function, an inner arrow function, and a value pass', () => {
       '  press();',
       '}',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a name that Astro asks for stays in a const', () => {
@@ -57,7 +57,7 @@ test('a name that Astro asks for stays in a const', () => {
       'export const GET = () => new Response();',
       'export const onRequest = (context, next) => next();',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('an inner function that an arrow function cannot replace passes', () => {
@@ -78,7 +78,7 @@ test('an inner function that an arrow function cannot replace passes', () => {
       '  function size(value: unknown): number { return String(value).length; }',
       '}',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a function whose nested parts read their own context is found', () => {
@@ -90,7 +90,7 @@ test('a function whose nested parts read their own context is found', () => {
       '  function parts() { return call.arguments; }',
       '}',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'menu.ts writes the inner function owner with function, keep an arrow function in a const',
     'menu.ts writes the inner function field with function, keep an arrow function in a const',
     'menu.ts writes the inner function parts with function, keep an arrow function in a const',

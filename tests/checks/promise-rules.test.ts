@@ -10,7 +10,7 @@ test('a promise that nobody waits for ends in catch', () => {
     '}',
     '',
   ].join('\n');
-  expect(problems(text)).toEqual([]);
+  expect(problems(text)).toStrictEqual([]);
 });
 
 test('a promise that the code waits for sits inside try and catch', () => {
@@ -27,7 +27,7 @@ test('a promise that the code waits for sits inside try and catch', () => {
     '}',
     '',
   ].join('\n');
-  expect(problems(text)).toEqual([
+  expect(problems(text)).toStrictEqual([
     'drawings.ts:1 waits for a promise that ends in catch, put the await inside try and catch',
     'drawings.ts:2 waits for a promise that ends in catch, put the await inside try and catch',
   ]);
@@ -35,7 +35,7 @@ test('a promise that the code waits for sits inside try and catch', () => {
 
 test('a step that follows a promise comes after await', () => {
   const text = ['load()', '  .then(show)', '  .finally(hide);', ''].join('\n');
-  expect(problems(text)).toEqual([
+  expect(problems(text)).toStrictEqual([
     'drawings.ts:3 chains a promise with finally, wait for it with await',
     'drawings.ts:2 chains a promise with then, wait for it with await',
   ]);

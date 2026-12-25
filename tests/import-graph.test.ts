@@ -9,14 +9,14 @@ test('hash imports are found in static, side effect, and dynamic imports', () =>
     "const data = await import('#assets/maps-data');",
     "import { join } from 'node:path';",
   ].join('\n');
-  expect(hashImports(text)).toEqual(['#source/copy', '#scripts/press', '#assets/maps-data']);
+  expect(hashImports(text)).toStrictEqual(['#source/copy', '#scripts/press', '#assets/maps-data']);
 });
 
 test('the longest alias wins', () => {
   const aliases = packageImportAliases(
     JSON.stringify({ imports: { '#source/*': './source/*', '#source/checks/*': './checks/*' } }),
   );
-  expect(aliases.map(({ prefix }) => prefix)).toEqual(['#source/checks/', '#source/']);
+  expect(aliases.map(({ prefix }) => prefix)).toStrictEqual(['#source/checks/', '#source/']);
 });
 
 test('the files a page imports are followed through layouts and components', () => {

@@ -18,23 +18,23 @@ test('a name stays positive', () => {
       '',
     ].join('\n'),
   );
-  expect(polarityScriptProblems(source)).toEqual([
+  expect(polarityScriptProblems(source)).toStrictEqual([
     'polarity.ts uses the negative name isNotVisible',
     'polarity.ts uses the negative name unseenCount',
     'polarity.ts uses the negative name disallowed',
     'polarity.ts uses the negative name nonEmpty',
   ]);
   const copy = parsedSource('source/copy.ts', 'const isNotVisible = true;');
-  expect(polarityScriptProblems(copy)).toEqual([]);
+  expect(polarityScriptProblems(copy)).toStrictEqual([]);
 });
 
 test('a class name stays positive', () => {
   const style = '.card-hidden {}\n.no-sand {}\n.aria-disabled {}\n';
-  expect(polarityStyleProblems('style.css', style)).toEqual([
+  expect(polarityStyleProblems('style.css', style)).toStrictEqual([
     'style.css uses the negative name no-sand',
   ]);
   const markup = '<div class="card   unselected-card"></div>\n';
-  expect(polarityStyleProblems('page.astro', markup)).toEqual([
+  expect(polarityStyleProblems('page.astro', markup)).toStrictEqual([
     'page.astro uses the negative name unselected-card',
   ]);
 });

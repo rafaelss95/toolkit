@@ -15,7 +15,7 @@ test('every custom property in use is declared', () => {
       text: '.spin {\n  rotate: var(--offset);\n  color: var(--color-red);\n}\n',
     },
   ];
-  expect(cssVariableProblems(sourceTexts)).toEqual([
+  expect(cssVariableProblems(sourceTexts)).toStrictEqual([
     'card.astro:3 uses undefined CSS custom property --color-glow',
     'spin.css:3 uses undefined CSS custom property --color-red',
   ]);
@@ -35,7 +35,7 @@ test('a custom property that nothing reads is found', () => {
     { filePath: 'tests/paint.test.ts', text: "expect(color).toBe('var(--teal)');\n" },
     { filePath: 'tests/pages/shelf.css', text: '.shelf { --wood: brown; color: var(--wood); }\n' },
   ];
-  expect(cssVariableProblems(sourceTexts)).toEqual([
+  expect(cssVariableProblems(sourceTexts)).toStrictEqual([
     'base.css declares --red and nothing reads it',
     'base.css declares --teal and nothing reads it',
   ]);

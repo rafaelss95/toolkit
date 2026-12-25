@@ -16,7 +16,7 @@ test('a dialog title names the operation and never asks', () => {
     text: '<Dialog class="answers" title={copy.text.answers}>\n  <h3>{copy.text.save}</h3>\n</Dialog>\n',
   };
   const hint = 'name the operation and ask in the text below';
-  expect(dialogTitleProblems([copyFile, native, component])).toEqual([
+  expect(dialogTitleProblems([copyFile, native, component])).toStrictEqual([
     `source/copy.ts asks a question in the dialog title leaveDialogTitle, ${hint}`,
     `source/copy.ts asks a question in the dialog title archive, ${hint}`,
     `source/copy.ts asks a question in the dialog title answers, ${hint}`,
@@ -32,6 +32,6 @@ test('a question outside a dialog is left alone', () => {
     ...copyFile,
     text: "export const copy = { text: { answers: 'Como?', save: 'Salvar' } };\n",
   };
-  expect(dialogTitleProblems([calmCopy, page])).toEqual([]);
-  expect(dialogTitleProblems([page])).toEqual([]);
+  expect(dialogTitleProblems([calmCopy, page])).toStrictEqual([]);
+  expect(dialogTitleProblems([page])).toStrictEqual([]);
 });

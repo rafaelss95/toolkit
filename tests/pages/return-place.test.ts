@@ -35,13 +35,13 @@ test('a router that keeps the place of both ways back has no problem', async () 
   page.on('request', (request) => {
     paths.add(new URL(request.url()).pathname);
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([]);
-  expect([...paths]).toEqual(['/pears/', '/', '/grapes/', '/apples/']);
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([]);
+  expect([...paths]).toStrictEqual(['/pears/', '/', '/grapes/', '/apples/']);
 });
 
 test('the back button that forgets the place is found at each height', async () => {
   const page = await gardenPage({ keepsBrowser: 'false', keepsLink: 'true' });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     `going back after a click on <a> "Pears" leaves it 2880 pixels from where it was, ${ADVICE}`,
     `going back after a click on <a> "Grapes" leaves it 1280 pixels from where it was, ${ADVICE}`,
   ]);
@@ -52,7 +52,7 @@ test('a page with one link tries it once', async () => {
     '/': `<main><section></section><section><a href="/pears/">Pears</a></section></main>${routerScript('false', 'true')}`,
     '/pears/': FRUIT_PAGE,
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     `going back after a click on <a> "Pears" leaves it 1280 pixels from where it was, ${ADVICE}`,
   ]);
 });
@@ -73,7 +73,7 @@ test('a new page that keeps the scroll of the last one is found', async () => {
   const page = await sitePage({
     '/': `<main><section></section><section><a href="/pears/">Pears</a></section></main>${router}`,
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     'a click on <a> "Pears" opens /pears/ past its title, start the new page at the top',
   ]);
 });
@@ -84,14 +84,14 @@ test('a link that is gone after the back button is found', async () => {
       "false).then(() => document.querySelectorAll('section a').forEach((link) => link.remove())",
     keepsLink: 'true',
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     `going back after a click on <a> "Pears" shows a page without it, ${ADVICE}`,
   ]);
 });
 
 test('the link of the page that leads back to the top is found', async () => {
   const page = await gardenPage({ keepsBrowser: 'true', keepsLink: 'false' });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     `<a> "Home" of /pears/ leads back to a screen without <a> "Pears", which was clicked to get there, ${ADVICE}`,
     `<a> "Home" of /grapes/ leads back to a screen without <a> "Grapes", which was clicked to get there, ${ADVICE}`,
   ]);
@@ -103,7 +103,7 @@ test('an address with a section is tried too', async () => {
     keepsLink: 'true',
     menu: '<a href="#fruits">Fruits</a>',
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([
     `going back after a click on <a> "Pears" leaves it 2880 pixels from where it was, ${ADVICE}, also with #fruits in the address`,
   ]);
 });
@@ -111,19 +111,19 @@ test('an address with a section is tried too', async () => {
 test('without a router only the link of the page is followed back', async () => {
   const links = '<section></section><section><a href="/pears/">Pears</a></section>';
   const lost = await sitePage({ '/': `<main>${links}</main>`, '/pears/': FRUIT_PAGE });
-  await expect(returnPlaceProblems(lost)).resolves.toEqual([
+  await expect(returnPlaceProblems(lost)).resolves.toStrictEqual([
     `<a> "Home" of /pears/ leads back to a screen without <a> "Pears", which was clicked to get there, ${ADVICE}`,
   ]);
   const kept = await sitePage({
     '/': `<main>${links.replace('</section><section>', '</section><section id="fruits">')}</main>`,
     '/pears/': FRUIT_PAGE.replace('href="/"', 'href="/#fruits"'),
   });
-  await expect(returnPlaceProblems(kept)).resolves.toEqual([]);
+  await expect(returnPlaceProblems(kept)).resolves.toStrictEqual([]);
   const other = await sitePage({
     '/': `<main id="fruits">${links}</main>`,
     '/pears/': '<main><h1>Pears</h1><a href="/#fruits">Order</a></main>',
   });
-  await expect(returnPlaceProblems(other)).resolves.toEqual([]);
+  await expect(returnPlaceProblems(other)).resolves.toStrictEqual([]);
 });
 
 test('a link that opens no page of the site here is left out', async () => {
@@ -142,7 +142,7 @@ test('a link that opens no page of the site here is left out', async () => {
     '/pears/': FRUIT_PAGE,
   });
   const visitCount = await page.evaluate(() => history.length);
-  await expect(returnPlaceProblems(page)).resolves.toEqual([]);
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([]);
   await expect(page.evaluate(() => history.length)).resolves.toBe(visitCount);
 });
 
@@ -151,7 +151,7 @@ test('a link that opens a part of the page instead of its address is left out', 
     '/': '<main><section><a href="/pears/" onclick="event.preventDefault()">Pears</a></section></main>',
     '/pears/': FRUIT_PAGE,
   });
-  await expect(returnPlaceProblems(page)).resolves.toEqual([]);
+  await expect(returnPlaceProblems(page)).resolves.toStrictEqual([]);
 });
 
 function gardenPage({ keepsBrowser, keepsLink, menu = '' }: Garden): Promise<Page> {

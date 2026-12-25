@@ -41,9 +41,12 @@ test('a script that fails says why, line by line', () => {
   useFakePrograms(root, {
     npm: ['echo "The price is wrong"', 'echo', 'echo "So is the name"', 'exit 1'],
   });
-  expect(scriptProblems(root, 'check:price')).toEqual(['The price is wrong', 'So is the name']);
+  expect(scriptProblems(root, 'check:price')).toStrictEqual([
+    'The price is wrong',
+    'So is the name',
+  ]);
   useFakePrograms(root, { npm: ['exit 1'] });
-  expect(scriptProblems(root, 'check:price')).toEqual(['check:price failed']);
+  expect(scriptProblems(root, 'check:price')).toStrictEqual(['check:price failed']);
   useFakePrograms(root, { npm: ['echo "All right"'] });
-  expect(scriptProblems(root, 'check:price')).toEqual([]);
+  expect(scriptProblems(root, 'check:price')).toStrictEqual([]);
 });

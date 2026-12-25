@@ -2,6 +2,7 @@ import type { Root } from 'postcss';
 import type { Plugin, PostcssResult, Rule } from 'stylelint';
 import { relative } from 'node:path';
 import stylelint from 'stylelint';
+import { breakpointNotationProblems } from '#source/checks/breakpoint-rules';
 import { componentClassProblems } from '#source/checks/component-class-rules';
 import { propertyOrderProblems } from '#source/checks/css-order-rules';
 import { overrideProblems } from '#source/checks/css-override-rules';
@@ -27,6 +28,7 @@ const PLUGIN_NAMESPACE = 'toolkit';
 const RULE_DOCUMENTATION_URL =
   'https://github.com/rafaelss95/toolkit/blob/main/docs/testing.md#what-each-check-enforces';
 const styleChecks = [
+  { check: breakpointNotationProblems, name: 'breakpoint-notation' },
   { check: componentClassProblems, name: 'component-class' },
   { check: componentHoverProblems, name: 'component-hover' },
   { check: cssDepthProblems, name: 'depth' },
@@ -96,7 +98,7 @@ function styleRule(ruleName: string, check: StyleCheckFunction): Rule {
   const rule: Rule = () => (root, result) => {
     const file = root.source?.input.file ?? '';
     const filePath = file.length === 0 ? '' : relative(process.cwd(), file);
-    for (const problem of check(filePath, root.toString())) {
+    for (const problem of check(filePath, String(root))) {
       reportProblem(ruleName, root, result, problemMessage(filePath, problem));
     }
   };

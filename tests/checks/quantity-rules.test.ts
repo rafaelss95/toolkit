@@ -20,7 +20,7 @@ test('a numeric constant names its concept and its unit', () => {
       '',
     ].join('\n'),
   );
-  expect(quantityNameProblems(source)).toEqual([
+  expect(quantityNameProblems(source)).toStrictEqual([
     'quantities.ts names the quantity three after its value',
     'quantities.ts names the quantity value2 after its value',
     'quantities.ts names the quantity numberOfSnowflakes after its value',

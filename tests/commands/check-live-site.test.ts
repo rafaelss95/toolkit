@@ -53,7 +53,7 @@ async function reportedOutput(root: string): Promise<string> {
   });
   const closing: ReadonlyArray<unknown> = await once(run, 'close');
   const [exitCode] = closing;
-  return `${exitCode === 0 ? 'passes' : 'fails'} ${Buffer.concat(chunks).toString()}`;
+  return `${exitCode === 0 ? 'passes' : 'fails'} ${String(Buffer.concat(chunks))}`;
 }
 
 test('a merge that breaks a page that worked opens an issue and its undo', async () => {

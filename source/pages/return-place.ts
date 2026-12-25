@@ -173,8 +173,8 @@ function isOnScreen(link: Element): boolean {
   const sideCount = 2;
   const { height, left, top, width } = link.getBoundingClientRect();
   const middle = new DOMPoint(left + width / sideCount, top + height / sideCount);
-  const isInWidth = middle.x >= 0 && middle.x < globalThis.innerWidth;
-  return isInWidth && middle.y >= 0 && middle.y < globalThis.innerHeight;
+  const isInWidth = middle.x >= 0 && middle.x < innerWidth;
+  return isInWidth && middle.y >= 0 && middle.y < innerHeight;
 }
 
 function isPastTitle(): boolean {
@@ -251,7 +251,7 @@ function siteLinks(): ReadonlyArray<PlacedLink> {
     if (
       !isPage ||
       left < 0 ||
-      right > globalThis.innerWidth ||
+      right > innerWidth ||
       link.matches('[download], [target]:not([target="_self"])')
     ) {
       continue;

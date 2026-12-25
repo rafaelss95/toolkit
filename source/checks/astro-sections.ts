@@ -22,10 +22,11 @@ export function frontmatterSection(text: string): ScriptSection | null {
 }
 
 export function scriptSections(text: string): ReadonlyArray<ScriptSection> {
+  const bodyStart = frontmatterSection(text)?.end ?? 0;
   const sections: ScriptSection[] = [];
-  for (const match of text.matchAll(SCRIPT_PATTERN)) {
+  for (const match of text.slice(bodyStart).matchAll(SCRIPT_PATTERN)) {
     const [whole, attributes = '', body = ''] = match;
-    const start = match.index + whole.indexOf('>') + 1;
+    const start = bodyStart + match.index + whole.indexOf('>') + 1;
     sections.push({
       end: start + body.length,
       kind: attributes.includes('tsx') ? typescript.ScriptKind.TSX : typescript.ScriptKind.TS,

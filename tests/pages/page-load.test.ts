@@ -22,7 +22,7 @@ const load = {
 };
 
 test('a first load over its budget says by how much', () => {
-  expect(budgetProblems(load, settings)).toEqual([
+  expect(budgetProblems(load, settings)).toStrictEqual([
     'asks https://other.example for a file, name it in outsideOrigins of toolkit.config.json',
     'makes 4 requests in the first load, more than 3',
     'takes 13 kilobytes of image in the first load, more than 10',
@@ -35,7 +35,7 @@ test('a page without a budget reads the numbers to write in the configuration', 
       { ...load, outsideOrigins: [] },
       { ...settings, kilobyteBudgets: null, maximumRequestCount: null },
     ),
-  ).toEqual([
+  ).toStrictEqual([
     'has no budget in toolkit.config.json, set maximumRequestCount and kilobyteBudgets. The first load makes 4 requests and takes these kilobytes: image 13, total 19',
   ]);
 });
@@ -44,7 +44,7 @@ test('an error of the page is found, and a blocked outside file is not an error'
   const body =
     '<main></main><script>console.error("Sour grapes");</script><script>throw new Error("No grapes");</script><script src="https://other.example/grapes.js"></script>';
   const page = await fixturePage('', body, { isPolicyOn: true });
-  await expect(pageLoadProblems(page, FIXTURE_ADDRESS, settings)).resolves.toEqual([
+  await expect(pageLoadProblems(page, FIXTURE_ADDRESS, settings)).resolves.toStrictEqual([
     'writes an error in the console: Sour grapes',
     'throws in the page: No grapes',
     'asks https://other.example for a file, name it in outsideOrigins of toolkit.config.json',

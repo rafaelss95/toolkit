@@ -7,7 +7,7 @@ test('an inline script that keeps its line breaks is found', () => {
     '<SCRIPT>\n// the season\nstart()</SCRIPT>',
     '<script>start(\n  `ripe`)</script>',
   ].join('\n');
-  expect(inlineScriptProblems('dist/index.html', markup)).toEqual([
+  expect(inlineScriptProblems('dist/index.html', markup)).toStrictEqual([
     'dist/index.html has an inline script that the build did not compact, "const fruit = "grapes";"',
     'dist/index.html has an inline script that the build did not compact, "// the season"',
     'dist/index.html has an inline script that the build did not compact, "start("',
@@ -23,5 +23,5 @@ test('a compact script, data, and a script file are left alone', () => {
     '<script src="/menu.js">\n\n</script>',
     '<script></script>',
   ].join('\n');
-  expect(inlineScriptProblems('dist/index.html', markup)).toEqual([]);
+  expect(inlineScriptProblems('dist/index.html', markup)).toStrictEqual([]);
 });

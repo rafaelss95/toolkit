@@ -125,13 +125,13 @@ function selectorShape(selector: string): SelectorShape {
     if (node.type === 'combinator') {
       continue;
     }
-    ancestors.push(node.toString().trim());
+    ancestors.push(String(node).trim());
   }
   return { ...compoundShape(nodes.slice(lastCombinator + NEXT_DECLARATION_COUNT)), ancestors };
 }
 
 function excludedSelectors(node: selectorParser.Pseudo): ReadonlyArray<ReadonlyArray<string>> {
-  return node.nodes.map((argument) => argument.nodes.map((part) => part.toString().trim()));
+  return node.nodes.map((argument) => argument.nodes.map((part) => String(part).trim()));
 }
 
 function compoundShape(
@@ -143,7 +143,7 @@ function compoundShape(
   let pseudoElement = '';
   for (const node of nodes) {
     if (node.type === 'pseudo' && node.value.startsWith('::')) {
-      pseudoElement = node.toString();
+      pseudoElement = String(node);
       continue;
     }
     if (node.type === 'pseudo' && node.value === ':not') {
@@ -154,9 +154,9 @@ function compoundShape(
       valued.push([node.attribute, node.value]);
     }
     if (node.type === 'pseudo' && node.nodes.length > 0) {
-      valued.push([node.value, node.nodes.toString()]);
+      valued.push([node.value, String(node.nodes)]);
     }
-    simpleSelectors.push(node.toString().trim());
+    simpleSelectors.push(String(node).trim());
   }
   const identity = simpleSelectors.filter(
     (simple) => !simple.startsWith(':') || simple.startsWith(':nth'),

@@ -9,6 +9,10 @@
   },
   "overrides": [
     {
+      "files": ["**/*.config.ts", "**/worker.ts", "source/project-reporter.ts"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
       "files": ["**/*.tsx"],
       "plugins": ["jsx-a11y", "react"],
       "rules": {
@@ -25,7 +29,7 @@
   "plugins": ["eslint", "import", "jest", "oxc", "promise", "typescript", "unicorn", "vitest"],
   "rules": {
     "complexity": ["error", { "max": 10 }],
-    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eqeqeq": ["error", "always", { "null": "never" }],
     "func-style": ["error", "declaration", { "allowArrowFunctions": true }],
     "id-denylist": [
       "error",
@@ -51,7 +55,9 @@
     "import/extensions": ["error", { "checkTypeImports": true, "ts": "never", "tsx": "never" }],
     "import/group-exports": "off",
     "import/max-dependencies": "off",
+    "import/no-commonjs": "error",
     "import/no-cycle": "error",
+    "import/no-default-export": "error",
     "import/no-named-export": "off",
     "import/no-nodejs-modules": [
       "error",
@@ -77,11 +83,14 @@
     "jest/consistent-test-it": ["error", { "fn": "test", "withinDescribe": "test" }],
     "jest/max-expects": "off",
     "jest/no-hooks": "off",
+    "jest/no-restricted-matchers": [
+      "error",
+      { "toBeFalsy": "Compare with toBe(false)", "toBeTruthy": "Compare with toBe(true)" }
+    ],
     "jest/padding-around-all": "off",
     "jest/padding-around-expect-groups": "off",
     "jest/prefer-ending-with-an-expect": "off",
     "jest/prefer-expect-assertions": "off",
-    "jest/prefer-strict-equal": "off",
     "jest/require-top-level-describe": "off",
     "max-depth": ["error", 3],
     "max-lines": ["error", { "max": 400 }],
@@ -89,6 +98,7 @@
     "max-params": ["error", { "max": 4 }],
     "max-statements": "off",
     "no-await-in-loop": "off",
+    "no-console": "error",
     "no-continue": "off",
     "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
     "no-magic-numbers": [
@@ -106,11 +116,35 @@
       }
     ],
     "no-param-reassign": ["error", { "props": true }],
+    "no-plusplus": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "importNames": ["describe"],
+            "message": "A test stands alone, with its whole behavior in its title",
+            "name": "vitest"
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "message": "Read it by its name alone", "object": "globalThis" }
+    ],
     "no-ternary": "off",
     "no-use-before-define": ["error", { "classes": false, "functions": false, "variables": true }],
+    "no-var": "error",
     "no-void": "error",
-    "one-var": "off",
-    "prefer-destructuring": ["error", { "array": true, "object": false }],
+    "one-var": ["error", "never"],
+    "prefer-destructuring": [
+      "error",
+      {
+        "AssignmentExpression": { "array": true, "object": false },
+        "VariableDeclarator": { "array": true, "object": true }
+      }
+    ],
     "prefer-named-capture-group": "off",
     "promise/avoid-new": "off",
     "promise/prefer-await-to-then": "off",
@@ -118,24 +152,38 @@
     "typescript/array-type": ["error", { "default": "array", "readonly": "generic" }],
     "typescript/consistent-return": "off",
     "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/explicit-function-return-type": "error",
+    "typescript/explicit-member-accessibility": ["error", { "accessibility": "no-public" }],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/prefer-literal-enum-member": "error",
     "typescript/prefer-readonly-parameter-types": "off",
     "typescript/switch-exhaustiveness-check": [
       "error",
       { "allowDefaultCaseForExhaustiveSwitch": false }
     ],
     "unicorn/filename-case": ["error", { "cases": { "kebabCase": true, "pascalCase": true } }],
+    "unicorn/no-array-for-each": "error",
+    "unicorn/no-array-reduce": ["error", { "allowSimpleOperations": false }],
     "unicorn/no-null": "off",
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/prefer-number-properties": "error",
     "unicorn/switch-case-braces": ["error", "avoid"],
     "vitest/consistent-test-filename": "off",
     "vitest/consistent-test-it": ["error", { "fn": "test", "withinDescribe": "test" }],
     "vitest/max-expects": "off",
     "vitest/no-hooks": "off",
     "vitest/no-importing-vitest-globals": "off",
+    "vitest/no-restricted-matchers": [
+      "error",
+      { "toBeFalsy": "Compare with toBe(false)", "toBeTruthy": "Compare with toBe(true)" }
+    ],
     "vitest/padding-around-all": "off",
     "vitest/padding-around-expect-groups": "off",
     "vitest/prefer-called-times": "off",
     "vitest/prefer-expect-assertions": "off",
-    "vitest/prefer-strict-equal": "off",
     "vitest/prefer-to-be-falsy": "off",
     "vitest/prefer-to-be-truthy": "off",
     "vitest/require-top-level-describe": "off"

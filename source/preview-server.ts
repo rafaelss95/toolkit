@@ -59,7 +59,7 @@ export async function startPreviewServer(portNumber: number): Promise<PreviewSer
   return {
     address,
     isReady: await isAddressAnswering(address),
-    stop: () => {
+    stop: (): void => {
       server.kill();
     },
   };

@@ -1,7 +1,7 @@
 import { parse } from 'postcss';
 import { closestRule, mediaConditions, startLineNumber } from '#source/checks/css-tree';
 
-const colorProperties = new Set<string>(['background', 'background-color']);
+const COLOR_PROPERTY = 'background-color';
 const HOVER_PATTERN = /:hover\b/gu;
 const NEGATION_PATTERN = /:not\((?:[^()]|\([^()]*\))*\)/gu;
 const SELECTED_PATTERN =
@@ -11,7 +11,7 @@ export function selectedColorProblems(filePath: string, style: string): Readonly
   const hoverColors = new Map<string, StateColor>();
   const selectedColors = new Map<string, StateColor>();
   parse(style).walkDecls((declaration) => {
-    if (!colorProperties.has(declaration.prop)) {
+    if (declaration.prop !== COLOR_PROPERTY) {
       return;
     }
     for (const selector of closestRule(declaration)?.selectors ?? []) {

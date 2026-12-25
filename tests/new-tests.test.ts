@@ -14,9 +14,9 @@ function repository(): string {
 test('the new tests compare with the branch the pull request goes to', () => {
   const root = repository();
   vi.stubEnv('GITHUB_BASE_REF', '');
-  expect(newTestOptions(root)).toEqual(['--repeat-each=3', '--only-changed=origin/main']);
+  expect(newTestOptions(root)).toStrictEqual(['--repeat-each=3', '--only-changed=origin/main']);
   vi.stubEnv('GITHUB_BASE_REF', 'orchard');
-  expect(newTestOptions(root)).toEqual(['--repeat-each=3', '--only-changed=origin/orchard']);
+  expect(newTestOptions(root)).toStrictEqual(['--repeat-each=3', '--only-changed=origin/orchard']);
 });
 
 test('a branch that origin does not have stops the new tests', () => {

@@ -32,7 +32,7 @@ test('an asset that no site code mentions is reported', () => {
       ],
       sourceTexts,
     ),
-  ).toEqual([
+  ).toStrictEqual([
     'public/old-banner.png is not used by the site',
     'src/assets/shapes/moon.svg is not used by the site',
   ]);
@@ -50,7 +50,7 @@ test('an asset that a database migration stores counts as used', () => {
       ['public/assets/products/bag.svg', 'public/assets/products/box.svg'],
       sourceTexts,
     ),
-  ).toEqual(['public/assets/products/bag.svg is not used by the site']);
+  ).toStrictEqual(['public/assets/products/bag.svg is not used by the site']);
 });
 
 test('a file that a browser or a search engine asks for by its name is not reported', () => {
@@ -62,7 +62,7 @@ test('a file that a browser or a search engine asks for by its name is not repor
     'public/robots.txt',
     'public/sitemap.xml',
   ];
-  expect(assetUsageProblems(filePaths, [])).toEqual([]);
+  expect(assetUsageProblems(filePaths, [])).toStrictEqual([]);
 });
 
 test('an asset matched by an import glob counts as used', () => {
@@ -77,7 +77,7 @@ test('an asset matched by an import glob counts as used', () => {
       ['src/assets/maps/city-map.png', 'src/assets/maps/city-ink.webp'],
       sourceTexts,
     ),
-  ).toEqual(['src/assets/maps/city-ink.webp is not used by the site']);
+  ).toStrictEqual(['src/assets/maps/city-ink.webp is not used by the site']);
 });
 
 test('a glob with two stars reaches every folder below it', () => {
@@ -90,8 +90,8 @@ test('a glob with two stars reaches every folder below it', () => {
     assetUsageProblems(filePaths, [
       { filePath: 'src/sections/Gallery.astro', text: `import.meta.glob('${glob}');` },
     ]);
-  expect(usedBy('/src/assets/maps/**/*.png')).toEqual([
+  expect(usedBy('/src/assets/maps/**/*.png')).toStrictEqual([
     'src/assets/maps/north/city.webp is not used by the site',
   ]);
-  expect(usedBy('/src/assets/**')).toEqual([]);
+  expect(usedBy('/src/assets/**')).toStrictEqual([]);
 });
