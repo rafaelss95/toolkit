@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { PagePart } from '#source/pages/page-point';
 
+const CAPITAL_LETTER_PATTERN = /[A-Z]/gu;
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
 const emptyContents = new Set<string>(['none', 'normal']);
 const inheritedProperties = ['color', 'fill', 'stroke'] as const;
@@ -34,7 +35,7 @@ export function changedProperties(before: PartStyle, after: PartStyle): Readonly
 
 export async function controlLook(control: PagePart): Promise<ControlLook> {
   const look: Record<string, PartLook> = {};
-  const { animatedNames, easedNames, parts } = await control.evaluate(readParts, [
+  const { animatedNames, parts, ...answers } = await control.evaluate(readParts, [
     'content',
     ...lookProperties,
   ]);
@@ -48,7 +49,20 @@ export async function controlLook(control: PagePart): Promise<ControlLook> {
       };
     }
   }
-  return { animatedNames, easedNames, look };
+  return {
+    ...answers,
+    animatedNames: animatedNames.map((name) =>
+      name.replaceAll(CAPITAL_LETTER_PATTERN, (letter) => `-${letter.toLowerCase()}`),
+    ),
+    look,
+  };
+}
+
+export function isDriven({ name, property }: PartChange, names: ReadonlyArray<string>): boolean {
+  const words = property.split('-');
+  return words.some((_word, index) =>
+    names.includes(`${name}/${words.slice(0, index + 1).join('-')}`),
+  );
 }
 
 export function lookChanges(before: Look, after: Look): ReadonlyArray<PartChange> {
@@ -79,7 +93,7 @@ export async function controlsOfPage(page: Page): Promise<ReadonlyArray<PagePart
   await page.evaluate(markChoices);
   await page.evaluate(markLooks, CONTROL_ATTRIBUTE_NAME);
   await page.evaluate(nameParts, CONTROL_ATTRIBUTE_NAME);
-  await page.evaluate(watchAnimations, lookProperties);
+  await page.evaluate(watchAnimations);
   await page.evaluate(watchTransitions);
   const choices = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}][data-toolkit-choice]`);
   const others = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}]:not([data-toolkit-choice])`);
@@ -136,7 +150,8 @@ function nameParts(attributeName: string): void {
 
 function readParts(control: HTMLElement, properties: ReadonlyArray<string>): MeasuredControl {
   const { dataset } = document.documentElement;
-  const { toolkitAnimated = '', toolkitTransitions = '' } = dataset;
+  const { toolkitAnimated = '', toolkitMotions = '', toolkitTransitions = '' } = dataset;
+  delete dataset.toolkitMotions;
   delete dataset.toolkitTransitions;
   const field = control instanceof HTMLLabelElement ? control.control : null;
   const parts =
@@ -164,46 +179,44 @@ function readParts(control: HTMLElement, properties: ReadonlyArray<string>): Mea
   return {
     animatedNames: toolkitAnimated.split(' '),
     easedNames: toolkitTransitions.split(' '),
+    hasNewMotion: measuredParts.some(({ name }) => toolkitMotions.split(' ').includes(name)),
     parts: measuredParts,
   };
 }
 
-function watchAnimations(properties: ReadonlyArray<string>): void {
+function watchAnimations(): void {
+  const { dataset } = document.documentElement;
   const names = new Set<string>();
   const remember = (animation: unknown): void => {
     const effect = animation instanceof Animation ? animation.effect : null;
-    const part = effect instanceof KeyframeEffect ? effect.target : null;
-    const partName =
-      part instanceof HTMLElement || part instanceof SVGElement ? part.dataset.toolkitPart : null;
-    if (!(effect instanceof KeyframeEffect) || partName == null) {
+    const target = effect instanceof KeyframeEffect ? effect.target : null;
+    const isElement = target instanceof HTMLElement || target instanceof SVGElement;
+    const name = isElement ? target.dataset.toolkitPart : null;
+    if (name == null || !(effect instanceof KeyframeEffect)) {
       return;
     }
-    const drivenNames = effect
-      .getKeyframes()
-      .flatMap((keyframe) =>
-        Object.keys(keyframe).map((property) =>
-          property.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`),
-        ),
-      );
-    for (const property of properties) {
-      if (!drivenNames.some((driven) => `${property}-`.startsWith(`${driven}-`))) {
-        continue;
-      }
-      names.add(`${partName}${effect.pseudoElement ?? ''}/${property}`);
+    if (animation instanceof CSSAnimation || name.endsWith('-0')) {
+      dataset.toolkitMotions = [dataset.toolkitMotions, name].join(' ');
     }
-    document.documentElement.dataset.toolkitAnimated = [...names].join(' ');
-  };
-  const rememberAll = (animations: ReadonlyArray<Animation>): void => {
-    for (const animation of animations) {
-      if (animation instanceof CSSTransition) {
-        continue;
-      }
-      remember(animation);
+    for (const property of effect.getKeyframes().flatMap((keyframe) => Object.keys(keyframe))) {
+      names.add([name, effect.pseudoElement, '/', property].join(''));
     }
+    dataset.toolkitAnimated = [...names].join(' ');
   };
-  rememberAll(document.getAnimations());
-  document.addEventListener('animationstart', () => {
-    rememberAll(document.getAnimations());
+  for (const animation of document.getAnimations()) {
+    if (animation instanceof CSSTransition) {
+      continue;
+    }
+    remember(animation);
+  }
+  document.addEventListener('animationstart', ({ animationName, target }) => {
+    const animations = target instanceof Element ? target.getAnimations({ subtree: true }) : [];
+    remember(
+      animations.find(
+        (animation) =>
+          animation instanceof CSSAnimation && animation.animationName === animationName,
+      ),
+    );
   });
   const animate: unknown = Reflect.get(Element.prototype, 'animate');
   if (typeof animate !== 'function') {
@@ -232,13 +245,17 @@ function watchTransitions(): void {
   });
 }
 
-type AnswerNames = { animatedNames: ReadonlyArray<string>; easedNames: ReadonlyArray<string> };
+type Answers = {
+  animatedNames: ReadonlyArray<string>;
+  easedNames: ReadonlyArray<string>;
+  hasNewMotion: boolean;
+};
 
-type ControlLook = AnswerNames & SeenLook;
+type ControlLook = Answers & SeenLook;
 
 export type Look = Readonly<Record<string, PartLook>>;
 
-type MeasuredControl = AnswerNames & MeasuredParts;
+type MeasuredControl = Answers & MeasuredParts;
 
 type MeasuredPart = {
   isSeen: boolean;
@@ -249,7 +266,7 @@ type MeasuredPart = {
 
 type MeasuredParts = { parts: ReadonlyArray<MeasuredPart> };
 
-type PartChange = { name: string; property: string };
+export type PartChange = { name: string; property: string };
 
 type PartLook = { isSeen: boolean; parentName: string; style: PartStyle };
 
