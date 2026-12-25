@@ -63,9 +63,15 @@ function markIconsBeside(text: Element, name: string): void {
   }
   for (const icon of text.querySelectorAll('svg')) {
     const box = icon.getBoundingClientRect();
+    let holder: Element = icon;
+    while (holder !== text && getComputedStyle(holder).position !== 'absolute') {
+      holder = holder.parentElement ?? text;
+    }
+    const isInLine = holder === text;
     const isBehind = lines.some(({ bottom, height, left, right, top }) => {
       const sharedHeight = Math.min(bottom, box.bottom) - Math.max(top, box.top);
-      return left < box.right && right > box.left && sharedHeight > height / sideCount;
+      const allowedHeight = isInLine ? height / sideCount : 0;
+      return left < box.right && right > box.left && sharedHeight > allowedHeight;
     });
     icon.toggleAttribute(name, !isBehind);
   }

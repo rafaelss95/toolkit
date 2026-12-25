@@ -14,6 +14,7 @@ async function loadProblems(body: string): Promise<ReadonlyArray<string>> {
     '/fruits.json': { body: '"Pears"', type: 'application/json' },
   });
   const page = await emptyPage({ hasReducedMotion: false, screen: PageScreen.PHONE });
+  await page.route('**/silent.json', () => null);
   return steadyLoadProblems(page, address);
 }
 
@@ -53,6 +54,13 @@ test('a skeleton with another shape than the records is found, since the records
   await expect(loadProblems(silent)).resolves.toEqual([
     expect.stringMatching(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u),
   ]);
+});
+
+test('a page that never stops asking and one without an answer end the wait', async () => {
+  const polling = `<main><p>Grapes</p></main><script>const ask = () => { fetch('/fruits.json').then(ask); }; ask();</script>`;
+  await expect(loadProblems(polling)).resolves.toEqual([]);
+  const silent = "<main><p>Grapes</p></main><script>fetch('/silent.json');</script>";
+  await expect(loadProblems(silent)).resolves.toEqual([]);
 });
 
 function skeletonPage(className: string): string {
