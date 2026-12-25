@@ -144,6 +144,28 @@ test('a covered link is found though another line of it is clipped, and a form a
   ]);
 });
 
+test('a link that still answers on a clipped line is reached', async () => {
+  const page = await fixturePage(
+    `${STYLE} .clip { height: 40px; overflow: clip; position: relative; width: 150px; } .clip i { background: gold; height: 24px; left: 0; position: absolute; top: 0; width: 150px; }`,
+    '<main><p class="clip"><a href="/grapes">Grapes of the valley and pears</a><i></i></p></main>',
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([]);
+});
+
+test('an answer that loads the page again or that is a drawing does not stop the check', async () => {
+  const page = await fixturePage(
+    `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .low { margin-top: 200px; }`,
+    [
+      '<main><button type="button">Buy</button><div class="holder low"><button type="button">Free</button><span class="cover"></span></div></main>',
+      '<div class="notice"><form><button type="submit">Yes</button></form>',
+      '<svg height="20" onclick="this.parentElement.hidden = true" role="button" width="20"><rect height="20" width="20" /></svg></div>',
+    ].join(''),
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^no click reaches <button> "Free", <span class="cover"> /u),
+  ]);
+});
+
 test('a notice that trades its buttons is answered to the end, and so is the next one', async () => {
   const style = `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .last { height: 300px; inset: 300px 0 auto; } .space { height: 350px; }`;
   const traded = await fixturePage(style, tradingNotice("this.parentElement.innerHTML = 'Saved'"));

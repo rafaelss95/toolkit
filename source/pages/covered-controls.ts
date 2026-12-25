@@ -35,15 +35,17 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
 }
 
 async function answerNotices(page: Page): Promise<void> {
+  await page.route('**/*', (route) =>
+    route.request().isNavigationRequest() ? route.abort('aborted') : route.fallback(),
+  );
   for (const notice of await page.locator(NOTICE_SELECTOR).elementHandles()) {
     for (const button of await notice.$$('button, [role="button"]')) {
       if (!(await notice.isVisible())) {
         break;
       }
       await button.evaluate((element) => {
-        if (element instanceof HTMLElement) {
-          element.click();
-        }
+        const options = { bubbles: true, cancelable: true, composed: true };
+        element.dispatchEvent(new MouseEvent('click', options));
       });
       await settle(page);
     }
