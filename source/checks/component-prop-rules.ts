@@ -11,7 +11,7 @@ const CLASS_PROP_PATTERN = /^\s*class\??\s*:/mu;
 const BOOLEAN_PROP_PATTERN = /^\s*\w+\??\s*:\s*boolean\s*;/gmu;
 const MAXIMUM_BOOLEAN_PROP_COUNT = 1;
 const PROPS_CAST_PATTERN = /\bAstro\.props\s+as\b/u;
-const PROPS_NAME_PATTERN = /^(?:export )?type Props\b|^import\b[^;]*\bProps\s*[,}]/mu;
+const PROPS_NAME_PATTERN = /^(?:export )?(?:interface|type) Props\b|^import\b[^;]*\bProps\s*[,}]/mu;
 const PROPS_READ_PATTERN = /\bAstro\.props\b/u;
 
 export function componentPropProblems(filePath: string, text: string): ReadonlyArray<string> {

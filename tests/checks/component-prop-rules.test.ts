@@ -110,6 +110,7 @@ test('a component without a type for the props it reads is a problem', () => {
 
 test('the type Props is declared in the component or imported', () => {
   for (const typeLine of [
+    'interface Props { size: Size }',
     'type Props = { size: Size };',
     'type Props = IconProps;',
     "import type { Props } from '#source/props/card';",
