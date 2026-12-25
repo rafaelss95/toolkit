@@ -8,7 +8,7 @@ test('files outside the routes are named in English', () => {
     '/repository/src/components/lista-de-uvas.astro',
     '/repository/public/grape-list.svg',
   ];
-  expect(filenameProblems(root, filePaths)).toEqual([
+  expect(filenameProblems(root, filePaths)).toStrictEqual([
     'src/components/lista-de-uvas.astro must name the component in PascalCase',
     'src/components/lista-de-uvas.astro must name the file in English',
   ]);
@@ -42,7 +42,7 @@ test('components are PascalCase and every other file is kebab-case', () => {
     '/repository/.github/CODEOWNERS',
     '/repository/README.md',
   ];
-  expect(filenameProblems(root, filePaths)).toEqual([
+  expect(filenameProblems(root, filePaths)).toStrictEqual([
     'src/components/grape-card.astro must name the component in PascalCase',
     'src/components/ArchiveDialog.astro must not end its name with Dialog, name the operation',
     'src/components/Cards/GiftCard.astro must use kebab-case folder names',

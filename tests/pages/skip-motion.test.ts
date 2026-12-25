@@ -18,7 +18,7 @@ test('a motion that ends is brought to its end, and one that starts over goes on
   );
   await expect(
     page.evaluate(() => document.getAnimations().map(({ playState }) => playState)),
-  ).resolves.toEqual(['running']);
+  ).resolves.toStrictEqual(['running']);
 });
 
 test('every screen is passed until the box that scrolls is at its end', async () => {

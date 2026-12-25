@@ -39,7 +39,7 @@ test('a menu item and a button that opens a dialog share the title of the dialog
       OPENER_SCRIPT,
     ].join(''),
   );
-  await expect(dialogOpenerProblems(page)).resolves.toEqual([]);
+  await expect(dialogOpenerProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a menu item or a button that names another operation is found', async () => {
@@ -59,7 +59,7 @@ test('a menu item or a button that names another operation is found', async () =
       OPENER_SCRIPT,
     ].join(''),
   );
-  await expect(dialogOpenerProblems(page)).resolves.toEqual([
+  await expect(dialogOpenerProblems(page)).resolves.toStrictEqual([
     '"Remove" opens the dialog "Clear the basket", give both the same title',
     '"Pick" opens the dialog "Pick the pears", give both the same title',
     '"Choose" opens the dialog "Pick the pears", give both the same title',
@@ -68,9 +68,9 @@ test('a menu item or a button that names another operation is found', async () =
 
 test('a row carries the title before its values, and an icon carries only the verb', async () => {
   const page = await fixturePage('', basketPage('Basket'));
-  await expect(dialogOpenerProblems(page)).resolves.toEqual([]);
+  await expect(dialogOpenerProblems(page)).resolves.toStrictEqual([]);
   const other = await fixturePage('', basketPage('Harvest'));
-  await expect(dialogOpenerProblems(other)).resolves.toEqual([
+  await expect(dialogOpenerProblems(other)).resolves.toStrictEqual([
     '"Basket $ 5" opens the dialog "Harvest", give both the same title',
     '"Basket" opens the dialog "Harvest of grapes", give both the same title',
   ]);

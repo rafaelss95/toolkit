@@ -54,8 +54,8 @@ export const animationKeywords = new Set<string>([
 const COLOR_FUNCTION_PATTERN = /\b(?:hsl|hsla|hwb|lab|lch|oklab|oklch|rgb|rgba)\(/iu;
 const colorPropertyNames = new Set<string>([
   'accent-color',
-  'background',
   'background-color',
+  'background-image',
   'border-color',
   'caret-color',
   'color',
@@ -72,6 +72,9 @@ const gradientPrefixes = [
   'conic-gradient(',
   'linear-gradient(',
   'radial-gradient(',
+  'repeating-conic-gradient(',
+  'repeating-linear-gradient(',
+  'repeating-radial-gradient(',
 ] as const;
 const HEX_COLOR_PATTERN = /#[0-9a-f]{3,8}\b/iu;
 const PIXEL_OR_EM_PATTERN = /\d(?:px|em)\b/iu;
@@ -186,7 +189,7 @@ function isVariableColor(property: string, value: string): boolean {
   if (normalized.startsWith('var(') || allowedColorWords.has(normalized)) {
     return true;
   }
-  if (property === 'background' && normalized.startsWith('url(')) {
+  if (property === 'background-image' && normalized.startsWith('url(')) {
     return true;
   }
   if (!gradientPrefixes.some((prefix) => normalized.startsWith(prefix))) {

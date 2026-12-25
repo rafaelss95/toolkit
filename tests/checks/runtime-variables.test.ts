@@ -9,5 +9,5 @@ test('the variables that a script sets are read from scripts and Astro files alo
       { filePath: 'src/components/Card.astro', text: text.replace('--index', '--turn') },
       { filePath: 'docs/card.md', text: text.replace('--index', '--size') },
     ]),
-  ]).toEqual(['--index', '--turn']);
+  ]).toStrictEqual(['--index', '--turn']);
 });

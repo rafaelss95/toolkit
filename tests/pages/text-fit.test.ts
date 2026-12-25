@@ -9,7 +9,7 @@ test('a text that wraps fits its box on every phone', async () => {
     '.tag { background: silver; }',
     '<main><p class="tag">Grapes picked this morning in the valley</p></main>',
   );
-  await expect(textFitProblems(page)).resolves.toEqual([]);
+  await expect(textFitProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a text that only fits with normal letters is found', async () => {
@@ -17,12 +17,12 @@ test('a text that only fits with normal letters is found', async () => {
     `${TAG_STYLE} .tag { font: 20px/1.5 monospace; width: 200px; }`,
     '<main><p class="tag">Ripe grapes</p></main>',
   );
-  await expect(textFitProblems(roomy)).resolves.toEqual([]);
+  await expect(textFitProblems(roomy)).resolves.toStrictEqual([]);
   const tight = await fixturePage(
     `${TAG_STYLE} .tag { font: 20px/1.5 monospace; width: 140px; }`,
     '<main><p class="tag">Ripe grapes</p></main>',
   );
-  await expect(textFitProblems(tight)).resolves.toEqual([
+  await expect(textFitProblems(tight)).resolves.toStrictEqual([
     '"Ripe grapes" leaves its box with letters 1.3 times as large at 320 pixels',
     '"Ripe grapes" leaves its box with letters 1.3 times as large at 360 pixels',
     '"Ripe grapes" leaves its box with letters 1.3 times as large at 390 pixels',
@@ -57,7 +57,7 @@ test('a table that scrolls sideways in its frame passes, and one that is cut doe
   const table = '<table><tr><td>Grapes</td><td>Pears of the valley</td></tr></table>';
   const body = `<main><div class="frame">${table}</div></main>`;
   const scrolling = await fixturePage(`${style} .frame { overflow-x: auto; }`, body);
-  await expect(textFitProblems(scrolling)).resolves.toEqual([]);
+  await expect(textFitProblems(scrolling)).resolves.toStrictEqual([]);
   const cut = await fixturePage(`${style} .frame { overflow-x: hidden; }`, body);
   await expect(textFitProblems(cut)).resolves.toContain(
     '"Pears of the valley" leaves its box with normal letters at 320 pixels',
@@ -71,7 +71,7 @@ test('a word that a narrow column splits into many lines is found', async () => 
     style,
     '<main><table><tr><td>pears@valley.test and grapes</td></tr></table></main>',
   );
-  await expect(textFitProblems(page)).resolves.toEqual([
+  await expect(textFitProblems(page)).resolves.toStrictEqual([
     '"pears@valley.test" is split into 4 lines with normal letters at 768 pixels, give it more room',
     '"pears@valley.test" is split into 5 lines with letters 1.3 times as large at 768 pixels, give it more room',
   ]);
@@ -85,9 +85,9 @@ test('a line that a box of fixed height cuts is found, and a box that scrolls is
     '"Ripe grapes picked this morning in the valley" leaves its box with normal letters at 320 pixels',
   );
   const scrolling = await fixturePage(`${style} .tag { height: 30px; overflow: auto; }`, body);
-  await expect(textFitProblems(scrolling)).resolves.toEqual([]);
+  await expect(textFitProblems(scrolling)).resolves.toStrictEqual([]);
   const closed = await fixturePage(`${style} .tag { height: 0; }`, body);
-  await expect(textFitProblems(closed)).resolves.toEqual([]);
+  await expect(textFitProblems(closed)).resolves.toStrictEqual([]);
 });
 
 test('a choice that ends in an ellipsis passes when its control opens the list that shows it', async () => {
@@ -97,7 +97,7 @@ test('a choice that ends in an ellipsis passes when its control opens the list t
     style,
     `<main><button aria-haspopup="menu" type="button">${choice}</button></main>`,
   );
-  await expect(textFitProblems(opener)).resolves.toEqual([]);
+  await expect(textFitProblems(opener)).resolves.toStrictEqual([]);
   const button = await fixturePage(style, `<main><button type="button">${choice}</button></main>`);
   await expect(textFitProblems(button)).resolves.toContain(
     '"Grapes of the valley" leaves its box with normal letters at 320 pixels',

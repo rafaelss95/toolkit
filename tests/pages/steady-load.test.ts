@@ -24,14 +24,14 @@ function afterFrames(action: string): string {
 
 test('a page that keeps its place and its fixed parts passes', async () => {
   const body = '<main><p>Grapes</p></main><div class="bar">Buy</div>';
-  await expect(loadProblems(body)).resolves.toEqual([]);
+  await expect(loadProblems(body)).resolves.toStrictEqual([]);
   const late = `<main><p>Grapes</p></main><div class="bar" hidden>Buy</div>${afterFrames("document.querySelector('.bar').hidden = false;")}`;
-  await expect(loadProblems(late)).resolves.toEqual([]);
+  await expect(loadProblems(late)).resolves.toStrictEqual([]);
 });
 
 test('a fixed part that shows and leaves by itself is found', async () => {
   const body = `<main><p>Grapes</p></main><div class="bar">Buy</div>${afterFrames("document.querySelector('.bar').remove();")}`;
-  await expect(loadProblems(body)).resolves.toEqual([
+  await expect(loadProblems(body)).resolves.toStrictEqual([
     'shows bar while it loads and then takes it away, decide from the place where things end',
   ]);
 });
@@ -47,20 +47,20 @@ test('a page that jumps is found with what moved', async () => {
 test('a skeleton with another shape than the records is found, since the records come late', async () => {
   const [problem = ''] = await loadProblems(skeletonPage('line'));
   expect(problem).toMatch(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u);
-  await expect(loadProblems(skeletonPage('note'))).resolves.toEqual([]);
+  await expect(loadProblems(skeletonPage('note'))).resolves.toStrictEqual([]);
   const silent = skeletonPage('line')
     .replace(' aria-busy="true"', '')
     .replace('[aria-busy]', '.line');
-  await expect(loadProblems(silent)).resolves.toEqual([
+  await expect(loadProblems(silent)).resolves.toStrictEqual([
     expect.stringMatching(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u),
   ]);
 });
 
 test('a page that never stops asking and one without an answer end the wait', async () => {
   const polling = `<main><p>Grapes</p></main><script>const ask = () => { fetch('/fruits.json').then(ask); }; ask();</script>`;
-  await expect(loadProblems(polling)).resolves.toEqual([]);
+  await expect(loadProblems(polling)).resolves.toStrictEqual([]);
   const silent = "<main><p>Grapes</p></main><script>fetch('/silent.json');</script>";
-  await expect(loadProblems(silent)).resolves.toEqual([]);
+  await expect(loadProblems(silent)).resolves.toStrictEqual([]);
 });
 
 function skeletonPage(className: string): string {

@@ -16,9 +16,9 @@ test('a form field has a label', () => {
     '<textarea></textarea>',
     '',
   ].join('\n');
-  expect(labelProblems('form.astro', text)).toEqual([
+  expect(labelProblems('form.astro', text)).toStrictEqual([
     "form.astro has a form field without a label: <input type='text'>",
     'form.astro has a form field without a label: <textarea>',
   ]);
-  expect(labelProblems('form.ts', '<input>')).toEqual([]);
+  expect(labelProblems('form.ts', '<input>')).toStrictEqual([]);
 });

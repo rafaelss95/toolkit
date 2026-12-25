@@ -1,18 +1,12 @@
 import typescript from 'typescript';
 import { nameWords } from '#source/checks/name-words';
-import {
-  descendants,
-  isExit,
-  isFunctionValue,
-  lineNumberOf,
-  withoutWrapper,
-} from '#source/checks/syntax-tree';
+import { descendants, isExit, lineNumberOf, withoutWrapper } from '#source/checks/syntax-tree';
 
 const abbreviatedLimitWords = new Set<string>(['max', 'min']);
 const MINIMUM_SPREAD_COUNT = 2;
 const IDENTIFIER_PATTERN = /^[A-Za-z_$][\w$]*$/u;
 const iterationMethodNames = new Set<string>(['filter', 'flatMap', 'map']);
-const reduceMethodNames = new Set<string>(['reduce', 'reduceRight']);
+const TEXT_METHOD_NAME = 'toString';
 const thirdPartyOptionNames = new Set<string>([
   'maxBuffer',
   'maxDiffPixelRatio',
@@ -53,14 +47,10 @@ function callProblems(node: typescript.CallExpression): ReadonlyArray<string> {
   if (!typescript.isPropertyAccessExpression(node.expression)) {
     return [];
   }
-  const { name } = node.expression;
-  const [callback] = node.arguments;
-  const accumulator =
-    callback != null && isFunctionValue(callback)
-      ? callback.parameters.at(0)?.name.getText()
-      : null;
-  return reduceMethodNames.has(name.text) && accumulator != null && accumulator !== 'accumulator'
-    ? [`names the reduce accumulator ${accumulator} instead of accumulator`]
+  return node.expression.name.text === TEXT_METHOD_NAME && node.arguments.length === 0
+    ? [
+        `converts ${node.expression.expression.getText()} with toString() at line ${String(lineNumberOf(node.expression.name))}, use String()`,
+      ]
     : chainProblems(node.expression);
 }
 
@@ -93,6 +83,18 @@ function elementAccessProblems(node: typescript.ElementAccessExpression): Readon
     return [`${place}, use dot notation`];
   }
   return [];
+}
+
+function hiddenMemberProblems(node: typescript.Node): ReadonlyArray<string> {
+  if (!typescript.isClassElement(node) && !typescript.isParameter(node)) {
+    return [];
+  }
+  const { Private, Protected } = typescript.ModifierFlags;
+  return (typescript.getCombinedModifierFlags(node) & (Private | Protected)) === 0
+    ? []
+    : [
+        `hides a member with a keyword at line ${String(lineNumberOf(node))}, start its name with #`,
+      ];
 }
 
 function isAssignmentTarget(node: typescript.Node): boolean {
@@ -170,7 +172,11 @@ function nodeProblems(node: typescript.Node): ReadonlyArray<string> {
   if (typescript.isElementAccessExpression(node)) {
     return elementAccessProblems(node);
   }
-  return [declarationShapeProblems(node), expressionShapeProblems(node)].flat();
+  return [
+    declarationShapeProblems(node),
+    expressionShapeProblems(node),
+    hiddenMemberProblems(node),
+  ].flat();
 }
 
 function declarationShapeProblems(node: typescript.Node): ReadonlyArray<string> {

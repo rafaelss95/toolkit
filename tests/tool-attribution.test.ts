@@ -19,7 +19,7 @@ const MESSAGE = [
 ].join('\n');
 
 test('the lines that credit a coding tool are found', () => {
-  expect(attributionLines(MESSAGE)).toEqual([
+  expect(attributionLines(MESSAGE)).toStrictEqual([
     'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>',
     'Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>',
     'Claude-Session: https://claude.ai/code/session_01',

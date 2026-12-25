@@ -12,7 +12,7 @@ const TRUNCATED_KEY_LENGTH = 40;
 const key = gitCryptKey(keyFile);
 
 test('opens a file that git-crypt encrypted', () => {
-  expect(decryptedFile(encrypted, key).toString()).toBe(SECRET_TEXT);
+  expect(String(decryptedFile(encrypted, key))).toBe(SECRET_TEXT);
 });
 
 test('encrypts a file the way git-crypt does', () => {

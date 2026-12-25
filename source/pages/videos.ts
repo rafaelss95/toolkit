@@ -27,8 +27,7 @@ function earlyVideos(): ReadonlyArray<string> {
   for (const video of document.querySelectorAll('video')) {
     const { bottom, height, left, right, top } = video.getBoundingClientRect();
     const isPastTheStart = height > 0 && bottom > 0 && right > 0;
-    const isOnScreen =
-      isPastTheStart && top < globalThis.innerHeight && left < globalThis.innerWidth;
+    const isOnScreen = isPastTheStart && top < innerHeight && left < innerWidth;
     const isDownloading =
       video.readyState !== HTMLMediaElement.HAVE_NOTHING ||
       video.networkState === HTMLMediaElement.NETWORK_LOADING;
@@ -50,7 +49,7 @@ async function playingVideos(): Promise<ReadonlyArray<string>> {
     starts.push(
       new Promise((resolve) => {
         video.addEventListener('playing', resolve, { once: true });
-        globalThis.setTimeout(resolve, limitInMilliseconds);
+        setTimeout(resolve, limitInMilliseconds);
       }),
     );
   }

@@ -64,7 +64,7 @@ test('only the copy that the output shows counts', () => {
 
 test('tests and ignored files are not inputs', () => {
   const paths = ['art/grapes.svg', 'art/grapes.test.ts', 'source/notes/plan.ts', 'source/sizes.ts'];
-  expect(inputPaths(menu, paths, ['source/notes/plan.ts', 'source/sizes.ts'])).toEqual([
+  expect(inputPaths(menu, paths, ['source/notes/plan.ts', 'source/sizes.ts'])).toStrictEqual([
     'art/grapes.svg',
     'source/sizes.ts',
   ]);
@@ -72,12 +72,12 @@ test('tests and ignored files are not inputs', () => {
 
 test('a generated file that changes names the script that makes it', () => {
   const root = repository();
-  expect(changedGeneratedFiles(root, [menu])).toEqual([]);
+  expect(changedGeneratedFiles(root, [menu])).toStrictEqual([]);
   writeFileSync(join(root, 'public/menu.pdf'), 'new menu');
-  expect(changedGeneratedFiles(root, [menu])).toEqual(['public/menu.pdf']);
-  expect(changedGeneratedFiles(root, [])).toEqual([]);
-  expect(scriptsOfFile('public/menu.pdf', [menu])).toEqual(['menu:build']);
-  expect(scriptsOfFile('public/other.pdf', [menu])).toEqual([]);
+  expect(changedGeneratedFiles(root, [menu])).toStrictEqual(['public/menu.pdf']);
+  expect(changedGeneratedFiles(root, [])).toStrictEqual([]);
+  expect(scriptsOfFile('public/menu.pdf', [menu])).toStrictEqual(['menu:build']);
+  expect(scriptsOfFile('public/other.pdf', [menu])).toStrictEqual([]);
 });
 
 test('the fingerprint does not depend on the order of the files', () => {

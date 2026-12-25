@@ -32,7 +32,7 @@ test('what an install changes comes back on a machine that never ran it', () => 
   const texts = ['etc/grapes', 'home/notes', 'usr/pears', 'usr/share/plums'].map((path) =>
     readFileSync(join(root, path), 'utf8'),
   );
-  expect(texts).toEqual(['red', 'one', 'new', 'mine']);
+  expect(texts).toStrictEqual(['red', 'one', 'new', 'mine']);
   expect(callsOf(root)).toContain('sudo tar --extract');
 });
 

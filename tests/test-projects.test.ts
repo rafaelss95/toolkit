@@ -48,7 +48,7 @@ test('a run tells the projects of its tests, and none when it has no test', () =
     ['--project=desktop', '--repeat-each=3', '--shard=2/2'],
     ['plums'],
   ].map((testArguments) => testProjects(root, testArguments));
-  expect(projects).toEqual([
+  expect(projects).toStrictEqual([
     [
       { browserName: 'chromium', name: 'desktop', testCount: 3 },
       { browserName: 'webkit', name: 'iphone', testCount: 3 },
@@ -67,7 +67,7 @@ test('a project that another one waits for is in the list only when it runs too'
   const names = [['--project=desktop'], ['--project=desktop', '--no-deps']].map((testArguments) =>
     testProjects(root, testArguments).map(({ name }) => name),
   );
-  expect(names).toEqual([['desktop', 'setup'], ['desktop']]);
+  expect(names).toStrictEqual([['desktop', 'setup'], ['desktop']]);
 });
 
 test('a test file that does not load tells the reason', () => {

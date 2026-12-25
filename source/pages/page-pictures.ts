@@ -71,13 +71,13 @@ async function showEveryPicture(limitInMilliseconds: number): Promise<void> {
   const decodes: Promise<unknown>[] = [];
   for (const image of document.images) {
     const { bottom, height, top } = image.getBoundingClientRect();
-    if (height === 0 || bottom <= 0 || top >= globalThis.innerHeight) {
+    if (height === 0 || bottom <= 0 || top >= innerHeight) {
       continue;
     }
     decodes.push(image.decode());
   }
   const limit = new Promise((resolve) => {
-    globalThis.setTimeout(resolve, limitInMilliseconds);
+    setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.allSettled(decodes), limit]);
 }
@@ -89,7 +89,7 @@ function showSectionPart({ partNumber, sectionIndex, selector }: SectionPart): S
     return { clip: null, isLast: true };
   }
   if (partNumber > 1) {
-    const offset = globalThis.innerHeight * screenStepRatio * (partNumber - 1);
+    const offset = innerHeight * screenStepRatio * (partNumber - 1);
     section.style.scrollMarginTop = `${String(-Math.round(offset))}px`;
   }
   section.scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -99,13 +99,10 @@ function showSectionPart({ partNumber, sectionIndex, selector }: SectionPart): S
   const clip = new DOMRect(
     start.left,
     start.top,
-    Math.min(globalThis.innerWidth, Math.ceil(right)) - start.left,
-    Math.min(globalThis.innerHeight, Math.ceil(bottom)) - start.top,
+    Math.min(innerWidth, Math.ceil(right)) - start.left,
+    Math.min(innerHeight, Math.ceil(bottom)) - start.top,
   );
-  return {
-    clip: clip.height > 0 && clip.width > 0 ? clip : null,
-    isLast: bottom <= globalThis.innerHeight,
-  };
+  return { clip: clip.height > 0 && clip.width > 0 ? clip : null, isLast: bottom <= innerHeight };
 }
 
 export type PagePicture = { image: Buffer; name: string };

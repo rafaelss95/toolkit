@@ -267,7 +267,7 @@ The number is written the way Brazilian Portuguese does, unless a fourth argumen
 
 Coding tools sign their work: `Co-authored-by: Claude …`, `🤖 Generated with …`, `Claude-Session: …`, and the like. With squash merges, the pull request description becomes the commit on `main`, and GitHub adds the co-authors of the squashed commits. The toolkit keeps those lines out of the history in two places:
 
-- A `commit-msg` hook, which `toolkit hooks` writes, removes them as the commit is written. With [Husky](https://typicode.github.io/husky/), its own hook runs `toolkit commit-message "$1"`.
+- A `commit-msg` hook, which `toolkit hooks` writes, removes them as the commit is written.
 - The `tool-attribution` job of the CI above removes them from the pull request description and fails while a commit of the pull request still has one. A project with a CI of its own can call that workflow alone:
 
 ```yaml

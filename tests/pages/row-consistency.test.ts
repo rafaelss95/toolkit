@@ -8,7 +8,7 @@ const STYLE =
 
 test('the texts of a row take the same number of lines', async () => {
   const uneven = await fixturePage(STYLE, row(card('Pencils<br>and pens'), card('Books')));
-  await expect(rowConsistencyProblems(uneven)).resolves.toEqual([
+  await expect(rowConsistencyProblems(uneven)).resolves.toStrictEqual([
     `"Pencilsand pens" takes 2 lines and "Books" beside it takes 1, give the texts of a row the same number of lines, ${EVERY_WIDTH}`,
   ]);
   const wrapped = await fixturePage(
@@ -20,7 +20,7 @@ test('the texts of a row take the same number of lines', async () => {
     STYLE,
     row(card('Pencils<br>and pens'), card('Books<br>and bags')),
   );
-  await expect(rowConsistencyProblems(even)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(even)).resolves.toStrictEqual([]);
 });
 
 test('texts of the same kind over each other are compared one by one', async () => {
@@ -28,11 +28,11 @@ test('texts of the same kind over each other are compared one by one', async () 
     STYLE,
     row(card('Kit</p><p>One<br>two'), card('Sheet</p><p>Three')),
   );
-  await expect(rowConsistencyProblems(uneven)).resolves.toEqual([
+  await expect(rowConsistencyProblems(uneven)).resolves.toStrictEqual([
     `"Onetwo" takes 2 lines and "Three" beside it takes 1, give the texts of a row the same number of lines, ${EVERY_WIDTH}`,
   ]);
   const another = await fixturePage(STYLE, row(card('Kit</p><p>One<br>two'), card('Sheet')));
-  await expect(rowConsistencyProblems(another)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(another)).resolves.toStrictEqual([]);
 });
 
 test('a row that breaks at one width names that width', async () => {
@@ -40,7 +40,7 @@ test('a row that breaks at one width names that width', async () => {
     `${STYLE} br { display: none; } @media (min-width: 1300px) { br { display: inline; } }`,
     row(card('Pencils <br>and pens'), card('Books')),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([
     '"Pencils and pens" takes 2 lines and "Books" beside it takes 1, give the texts of a row the same number of lines, at 1440 pixels',
   ]);
 });
@@ -51,14 +51,14 @@ test('a price that one card pushes down is found, and a price pinned to the end 
     '<div class="card"><h3>Sheet</h3><p class="price">$ 20</p></div>',
   );
   const shifted = await fixturePage(STYLE, body);
-  await expect(rowConsistencyProblems(shifted)).resolves.toEqual([
+  await expect(rowConsistencyProblems(shifted)).resolves.toStrictEqual([
     `"$ 10" in "Kit" sits 24 pixels lower than "$ 20" in "Sheet" beside it, pin it to the same place in every card, ${EVERY_WIDTH}`,
   ]);
   const pinned = await fixturePage(
     `${STYLE} .card { display: flex; flex-direction: column; } .price { margin-top: auto; }`,
     body,
   );
-  await expect(rowConsistencyProblems(pinned)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(pinned)).resolves.toStrictEqual([]);
 });
 
 test('a part keeps its name when its place in the card differs', async () => {
@@ -69,7 +69,7 @@ test('a part keeps its name when its place in the card differs', async () => {
       '<div class="card"><h3>Sheet</h3><p data-part="price">$ 20</p></div>',
     ),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/^"\$ 10" in "Kit" sits 24 pixels lower than "\$ 20" in "Sheet"/u),
   ]);
 });
@@ -79,7 +79,7 @@ test('a small and a large text on the same line count as one line', async () => 
     `${STYLE} b { font-size: 24px; }`,
     row(card('$ <b>10</b>'), card('$ 20')),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('texts that may differ are left out', async () => {
@@ -105,7 +105,7 @@ test('texts that may differ are left out', async () => {
       ),
     ].join(''),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a text with nothing above or below it may differ, and one under an icon may not', async () => {
@@ -117,9 +117,9 @@ test('a text with nothing above or below it may differ, and one under an icon ma
     `${style} li { display: flex; }`,
     [items(icon), row('<p>One<br>two</p>', '<p>One</p>')].join(''),
   );
-  await expect(rowConsistencyProblems(beside)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(beside)).resolves.toStrictEqual([]);
   const below = await fixturePage(style, items(icon));
-  await expect(rowConsistencyProblems(below)).resolves.toEqual([
+  await expect(rowConsistencyProblems(below)).resolves.toStrictEqual([
     expect.stringMatching(/^"Pencilsand pens" takes 2 lines and "Books" beside it takes 1/u),
   ]);
 });
@@ -129,7 +129,7 @@ test('a card twice as wide as the others is not in their row', async () => {
     `${STYLE} .card:first-child { width: 300px; }`,
     row(card('Pencils, pens, and books'), card('Pencils, pens, and books')),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a row that scrolls sideways compares only the places of the cards on the screen', async () => {
@@ -139,10 +139,10 @@ test('a row that scrolls sideways compares only the places of the cards on the s
       `${style} h3 { align-content: ${place}; }`,
       scrolledRow('<p class="price">$ 10</p>'),
     );
-    await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+    await expect(rowConsistencyProblems(level)).resolves.toStrictEqual([]);
   }
   const shifted = await fixturePage(style, scrolledRow('<p>New</p><p class="price">$ 10</p>'));
-  await expect(rowConsistencyProblems(shifted)).resolves.toEqual([
+  await expect(rowConsistencyProblems(shifted)).resolves.toStrictEqual([
     expect.stringMatching(/^"\$ 10" in "Onetwo" sits 24 pixels lower than "\$ 20" in "A"/u),
   ]);
 });
@@ -151,7 +151,7 @@ test('a gallery of many cards compares only places', async () => {
   const style = `${STYLE} .row { display: grid; grid-template-columns: repeat(2, 150px); }`;
   const names = Array.from({ length: 11 }, (_item, index) => card(`Drawing ${String(index)}`));
   const named = await fixturePage(style, row(card('Pencils<br>and pens'), card('Books'), ...names));
-  await expect(rowConsistencyProblems(named)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(named)).resolves.toStrictEqual([]);
   const shifted = await fixturePage(
     style,
     row(
@@ -160,7 +160,7 @@ test('a gallery of many cards compares only places', async () => {
       ...names,
     ),
   );
-  await expect(rowConsistencyProblems(shifted)).resolves.toEqual([
+  await expect(rowConsistencyProblems(shifted)).resolves.toStrictEqual([
     `"9 colors" in "Pencilsand pens" sits 24 pixels lower than "7 colors" in "Books" beside it, pin it to the same place in every card, ${EVERY_WIDTH}`,
   ]);
 });
@@ -171,14 +171,14 @@ test('the controls of a row have the same height', async () => {
   const controls =
     '<input aria-label="Name"><button type="button">Send</button><a class="help" href="#help">Help</a><input type="checkbox">';
   const uneven = await fixturePage(`${style} button { height: 52px; }`, row(controls));
-  await expect(rowConsistencyProblems(uneven)).resolves.toEqual([
+  await expect(rowConsistencyProblems(uneven)).resolves.toStrictEqual([
     `"Send" is 52 pixels tall and "Name" beside it is 44, give the controls of a row the same height, ${EVERY_WIDTH}`,
   ]);
   const even = await fixturePage(
     `${style} .help { background: none; height: 24px; } [type="checkbox"] { height: 20px; }`,
     row(controls),
   );
-  await expect(rowConsistencyProblems(even)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(even)).resolves.toStrictEqual([]);
 });
 
 test('parts that do not stand beside each other in the page are not a row', async () => {
@@ -193,7 +193,7 @@ test('parts that do not stand beside each other in the page are not a row', asyn
       `<footer class="row">${cards}</footer>`,
     ].join(''),
   );
-  await expect(rowConsistencyProblems(page)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(page)).resolves.toStrictEqual([]);
 });
 
 function card(text: string): string {
@@ -219,17 +219,17 @@ test('the values of a definition list take any number of lines and start at one 
     style,
     recordList(record('Cost', '$ 10<br>+ $ 5'), record('Profit', '$ 5')),
   );
-  await expect(rowConsistencyProblems(long)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(long)).resolves.toStrictEqual([]);
   const shifted = recordList(record('Total<br>cost', '$ 15'), record('Profit', '$ 5'));
   const loose = await fixturePage(style, shifted);
-  await expect(rowConsistencyProblems(loose)).resolves.toEqual([
+  await expect(rowConsistencyProblems(loose)).resolves.toStrictEqual([
     `"$ 15" in "Totalcost" sits 24 pixels lower than "$ 5" in "Profit" beside it, pin it to the same place in every card, ${EVERY_WIDTH}`,
   ]);
   const pinned = await fixturePage(
     `${style} .card { display: flex; flex-direction: column; } dd { margin-top: auto; }`,
     shifted,
   );
-  await expect(rowConsistencyProblems(pinned)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(pinned)).resolves.toStrictEqual([]);
 });
 
 test('columns that hold cards compare only where their cards start', async () => {
@@ -239,16 +239,16 @@ test('columns that hold cards compare only where their cards start', async () =>
   );
   const style = `${STYLE} li { background: silver; list-style: none; } p { margin: 0; }`;
   const loose = await fixturePage(style, row(...columns));
-  await expect(rowConsistencyProblems(loose)).resolves.toEqual([
+  await expect(rowConsistencyProblems(loose)).resolves.toStrictEqual([
     expect.stringContaining('"Ripe 18" in "Pearsand plums" sits 24 pixels lower than "Ripe 6"'),
   ]);
   const level = await fixturePage(`${style} p { min-height: 48px; }`, row(...columns));
-  await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+  await expect(rowConsistencyProblems(level)).resolves.toStrictEqual([]);
   const tags = await fixturePage(
     `${style} p { min-height: 48px; } li { width: 40px; }`,
     row(...columns),
   );
-  await expect(rowConsistencyProblems(tags)).resolves.toEqual([
+  await expect(rowConsistencyProblems(tags)).resolves.toStrictEqual([
     expect.stringContaining('"Pearsand plums"'),
   ]);
 });

@@ -15,7 +15,7 @@ test('json keys are sorted at every level', () => {
     'package-lock.json': '{ "zeta": 1, "alpha": 2 }\n',
     'wrong.json': '{ "alpha": [{ "zeta": 1, "beta": 2 }] }\n',
   });
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     `${join(root, 'broken.json')} is not valid JSON`,
     `${join(root, 'wrong.json')} $.alpha[0] keys are not sorted`,
   ]);
@@ -36,7 +36,7 @@ test('gitignore entries and marked markdown lists are sorted', () => {
       '',
     ].join('\n'),
   });
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     '.gitignore entries are not sorted',
     'README.md names is not sorted: beta, alpha',
     'README.md is missing the open sort end marker',
@@ -46,7 +46,7 @@ test('gitignore entries and marked markdown lists are sorted', () => {
 
 test('a missing gitignore or readme is reported', () => {
   const root = writeTree({ 'a.txt': 'a' });
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     `${join(root, '.gitignore')} is missing`,
     `${join(root, 'README.md')} is missing`,
   ]);
@@ -69,7 +69,7 @@ test('constant string lists in source folders are sorted', () => {
     ].join('\n'),
     'tests/lists.ts': 'const tags = ["zulu", "alpha"];\n',
   });
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     `${join(root, 'source/lists.ts')} prefixes entries are not sorted: is, can, has`,
     `${join(root, 'source/lists.ts')} tags entries are not sorted: zulu, alpha`,
   ]);
@@ -97,7 +97,7 @@ test('enum members, type fields, and type aliases are sorted', () => {
     'view.js': "export const label = 'view';\n",
   });
   const path = join(root, 'members.ts');
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     `${path} must declare type aliases at the end of the file`,
     `${path} type aliases are not sorted: Zeta, Alpha, Callback`,
     `${path} Letters members are not sorted: ZEBRA, ALPHA`,
@@ -114,7 +114,7 @@ test('class names and the check script steps are sorted', () => {
     'src/Card.astro': '<div class="card card-wide">\n  <p class="text strong"></p>\n</div>\n',
     'src/card.tsx': "export const card = <div className='wide card' class:list={['b', 'a']} />;\n",
   });
-  expect(checkSorted(root)).toEqual([
+  expect(checkSorted(root)).toStrictEqual([
     'package.json check runs toolkit check, astro check out of order',
     'src/Card.astro:2 class names are not sorted: text strong',
     'src/card.tsx:1 class names are not sorted: wide card',

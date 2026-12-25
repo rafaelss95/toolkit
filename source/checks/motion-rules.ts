@@ -1,5 +1,6 @@
 import type { Declaration } from 'postcss';
 import { list, parse } from 'postcss';
+import typescript from 'typescript';
 import {
   closestRule,
   everyQueryNeeds,
@@ -7,6 +8,8 @@ import {
   mediaConditions,
   startLineNumber,
 } from '#source/checks/css-tree';
+import { isTestFile } from '#source/checks/file-kinds';
+import { descendants, lineNumberOf } from '#source/checks/syntax-tree';
 
 const SPACE_PATTERN = /\s+/gu;
 const FADE_PREFIX = 'fade-';
@@ -16,9 +19,8 @@ const motionProperties = new Set<string>([
   'transition',
   'transition-property',
 ]);
-const NEGATION_PATTERN = /\bnot\b/iu;
 const MOVEMENT_ALLOWED_PATTERN = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
-const REDUCED_MOTION_PATTERN = /\(\s*prefers-reduced-motion\s*(?::\s*reduce\s*)?\)/iu;
+const REDUCED_MOTION_PATTERN = /prefers-reduced-motion\s*:\s*reduce/iu;
 const stillTransitionProperties = new Set<string>([
   'background-color',
   'border-color',
@@ -48,41 +50,34 @@ export function fadeProblems(filePath: string, style: string): ReadonlyArray<str
   return problems;
 }
 
+export function motionQueryProblems(source: typescript.SourceFile): ReadonlyArray<string> {
+  if (isTestFile(source.fileName)) {
+    return [];
+  }
+  return descendants(source).flatMap((node) =>
+    typescript.isStringLiteralLike(node) && REDUCED_MOTION_PATTERN.test(node.text)
+      ? [
+          `${source.fileName}:${String(lineNumberOf(node))} asks for reduced motion, ask for prefers-reduced-motion: no-preference`,
+        ]
+      : [],
+  );
+}
+
 export function reducedMotionProblems(filePath: string, style: string): ReadonlyArray<string> {
-  const root = parse(style);
-  const stoppedSelectors = new Set<string>();
-  const moving: Declaration[] = [];
-  root.walkDecls((declaration) => {
-    if (!motionProperties.has(declaration.prop)) {
+  const problems: string[] = [];
+  parse(style).walkDecls((declaration) => {
+    const isGuarded = mediaConditions(declaration).some((condition) =>
+      everyQueryNeeds(condition, MOVEMENT_ALLOWED_PATTERN),
+    );
+    if (!motionProperties.has(declaration.prop) || isGuarded || !isMotion(declaration)) {
       return;
     }
-    const conditions = mediaConditions(declaration);
-    if (
-      declaration.value.trim() === STILL_VALUE &&
-      conditions.some((condition) => isReducedMotion(condition))
-    ) {
-      for (const selector of closestRule(declaration)?.selectors ?? []) {
-        stoppedSelectors.add(selectorKey(declaration.prop, selector));
-      }
-    }
-    if (
-      !conditions.some((condition) => everyQueryNeeds(condition, MOVEMENT_ALLOWED_PATTERN)) &&
-      isMotion(declaration)
-    ) {
-      moving.push(declaration);
-    }
-  });
-  const problems: string[] = [];
-  for (const declaration of moving) {
     for (const selector of closestRule(declaration)?.selectors ?? []) {
-      if (stoppedSelectors.has(selectorKey(declaration.prop, selector))) {
-        continue;
-      }
       problems.push(
-        `${filePath}:${String(startLineNumber(declaration))} animates ${selector} with reduced motion on, move it into prefers-reduced-motion: no-preference or stop it in reduce`,
+        `${filePath}:${String(startLineNumber(declaration))} animates ${selector} with reduced motion on, move it into prefers-reduced-motion: no-preference`,
       );
     }
-  }
+  });
   return problems;
 }
 
@@ -104,13 +99,4 @@ function isMotion({ prop, value }: Declaration): boolean {
     const property = list.space(part).find((word) => !TIMING_PATTERN.test(word)) ?? 'all';
     return !stillTransitionProperties.has(property);
   });
-}
-
-function isReducedMotion(condition: string): boolean {
-  return REDUCED_MOTION_PATTERN.test(condition) && !NEGATION_PATTERN.test(condition);
-}
-
-function selectorKey(property: string, selector: string): string {
-  const [motion = property] = property.split('-');
-  return `${motion} ${selector.replaceAll(SPACE_PATTERN, ' ').trim()}`;
 }

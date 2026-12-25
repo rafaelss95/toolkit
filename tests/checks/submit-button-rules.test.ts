@@ -11,7 +11,7 @@ test('the button that sends a form always answers a press', () => {
     '</form>',
   ].join('\n');
   const hint = 'disables the button that sends the form, let it be pressed and show the errors';
-  expect(submitButtonProblems('Form.astro', markup)).toEqual([
+  expect(submitButtonProblems('Form.astro', markup)).toStrictEqual([
     `Form.astro:2 ${hint}`,
     `Form.astro:3 ${hint}`,
     `Form.astro:4 ${hint}`,
@@ -27,6 +27,6 @@ test('another button, a disabled class, and other files are left alone', () => {
     '<button aria-disabled="false" type="submit">{copy.text.save}</button>',
     '<Button disabled={false} type="submit" />',
   ].join('\n');
-  expect(submitButtonProblems('Form.astro', markup)).toEqual([]);
-  expect(submitButtonProblems('form.css', '<button disabled type="submit">')).toEqual([]);
+  expect(submitButtonProblems('Form.astro', markup)).toStrictEqual([]);
+  expect(submitButtonProblems('form.css', '<button disabled type="submit">')).toStrictEqual([]);
 });

@@ -20,10 +20,10 @@ test('names are written in full', () => {
     'const options = { allowJs: true };',
     '',
   ].join('\n');
-  expect(abbreviationProblems('labels.ts', text)).toEqual([
+  expect(abbreviationProblems('labels.ts', text)).toStrictEqual([
     `labels.ts uses the abbreviation ${ABBREVIATED_BUTTON}`,
     `labels.ts uses the abbreviation ${ABBREVIATED_START}`,
   ]);
-  expect(abbreviationProblems('source/copy.ts', text)).toEqual([]);
-  expect(abbreviationProblems('notes.md', text)).toEqual([]);
+  expect(abbreviationProblems('source/copy.ts', text)).toStrictEqual([]);
+  expect(abbreviationProblems('notes.md', text)).toStrictEqual([]);
 });

@@ -10,11 +10,11 @@ test('a layer without the hand over a card that has it is found', async () => {
     'main { padding: 40px; } .card { cursor: pointer; display: block; height: 80px; position: relative; width: 200px; } .choice { height: 100%; inset: 0; margin: 0; opacity: 0; position: absolute; width: 100%; }',
     '<main><label class="card"><input class="choice" type="checkbox">Add the grapes</label></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([
     '<label> "Add the grapes" answers a click and shows cursor: default over <input class="choice">, give that part cursor: pointer',
   ]);
   await page.addStyleTag({ content: '.choice { cursor: pointer; }' });
-  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('each kind of control needs the hand, and one stands for every other with its look', async () => {
@@ -32,7 +32,7 @@ test('each kind of control needs the hand, and one stands for every other with i
       '</main>',
     ].join(''),
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([
     '<a> "Grapes" answers a click and shows cursor: default over <a class="plain">, give that part cursor: pointer',
     '<button> "Buy" answers a click and shows cursor: default over <button class="buy">, give that part cursor: pointer',
     '<summary> "Seeds" answers a click and shows cursor: auto over <summary>, give that part cursor: pointer',
@@ -47,7 +47,7 @@ test('a hand that the style sheet sets while the mouse is over the control count
     'main { padding: 40px; } button:hover { cursor: pointer; }',
     '<main><button type="button">Buy</button><button class="other" type="button">Sell</button></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a control inside the label of its own is checked, and a choice is checked with its label', async () => {
@@ -58,7 +58,7 @@ test('a control inside the label of its own is checked, and a choice is checked 
       '<label class="choice"><input type="checkbox"> I read the <a class="plain" href="/rules">rules</a></label></main>',
     ].join(''),
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/^<select> .* shows cursor: default over <select class="plain">, /u),
     expect.stringMatching(/^<a> "rules" .* shows cursor: default over <a class="plain">, /u),
   ]);
@@ -69,7 +69,7 @@ test('the mouse goes to a place where it touches the control, not to its covered
     'main { padding: 40px; } .holder { display: block; height: 80px; position: relative; width: 200px; } button { height: 80px; width: 200px; } button:hover { cursor: pointer; } .note { height: 10px; left: 90px; position: absolute; top: 35px; width: 20px; }',
     '<main><div class="holder"><button type="button">Buy</button><i class="note"></i></div></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a drawing with a role inside a control is a part of it', async () => {
@@ -77,7 +77,7 @@ test('a drawing with a role inside a control is a part of it', async () => {
     `${STYLE} .art { cursor: default; display: block; height: 60px; width: 60px; }`,
     '<main><button type="button"><span aria-label="Grapes" class="art" role="img"></span></button></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(/ shows cursor: default over <span class="art">, /u),
   ]);
 });
@@ -87,7 +87,7 @@ test('each part is measured with the mouse over it', async () => {
     `${STYLE} button { padding: 0; } i { cursor: default; display: inline-block; height: 60px; width: 100px; } i:hover { cursor: pointer; }`,
     '<main><button type="button"><i></i><i class="end"></i></button></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a part inside a control counts, and a link over two lines is measured on its text', async () => {
@@ -95,7 +95,7 @@ test('a part inside a control counts, and a link over two lines is measured on i
     `${STYLE} .buy { padding: 0; } .price { cursor: default; display: block; height: 40px; width: 80px; } p { width: 120px; }`,
     '<main><button class="buy" type="button"><span class="price">12</span></button><p>Read about the <a href="/grapes">grapes of the garden</a></p></main>',
   );
-  await expect(pointerCursorProblems(page)).resolves.toEqual([
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([
     '<button> "12" answers a click and shows cursor: default over <span class="price">, give that part cursor: pointer',
   ]);
 });
@@ -124,5 +124,5 @@ test('a text field, a cursor chosen on purpose, and a control that answers nothi
   await page.addStyleTag({
     content: 'label { cursor: pointer; } label [type="text"] { cursor: text; }',
   });
-  await expect(pointerCursorProblems(page)).resolves.toEqual([]);
+  await expect(pointerCursorProblems(page)).resolves.toStrictEqual([]);
 });

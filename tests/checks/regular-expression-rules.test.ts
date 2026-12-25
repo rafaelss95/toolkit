@@ -14,7 +14,7 @@ test('a regular expression inside a function is found', () => {
       "  return text.replaceAll(pattern, '-').split(/-/u).filter((part) => /^a/u.test(part)).join();",
       '}',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'slug.ts writes the regular expression /[^a-z]+/gu inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /-/u inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /^a/u inside a function, name it in a const at the top level',
@@ -30,10 +30,10 @@ test('a regular expression at the top level, built from a value, or in a test pa
       `  return new RegExp(\`^\${name}$\`, 'u');`,
       '}',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   expect(
     problems('slug.test.ts', ['test("slug", () => { expect(slug).toMatch(/a/u); });']),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a function that goes to the page as text keeps its regular expressions', () => {
@@ -54,7 +54,7 @@ test('a function that goes to the page as text keeps its regular expressions', (
       'const start = (): void => { /d/u.test(document.title); };',
       'const startScript = start.toString();',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a function given to the page as data is not taken for the one that goes as text', () => {
@@ -63,7 +63,7 @@ test('a function given to the page as data is not taken for the one that goes as
       'async function read(page: Page): Promise<void> { await page.evaluate(names, clean); }',
       'function clean(text: string): string { return text.replaceAll(/b/gu, ""); }',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'page.ts writes the regular expression /b/gu inside a function, name it in a const at the top level',
   ]);
 });
@@ -81,7 +81,7 @@ test('a call of test or exec on a top level expression that keeps its place is f
       'const NAME_PATTERN = new RegExp(source, "gu");',
       'const hasName = NAME_PATTERN.test(text);',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'place.ts calls test on DASH_PATTERN, which keeps the place of its last match, remove its g or y flag',
     'place.ts calls exec on START_PATTERN, which keeps the place of its last match, remove its g or y flag',
     'place.ts calls test on NAME_PATTERN, which keeps the place of its last match, remove its g or y flag',

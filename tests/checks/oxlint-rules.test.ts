@@ -34,16 +34,16 @@ const EXCEPTIONS =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
 test('a valid configuration with a documented exception passes', () => {
-  expect(problems(validConfiguration)).toEqual([]);
+  expect(problems(validConfiguration)).toStrictEqual([]);
 });
 
 test('a missing or commented configuration fails', () => {
-  expect(oxlintConfigurationProblems(writeTree({}))).toEqual(['.oxlintrc.json is missing']);
+  expect(oxlintConfigurationProblems(writeTree({}))).toStrictEqual(['.oxlintrc.json is missing']);
   const commented = writeTree({ '.oxlintrc.json': '{ // note\n}' });
-  expect(oxlintConfigurationProblems(commented)).toEqual([
+  expect(oxlintConfigurationProblems(commented)).toStrictEqual([
     '.oxlintrc.json is not plain JSON without comments',
   ]);
-  expect(oxlintConfigurationProblems(writeTree({ '.oxlintrc.json': '[]' }))).toEqual([
+  expect(oxlintConfigurationProblems(writeTree({ '.oxlintrc.json': '[]' }))).toStrictEqual([
     '.oxlintrc.json is not plain JSON without comments',
   ]);
 });
@@ -54,18 +54,18 @@ test('categories and plugins stay on', () => {
       ...validConfiguration,
       categories: { ...validConfiguration.categories, perf: 'warn' },
     }),
-  ).toEqual(['.oxlintrc.json category perf is not error']);
-  expect(problems({ ...validConfiguration, categories: 'error', plugins: 'all' })).toEqual([
+  ).toStrictEqual(['.oxlintrc.json category perf is not error']);
+  expect(problems({ ...validConfiguration, categories: 'error', plugins: 'all' })).toStrictEqual([
     '.oxlintrc.json recommended categories are missing',
     '.oxlintrc.json required plugins are missing',
   ]);
-  expect(problems({ ...validConfiguration, plugins: ['eslint', 'import', 'jest', 'oxc'] })).toEqual(
-    [
-      '.oxlintrc.json plugin typescript is off',
-      '.oxlintrc.json plugin unicorn is off',
-      '.oxlintrc.json plugin vitest is off',
-    ],
-  );
+  expect(
+    problems({ ...validConfiguration, plugins: ['eslint', 'import', 'jest', 'oxc'] }),
+  ).toStrictEqual([
+    '.oxlintrc.json plugin typescript is off',
+    '.oxlintrc.json plugin unicorn is off',
+    '.oxlintrc.json plugin vitest is off',
+  ]);
 });
 
 test('magic numbers stay strict', () => {
@@ -75,15 +75,15 @@ test('magic numbers stay strict', () => {
     ignore: [-1, 0, 1, EXTRA_IGNORED_NUMBER],
     ignoreGlobalValues: true,
   };
-  expect(problems(withRule('no-magic-numbers', ['error', loose]))).toEqual([
+  expect(problems(withRule('no-magic-numbers', ['error', loose]))).toStrictEqual([
     '.oxlintrc.json no-magic-numbers must set detectObjects to false',
     '.oxlintrc.json no-magic-numbers ignore list must be -1, 0, or 1',
     '.oxlintrc.json no-magic-numbers enables ignoreGlobalValues',
   ]);
-  expect(problems(withRule('no-magic-numbers', ['error']))).toEqual([
+  expect(problems(withRule('no-magic-numbers', ['error']))).toStrictEqual([
     '.oxlintrc.json no-magic-numbers is missing its options',
   ]);
-  expect(problems(withRule('no-magic-numbers', 'warn'))).toEqual([
+  expect(problems(withRule('no-magic-numbers', 'warn'))).toStrictEqual([
     '.oxlintrc.json no-magic-numbers is not an error',
   ]);
   expect(
@@ -93,16 +93,16 @@ test('magic numbers stay strict', () => {
         { ...magicNumberOptions, ignore: [0, 1, EXTRA_IGNORED_NUMBER] },
       ]),
     ),
-  ).toEqual(['.oxlintrc.json no-magic-numbers ignore list must be -1, 0, or 1']);
+  ).toStrictEqual(['.oxlintrc.json no-magic-numbers ignore list must be -1, 0, or 1']);
 });
 
 test('files stay under the line limit', () => {
-  expect(problems(withRule('max-lines', 'off'))).toEqual([
+  expect(problems(withRule('max-lines', 'off'))).toStrictEqual([
     '.oxlintrc.json max-lines must limit files to 400 lines',
     '.oxlintrc.json rule max-lines is off without a reason in docs/lint-exceptions.md',
   ]);
   const raisedLimit = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
-  expect(problems(withRule('max-lines', raisedLimit))).toEqual([
+  expect(problems(withRule('max-lines', raisedLimit))).toStrictEqual([
     '.oxlintrc.json max-lines must limit files to 400 lines',
   ]);
 });
@@ -110,8 +110,8 @@ test('files stay under the line limit', () => {
 test('every disabled rule has a reason and every reason names a disabled rule', () => {
   expect(
     problems({ ...validConfiguration, rules: { ...validConfiguration.rules, curly: ['off'] } }),
-  ).toEqual(['.oxlintrc.json rule curly is off without a reason in docs/lint-exceptions.md']);
-  expect(problems(withRule('one-var', 'error'))).toEqual([
+  ).toStrictEqual(['.oxlintrc.json rule curly is off without a reason in docs/lint-exceptions.md']);
+  expect(problems(withRule('one-var', 'error'))).toStrictEqual([
     '.oxlintrc.json rule one-var has a reason in docs/lint-exceptions.md but is not off',
   ]);
   const overridden = {
@@ -122,19 +122,19 @@ test('every disabled rule has a reason and every reason names a disabled rule', 
       { files: ['src/**'], rules: { 'one-var': 'off', 'require-await': ['off'] } },
     ],
   };
-  expect(problems(overridden)).toEqual([
+  expect(problems(overridden)).toStrictEqual([
     '.oxlintrc.json rule require-await is off without a reason in docs/lint-exceptions.md',
   ]);
-  expect(problems({ ...validConfiguration, overrides: {} })).toEqual([]);
+  expect(problems({ ...validConfiguration, overrides: {} })).toStrictEqual([]);
   const root = writeTree({ '.oxlintrc.json': JSON.stringify(validConfiguration) });
-  expect(oxlintConfigurationProblems(root)).toEqual([
+  expect(oxlintConfigurationProblems(root)).toStrictEqual([
     '.oxlintrc.json rule one-var is off without a reason in docs/lint-exceptions.md',
   ]);
   const empty = writeTree({
     '.oxlintrc.json': JSON.stringify(validConfiguration),
     'docs/lint-exceptions.md': '| `one-var` |  |\n',
   });
-  expect(oxlintConfigurationProblems(empty)).toEqual([
+  expect(oxlintConfigurationProblems(empty)).toStrictEqual([
     '.oxlintrc.json rule one-var is off without a reason in docs/lint-exceptions.md',
   ]);
 });
@@ -165,7 +165,7 @@ test('the settings of an extended configuration count', () => {
       rules: validConfiguration.rules,
     }),
   });
-  expect(oxlintConfigurationProblems(root)).toEqual([]);
+  expect(oxlintConfigurationProblems(root)).toStrictEqual([]);
 });
 
 test('a reason goes when the project turns an inherited rule back on', () => {
@@ -174,7 +174,7 @@ test('a reason goes when the project turns an inherited rule back on', () => {
     'docs/lint-exceptions.md': EXCEPTIONS,
     'shared.json': JSON.stringify(validConfiguration),
   });
-  expect(oxlintConfigurationProblems(root)).toEqual([
+  expect(oxlintConfigurationProblems(root)).toStrictEqual([
     '.oxlintrc.json rule one-var has a reason in docs/lint-exceptions.md but is not off',
   ]);
 });
@@ -189,7 +189,7 @@ test('a project answers for what it changes over the extended configuration', ()
     'docs/lint-exceptions.md': EXCEPTIONS,
     'shared.json': JSON.stringify(validConfiguration),
   });
-  expect(oxlintConfigurationProblems(root)).toEqual([
+  expect(oxlintConfigurationProblems(root)).toStrictEqual([
     '.oxlintrc.json category perf is not error',
     '.oxlintrc.json rule curly is off without a reason in docs/lint-exceptions.md',
   ]);

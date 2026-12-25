@@ -81,9 +81,9 @@ test('a conflict in a file written by hand stops the update', () => {
 test('only a real change is committed and pushed', () => {
   const root = repository({ 'notes.txt': 'main\n' }, { [HERO_PATH]: 'branch' });
   bringMainIn(root);
-  expect(commitChanges(root, '.', 'test: update')).toEqual([]);
+  expect(commitChanges(root, '.', 'test: update')).toStrictEqual([]);
   writeFileSync(join(root, HERO_PATH), 'made again');
-  expect(commitChanges(root, '.', 'test: update')).toEqual([HERO_PATH]);
+  expect(commitChanges(root, '.', 'test: update')).toStrictEqual([HERO_PATH]);
   expect(hasWorkToPush(root, BRANCH_REF)).toBe(true);
   expect(lastAuthor(root, 'HEAD')).toBe('Someone');
 });
@@ -98,7 +98,7 @@ test('the report leaves out the encrypted screenshots', () => {
       [secretPath]: 'drawing',
     },
   );
-  expect(screenshotChangesOf(root, BRANCH_REF).changes).toEqual([
+  expect(screenshotChangesOf(root, BRANCH_REF).changes).toStrictEqual([
     { path: HERO_PATH, status: ScreenshotStatus.CHANGED },
   ]);
 });
@@ -109,7 +109,7 @@ test('the report lists only what the branch changed, and how', () => {
     { 'notes.txt': 'main\n' },
     { [HERO_PATH]: 'branch', [OFFER_PATH]: null, [addedPath]: 'new' },
   );
-  expect(screenshotChangesOf(root, BRANCH_REF).changes).toEqual([
+  expect(screenshotChangesOf(root, BRANCH_REF).changes).toStrictEqual([
     { path: HERO_PATH, status: ScreenshotStatus.CHANGED },
     { path: addedPath, status: ScreenshotStatus.ADDED },
     { path: OFFER_PATH, status: ScreenshotStatus.REMOVED },

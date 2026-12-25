@@ -12,16 +12,16 @@ const testFiles = ['tests/browser/grape.spec.ts', 'tests/browser/home.spec.ts'] 
 
 test('a name picks its own file, and not every file in a folder with that name', () => {
   for (const name of ['home', 'home.spec.ts', 'tests/browser/home.spec.ts']) {
-    expect(chosenTestFiles([name], testFiles)).toEqual({
+    expect(chosenTestFiles([name], testFiles)).toStrictEqual({
       files: ['tests/browser/home.spec.ts'],
       problems: [],
     });
   }
-  expect(chosenTestFiles([], testFiles).files).toEqual(testFiles);
+  expect(chosenTestFiles([], testFiles).files).toStrictEqual(testFiles);
 });
 
 test('a name without a file lists the ones that exist', () => {
-  expect(chosenTestFiles(['grape', 'vine'], testFiles).problems).toEqual([
+  expect(chosenTestFiles(['grape', 'vine'], testFiles).problems).toStrictEqual([
     'vine is not a browser test, choose from grape, home',
   ]);
 });
@@ -34,11 +34,14 @@ test('the pattern of a file matches the end of its path and nothing else', () =>
 });
 
 test('the names come first and everything from the first option on goes to Playwright', () => {
-  expect(splitArguments(['home', '-g', 'grape'])).toEqual({
+  expect(splitArguments(['home', '-g', 'grape'])).toStrictEqual({
     names: ['home'],
     options: ['-g', 'grape'],
   });
-  expect(splitArguments(['home', 'grape'])).toEqual({ names: ['home', 'grape'], options: [] });
+  expect(splitArguments(['home', 'grape'])).toStrictEqual({
+    names: ['home', 'grape'],
+    options: [],
+  });
 });
 
 test('a project tells its engine, from its own options, the shared ones, or its device', () => {
@@ -47,12 +50,12 @@ test('a project tells its engine, from its own options, the shared ones, or its 
     { name: 'iphone', use: { browserName: 'webkit' } },
     { name: 'ipad', use: { defaultBrowserType: 'webkit' } },
   ];
-  expect(browserProjects({ projects }).map(({ engine }) => engine)).toEqual([
+  expect(browserProjects({ projects }).map(({ engine }) => engine)).toStrictEqual([
     'chromium',
     'webkit',
     'webkit',
   ]);
-  expect(browserProjects({ projects, use: { browserName: 'firefox' } })).toEqual([
+  expect(browserProjects({ projects, use: { browserName: 'firefox' } })).toStrictEqual([
     { engine: 'firefox', name: 'desktop' },
     { engine: 'webkit', name: 'iphone' },
     { engine: 'firefox', name: 'ipad' },
@@ -60,13 +63,13 @@ test('a project tells its engine, from its own options, the shared ones, or its 
 });
 
 test('an option of the caller wins over the one the command would add', () => {
-  expect(withDefaultOptions([])).toEqual(['--max-failures=10', '--reporter=dot']);
-  expect(withDefaultOptions(['--reporter', 'list'])).toEqual([
+  expect(withDefaultOptions([])).toStrictEqual(['--max-failures=10', '--reporter=dot']);
+  expect(withDefaultOptions(['--reporter', 'list'])).toStrictEqual([
     '--max-failures=10',
     '--reporter',
     'list',
   ]);
   const projects = [{ engine: 'chromium', name: 'desktop' }];
-  expect(withProjects([], projects)).toEqual(['--project=desktop']);
-  expect(withProjects(['--project=phone'], projects)).toEqual(['--project=phone']);
+  expect(withProjects([], projects)).toStrictEqual(['--project=desktop']);
+  expect(withProjects(['--project=phone'], projects)).toStrictEqual(['--project=phone']);
 });

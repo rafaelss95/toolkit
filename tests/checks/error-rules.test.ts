@@ -12,7 +12,9 @@ test('a failure throws a subclass of Error, never Error itself', () => {
       "throw new Error('The basket is empty.');",
       'throw new EmptyBasketError();',
     ]),
-  ).toEqual(['fruit.ts:1 creates Error itself, throw a subclass of Error named for the failure']);
+  ).toStrictEqual([
+    'fruit.ts:1 creates Error itself, throw a subclass of Error named for the failure',
+  ]);
 });
 
 test('a class named after an error extends Error, and a class that extends Error ends in Error', () => {
@@ -24,7 +26,7 @@ test('a class named after an error extends Error, and a class that extends Error
       'class TornBagError extends BasketError {}',
       'const Recording = class extends Error {};',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts:1 names the class EmptyBasketError after an error, so it extends Error',
     'fruit.ts:2 names the class RottenFruitError after an error, so it extends Error',
     'fruit.ts:3 extends Error with EmptyBasket, end the name of the class with Error',
@@ -50,7 +52,7 @@ test('an error message starts with a capital letter and ends with a period', () 
       "throw new AggregateError(['a failure'], 'the batch failed');",
       "throw new TornBagError('bag');",
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts:3 starts an error message without a capital letter, start it with one',
     'fruit.ts:3 ends an error message without a period, end it with one',
     'fruit.ts:11 ends an error message without a period, end it with one',
@@ -72,12 +74,14 @@ test('a test expects a thrown error by its class', () => {
       'expect(() => pick()).not.toThrow();',
       "await expect(picking).rejects.toThrow('empty');",
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'tests/fruit.test.ts:1 expects a thrown error by its message, pass its class to toThrow',
     'tests/fruit.test.ts:2 expects a thrown error by its message, pass its class to toThrow',
     'tests/fruit.test.ts:3 expects a thrown error by its message, pass its class to toThrow',
     'tests/fruit.test.ts:4 uses toThrowError, use toThrow with the error class',
     'tests/fruit.test.ts:8 expects a thrown error by its message, pass its class to toThrow',
   ]);
-  expect(problemsOf('source/fruit.ts', ["expect(() => pick()).toThrow('empty');"])).toEqual([]);
+  expect(problemsOf('source/fruit.ts', ["expect(() => pick()).toThrow('empty');"])).toStrictEqual(
+    [],
+  );
 });

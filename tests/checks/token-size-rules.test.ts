@@ -13,7 +13,7 @@ test('a token named by its size holds that size', () => {
     '  --space-8: calc(1rem / 2);',
     '}',
   ].join('\n');
-  expect(tokenSizeProblems('tokens.css', style)).toEqual([
+  expect(tokenSizeProblems('tokens.css', style)).toStrictEqual([
     'tokens.css:2 names --duration-150 but gives it 0.4s, which is 400',
     'tokens.css:5 names --radius-8 but gives it 1rem, which is 16',
     'tokens.css:7 names --space-16 but gives it 12px, which is 12',

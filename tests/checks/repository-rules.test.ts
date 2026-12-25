@@ -8,16 +8,16 @@ const packageFile = {
 };
 
 test('a project with dependencies commits its lockfile', () => {
-  expect(repositoryProblems('/shop', [packageFile])).toEqual([
+  expect(repositoryProblems('/shop', [packageFile])).toStrictEqual([
     '/shop/package.json has dependencies and no lockfile, commit it',
   ]);
   const lockFile = { filePath: '/shop/pnpm-lock.yaml', text: '' };
-  expect(repositoryProblems('/shop', [packageFile, lockFile])).toEqual([]);
-  expect(repositoryProblems('/shop', [{ ...packageFile, text: '{ "dependencies": {} }' }])).toEqual(
-    [],
-  );
-  expect(repositoryProblems('/shop', [{ ...packageFile, text: '{ "name": ' }])).toEqual([]);
-  expect(repositoryProblems('/shop', [])).toEqual([]);
+  expect(repositoryProblems('/shop', [packageFile, lockFile])).toStrictEqual([]);
+  expect(
+    repositoryProblems('/shop', [{ ...packageFile, text: '{ "dependencies": {} }' }]),
+  ).toStrictEqual([]);
+  expect(repositoryProblems('/shop', [{ ...packageFile, text: '{ "name": ' }])).toStrictEqual([]);
+  expect(repositoryProblems('/shop', [])).toStrictEqual([]);
 });
 
 test('a project with the toolkit writes its commit hooks at the install', () => {
@@ -28,12 +28,12 @@ test('a project with the toolkit writes its commit hooks at the install', () => 
   };
   const problem =
     '/shop/package.json installs no commit hook, so a commit that fails the check reaches CI, add the script "prepare": "toolkit hooks"';
-  expect(problemsOf({ check: 'toolkit check' })).toEqual([problem]);
-  expect(problemsOf({ prepare: 'astro sync' })).toEqual([problem]);
-  expect(problemsOf({ prepare: 'toolkit hooks' })).toEqual([]);
-  expect(problemsOf({ prepare: 'astro sync && toolkit hooks' })).toEqual([]);
-  expect(problemsOf({ prepare: 'husky' })).toEqual([]);
-  expect(repositoryProblems('/shop', [packageFile, lockFile])).toEqual([]);
+  expect(problemsOf({ check: 'toolkit check' })).toStrictEqual([problem]);
+  expect(problemsOf({ prepare: 'astro sync' })).toStrictEqual([problem]);
+  expect(problemsOf({ prepare: 'toolkit hooks' })).toStrictEqual([]);
+  expect(problemsOf({ prepare: 'astro sync && toolkit hooks' })).toStrictEqual([]);
+  expect(problemsOf({ prepare: 'husky' })).toStrictEqual([problem]);
+  expect(repositoryProblems('/shop', [packageFile, lockFile])).toStrictEqual([]);
 });
 
 test('a style sheet or a doc stays within 1000 lines', () => {
@@ -44,7 +44,7 @@ test('a style sheet or a doc stays within 1000 lines', () => {
     { filePath: '/shop/source/drawing.ts', text: longText },
     { filePath: '/shop/src/styles/long.css', text: longText },
   ];
-  expect(repositoryProblems('/shop', files)).toEqual([
+  expect(repositoryProblems('/shop', files)).toStrictEqual([
     '/shop/docs/long.md has 1001 lines, split it into files of at most 1000',
     '/shop/src/styles/long.css has 1001 lines, split it into files of at most 1000',
   ]);

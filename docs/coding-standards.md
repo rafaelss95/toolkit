@@ -28,7 +28,7 @@ An icon is an SVG component. An icon beside a text is one shared component that 
 
 Use an `enum` for a fixed set of values.
 
-Fuse a chain of array methods into one pass when the intermediate array is thrown away. Use a `for` loop with `push` when the fused callback would be hard to read.
+Fuse a chain of array methods into one pass when the intermediate array is thrown away.
 
 A collection is plural. A number ends in `Count` or `Number`. A name is positive. Invert the condition instead of using a negative name. A boolean starts with `can`, `has`, `is`, or `should`.
 
@@ -66,9 +66,9 @@ A global class never sets a property that a component sets on the same element. 
 
 A color or another value that changes with the theme is a token with its light value under `[data-theme="light"]` and its dark value under `[data-theme="dark"]`, on the element that carries the theme. A token that is the same in both themes sits on that element without the attribute.
 
-Name a token by its role or by the color it holds, as in `--accent-ink`, `--background`, or `--text-soft`.
+Name a color token for its role, as in `--accent-ink`, `--background`, or `--text-soft`. A shade that serves more than one role takes the name of its color and its step, as in `--rose-220`.
 
-Where the space changes between siblings, group them in a wrapper with its own `gap`. An optical nudge uses `translate` or padding, and an overlap uses relative positioning.
+Where the space changes between siblings, group them in a wrapper with its own `gap`. An optical nudge uses `translate`, and an overlap uses relative positioning.
 
 A spacing token is named by its size in pixels, such as `--space-8: 0.5rem` and `--space-16: 1rem`. An offset that is not a space between things, such as the room a badge takes beside a title, gets a named custom property.
 

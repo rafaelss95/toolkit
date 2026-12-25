@@ -11,7 +11,7 @@ test('each rule of the state names the element that is in it', async () => {
     ].join('\n'),
     '<main></main>',
   );
-  await expect(stateRules(page, ':hover')).resolves.toEqual([
+  await expect(stateRules(page, ':hover')).resolves.toStrictEqual([
     { properties: ['top'], selector: '.card:is(*)' },
     { properties: ['top'], selector: '.link:is(*)' },
     { properties: ['left'], selector: '.list:is(*) .row:is(:is(*), :focus-visible)' },
@@ -27,7 +27,7 @@ test('a rule inside another one, a layer, or a query that applies counts', async
     ].join('\n'),
     '<main></main>',
   );
-  await expect(stateRules(page, ':hover')).resolves.toEqual([
+  await expect(stateRules(page, ':hover')).resolves.toStrictEqual([
     { properties: ['top'], selector: ':is(.card):is(*)' },
     { properties: ['left'], selector: ':is(.card):is(*)' },
     { properties: ['right'], selector: '.title:is(*)' },
@@ -41,5 +41,5 @@ test('a style sheet of another site, which a script cannot read, is left out', a
     route.fulfill({ body: '.card:hover { top: 1px; }', contentType: 'text/css' }),
   );
   await page.addStyleTag({ url: 'http://127.0.0.1/fonts.css' });
-  await expect(stateRules(page, ':hover')).resolves.toEqual([]);
+  await expect(stateRules(page, ':hover')).resolves.toStrictEqual([]);
 });

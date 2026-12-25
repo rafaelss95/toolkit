@@ -10,7 +10,7 @@ test('browser tests drive the page like a person', () => {
     "await page.getByRole('main').evaluate((element) => element.click());",
     '',
   ].join('\n');
-  expect(browserTestProblems('tests/browser/home.spec.ts', text)).toEqual([
+  expect(browserTestProblems('tests/browser/home.spec.ts', text)).toStrictEqual([
     'tests/browser/home.spec.ts forces a pointer action',
     'tests/browser/home.spec.ts dispatches a synthetic event',
     'tests/browser/home.spec.ts uses a class or id locator',
@@ -22,11 +22,11 @@ test('browser tests drive the page like a person', () => {
     "await page.getByRole('main').evaluate(helpers.missing, 1);",
     '',
   ].join('\n');
-  expect(browserTestProblems('tests/browser/layout.spec.ts', named)).toEqual([
+  expect(browserTestProblems('tests/browser/layout.spec.ts', named)).toStrictEqual([
     'tests/browser/layout.spec.ts uses evaluate for an action',
   ]);
   const read =
     "await page.getByRole('main').evaluate(readWidth);\nfunction readWidth(element) { return element.clientWidth; }\n";
-  expect(browserTestProblems('tests/browser/read.spec.ts', read)).toEqual([]);
-  expect(browserTestProblems('tests/unit.test.ts', text)).toEqual([]);
+  expect(browserTestProblems('tests/browser/read.spec.ts', read)).toStrictEqual([]);
+  expect(browserTestProblems('tests/unit.test.ts', text)).toStrictEqual([]);
 });

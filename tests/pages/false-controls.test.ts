@@ -14,7 +14,7 @@ test('a card that shrinks under a press or shows a hand and does nothing is foun
   const page = await pressPage(
     '<main><p class="press size">Small</p><p class="press size">Large</p><p class="hand">Grapes <b>and pears</b></p></main>',
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([
     'p.press.size "Small" answers a press and does nothing, take its :active style away or make it a button',
     'p.hand "Grapes and pears" shows cursor: pointer and does nothing, take the cursor away or make it a button',
   ]);
@@ -24,7 +24,7 @@ test('a control, what is inside one, what holds one, and a label react as they s
   const page = await pressPage(
     '<main><button class="press">Buy <span class="press hand">now</span></button><p class="press card"><a href="/">Home</a></p><label class="hand press">Name</label><p class="press tab" role="tab">Sizes</p><p class="press focus" tabindex="0">Pears</p></main>',
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a press that only paints its answer in the cursor, and one nobody sees, pass', async () => {
@@ -32,7 +32,7 @@ test('a press that only paints its answer in the cursor, and one nobody sees, pa
     '<main><p class="drag">Drag</p><p class="press gone">Gone</p><p class="mark">Mark</p></main>',
     '.drag { cursor: grab; } .drag:active { cursor: grabbing; } .gone { opacity: 0; } .mark:active { cursor: default; }',
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a part that listens for a press is a control, whatever its answer is', async () => {
@@ -42,7 +42,7 @@ test('a part that listens for a press is a control, whatever its answer is', asy
       '<script>for (const part of document.querySelectorAll(".own, .inner, .list")) part.addEventListener("pointerdown", () => scrollTo(0, 0));</script>',
     ].join('\n'),
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a part that the whole page answers for is a control, also when it is pressed again', async () => {
@@ -54,7 +54,7 @@ test('a part that the whole page answers for is a control, also when it is press
       'document.querySelector("button").setAttribute("aria-expanded", "false"); });</script>',
     ].join('\n'),
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([]);
   expect(page.url()).toBe(FIXTURE_ADDRESS);
 });
 
@@ -67,7 +67,7 @@ test('what the page writes on every click, on the first one, or by itself is no 
       'document.addEventListener("click", () => fetch("/report")); document.addEventListener("pointerdown", () => output.append("Late"), { once: true });</script>',
     ].join('\n'),
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([
     'p.press "Small" answers a press and does nothing, take its :active style away or make it a button',
   ]);
 });
@@ -82,7 +82,7 @@ test('an answer that looks like the one of the page, or that comes a moment late
       'document.querySelector("#" + (target.dataset.tab ?? "grapes")).className = "open"; });</script>',
     ].join('\n'),
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([
     'p.press.near "Pears" answers a press and does nothing, take its :active style away or make it a button',
   ]);
 });
@@ -94,7 +94,7 @@ test('a press that sends the visitor away does not stop the check', async () => 
       '<script>document.addEventListener("pointerdown", ({ target }) => { if (target.matches(".away")) location.assign("/pears"); });</script>',
     ].join('\n'),
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([
     'p.press.still "Small" answers a press and does nothing, take its :active style away or make it a button',
   ]);
   expect(page.url()).toBe(FIXTURE_ADDRESS);
@@ -105,14 +105,14 @@ test('a press that only moves what is inside the part is a press too', async () 
     '<main><div class="card"><b>Grapes</b></div></main>',
     '.card:active b { opacity: 0.5; }',
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([
     'div.card "Grapes" answers a press and does nothing, take its :active style away or make it a button',
   ]);
   const marked = await pressPage(
     '<main><div class="card">Grapes</div></main>',
     '.card::after { content: "+"; display: block; } .card:active::after { scale: 0.5; }',
   );
-  await expect(falseControlProblems(marked)).resolves.toEqual([
+  await expect(falseControlProblems(marked)).resolves.toStrictEqual([
     'div.card "Grapes" answers a press and does nothing, take its :active style away or make it a button',
   ]);
 });
@@ -122,5 +122,5 @@ test('a covered part is left out', async () => {
     '<main><p class="press">Small</p><div class="cover"></div></main>',
     '.cover { inset: 0; position: fixed; }',
   );
-  await expect(falseControlProblems(page)).resolves.toEqual([]);
+  await expect(falseControlProblems(page)).resolves.toStrictEqual([]);
 });

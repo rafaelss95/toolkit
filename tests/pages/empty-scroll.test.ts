@@ -17,7 +17,7 @@ test('a page that scrolls only through empty room is found with its numbers', as
       'main { padding-bottom: 300px; }',
       '<main><section><p>Grapes</p></section></main>',
     ),
-  ).resolves.toEqual([
+  ).resolves.toStrictEqual([
     'scrolls by 100 pixels at 1440 by 900 though its content ends at 24 and the screen is free until 900, take away the empty room at its end',
   ]);
 });
@@ -25,10 +25,10 @@ test('a page that scrolls only through empty room is found with its numbers', as
 test('a page passes when it fits, and when its content goes on below the screen', async () => {
   await expect(
     scrollProblems('', '<main><section><p>Grapes</p></section></main>'),
-  ).resolves.toEqual([]);
+  ).resolves.toStrictEqual([]);
   await expect(
     scrollProblems('section { height: 1600px; }', '<main><section></section><p>Grapes</p></main>'),
-  ).resolves.toEqual([]);
+  ).resolves.toStrictEqual([]);
 });
 
 test('a card counts as content down to its border', async () => {
@@ -37,7 +37,7 @@ test('a card counts as content down to its border', async () => {
       '.card { border: 1px solid gold; height: 1500px; }',
       '<main><section class="card"><p>Grapes</p></section></main>',
     ),
-  ).resolves.toEqual([]);
+  ).resolves.toStrictEqual([]);
 });
 
 test('what the page draws without a text of its own counts as content', async () => {
@@ -50,7 +50,7 @@ test('what the page draws without a text of its own counts as content', async ()
   ] as const) {
     await expect(
       scrollProblems(`${style} ${artStyle}`, `<main><p>Grapes</p>${art}</main>`),
-    ).resolves.toEqual([]);
+    ).resolves.toStrictEqual([]);
   }
 });
 
@@ -58,8 +58,8 @@ test('the room for a fixed bar passes only when the bar would cover the content'
   const bar = '<footer class="bar">Buy</footer>';
   const content = (height: number): string =>
     `<main><div style="height:${String(height)}px"></div><p>Grapes</p><div style="height:200px"></div></main>${bar}`;
-  await expect(scrollProblems('', content(heightsInPixels.covered))).resolves.toEqual([]);
-  await expect(scrollProblems('', content(heightsInPixels.free))).resolves.toEqual([
+  await expect(scrollProblems('', content(heightsInPixels.covered))).resolves.toStrictEqual([]);
+  await expect(scrollProblems('', content(heightsInPixels.free))).resolves.toStrictEqual([
     expect.stringMatching(
       /^scrolls by 74 pixels at 1440 by 900 though its content ends at 774 and the screen is free until 830, /u,
     ),
@@ -69,8 +69,10 @@ test('the room for a fixed bar passes only when the bar would cover the content'
 test('the room that brings the last text out from under a floating button passes', async () => {
   const style = '.float { bottom: 16px; height: 56px; position: fixed; right: 16px; width: 56px; }';
   const content = `<main><div style="height:${String(heightsInPixels.covered)}px"></div><p>Grapes</p><div style="height:100px"></div></main><button class="float" type="button">Buy</button>`;
-  await expect(scrollProblems(`${style} p { text-align: right; }`, content)).resolves.toEqual([]);
-  await expect(scrollProblems(style, content)).resolves.toEqual([
+  await expect(scrollProblems(`${style} p { text-align: right; }`, content)).resolves.toStrictEqual(
+    [],
+  );
+  await expect(scrollProblems(style, content)).resolves.toStrictEqual([
     expect.stringMatching(/^scrolls by 54 pixels at 1440 by 900 though its content ends at 854 /u),
   ]);
 });

@@ -58,7 +58,7 @@ test('only a box that a visitor can scroll is scrolled to show a part', async ()
   const offsets = await page
     .locator('.stage, .row')
     .evaluateAll((boxes) => boxes.map(({ scrollLeft, scrollTop }) => [scrollLeft > 0, scrollTop]));
-  expect(offsets).toEqual([
+  expect(offsets).toStrictEqual([
     [false, 0],
     [true, 0],
   ]);

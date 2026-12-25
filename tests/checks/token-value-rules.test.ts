@@ -87,7 +87,7 @@ const scales = [
 test.each(scales)('$name use the tokens of their scale', ({ literals, problem }) => {
   for (const literal of literals) {
     const [property = ''] = literal.split(':');
-    expect(tokenValueProblems('card.css', `.card { ${literal}; }`)).toEqual([
+    expect(tokenValueProblems('card.css', `.card { ${literal}; }`)).toStrictEqual([
       `card.css sets ${property} ${problem}`,
     ]);
   }
@@ -95,10 +95,10 @@ test.each(scales)('$name use the tokens of their scale', ({ literals, problem })
 
 test.each(scales)('$name keep a token, a zero, and a literal inside a function', ({ tokens }) => {
   for (const token of tokens) {
-    expect(tokenValueProblems('card.css', `.card { ${token}; }`)).toEqual([]);
+    expect(tokenValueProblems('card.css', `.card { ${token}; }`)).toStrictEqual([]);
   }
 });
 
 test('a literal inside a string stays', () => {
-  expect(tokenValueProblems('card.css', '.card { content: "gap: 2rem"; }')).toEqual([]);
+  expect(tokenValueProblems('card.css', '.card { content: "gap: 2rem"; }')).toStrictEqual([]);
 });

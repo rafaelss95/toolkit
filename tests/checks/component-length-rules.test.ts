@@ -12,7 +12,7 @@ test('an Astro component has at most 400 lines', () => {
     { filePath: `${ROOT}/src/components/Short.astro`, text: FITTING_COMPONENT },
     { filePath: `${ROOT}/source/long.ts`, text: LONG_COMPONENT },
   ];
-  expect(componentLengthProblems(ROOT, sourceTexts)).toEqual([
+  expect(componentLengthProblems(ROOT, sourceTexts)).toStrictEqual([
     'src/components/Long.astro has 401 lines, more than 400',
   ]);
 });

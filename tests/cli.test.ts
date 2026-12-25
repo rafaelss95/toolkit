@@ -48,7 +48,7 @@ test('a project with the same import names never replaces the modules of the too
   const errors = [['sorted'], ['format', '--check']].map(
     (commandArguments) => runToolkit(root, commandArguments).stderr,
   );
-  expect(errors).toEqual(['', '']);
+  expect(errors).toStrictEqual(['', '']);
 });
 
 test('the format check reports a blank line that the formatter removes', () => {
@@ -82,7 +82,15 @@ test('the commands of the small CI jobs run before any package is installed', ()
         env: { PATH: process.env.PATH },
       }).stderr,
   );
-  expect(messages).toEqual(['', '', '', expect.stringContaining('Error: no network'), '', '', '']);
+  expect(messages).toStrictEqual([
+    '',
+    '',
+    '',
+    expect.stringContaining('Error: no network'),
+    '',
+    '',
+    '',
+  ]);
 });
 
 test('a command says which package the project has to install', () => {
@@ -91,7 +99,7 @@ test('a command says which package the project has to install', () => {
     const { status, stdout } = runToolkit(root, [command]);
     return `${String(status)} ${stdout.trim()}`;
   });
-  expect(messages).toEqual([
+  expect(messages).toStrictEqual([
     '1 toolkit browser-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit lighthouse needs @playwright/test and lighthouse in the project, installed as a development dependency',
     '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
@@ -114,7 +122,7 @@ test('the new tests are the ones that changed since the branch the pull request 
       PLAYWRIGHT_BROWSERS_PATH: '',
     }).stdout.trim(),
   );
-  expect(changes).toEqual([
+  expect(changes).toStrictEqual([
     'test --pass-with-no-tests --repeat-each=3 --only-changed=origin/main',
     'test --pass-with-no-tests --repeat-each=3 --only-changed=origin/orchard',
   ]);
@@ -125,7 +133,7 @@ test('a project without scripts passes the lint, and a path that matches nothing
   const statuses = [['lint'], ['lint', 'missing.ts']].map(
     (commandArguments) => runToolkit(root, commandArguments).status,
   );
-  expect(statuses).toEqual([0, 1]);
+  expect(statuses).toStrictEqual([0, 1]);
 });
 
 test('the format puts the styles in order, and its check leaves them to the style rules', () => {
@@ -137,7 +145,7 @@ test('the format puts the styles in order, and its check leaves them to the styl
   const [check, format] = [['format', '--check'], ['format']].map((commandArguments) =>
     runToolkit(root, commandArguments),
   );
-  expect([check?.status, format?.status]).toEqual([0, 0]);
+  expect([check?.status, format?.status]).toStrictEqual([0, 0]);
   expect(check?.stdout).not.toContain('styles in order');
   expect(format?.stdout).toContain('src/vine.css has its styles in order now');
   expect(readFileSync(join(root, 'src/vine.css'), 'utf8')).toBe(
@@ -170,7 +178,7 @@ test('the lint finds the extension of a TypeScript file in an import, and no oth
       '',
     ].join('\n'),
   };
-  expect(problemLines(['lint', '--format=unix'], files, LINT_PROBLEM_PATTERN)).toEqual([
+  expect(problemLines(['lint', '--format=unix'], files, LINT_PROBLEM_PATTERN)).toStrictEqual([
     'src/Basket.astro:3',
     'src/Basket.astro:7',
     'src/basket.ts:2',
@@ -206,7 +214,9 @@ test('the compiler finds it in a dynamic import, also over a configuration that 
       include: ['source/*.ts'],
     }),
   };
-  expect(problemLines(['types'], files, TYPE_PROBLEM_PATTERN)).toEqual(['source/basket.ts:2']);
+  expect(problemLines(['types'], files, TYPE_PROBLEM_PATTERN)).toStrictEqual([
+    'source/basket.ts:2',
+  ]);
 });
 
 test('the compiler reads the types that Astro generates first', () => {

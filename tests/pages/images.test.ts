@@ -37,7 +37,7 @@ test('an image that the first load downloads and hides is found', async () => {
     '.hidden { display: none; }',
     '<main><img alt="" src="/grapes.png"><div class="hidden"><img alt="" src="/grapes.png"><img alt="" src="/pears.png"><img alt="" loading="lazy" src="/plums.png"><img alt="" src="data:,"></div></main>',
   );
-  await expect(hiddenImageProblems(page)).resolves.toEqual([
+  await expect(hiddenImageProblems(page)).resolves.toStrictEqual([
     'downloads /pears.png in the first load and hides it, give it loading="lazy" or a source for the screens that show it',
   ]);
 });
@@ -48,7 +48,7 @@ test('an image with fewer than two pixels for each one it shows is blurry', asyn
     '<main><img alt="" class="small" src="/gone.png"><img alt="" class="down" sizes="60px" srcset="/figs.png 200w"><img alt="" class="own" src="/kiwis.png"><img alt="" class="small" src="/grapes.png"><img alt="" class="padded" src="/grapes.png"><img alt="" class="contain" src="/grapes.png"><img alt="" class="large" src="/pears.png"><img alt="" class="cover" src="/plums.png"><img alt="" class="large" src="/drawing.svg"><img alt="" class="hidden" src="/pears.png"></main>',
     PHONE_DENSITY_NUMBER,
   );
-  await expect(imageSharpnessProblems(page)).resolves.toEqual([
+  await expect(imageSharpnessProblems(page)).resolves.toStrictEqual([
     'shows /kiwis.png 50 pixels wide with 1.0 of its pixels in each, and a phone needs 2 to look sharp',
     'shows /pears.png 160 pixels wide with 1.3 of its pixels in each, and a phone needs 2 to look sharp',
     'shows /plums.png 50 pixels wide with 1.0 of its pixels in each, and a phone needs 2 to look sharp',

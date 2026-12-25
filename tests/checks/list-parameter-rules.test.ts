@@ -19,7 +19,7 @@ test('a list that a function only reads is a ReadonlyArray', () => {
       '}',
       'const last = (...names: string[]) => names.at(-1);',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts takes the list names as string[], use ReadonlyArray',
     'fruit.ts takes the list weights as number[], use ReadonlyArray',
     'fruit.ts takes the list names as string[], use ReadonlyArray',
@@ -46,5 +46,5 @@ test('a list that the function changes or hands over stays as it is', () => {
       '}',
       'type Reader = (names: string[]) => void;',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

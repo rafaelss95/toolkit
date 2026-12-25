@@ -16,10 +16,10 @@ test('an internal href is root relative and a hash needs a page path or the skip
     '<a></a>',
     '',
   ].join('\n');
-  expect(hrefProblems('links.astro', text)).toEqual([
+  expect(hrefProblems('links.astro', text)).toStrictEqual([
     'links.astro uses a hash href',
     'links.astro uses a hash href',
     'links.astro uses a relative href',
   ]);
-  expect(hrefProblems('links.ts', text)).toEqual([]);
+  expect(hrefProblems('links.ts', text)).toStrictEqual([]);
 });

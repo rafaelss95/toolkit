@@ -20,7 +20,7 @@ test('absent values are null and object types are named', () => {
       '',
     ].join('\n'),
   );
-  expect(valueProblems(source)).toEqual([
+  expect(valueProblems(source)).toStrictEqual([
     'values.ts returns undefined where null is required',
     'values.ts assigns undefined where null is required',
     'values.ts assigns undefined where null is required',

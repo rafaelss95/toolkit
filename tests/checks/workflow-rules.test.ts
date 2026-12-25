@@ -22,7 +22,7 @@ test('a pull request workflow skips drafts and cancels older runs', () => {
     '  check:',
     '    if: github.event.pull_request.draft == false',
   ]);
-  expect(workflowProblems('ci.yml', valid)).toEqual([]);
+  expect(workflowProblems('ci.yml', valid)).toStrictEqual([]);
   const invalid = [
     'on:',
     '  pull_request:',
@@ -33,15 +33,15 @@ test('a pull request workflow skips drafts and cancels older runs', () => {
     '    runs-on: ubuntu-latest',
     '',
   ].join('\n');
-  expect(workflowProblems('ci.yml', invalid)).toEqual([
+  expect(workflowProblems('ci.yml', invalid)).toStrictEqual([
     'ci.yml pull_request trigger is missing ready_for_review',
     'ci.yml pull_request trigger is missing reopened',
     'ci.yml pull_request trigger is missing synchronize',
     'ci.yml does not cancel the older run',
     'ci.yml job check runs on a draft pull request',
   ]);
-  expect(workflowProblems('ci.yml', 'on:\n  push:\n')).toEqual([]);
-  expect(workflowProblems('notes.md', invalid)).toEqual([]);
+  expect(workflowProblems('ci.yml', 'on:\n  push:\n')).toStrictEqual([]);
+  expect(workflowProblems('notes.md', invalid)).toStrictEqual([]);
 });
 
 test('the npm steps between two setup steps run in alphabetical order', () => {
@@ -57,7 +57,7 @@ test('the npm steps between two setup steps run in alphabetical order', () => {
     '      - run: npm run check:lighthouse',
     '      - run: npm run test:browser',
   ]);
-  expect(workflowProblems('ci.yml', workflow)).toEqual([
+  expect(workflowProblems('ci.yml', workflow)).toStrictEqual([
     'ci.yml job check runs npm run lint, npm run check:source, npm test out of alphabetical order',
   ]);
   expect(
@@ -68,7 +68,7 @@ test('the npm steps between two setup steps run in alphabetical order', () => {
         'npm run check:source\n      - run: npm run lint',
       ),
     ),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('the job that sums up the checks waits for every other job', () => {
@@ -82,7 +82,7 @@ test('the job that sums up the checks waits for every other job', () => {
     '  check:',
     '    if: github.event.pull_request.draft == false',
   ]);
-  expect(workflowProblems('ci.yml', workflow)).toEqual([
+  expect(workflowProblems('ci.yml', workflow)).toStrictEqual([
     'ci.yml job all-checks does not wait for browser',
   ]);
 });
@@ -103,7 +103,7 @@ test('a workflow calls a command or a script instead of carrying code', () => {
     '      - run: echo "$(date)"',
     '',
   ].join('\n');
-  expect(workflowProblems('watch.yml', steps)).toEqual([
+  expect(workflowProblems('watch.yml', steps)).toStrictEqual([
     'watch.yml:8 has code in the workflow, move it to a script file',
     'watch.yml:11 has code in the workflow, move it to a script file',
     'watch.yml:12 has code in the workflow, move it to a script file',

@@ -10,26 +10,32 @@ test('every class a component styles starts with its name', () => {
   ].join('\n');
   expect(
     componentClassProblems('src/components/Footer.astro', style, new Set(['container'])),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   expect(
     componentClassProblems('src/components/Footer.astro', '.site-footer { gap: 1rem; }'),
-  ).toEqual(['src/components/Footer.astro styles .site-footer, name it footer or footer-*']);
+  ).toStrictEqual(['src/components/Footer.astro styles .site-footer, name it footer or footer-*']);
   expect(
     componentClassProblems('src/components/BuyButton.astro', '.buy-button.buy-bar { gap: 1rem; }'),
-  ).toEqual(['src/components/BuyButton.astro styles .buy-bar, name it buy-button or buy-button-*']);
+  ).toStrictEqual([
+    'src/components/BuyButton.astro styles .buy-bar, name it buy-button or buy-button-*',
+  ]);
 });
 
 test('shared style sheets keep their own class names', () => {
-  expect(componentClassProblems('src/styles/layout.css', '.section { gap: 1rem; }')).toEqual([]);
+  expect(componentClassProblems('src/styles/layout.css', '.section { gap: 1rem; }')).toStrictEqual(
+    [],
+  );
 });
 
 test('a class does not repeat a word', () => {
   expect(
     componentClassProblems('src/components/IconButton.astro', '.icon-button-icon { gap: 1rem; }'),
-  ).toEqual([
+  ).toStrictEqual([
     'src/components/IconButton.astro repeats icon in .icon-button-icon, say what the part is for',
   ]);
-  expect(componentClassProblems('src/styles/layout.css', '.page-of-page { gap: 1rem; }')).toEqual([
+  expect(
+    componentClassProblems('src/styles/layout.css', '.page-of-page { gap: 1rem; }'),
+  ).toStrictEqual([
     'src/styles/layout.css repeats page in .page-of-page, say what the part is for',
   ]);
 });

@@ -30,7 +30,7 @@ test('a loop skips an iteration with continue instead of wrapping its body', () 
     '}',
     '',
   ].join('\n');
-  expect(problems('loops.ts', text)).toEqual([
+  expect(problems('loops.ts', text)).toStrictEqual([
     'loops.ts wraps the loop body at line 1 in an if, skip the iteration with continue',
     'loops.ts wraps the loop body at line 6 in an if, skip the iteration with continue',
   ]);
@@ -45,20 +45,40 @@ test('a literal list uses as const instead of a readonly annotation', () => {
     "const tags = ['badge', 'stone'] as const;",
     '',
   ].join('\n');
-  expect(problems('lists.ts', text)).toEqual([
+  expect(problems('lists.ts', text)).toStrictEqual([
     'lists.ts annotates the literal list names, use as const',
     'lists.ts annotates the literal list kinds, use as const',
   ]);
 });
 
-test('the first parameter of a reduce callback is the accumulator', () => {
+test('a value becomes a text with String', () => {
   const text = [
-    'items.reduce((total, item) => total + item, 0);',
-    'items.reduce(function sum(accumulator, item) { return accumulator + item; }, 0);',
+    'const address = new URLSearchParams(visit).toString();',
+    'const color = channel.toString(16);',
+    "const drawing = file.toString('base64');",
+    'const name = String(node);',
     '',
   ].join('\n');
-  expect(problems('callbacks.ts', text)).toEqual([
-    'callbacks.ts names the reduce accumulator total instead of accumulator',
+  expect(problems('texts.ts', text)).toStrictEqual([
+    'texts.ts converts new URLSearchParams(visit) with toString() at line 1, use String()',
+  ]);
+});
+
+test('a private member starts with a number sign', () => {
+  const text = [
+    'class Store {',
+    '  private count = 0;',
+    '  #limit = 1;',
+    '  constructor(private readonly size: number) {}',
+    '  protected open(): void {}',
+    '  #close(): void {}',
+    '}',
+    '',
+  ].join('\n');
+  expect(problems('store.ts', text)).toStrictEqual([
+    'store.ts hides a member with a keyword at line 2, start its name with #',
+    'store.ts hides a member with a keyword at line 4, start its name with #',
+    'store.ts hides a member with a keyword at line 5, start its name with #',
   ]);
 });
 
@@ -70,7 +90,7 @@ test('array chains are fused into one pass', () => {
     'const sorted = items.filter(isReady).toSorted();',
     '',
   ].join('\n');
-  expect(problems('chains.ts', text)).toEqual([
+  expect(problems('chains.ts', text)).toStrictEqual([
     'chains.ts chains map after filter at line 1, fuse them into one pass',
     'chains.ts chains flatMap after map at line 2, fuse them into one pass',
   ]);
@@ -90,13 +110,12 @@ test('shapes follow the conventions for spreads, indexes, strings, generics, and
     'type Pair<One, Other> = [One, Other];',
     'class Store {',
     '  static readonly LIMIT_COUNT = 1;',
-    '  private static readonly hiddenCount = 1;',
+    '  static readonly #hiddenCount = 1;',
     '  static readonly #secretCount = 1;',
-    '  protected static readonly sharedCount = 1;',
     '}',
     '',
   ].join('\n');
-  expect(problems('shapes.ts', text)).toEqual([
+  expect(problems('shapes.ts', text)).toStrictEqual([
     'shapes.ts spreads two or more arrays at line 1, use flat()',
     'shapes.ts reads parts[0] at line 3, use destructuring',
     'shapes.ts compares with an empty string at line 5, use .length === 0',
@@ -123,7 +142,7 @@ test('a switch has sorted cases and no default', () => {
     '}',
     '',
   ].join('\n');
-  expect(problems('switches.ts', text)).toEqual([
+  expect(problems('switches.ts', text)).toStrictEqual([
     'switches.ts has a default case in the switch at line 1',
     'switches.ts does not sort the cases of the switch at line 1',
   ]);
@@ -139,7 +158,7 @@ test('names spell out maximum and minimum', () => {
     'const isTouch = navigator.maxTouchPoints > 0;',
     '',
   ].join('\n');
-  expect(problems('limits.ts', text)).toEqual([
+  expect(problems('limits.ts', text)).toStrictEqual([
     'limits.ts names maxCount with max instead of maximum or minimum',
   ]);
 });
@@ -157,7 +176,7 @@ test('a key that is a valid name is read with dot notation', () => {
     'type Mode = Gallery["mode"];',
     '',
   ].join('\n');
-  expect(problems('modes.ts', text)).toEqual([
+  expect(problems('modes.ts', text)).toStrictEqual([
     'modes.ts reads gallery.dataset["mode"] at line 1, use dot notation',
     'modes.ts reads process.env["BRANCH"] at line 2, use dot notation',
   ]);

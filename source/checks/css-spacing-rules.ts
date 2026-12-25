@@ -31,7 +31,7 @@ export function normalizeCssSpacing(text: string): string {
       blockRaws.after = formattedGap(blockRaws.after ?? '', GapMode.KEEP);
     }
   });
-  return root.toString();
+  return String(root);
 }
 
 function firstDifferentLineNumber(original: string, normalized: string): number {

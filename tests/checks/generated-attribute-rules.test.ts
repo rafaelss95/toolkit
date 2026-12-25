@@ -22,7 +22,7 @@ function repositoryWith(files: Readonly<Record<string, string>>): string {
 test('every file that a command makes is marked as generated', () => {
   expect(
     generatedAttributeProblems(repositoryWith({ 'tests/screenshots/phone/light-home.png': '' })),
-  ).toEqual([
+  ).toStrictEqual([
     '.gitattributes does not mark public/menu.pdf as generated, add "public/menu.pdf -merge linguist-generated"',
     '.gitattributes does not mark src/assets/pages/ as generated, add "src/assets/pages/** -merge linguist-generated"',
     '.gitattributes does not mark tests/screenshots/ as generated, add "tests/screenshots/** -merge linguist-generated"',
@@ -32,11 +32,11 @@ test('every file that a command makes is marked as generated', () => {
     'src/assets/pages/** -merge linguist-generated',
     '',
   ].join('\n');
-  expect(generatedAttributeProblems(repositoryWith({ '.gitattributes': attributesText }))).toEqual(
-    [],
-  );
+  expect(
+    generatedAttributeProblems(repositoryWith({ '.gitattributes': attributesText })),
+  ).toStrictEqual([]);
 });
 
 test('a project that generates nothing needs no attribute', () => {
-  expect(generatedAttributeProblems(writeTree({}))).toEqual([]);
+  expect(generatedAttributeProblems(writeTree({}))).toStrictEqual([]);
 });

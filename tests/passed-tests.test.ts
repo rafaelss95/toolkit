@@ -26,8 +26,8 @@ test('the files that passed add up while the code stays the same', () => {
   expect(passedTestFiles(root, 'one').size).toBe(0);
   savePassedTestFiles(root, 'one', [HOME_TEST_PATH]);
   savePassedTestFiles(root, 'one', [GRAPE_TEST_PATH]);
-  expect([...passedTestFiles(root, 'one')]).toEqual([GRAPE_TEST_PATH, HOME_TEST_PATH]);
+  expect([...passedTestFiles(root, 'one')]).toStrictEqual([GRAPE_TEST_PATH, HOME_TEST_PATH]);
   savePassedTestFiles(root, 'other', [GRAPE_TEST_PATH]);
   expect(passedTestFiles(root, 'one').size).toBe(0);
-  expect([...passedTestFiles(root, 'other')]).toEqual([GRAPE_TEST_PATH]);
+  expect([...passedTestFiles(root, 'other')]).toStrictEqual([GRAPE_TEST_PATH]);
 });

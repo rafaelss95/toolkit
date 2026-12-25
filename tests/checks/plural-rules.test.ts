@@ -14,7 +14,7 @@ test('a list of named items has a plural name', () => {
       "const basket = [{ name: 'red' }, { name: 'white' }];",
       "const pageHeading = ['red', 'white'];",
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts names the list grape in the singular',
     'fruit.ts names the list FRUIT_GLASS in the singular',
     'fruit.ts names the list basket in the singular',
@@ -37,7 +37,7 @@ test('a plural, a collective word, a measure, a point, and what is not a list ar
       "const label = ['red', 'white'].join(' ');",
       'let basket;',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });
 
 test('a number is not named as a list', () => {
@@ -49,7 +49,7 @@ test('a number is not named as a list', () => {
       'const status: number = 200;',
       'type Shelf = { jars: number[] };',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts names the number baskets as a list, end it in Count',
     'fruit.ts names the number grapes as a list, end it in Count',
     'fruit.ts names the number vines as a list, end it in Count',

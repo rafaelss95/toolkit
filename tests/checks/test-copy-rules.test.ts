@@ -12,8 +12,8 @@ test('a test reads a text of the page from the copy', () => {
     text: "click('Comprar agora');\nexpect(name).toBe('Comprar agora');\nclick('Menu');\n",
   };
   const sourceFile = { filePath: '/shop/source/buy.ts', text: "log('Comprar agora');\n" };
-  expect(testCopyProblems([copyFile, testFile, sourceFile])).toEqual([
+  expect(testCopyProblems([copyFile, testFile, sourceFile])).toStrictEqual([
     '/shop/tests/browser/home.spec.ts writes "Comprar agora" out, read it from source/copy.ts',
   ]);
-  expect(testCopyProblems([testFile, sourceFile])).toEqual([]);
+  expect(testCopyProblems([testFile, sourceFile])).toStrictEqual([]);
 });

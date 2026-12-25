@@ -13,7 +13,7 @@ test('the results keep the order of the tasks, whichever ends first', async () =
     },
     () => Promise.resolve('cherry'),
   ];
-  await expect(concurrentResults(tasks, LANE_COUNT)).resolves.toEqual([
+  await expect(concurrentResults(tasks, LANE_COUNT)).resolves.toStrictEqual([
     'apple after banana',
     'banana',
     'cherry',

@@ -30,7 +30,7 @@ function strippedMarkup(markup: string): string {
   let lastIndex = 0;
   for (const match of markup.matchAll(PROTECTED_BLOCK_PATTERN)) {
     const [block] = match;
-    const index = match.index;
+    const { index } = match;
     segments.push(
       strippedGap(markup.slice(lastIndex, index)),
       STYLE_BLOCK_START_PATTERN.test(block) ? normalizedStyleBlock(block) : block,

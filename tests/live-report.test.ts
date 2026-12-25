@@ -83,7 +83,7 @@ test('a merge that broke the site is undone in a pull request, once', () => {
   git(root, ['switch', 'main']);
   useFakePrograms(root, { gh: ['if [ "$2" = list ]; then echo 12; fi'] });
   undoLastMerge(root, '- / answers 404');
-  expect(gitHubCommands(root)).toEqual(['pr list', 'pr create', 'pr list']);
+  expect(gitHubCommands(root)).toStrictEqual(['pr list', 'pr create', 'pr list']);
 });
 
 test('an undo branch that has no pull request gets one', () => {
@@ -94,7 +94,7 @@ test('an undo branch that has no pull request gets one', () => {
   git(root, ['switch', 'main']);
   useFakePrograms(root, { gh: [] });
   undoLastMerge(root, '- / answers 404');
-  expect(gitHubCommands(root)).toEqual([
+  expect(gitHubCommands(root)).toStrictEqual([
     'pr list',
     'pr create',
     'issue create',

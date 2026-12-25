@@ -26,10 +26,10 @@ test('a project names the folders of its styles, and an empty choice fails', () 
   const files = { 'client/card.css': '', 'print/book.css': '' };
   const hint =
     'no style sheet is in the folders of styleFolders, name theirs in toolkit.config.json';
-  expect(styleFolderProblems(writeTree(files))).toEqual([hint]);
+  expect(styleFolderProblems(writeTree(files))).toStrictEqual([hint]);
   const named = writeTree({ ...files, 'toolkit.config.json': '{ "styleFolders": ["client"] }' });
-  expect(styleFolderProblems(named)).toEqual([]);
-  expect(styleFilePaths(named)).toEqual([`${named}/client/card.css`]);
-  expect(styleFolderProblems(writeTree({ 'README.md': '' }))).toEqual([]);
-  expect(styleFolderProblems(writeTree({ 'pages/Card.astro': '' }))).toEqual([hint]);
+  expect(styleFolderProblems(named)).toStrictEqual([]);
+  expect(styleFilePaths(named)).toStrictEqual([`${named}/client/card.css`]);
+  expect(styleFolderProblems(writeTree({ 'README.md': '' }))).toStrictEqual([]);
+  expect(styleFolderProblems(writeTree({ 'pages/Card.astro': '' }))).toStrictEqual([hint]);
 });

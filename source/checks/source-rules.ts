@@ -44,6 +44,7 @@ import { languageProblems } from '#source/checks/language-rules';
 import { lineEndingProblems } from '#source/checks/line-ending-rules';
 import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
+import { motionQueryProblems } from '#source/checks/motion-rules';
 import { nativeControlProblems } from '#source/checks/native-control-rules';
 import { oxlintConfigurationProblems } from '#source/checks/oxlint-rules';
 import { packageProblems } from '#source/checks/package-rules';
@@ -166,6 +167,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     errorProblems(source),
     functionStyleProblems(source),
     listParameterProblems(source),
+    motionQueryProblems(source),
     pluralProblems(source),
     polarityScriptProblems(source),
     promiseProblems(source),

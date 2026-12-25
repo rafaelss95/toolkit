@@ -4,7 +4,7 @@ import { isCssFile, isMarkdownFile, relativePath } from '#source/checks/file-kin
 import { isRecord, jsonRecord } from '#source/json-values';
 
 const dependencyFields = ['dependencies', 'devDependencies'] as const;
-const HOOK_SCRIPT_PATTERN = /\b(?:husky|toolkit hooks)\b/u;
+const HOOK_COMMAND = 'toolkit hooks';
 const lockFileNames = [
   'bun.lock',
   'npm-shrinkwrap.json',
@@ -55,7 +55,7 @@ function manifestProblems(
   if (dependencies.length > 0 && !lockFileNames.some((name) => rootTexts.has(name))) {
     problems.push(`${root}/${PACKAGE_FILE_NAME} has dependencies and no lockfile, commit it`);
   }
-  if (dependencies.includes(TOOLKIT_NAME) && !HOOK_SCRIPT_PATTERN.test(prepareScript(manifest))) {
+  if (dependencies.includes(TOOLKIT_NAME) && !prepareScript(manifest).includes(HOOK_COMMAND)) {
     problems.push(
       `${root}/${PACKAGE_FILE_NAME} installs no commit hook, so a commit that fails the check reaches CI, add the script "prepare": "toolkit hooks"`,
     );

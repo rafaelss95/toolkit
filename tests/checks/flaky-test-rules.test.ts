@@ -13,7 +13,7 @@ const habits = [
 ] as const;
 
 test('a test file may not lean on time, chance, a focused test, or another try', () => {
-  expect(flakyTestProblems('tests/browser/home.spec.ts', habits.join('\n'))).toEqual([
+  expect(flakyTestProblems('tests/browser/home.spec.ts', habits.join('\n'))).toStrictEqual([
     'tests/browser/home.spec.ts depends on chance',
     'tests/browser/home.spec.ts waits for the network to go quiet instead of a condition',
     'tests/browser/home.spec.ts focuses a test and skips the rest',
@@ -25,16 +25,16 @@ test('a test file may not lean on time, chance, a focused test, or another try',
 });
 
 test('helpers under tests and unit tests beside their module are checked too', () => {
-  expect(flakyTestProblems('tests/browser/maps-steps.ts', TIMER)).toEqual([
+  expect(flakyTestProblems('tests/browser/maps-steps.ts', TIMER)).toStrictEqual([
     'tests/browser/maps-steps.ts waits on a timer instead of a condition',
   ]);
-  expect(flakyTestProblems('brochure/diagram/kit/path.test.ts', TIMER)).toEqual([
+  expect(flakyTestProblems('brochure/diagram/kit/path.test.ts', TIMER)).toStrictEqual([
     'brochure/diagram/kit/path.test.ts waits on a timer instead of a condition',
   ]);
 });
 
 test('code outside the tests may use timers', () => {
-  expect(flakyTestProblems('src/scripts/share.ts', TIMER)).toEqual([]);
+  expect(flakyTestProblems('src/scripts/share.ts', TIMER)).toStrictEqual([]);
 });
 
 test('a test never expects how long something took', () => {
@@ -70,7 +70,7 @@ test('a test never expects how long something took', () => {
     '});',
     '',
   ].join('\n');
-  expect(flakyTestProblems('tests/answer.test.ts', text)).toEqual(
+  expect(flakyTestProblems('tests/answer.test.ts', text)).toStrictEqual(
     ['15', '16', '18', '20', '26', '28'].map(
       (lineNumber) =>
         `tests/answer.test.ts:${lineNumber} expects a duration, which changes with the machine, prove what happened instead`,
@@ -95,7 +95,7 @@ test('a clock that the test holds, a date, and a loop that watches frames may re
     '    watch();',
     '    return seen;',
     '  }, WATCH_IN_MILLISECONDS);',
-    '  expect(tops).toEqual([]);',
+    '  expect(tops).toStrictEqual([]);',
     '  expect(missing - other).toBe(0);',
     '  const nameOf = (item: Item): string => {',
     '    const age = (): number => {',
@@ -108,12 +108,12 @@ test('a clock that the test holds, a date, and a loop that watches frames may re
     '});',
     '',
   ].join('\n');
-  expect(flakyTestProblems('tests/browser/still.spec.ts', text)).toEqual([]);
+  expect(flakyTestProblems('tests/browser/still.spec.ts', text)).toStrictEqual([]);
   const held = [
     'vi.useFakeTimers();',
     'const started = Date.now();',
     'expect(Date.now() - started).toBe(0);',
     '',
   ].join('\n');
-  expect(flakyTestProblems('tests/countdown.test.ts', held)).toEqual([]);
+  expect(flakyTestProblems('tests/countdown.test.ts', held)).toStrictEqual([]);
 });

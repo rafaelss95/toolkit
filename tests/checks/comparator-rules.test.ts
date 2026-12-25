@@ -16,7 +16,7 @@ test('a comparator takes one and other', () => {
       'names.sort(byName);',
       'sizes.sort((left, right) => left - right);',
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     'fruit.ts names the parameters of bySize left and right instead of one and other',
     'fruit.ts names the parameters of byName first and second instead of one and other',
     'fruit.ts names the parameters of compareFruits apple and pear instead of one and other',
@@ -36,5 +36,5 @@ test('the right names, another function, and an inline comparator are left alone
       'sizes.sort();',
       'add(1, 2);',
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
 });

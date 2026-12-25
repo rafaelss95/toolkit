@@ -12,7 +12,7 @@ test('a control as tall as a finger passes, and a short or narrow one is found',
     '<main><button type="button">Buy</button><button class="short" type="button">Share</button><button class="narrow" type="button">i</button></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([
     '"Share" answers a finger on an area 30 pixels tall, and it needs 44',
     '"i" answers a finger on an area 16 pixels wide, and it needs 24',
   ]);
@@ -24,7 +24,7 @@ test('what covers a control makes its area smaller, and what it adds makes it la
     '<main><button type="button">Covered</button><p>Grapes</p><br><button class="small" type="button">Stretched</button></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([
     '"Covered" answers a finger on an area 34 pixels tall, and it needs 44',
   ]);
 });
@@ -35,7 +35,7 @@ test('a control whose center is covered is measured where it still answers', asy
     '<main><div class="holder"><button type="button">Covered</button><span class="cover"></span></div></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([
     '"Covered" answers a finger on an area 14 pixels tall, and it needs 44',
   ]);
 });
@@ -46,7 +46,7 @@ test('a round control with a covered center is measured along its longest free l
     '<main><div class="holder"><button class="round" type="button">Round</button><span class="cover"></span></div></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([]);
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([]);
 });
 
 test('a tall strip and a wide strip of one control do not add up', async () => {
@@ -55,7 +55,7 @@ test('a tall strip and a wide strip of one control do not add up', async () => {
     '<main><button class="strips" type="button">Strips</button></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([
     expect.stringMatching(
       /^"Strips" answers a finger on an area \d+ pixels wide, and it needs 24$/u,
     ),
@@ -68,5 +68,5 @@ test('a link inside a sentence and a hidden control are left out', async () => {
     '<main><p>Read about <a href="/grapes">grapes</a> first.</p><button class="hidden" type="button">Hidden</button></main>',
     { screen: PageScreen.PHONE },
   );
-  await expect(touchAreaProblems(page)).resolves.toEqual([]);
+  await expect(touchAreaProblems(page)).resolves.toStrictEqual([]);
 });

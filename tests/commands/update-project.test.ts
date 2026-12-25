@@ -110,7 +110,7 @@ test('the next version goes into the open pull request, on top of the current ma
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
   expect(pushedText(root, 'package.json')).toBe(manifest(commit));
   expect(pushedText(root, 'notes.txt')).toBe('main\n');
-  expect(subjectsOnBranch(root)).toEqual(['build: update the toolkit']);
+  expect(subjectsOnBranch(root)).toStrictEqual(['build: update the toolkit']);
   expect(callsOf(root)).toContain('gh api repos/{owner}/{repo}/pulls/12 --method=PATCH');
   expect(callsOf(root).match(TITLE_FIELD_PATTERN)).toHaveLength(1);
 });
@@ -122,7 +122,7 @@ test('a fix that someone commits to the pull request stays', () => {
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
   expect(pushedText(root, 'package.json')).toBe(manifest(commit));
   expect(pushedText(root, 'notes.txt')).toBe('fixed\n');
-  expect(subjectsOnBranch(root)).toEqual([
+  expect(subjectsOnBranch(root)).toStrictEqual([
     'build: update the toolkit',
     'fix: a change by hand',
     'build: update the toolkit',
@@ -137,7 +137,7 @@ test('a merge of main by hand is not a fix, so the branch starts again from main
   git(root, ['push', '--quiet', 'origin', UPDATE_BRANCH]);
   newVersion(toolkitRoot);
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
-  expect(subjectsOnBranch(root)).toEqual(['build: update the toolkit']);
+  expect(subjectsOnBranch(root)).toStrictEqual(['build: update the toolkit']);
 });
 
 test('a fix that arrives while the update runs stays', () => {
@@ -175,7 +175,7 @@ test('a branch left by a closed pull request starts again from main', () => {
   pushFrom(root, UPDATE_BRANCH, { 'notes.txt': 'refused\n' });
   newVersion(toolkitRoot);
   expect(update(toolkitRoot, root)).toMatch(/^0 /u);
-  expect(subjectsOnBranch(root)).toEqual(['build: update the toolkit']);
+  expect(subjectsOnBranch(root)).toStrictEqual(['build: update the toolkit']);
 });
 
 test('the update waits for a pull request that already changes the toolkit', () => {

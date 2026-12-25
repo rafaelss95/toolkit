@@ -24,30 +24,32 @@ const ready: PullRequest = {
 };
 
 test('a pull request with everything passed and answered is ready', () => {
-  expect(waitingReasons(ready, mainRuns)).toEqual([]);
+  expect(waitingReasons(ready, mainRuns)).toStrictEqual([]);
 });
 
 test('a pull request waits for each thing that is still open', () => {
-  expect(waitingReasons({ ...ready, isDraft: true }, mainRuns)).toEqual(['it is a draft']);
-  expect(waitingReasons({ ...ready, isCrossRepository: true }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, isDraft: true }, mainRuns)).toStrictEqual(['it is a draft']);
+  expect(waitingReasons({ ...ready, isCrossRepository: true }, mainRuns)).toStrictEqual([
     'it comes from another repository',
   ]);
-  expect(waitingReasons({ ...ready, title: 'Lower the notice' }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, title: 'Lower the notice' }, mainRuns)).toStrictEqual([
     'its title is not a Conventional Commit',
   ]);
-  expect(waitingReasons({ ...ready, title: 'revert: lower the notice' }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, title: 'revert: lower the notice' }, mainRuns)).toStrictEqual([
     'a person decides on a revert',
   ]);
-  expect(waitingReasons({ ...ready, mergeable: 'CONFLICTING' }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, mergeable: 'CONFLICTING' }, mainRuns)).toStrictEqual([
     'it conflicts with main',
   ]);
-  expect(waitingReasons({ ...ready, hasUnreadPage: true }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, hasUnreadPage: true }, mainRuns)).toStrictEqual([
     'it has more checks or comments than one page',
   ]);
-  expect(waitingReasons({ ...ready, openThreadCount: 1 }, mainRuns)).toEqual([
+  expect(waitingReasons({ ...ready, openThreadCount: 1 }, mainRuns)).toStrictEqual([
     'a review comment is open',
   ]);
-  expect(waitingReasons({ ...ready, contexts: [] }, mainRuns)).toEqual(['all-checks did not pass']);
+  expect(waitingReasons({ ...ready, contexts: [] }, mainRuns)).toStrictEqual([
+    'all-checks did not pass',
+  ]);
 });
 
 test('a pull request waits while main is broken or still runs', () => {
@@ -59,7 +61,7 @@ test('a pull request waits while main is broken or still runs', () => {
         { state: CheckState.FAILED, workflowName: 'Deploy' },
       ],
     }),
-  ).toEqual(['CI of main still runs', 'Deploy of main failed']);
+  ).toStrictEqual(['CI of main still runs', 'Deploy of main failed']);
 });
 
 test('the undo of the last merge goes in by itself while the site stays broken', () => {
@@ -74,16 +76,16 @@ test('the undo of the last merge goes in by itself while the site stays broken',
     isSiteBroken: true,
     runs: [{ state: CheckState.FAILED, workflowName: 'CI' }],
   };
-  expect(waitingReasons(undo, brokenMain)).toEqual([]);
-  expect(waitingReasons(undo, { ...brokenMain, isSiteBroken: false })).toEqual([
+  expect(waitingReasons(undo, brokenMain)).toStrictEqual([]);
+  expect(waitingReasons(undo, { ...brokenMain, isSiteBroken: false })).toStrictEqual([
     'the live site works, so there is nothing to undo',
   ]);
-  expect(waitingReasons({ ...undo, headBranch: 'revert/0ldc0mm1t' }, brokenMain)).toEqual([
+  expect(waitingReasons({ ...undo, headBranch: 'revert/0ldc0mm1t' }, brokenMain)).toStrictEqual([
     'a person decides on a revert',
     'CI of main failed',
     'a review comment is open',
   ]);
-  expect(waitingReasons({ ...undo, contexts: [] }, brokenMain)).toEqual([
+  expect(waitingReasons({ ...undo, contexts: [] }, brokenMain)).toStrictEqual([
     'all-checks did not pass',
   ]);
 });
@@ -94,7 +96,7 @@ test('a workflow without a run on main counts as still running', () => {
     context({ conclusion: 'FAILURE', name: 'CI', startedAt: '2026-12-18T10:00:00Z' }),
     context({ conclusion: 'FAILURE', name: 'Deploy' }),
   ];
-  expect(workflowStates(['CI', 'Deploy', 'Screenshots'], runs)).toEqual([
+  expect(workflowStates(['CI', 'Deploy', 'Screenshots'], runs)).toStrictEqual([
     { state: CheckState.PASSED, workflowName: 'CI' },
     { state: CheckState.FAILED, workflowName: 'Deploy' },
     { state: CheckState.RUNNING, workflowName: 'Screenshots' },
@@ -126,13 +128,13 @@ test('only the last run of a check counts, and the merge job never waits for its
     [allChecks, failed, merging],
     [failed, merging, allChecks],
   ]) {
-    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toEqual([]);
+    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toStrictEqual([]);
   }
   for (const contexts of [
     [allChecks, queued],
     [queued, allChecks],
   ]) {
-    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toEqual(waiting);
+    expect(waitingReasons({ ...ready, contexts }, mainRuns)).toStrictEqual(waiting);
   }
 });
 

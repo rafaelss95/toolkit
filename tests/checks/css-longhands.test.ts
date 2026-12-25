@@ -16,7 +16,7 @@ test('a shorthand conflicts with each property it sets', () => {
     ['transition', 'transition-duration'],
   ] as const;
   for (const [one, other] of pairs) {
-    expect([one, other, propertiesConflict(one, other)]).toEqual([one, other, true]);
+    expect([one, other, propertiesConflict(one, other)]).toStrictEqual([one, other, true]);
     expect(propertiesConflict(other, one)).toBe(true);
   }
 });
@@ -36,7 +36,7 @@ test('properties that set different things do not conflict', () => {
     ['outline', 'outline-offset'],
     ['--color', 'color'],
   ] as const;
-  expect(pairs.filter(([one, other]) => propertiesConflict(one, other))).toEqual([]);
+  expect(pairs.filter(([one, other]) => propertiesConflict(one, other))).toStrictEqual([]);
 });
 
 test('a vendor prefix does not hide a conflict, and all conflicts with everything', () => {

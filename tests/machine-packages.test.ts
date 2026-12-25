@@ -5,8 +5,8 @@ const machine = { imageVersion: '20260101.1', installedList: 'Package: grapes\n'
 const wanted = { browserVersion: '1.0.0', browsers: ['chromium'], packages: ['ffmpeg'] };
 
 test('the words of an input come once each and in order', () => {
-  expect(sortedWords(' webkit chromium\n webkit ')).toEqual(['chromium', 'webkit']);
-  expect(sortedWords('')).toEqual([]);
+  expect(sortedWords(' webkit chromium\n webkit ')).toStrictEqual(['chromium', 'webkit']);
+  expect(sortedWords('')).toStrictEqual([]);
 });
 
 test('another machine starts from the packages of the last one, never from its files', () => {

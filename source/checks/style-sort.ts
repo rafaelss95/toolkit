@@ -22,7 +22,7 @@ export function sortedStyle(text: string): string {
   for (const run of declarationRuns(root)) {
     placeInOrder(sortedDeclarations(run));
   }
-  return root.toString();
+  return String(root);
 }
 
 function blockHeader(block: Block): string {

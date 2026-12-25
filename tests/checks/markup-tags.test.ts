@@ -7,7 +7,9 @@ function contentsOf(text: string, name: string): ReadonlyArray<string | null> {
 
 test('a tag keeps its place and the arrows inside its values', () => {
   const text = "<p>\n  <Button run={() => pick({ fruit: { name } })} title='a > b' />\n</p>";
-  expect(markupTags(text).map(({ name, start, text: tag }) => ({ name, start, tag }))).toEqual([
+  expect(
+    markupTags(text).map(({ name, start, text: tag }) => ({ name, start, tag })),
+  ).toStrictEqual([
     { name: 'p', start: 0, tag: '<p>' },
     {
       name: 'Button',
@@ -18,13 +20,13 @@ test('a tag keeps its place and the arrows inside its values', () => {
 });
 
 test('the content of a tag ends at its own closing tag', () => {
-  expect(contentsOf('<div>one<div>two</div><div />three</div><p>four</p>', 'div')).toEqual([
+  expect(contentsOf('<div>one<div>two</div><div />three</div><p>four</p>', 'div')).toStrictEqual([
     'one<div>two</div><div />three',
     'two',
     null,
   ]);
-  expect(contentsOf('<p>open', 'p')).toEqual([null]);
-  expect(contentsOf('<p><input></p>', 'input')).toEqual([null]);
-  expect(contentsOf('<Input>one</Input>', 'Input')).toEqual(['one']);
-  expect(contentsOf('<dialog>one</DIALOG>two', 'dialog')).toEqual(['one']);
+  expect(contentsOf('<p>open', 'p')).toStrictEqual([null]);
+  expect(contentsOf('<p><input></p>', 'input')).toStrictEqual([null]);
+  expect(contentsOf('<Input>one</Input>', 'Input')).toStrictEqual(['one']);
+  expect(contentsOf('<dialog>one</DIALOG>two', 'dialog')).toStrictEqual(['one']);
 });

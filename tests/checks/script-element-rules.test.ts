@@ -17,7 +17,7 @@ test('a script finds its elements by data-part and clones new ones', () => {
       "document.createElement('li');",
       "list.innerHTML += '<li>Grapes</li>';",
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     '/shop/src/scripts/menu.ts looks for .menu-item by its class, use a data-part',
     '/shop/src/scripts/menu.ts looks for li.open > a by its class, use a data-part',
     '/shop/src/scripts/menu.ts looks for [data-part="item"].active by its class, use a data-part',
@@ -32,7 +32,9 @@ test('a script finds its elements by data-part and clones new ones', () => {
       "  document.querySelector('.menu');",
       '</script>',
     ]),
-  ).toEqual(['/shop/src/components/Menu.astro looks for .menu by its class, use a data-part']);
+  ).toStrictEqual([
+    '/shop/src/components/Menu.astro looks for .menu by its class, use a data-part',
+  ]);
 });
 
 test('a data-part, a canvas, a comparison, markup, and code outside the page are left alone', () => {
@@ -42,8 +44,8 @@ test('a data-part, a canvas, a comparison, markup, and code outside the page are
       "document.createElement('canvas').getContext('2d');",
       "const isEmpty = list.innerHTML === '';",
     ]),
-  ).toEqual([]);
+  ).toStrictEqual([]);
   const lookup = ["document.querySelector('.menu');"];
-  expect(problemsOf('/shop/tests/menu.test.ts', lookup)).toEqual([]);
-  expect(problemsOf('/shop/src/styles/menu.css', lookup)).toEqual([]);
+  expect(problemsOf('/shop/tests/menu.test.ts', lookup)).toStrictEqual([]);
+  expect(problemsOf('/shop/src/styles/menu.css', lookup)).toStrictEqual([]);
 });

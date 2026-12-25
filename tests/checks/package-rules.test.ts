@@ -15,14 +15,14 @@ test('dependencies are pinned to exact versions', () => {
     },
     peerDependencies: { typescript: '>=5' },
   });
-  expect(packageProblems('package.json', manifest)).toEqual([
+  expect(packageProblems('package.json', manifest)).toStrictEqual([
     'package.json must pin left-pad to an exact version',
     'package.json must pin vitest to an exact version',
     'package.json must pin branch to an exact version',
     'package.json must pin repository to an exact version',
     'package.json must pin sharp to an exact version',
   ]);
-  expect(packageProblems('package.json', '{')).toEqual(['package.json is not valid JSON']);
-  expect(packageProblems('package.json', '[]')).toEqual(['package.json is not valid JSON']);
-  expect(packageProblems('tsconfig.json', manifest)).toEqual([]);
+  expect(packageProblems('package.json', '{')).toStrictEqual(['package.json is not valid JSON']);
+  expect(packageProblems('package.json', '[]')).toStrictEqual(['package.json is not valid JSON']);
+  expect(packageProblems('tsconfig.json', manifest)).toStrictEqual([]);
 });

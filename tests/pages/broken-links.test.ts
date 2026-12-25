@@ -24,7 +24,7 @@ test('a link to a page, to a part of it, and to another site passes', async () =
     linkProblems(
       '<a href="/fruits/">Fruits</a><a href="/fruits/#grapes">Grapes</a><a href="/fruits/#pears">Pears</a><a href="/fruits/#a%b">Half</a><a href="#content">Content</a><a href="https://example.com/nothing">Example</a><a href="mailto:shop@example.com">Write</a>',
     ),
-  ).resolves.toEqual([]);
+  ).resolves.toStrictEqual([]);
 });
 
 test('a link to nothing is found', async () => {
@@ -32,7 +32,7 @@ test('a link to nothing is found', async () => {
     linkProblems(
       '<a href="/plums/">Plums</a><a aria-label="Melons" href="/fruits/#melons">Go</a><a href="#answers">Answers</a>',
     ),
-  ).resolves.toEqual([
+  ).resolves.toStrictEqual([
     'the link "Plums" leads to /plums/, which does not exist',
     'the link "Melons" leads to #melons of /fruits/, which has no such id',
     'the link "Answers" leads to #answers of /, which has no such id',
@@ -44,5 +44,5 @@ test('a link to a part that a script wrote on the page passes', async () => {
     linkProblems(
       `<a href="#late">Late</a><a href="#maçã">Apple</a><script>for (const name of ['late', 'maçã']) { const part = document.createElement('p'); part.id = name; document.querySelector('main').append(part); }</script>`,
     ),
-  ).resolves.toEqual([]);
+  ).resolves.toStrictEqual([]);
 });

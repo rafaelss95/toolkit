@@ -54,7 +54,7 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
     endings.push(animation.finished);
   }
   const limit = new Promise((resolve) => {
-    globalThis.setTimeout(resolve, limitInMilliseconds);
+    setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.allSettled(endings), limit]);
   return endings.length > 0 || document.querySelector('[aria-busy="true"]') != null;

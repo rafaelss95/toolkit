@@ -23,7 +23,7 @@ test('prose keeps short sentences and a calm voice', () => {
     '',
     'Write `a`, `c`, and `b` with `<!--` and `-->`.',
   ];
-  expect(proseProblems('docs/harvest.md', lines.join('\n'))).toEqual([
+  expect(proseProblems('docs/harvest.md', lines.join('\n'))).toStrictEqual([
     'docs/harvest.md:3 uses an em dash, write two sentences or a comma',
     'docs/harvest.md:5 joins two sentences with a semicolon, write two sentences',
     'docs/harvest.md:7 puts bold in the middle of a sentence',
@@ -49,8 +49,8 @@ test('code, links, entities, labels, and other files are left alone', () => {
     '```',
     '',
   ].join('\n');
-  expect(proseProblems('docs/harvest.md', text)).toEqual([]);
-  expect(proseProblems('source/harvest.ts', `pick(); // ${EM_DASH}`)).toEqual([]);
+  expect(proseProblems('docs/harvest.md', text)).toStrictEqual([]);
+  expect(proseProblems('source/harvest.ts', `pick(); // ${EM_DASH}`)).toStrictEqual([]);
 });
 
 test('a paragraph or an item of a list stays under 500 characters', () => {
@@ -58,7 +58,7 @@ test('a paragraph or an item of a list stays under 500 characters', () => {
   const long = sentence.repeat(LONG_SENTENCE_COUNT).trim();
   const short = sentence.repeat(LONG_SENTENCE_COUNT - 1).trim();
   const text = [short, '', long, '', `- ${short}`, `- ${long}`, '', `| ${long} |`].join('\n');
-  expect(proseProblems('docs/harvest.md', text)).toEqual([
+  expect(proseProblems('docs/harvest.md', text)).toStrictEqual([
     'docs/harvest.md has a paragraph of 539 characters, split it into parts of at most 500, "The harvest takes a whole week of work i"',
     'docs/harvest.md has a paragraph of 541 characters, split it into parts of at most 500, "- The harvest takes a whole week of work"',
   ]);

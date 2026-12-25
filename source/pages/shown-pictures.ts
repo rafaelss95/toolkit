@@ -25,7 +25,7 @@ async function loadShownPictures(limitInMilliseconds: number): Promise<void> {
       }),
   );
   const limit = new Promise((resolve) => {
-    globalThis.setTimeout(resolve, limitInMilliseconds);
+    setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.all(loads), limit]);
 }

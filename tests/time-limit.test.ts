@@ -137,11 +137,13 @@ test('the install of packages does not count, and a slow one is told', () => {
   };
   const jobs = timedJobs({ jobs: [site] }, reading);
   expect(summaryOf([site])).toBe('CI took 3 min 0 s');
-  expect(slowestJobLines(jobs)).toEqual(['site took 3 min 0 s, with 3 min 0 s in "Run pages"']);
-  expect(installLines(jobs)).toEqual([
+  expect(slowestJobLines(jobs)).toStrictEqual([
+    'site took 3 min 0 s, with 3 min 0 s in "Run pages"',
+  ]);
+  expect(installLines(jobs)).toStrictEqual([
     'The slowest install of packages took 12 min 0 s and does not count',
   ]);
-  expect(installLines([])).toEqual([]);
+  expect(installLines([])).toStrictEqual([]);
 });
 
 test('the report warns close to the limit and fails only over it', () => {
@@ -164,7 +166,7 @@ test('the slowest jobs come first, each with its slowest step', () => {
     { ...jobAt('phone', ['10:00', '10:00', '10:04']), steps: [{ name: 'Run without a time' }] },
     jobAt('secrets', ['10:00', '10:00', '10:00']),
   ];
-  expect(slowestJobLines(timedJobs({ jobs }, reading))).toEqual([
+  expect(slowestJobLines(timedJobs({ jobs }, reading))).toStrictEqual([
     'site took 7 min 0 s, with 5 min 0 s in "Run pages"',
     'phone took 4 min 0 s',
     'check took 1 min 0 s, with 1 min 0 s in "Run check"',

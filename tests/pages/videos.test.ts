@@ -25,7 +25,7 @@ test('a video that downloads before the visitor reaches it is found', async () =
     '<video muted preload="auto" src="/harvest.webm"></video><div class="gap"></div><video muted preload="auto" src="/valley.webm"></video><video muted preload="none" src="/harvest.webm"></video><video></video>',
     false,
   );
-  await expect(earlyVideoProblems(page)).resolves.toEqual([
+  await expect(earlyVideoProblems(page)).resolves.toStrictEqual([
     'downloads /valley.webm before the visitor reaches it, give the video preload="none" and start it when it shows',
   ]);
 });
@@ -34,7 +34,7 @@ test('a video that plays by itself with reduced motion is found', async () => {
   const body =
     '<video muted preload="none" src="/harvest.webm"></video><div class="gap"></div><video autoplay loop muted src="/valley.webm"></video>';
   const page = await openedPage(body, true);
-  await expect(videoMotionProblems(page)).resolves.toEqual([
+  await expect(videoMotionProblems(page)).resolves.toStrictEqual([
     'plays /valley.webm with reduced motion on, wait for the visitor to press play',
   ]);
 });
@@ -45,5 +45,5 @@ test('a video that stops by itself with reduced motion passes', async () => {
     true,
   );
   await page.waitForSelector('[data-stopped]');
-  await expect(videoMotionProblems(page)).resolves.toEqual([]);
+  await expect(videoMotionProblems(page)).resolves.toStrictEqual([]);
 });

@@ -40,44 +40,46 @@ function varProblem(name: string, property: string): string {
 }
 
 test('the name of a custom property is read with var()', () => {
-  expect(problemsOf('padding: --space-8 var(--space-8)')).toEqual([
+  expect(problemsOf('padding: --space-8 var(--space-8)')).toStrictEqual([
     varProblem('--space-8', 'padding'),
   ]);
-  expect(problemsOf('--gap: --space-8')).toEqual([varProblem('--space-8', '--gap')]);
-  expect(problemsOf('gap: var(--gap, --space-8)')).toEqual([varProblem('--space-8', 'gap')]);
-  expect(problemsOf('transition: opacity --duration-200 ease')).toEqual([
+  expect(problemsOf('--gap: --space-8')).toStrictEqual([varProblem('--space-8', '--gap')]);
+  expect(problemsOf('gap: var(--gap, --space-8)')).toStrictEqual([varProblem('--space-8', 'gap')]);
+  expect(problemsOf('transition: opacity --duration-200 ease')).toStrictEqual([
     varProblem('--duration-200', 'transition'),
   ]);
 });
 
 test('a property or a function that takes a name gets it without var()', () => {
-  expect(nameDeclarations.flatMap((declaration) => problemsOf(declaration))).toEqual([]);
+  expect(nameDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]);
 });
 
 test('a zero beside a value with a unit has a unit too', () => {
-  expect(problemsOf('bottom: calc(1rem + var(--room, 0))')).toEqual([
+  expect(problemsOf('bottom: calc(1rem + var(--room, 0))')).toStrictEqual([
     sumProblem('var(--room, 0)', 'bottom'),
   ]);
-  expect(problemsOf('translate: 0 calc(50% + -1 * var(--lift))')).toEqual([
+  expect(problemsOf('translate: 0 calc(50% + -1 * var(--lift))')).toStrictEqual([
     sumProblem('-1 * var(--lift)', 'translate'),
   ]);
-  expect(problemsOf('height: max(var(--lift), var(--space-8))')).toEqual([
+  expect(problemsOf('height: max(var(--lift), var(--space-8))')).toStrictEqual([
     sumProblem('var(--lift)', 'height'),
   ]);
-  expect(problemsOf('--size: clamp(0, var(--room), 2rem)')).toEqual([sumProblem('0', '--size')]);
+  expect(problemsOf('--size: clamp(0, var(--room), 2rem)')).toStrictEqual([
+    sumProblem('0', '--size'),
+  ]);
   expect(
     problemsOf('top: calc(env(safe-area-inset-top) - (var(--room, var(--lift)) / 2))'),
-  ).toEqual([sumProblem('(var(--room, var(--lift)) / 2)', 'top')]);
+  ).toStrictEqual([sumProblem('(var(--room, var(--lift)) / 2)', 'top')]);
 });
 
 test('a zero that is multiplied, stands alone, or meets a number needs no unit', () => {
-  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toEqual([]);
+  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]);
 });
 
 test('a style reads its own custom property before the one of the project', () => {
   const style = '.card {\n  --lift: 1rem;\n  bottom: calc(1rem + var(--lift));\n}\n';
-  expect(variableValueProblems('card.css', style, project)).toEqual([]);
+  expect(variableValueProblems('card.css', style, project)).toStrictEqual([]);
   const loop =
     '.card {\n  --one: var(--two);\n  --two: var(--one);\n  top: calc(1rem + var(--one));\n}\n';
-  expect(variableValueProblems('card.css', loop)).toEqual([]);
+  expect(variableValueProblems('card.css', loop)).toStrictEqual([]);
 });
