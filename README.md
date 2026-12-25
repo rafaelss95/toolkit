@@ -275,7 +275,7 @@ The automatic merge below writes the message itself and has neither problem.
 
 ## Automatic merge
 
-It is off until a project copies `templates/merge-pull-requests.yml` to `.github/workflows`. It runs when the CI ends, when a review app such as Bugbot ends its checks, and once an hour. It merges one pull request at a time.
+It is off until a project copies `templates/merge-pull-requests.yml` to `.github/workflows`. It runs when the CI ends, when the update of the branch ends, when a review app such as Bugbot ends its checks, and once an hour. It merges one pull request at a time.
 
 - It merges with the [token](#token). Without it the workflow only lists what is ready, because a push to `main` with the token of the workflow starts no other workflow
 - `required-workflows` lists, with commas, the workflows that must have passed on the current commit of `main`

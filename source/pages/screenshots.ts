@@ -7,6 +7,7 @@ import { SharedScreenshotNameError } from '#source/errors/shared-screenshot-name
 import { newPage, PageScreen, PageTheme } from '#source/pages/page-browser';
 import { pagePictures } from '#source/pages/page-pictures';
 import { settle } from '#source/pages/page-scroll';
+import { paintAgain } from '#source/pages/paint-again';
 import { pictureDifference } from '#source/pages/picture-comparison';
 import { repeatedValues } from '#source/repeated-values';
 import { hasSavedScreenshots, SCREENSHOT_FOLDER } from '#source/screenshot-report';
@@ -60,6 +61,7 @@ async function lookPictures(
     await page.clock.setFixedTime(new Date(time));
     await page.goto(new URL(path, siteAddress).href, { waitUntil: 'load' });
     await settle(page);
+    await paintAgain(page);
     for (const { image, name } of await pagePictures(page)) {
       pictures.set(join(folder, `${theme}-${pageName(pageLabel ?? path)}-${name}.png`), image);
     }
