@@ -152,7 +152,7 @@
     "typescript/array-type": ["error", { "default": "array", "readonly": "generic" }],
     "typescript/consistent-return": "off",
     "typescript/consistent-type-definitions": ["error", "type"],
-    "typescript/explicit-function-return-type": ["error", { "allowExpressions": true }],
+    "typescript/explicit-function-return-type": "error",
     "typescript/explicit-member-accessibility": ["error", { "accessibility": "no-public" }],
     "typescript/no-explicit-any": "error",
     "typescript/no-namespace": "error",

@@ -215,17 +215,24 @@ async function openPage(
 
 function pageTasks({ chromium, safari }: PageBrowsers, address: string): ReadonlyArray<PageTask> {
   const tasks = selectedChecks(pageChecks).map(
-    (pageCheck) => () => checkedProblems(chromium, address, pageCheck),
+    (pageCheck): PageTask =>
+      () =>
+        checkedProblems(chromium, address, pageCheck),
   );
   return safari == null ? tasks : [tasks, safariTasks(safari, address)].flat();
 }
 
 function safariTasks(safari: Browser, address: string): ReadonlyArray<PageTask> {
   const tasks = selectedChecks(safariChecks).map(
-    (pageCheck) => async () => inSafari(await checkedProblems(safari, address, pageCheck)),
+    (pageCheck): PageTask =>
+      async () =>
+        inSafari(await checkedProblems(safari, address, pageCheck)),
   );
   return isSelected(pageErrorProblems)
-    ? [async () => inSafari(await safariLoadProblems(safari, address)), ...tasks]
+    ? [
+        async (): ReturnType<PageTask> => inSafari(await safariLoadProblems(safari, address)),
+        ...tasks,
+      ]
     : tasks;
 }
 
@@ -251,7 +258,7 @@ async function listedPaths(browser: Browser, siteAddress: string): Promise<Reado
 function searchTasks(browser: Browser, siteAddress: string): ReadonlyArray<PageTask> {
   return isSelected(searchFileProblems) && selection.pages.length === configuration().pages.length
     ? [
-        () =>
+        (): ReturnType<PageTask> =>
           problemsOf(checkName(searchFileProblems), async () =>
             searchFileProblems(siteAddress, await listedPaths(browser, siteAddress)),
           ),

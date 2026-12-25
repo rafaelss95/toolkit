@@ -21,7 +21,7 @@ const motionProperties = new Set<string>([
 ]);
 const MOVEMENT_ALLOWED_PATTERN = /\(\s*prefers-reduced-motion\s*:\s*no-preference\s*\)/iu;
 const REDUCED_MOTION_PATTERN =
-  /prefers-reduced-motion\s*(?::\s*reduce|\))|\bnot\b[^,]*prefers-reduced-motion/iu;
+  /prefers-reduced-motion\s*(?::\s*reduce|\))|\bnot[\s(]+prefers-reduced-motion/iu;
 const stillTransitionProperties = new Set<string>([
   'background-color',
   'border-color',

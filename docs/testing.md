@@ -26,14 +26,13 @@ The project checks read TypeScript with `createSourceFile` from the TypeScript 5
 
 Where the language offers two ways, the toolkit accepts one and refuses the other.
 
-<!-
+<!-- sort:one-way -->
 
 - A background is `background-color` or `background-image`, never the `background` shorthand, which clears what another rule paints
 - A border or an outline that is gone is `0`, never `none`
 - A breakpoint compares the size, as in `(width >= 48rem)`, never with `max-width` or `min-width`
 - A constant that takes a field of an object takes it apart, as in `const { index } = match`
 - A count goes up with `+= 1`, never with `++`
-- A function with a name declares its return type, also inside another function. A callback leaves it out, unless its type has to be wider than what it returns
 - A growing or still flex item uses the shorthand, as in `flex: 1` or `flex: none`, never `flex-grow` or `flex-shrink`
 - A module of Node is imported with `node:` in front of its name
 - A name of the browser stands alone, as in `matchMedia(query)`, without `globalThis` before it
@@ -51,7 +50,7 @@ Where the language offers two ways, the toolkit accepts one and refuses the othe
 - An alignment is `start` or `end`, also in `text-align`, never `flex-start`, `left`, or `right`
 - An animation or a move is added in `prefers-reduced-motion: no-preference`, never stopped in `reduce`, which only holds a gentler version, such as a fade. A script asks for `no-preference`
 - An export has a name, except where a tool asks for a default one
-- sort:one-way -->
+- Every function declares its return type, inside another function and inside an object too. A callback passed to a call leaves it out, unless its type has to be wider than what it returns
 
 <!-- /sort:one-way -->
 

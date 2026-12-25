@@ -195,13 +195,14 @@ test('the lint asks every named function for its return type, a function in a fu
       'export function weight(grapes: ReadonlyArray<number>) {',
       '  const doubled = (grape: number) => grape + grape;',
       '  const halved = (grape: number): number => grape / 2;',
-      '  return grapes.map((grape) => halved(doubled(grape)));',
+      '  const scale = { read() { return grapes.length; } };',
+      '  return grapes.map((grape) => halved(doubled(grape))).concat(scale.read());',
       '}',
       '',
     ].join('\n'),
   };
   expect(problemLines(['lint', '--format=unix'], files, RETURN_TYPE_PROBLEM_PATTERN)).toStrictEqual(
-    ['src/basket.ts:1', 'src/basket.ts:2'],
+    ['src/basket.ts:1', 'src/basket.ts:2', 'src/basket.ts:4'],
   );
 });
 
