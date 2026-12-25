@@ -47,18 +47,23 @@ function centeredPoints(
         index === 0 || document.elementFromPoint(leftInPixels, topInPixels) != null,
     );
   };
-  const isWhole = (points: ReadonlyArray<ControlPoint>): boolean =>
-    points.every(({ leftInPixels, topInPixels }) =>
+  const shownPoints = (points: ReadonlyArray<ControlPoint>): ReadonlyArray<ControlPoint> => {
+    const layers = points.map(({ leftInPixels, topInPixels }) =>
       document
         .elementsFromPoint(leftInPixels, topInPixels)
-        .some((element) => control.contains(element)),
+        .findIndex((element) => control.contains(element)),
     );
+    return layers.includes(-1)
+      ? points.filter((point) => layers[points.indexOf(point)] === 0)
+      : points;
+  };
   const lines = [...control.getClientRects()]
     .filter((line) => line.height * line.width > 0)
     .toSorted((one, other) => other.height * other.width - one.height * one.width)
     .map((line) => pointsOf(line));
-  const wholeLines = lines.filter((points) => isWhole(points));
-  return (wholeLines.length === 0 ? lines.slice(0, 1) : wholeLines).flat();
+  const shown = lines.flatMap((points) => shownPoints(points));
+  const [largestLine = []] = lines;
+  return shown.length === 0 ? largestLine : shown;
 }
 
 function readControl(control: HTMLElement): NamedControl {

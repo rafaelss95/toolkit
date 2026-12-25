@@ -19,6 +19,10 @@ const lookProperties = [
   'color',
   'filter',
   'opacity',
+  'rotate',
+  'scale',
+  'transform',
+  'translate',
 ] as const;
 
 export async function falseControlProblems(page: Page): Promise<ReadonlyArray<string>> {
@@ -144,8 +148,10 @@ async function pressOf(page: Page, part: PagePart): Promise<Press | null> {
 
 function readPart(part: HTMLElement, properties: ReadonlyArray<string>): ReactingPart {
   const looks = [[part], [...part.querySelectorAll('*')]].flat().map((element) => {
-    const style = getComputedStyle(element);
-    const values = properties.map((property) => style.getPropertyValue(property));
+    const values = ['', '::before', '::after'].map((pseudoElement) => {
+      const style = getComputedStyle(element, pseudoElement);
+      return properties.map((property) => style.getPropertyValue(property));
+    });
     return [element.getBoundingClientRect(), values];
   });
   return {
@@ -177,16 +183,21 @@ function watchAnswers(): AnswerWatch {
   const observer = new MutationObserver(addChanges);
   const options = { attributes: true, characterData: true, childList: true, subtree: true };
   observer.observe(document, options);
-  globalThis.open = (): null => {
-    addAnswer('open');
-    return null;
-  };
   const navigation: unknown = Reflect.get(globalThis, 'navigation');
   if (navigation instanceof EventTarget) {
     navigation.addEventListener('navigate', (event) => {
       event.preventDefault();
       addAnswer(event.type);
     });
+  }
+  for (const name of ['fetch', 'open', 'setTimeout'] as const) {
+    const watched = new Proxy(globalThis[name], {
+      apply: (called, owner, parameters): unknown => {
+        values.push(name);
+        return name === 'open' ? null : Reflect.apply(called, owner, parameters);
+      },
+    });
+    Reflect.set(globalThis, name, watched);
   }
   const press = (target: Element): string => {
     observer.takeRecords();

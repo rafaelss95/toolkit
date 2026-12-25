@@ -105,6 +105,50 @@ test('a choice paints its face in a child, and each change of it needs a transit
   await expect(controlMotionProblems(smooth)).resolves.toEqual([]);
 });
 
+test('a choice that trades the color of its text with its surface changes both at once', async () => {
+  const style = `${CHOICE_STYLE} .face { background: white; color: maroon; transition: border-color 0.05s, scale 0.05s; } label:hover .face { background: seashell; } input:checked + .face { background: maroon; color: white; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
+test('a mark inside a choice may change its color at once while it moves', async () => {
+  const markStyle =
+    'main { padding: 40px; } label { display: block; position: relative; width: 200px; } input { appearance: none; inset: 0; margin: 0; opacity: 0; position: absolute; } b { background: white; display: block; } label:active b { background: pink; scale: 0.9; }';
+  const body = '<main><label><input type="checkbox"><b>Child</b></label></main>';
+  const moving = await realFramePage(`${markStyle} b { transition: scale 0.1s; }`, body, {
+    hasReducedMotion: false,
+  });
+  await expect(controlMotionProblems(moving)).resolves.toEqual([]);
+  const still = await realFramePage(markStyle, body, { hasReducedMotion: false });
+  await expect(controlMotionProblems(still)).resolves.toEqual([
+    'the choice "Child" changes background-color, scale at once when pressed, give it a transition',
+    'the choice "Child" changes background-color, scale at once when chosen, give it a transition',
+  ]);
+});
+
+test('a child that moves by itself inside a choice changes no answer', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; } label { display: block; position: relative; width: 200px; } input { appearance: none; inset: 0; margin: 0; opacity: 0; position: absolute; } label:hover { box-shadow: 0 0 4px gold; } b { display: block; } b::before { animation: sway 0.3s infinite alternate; content: "*"; display: block; } @keyframes sway { to { transform: translateX(9px); } }',
+    `<main><label><input type="checkbox"><b>Child</b></label></main>
+    <script>
+      const child = document.querySelector('b');
+      let turn = 0;
+      const move = () => {
+        const from = child.style.transform || 'none';
+        turn += 7;
+        child.style.transform = \`rotate(\${turn}deg)\`;
+        child.animate([{ transform: from }, { transform: child.style.transform }], 40).finished.then(move);
+      };
+      move();
+    </script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the choice "Child" changes box-shadow at once on hover, give it a transition',
+    'the choice "Child" does not answer a press',
+  ]);
+});
+
 test('a choice that ignores a press is found, and one that the browser draws is not', async () => {
   const ignoring = await realFramePage(
     'main { padding: 40px; } input { appearance: none; opacity: 0; position: absolute; }',
@@ -152,6 +196,16 @@ test('a field that stands beside its label ends its motion before the next step'
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
   const moments = await page.locator('input').evaluate((field) => field.getAnimations().length);
   expect(moments).toBe(0);
+});
+
+test('with reduced motion a control that goes back slowly does not move the next one', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; } .grow { padding: 0; transition: padding 3s; } .grow:active { padding: 20px 0; } button { display: block; }',
+    '<main><button class="grow" type="button">Buy</button><button type="button">Sell</button></main>',
+  );
+  await expect(reducedMotionProblems(page)).resolves.toEqual([
+    'the button "Buy" moves under the pointer with reduced motion',
+  ]);
 });
 
 test('with reduced motion a field beside its label stays in place too', async () => {

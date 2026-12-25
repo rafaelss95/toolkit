@@ -32,9 +32,12 @@ export function changedProperties(before: PartStyle, after: PartStyle): Readonly
   return changed;
 }
 
-export async function controlLook(control: PagePart): Promise<Look> {
+export async function controlLook(control: PagePart): Promise<ControlLook> {
   const look: Record<string, PartLook> = {};
-  const parts = await control.evaluate(readParts, ['content', ...lookProperties]);
+  const { animatedNames, easedNames, parts } = await control.evaluate(readParts, [
+    'content',
+    ...lookProperties,
+  ]);
   for (const { isSeen, name, parentName, styles } of parts) {
     for (const [pseudoElement, { content = '', ...style }] of Object.entries(styles)) {
       const isOfPart = pseudoElement.length === 0;
@@ -45,7 +48,7 @@ export async function controlLook(control: PagePart): Promise<Look> {
       };
     }
   }
-  return look;
+  return { animatedNames, easedNames, look };
 }
 
 export function lookChanges(before: Look, after: Look): ReadonlyArray<PartChange> {
@@ -75,7 +78,9 @@ export function lookChanges(before: Look, after: Look): ReadonlyArray<PartChange
 export async function controlsOfPage(page: Page): Promise<ReadonlyArray<PagePart>> {
   await page.evaluate(markChoices);
   await page.evaluate(markLooks, CONTROL_ATTRIBUTE_NAME);
-  await page.evaluate(watchTransitions, CONTROL_ATTRIBUTE_NAME);
+  await page.evaluate(nameParts, CONTROL_ATTRIBUTE_NAME);
+  await page.evaluate(watchAnimations, lookProperties);
+  await page.evaluate(watchTransitions);
   const choices = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}][data-toolkit-choice]`);
   const others = await page.$$(`[${CONTROL_ATTRIBUTE_NAME}]:not([data-toolkit-choice])`);
   return [others, choices].flat();
@@ -119,10 +124,20 @@ function markLooks(attributeName: string): void {
   }
 }
 
-function readParts(
-  control: HTMLElement,
-  properties: ReadonlyArray<string>,
-): ReadonlyArray<MeasuredPart> {
+function nameParts(attributeName: string): void {
+  for (const control of document.querySelectorAll<HTMLElement>(`[${attributeName}]`)) {
+    const field = control instanceof HTMLLabelElement ? control.control : null;
+    const inner = field == null ? [] : [field, ...control.querySelectorAll<HTMLElement>('*')];
+    for (const [index, part] of [control, ...inner].entries()) {
+      part.dataset.toolkitPart ??= `${control.getAttribute(attributeName) ?? ''}-${String(index)}`;
+    }
+  }
+}
+
+function readParts(control: HTMLElement, properties: ReadonlyArray<string>): MeasuredControl {
+  const { dataset } = document.documentElement;
+  const { toolkitAnimated = '', toolkitTransitions = '' } = dataset;
+  delete dataset.toolkitTransitions;
   const field = control instanceof HTMLLabelElement ? control.control : null;
   const parts =
     field == null ? [control] : [control, field, ...control.querySelectorAll<HTMLElement>('*')];
@@ -133,7 +148,7 @@ function readParts(
       properties.map((property) => [property, style.getPropertyValue(property)]),
     );
   };
-  return parts.map((part) => {
+  const measuredParts = parts.map((part) => {
     const { height, width } = part.getBoundingClientRect();
     return {
       isSeen:
@@ -146,16 +161,65 @@ function readParts(
       ),
     };
   });
+  return {
+    animatedNames: toolkitAnimated.split(' '),
+    easedNames: toolkitTransitions.split(' '),
+    parts: measuredParts,
+  };
 }
 
-function watchTransitions(attributeName: string): void {
-  for (const control of document.querySelectorAll<HTMLElement>(`[${attributeName}]`)) {
-    const field = control instanceof HTMLLabelElement ? control.control : null;
-    const inner = field == null ? [] : [field, ...control.querySelectorAll<HTMLElement>('*')];
-    for (const [index, part] of [control, ...inner].entries()) {
-      part.dataset.toolkitPart ??= `${control.getAttribute(attributeName) ?? ''}-${String(index)}`;
+function watchAnimations(properties: ReadonlyArray<string>): void {
+  const names = new Set<string>();
+  const remember = (animation: unknown): void => {
+    const effect = animation instanceof Animation ? animation.effect : null;
+    const part = effect instanceof KeyframeEffect ? effect.target : null;
+    const partName =
+      part instanceof HTMLElement || part instanceof SVGElement ? part.dataset.toolkitPart : null;
+    if (!(effect instanceof KeyframeEffect) || partName == null) {
+      return;
     }
+    const drivenNames = effect
+      .getKeyframes()
+      .flatMap((keyframe) =>
+        Object.keys(keyframe).map((property) =>
+          property.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`),
+        ),
+      );
+    for (const property of properties) {
+      if (!drivenNames.some((driven) => `${property}-`.startsWith(`${driven}-`))) {
+        continue;
+      }
+      names.add(`${partName}${effect.pseudoElement ?? ''}/${property}`);
+    }
+    document.documentElement.dataset.toolkitAnimated = [...names].join(' ');
+  };
+  const rememberAll = (animations: ReadonlyArray<Animation>): void => {
+    for (const animation of animations) {
+      if (animation instanceof CSSTransition) {
+        continue;
+      }
+      remember(animation);
+    }
+  };
+  rememberAll(document.getAnimations());
+  document.addEventListener('animationstart', () => {
+    rememberAll(document.getAnimations());
+  });
+  const animate: unknown = Reflect.get(Element.prototype, 'animate');
+  if (typeof animate !== 'function') {
+    return;
   }
+  const watched = new Proxy(animate, {
+    apply: (called, part, parameters): unknown => {
+      const animation: unknown = Reflect.apply(called, part, parameters);
+      remember(animation);
+      return animation;
+    },
+  });
+  Reflect.set(Element.prototype, 'animate', watched);
+}
+
+function watchTransitions(): void {
   const { dataset } = document.documentElement;
   document.addEventListener('transitionrun', ({ propertyName, pseudoElement, target }) => {
     const partName =
@@ -168,7 +232,13 @@ function watchTransitions(attributeName: string): void {
   });
 }
 
+type AnswerNames = { animatedNames: ReadonlyArray<string>; easedNames: ReadonlyArray<string> };
+
+type ControlLook = AnswerNames & SeenLook;
+
 export type Look = Readonly<Record<string, PartLook>>;
+
+type MeasuredControl = AnswerNames & MeasuredParts;
 
 type MeasuredPart = {
   isSeen: boolean;
@@ -177,8 +247,12 @@ type MeasuredPart = {
   styles: Readonly<Record<string, PartStyle>>;
 };
 
+type MeasuredParts = { parts: ReadonlyArray<MeasuredPart> };
+
 type PartChange = { name: string; property: string };
 
 type PartLook = { isSeen: boolean; parentName: string; style: PartStyle };
 
 type PartStyle = Readonly<Record<string, string>>;
+
+type SeenLook = { look: Look };
