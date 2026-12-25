@@ -13,6 +13,7 @@ import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
 import { brokenPhraseProblems } from '#source/pages/broken-phrases';
 import { cardAlignmentProblems } from '#source/pages/card-alignment';
+import { centeredContentProblems } from '#source/pages/centered-content';
 import { controlMotionProblems, reducedMotionProblems } from '#source/pages/control-motion';
 import { coveredControlProblems } from '#source/pages/covered-controls';
 import { dialogOpenerProblems } from '#source/pages/dialog-openers';
@@ -39,6 +40,7 @@ import { isListedInSearch, pageHeadProblems } from '#source/pages/page-head';
 import { pageErrorProblems, pageLoadProblems } from '#source/pages/page-load';
 import { pointerCursorProblems } from '#source/pages/pointer-cursor';
 import { returnPlaceProblems } from '#source/pages/return-place';
+import { rowConsistencyProblems } from '#source/pages/row-consistency';
 import { scriptOrderProblems } from '#source/pages/script-order';
 import { searchFileProblems } from '#source/pages/search-files';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
@@ -65,6 +67,8 @@ const pageChecks = [
   { check: brokenLinkProblems, options: {} },
   { check: brokenPhraseProblems, options: {} },
   { check: cardAlignmentProblems, options: {} },
+  { check: centeredContentProblems, options: {} },
+  { check: centeredContentProblems, options: { screen: PageScreen.PHONE } },
   { check: controlMotionProblems, options: { hasReducedMotion: false } },
   { check: coveredControlProblems, options: {} },
   { check: coveredControlProblems, options: { screen: PageScreen.PHONE } },
@@ -95,6 +99,7 @@ const pageChecks = [
   { check: reducedMotionProblems, options: {} },
   { check: returnPlaceProblems, options: {} },
   { check: returnPlaceProblems, options: { screen: PageScreen.PHONE } },
+  { check: rowConsistencyProblems, options: {} },
   { check: scriptOrderProblems, options: {} },
   { check: sidewaysScrollProblems, options: {} },
   { check: skipLinkProblems, options: {} },
