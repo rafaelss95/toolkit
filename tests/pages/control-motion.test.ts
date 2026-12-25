@@ -117,6 +117,14 @@ test('a surface that a style draws trades its color with the text too', async ()
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('a mark that a style draws beside a trade still needs a transition', async () => {
+  const style = `${CHOICE_STYLE} .face { background: white; color: maroon; position: relative; transition: border-color 0.05s, scale 0.05s; } .face::before { background: silver; content: ''; height: 6px; position: absolute; right: 0; width: 6px; } input:checked + .face { background: maroon; color: white; } input:checked + .face::before { background: gold; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the choice "Large" changes background-color at once when chosen, give it a transition',
+  ]);
+});
+
 test('a button inside a choice answers by script like any other', async () => {
   const page = await realFramePage(
     'main { padding: 40px; } label { display: block; padding: 40px; transition: opacity 0.05s; width: 200px; } label:active { opacity: 0.9; }',

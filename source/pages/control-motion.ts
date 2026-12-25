@@ -149,22 +149,25 @@ function readControl(control: Element): ReadControl {
   };
 }
 
+function partsAround(part: string, look: Look): ReadonlyArray<string> {
+  const { parentName = '' } = look[part] ?? {};
+  return parentName.length > 0 ? [part, ...partsAround(parentName, look)] : [part];
+}
+
 function tradingNames(changes: ReadonlyArray<PartChange>, look: Look): ReadonlyArray<string> {
   const names: string[] = [];
-  const surfacesOf = (part: string): ReadonlyArray<string> =>
-    [part, `${part}::before`, `${part}::after`].filter((surface) =>
-      changes.some(({ name, property }) => name === surface && property === 'background-color'),
-    );
+  const surfaces = new Set(
+    changes.flatMap(({ name, property }) => (property === 'background-color' ? [name] : [])),
+  );
   for (const { name, property } of changes) {
     if (property !== 'color') {
       continue;
     }
-    let part = name;
-    while (part.length > 0 && surfacesOf(part).length === 0) {
-      part = look[part]?.parentName ?? '';
-    }
-    if (part.length > 0) {
-      names.push(name, ...surfacesOf(part));
+    const parts = partsAround(name, look);
+    const drawnParts = parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
+    const surface = [parts, drawnParts].flat().find((part) => surfaces.has(part));
+    if (surface != null) {
+      names.push(name, surface);
     }
   }
   return names;
