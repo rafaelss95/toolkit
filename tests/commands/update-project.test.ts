@@ -156,6 +156,17 @@ test('a fix that arrives while the update runs stays', () => {
   expect(pushedText(root, 'notes.txt')).toBe('fixed\n');
 });
 
+test('a project that takes no push fails without a pull request', () => {
+  const root = project();
+  git(root, ['remote', 'set-url', '--push', 'origin', join(root, 'missing')]);
+  const toolkitRoot = toolkit();
+  newVersion(toolkitRoot);
+  expect(update(toolkitRoot, root)).toBe(
+    '1 toolkit-update took no push in 3 tries, check that the token writes to the project',
+  );
+  expect(callsOf(root)).not.toContain('--raw-field=title=');
+});
+
 test('a branch left by a closed pull request starts again from main', () => {
   const root = project();
   const toolkitRoot = toolkit();
