@@ -87,7 +87,8 @@ function markOverlays(text: Element, name: string): void {
   const lines = [[...letters.getClientRects()], [...text.getClientRects()]].flat();
   for (const element of document.querySelectorAll('body *')) {
     element.removeAttribute(name);
-    if (getComputedStyle(element).position !== 'fixed' || element.contains(text)) {
+    const isFloating = ['fixed', 'sticky'].includes(getComputedStyle(element).position);
+    if (!isFloating || element.contains(text)) {
       continue;
     }
     const layer = element.getBoundingClientRect();
@@ -139,6 +140,8 @@ async function letterBackgrounds({
   marked,
 }: LetterImages): Promise<ReadonlyArray<LetterBackground>> {
   const channelCount = 4;
+  const fullChannel = 255;
+  const marker = [fullChannel, 0, fullChannel];
   const visibleDifference = 24;
   const { data: hiddenPixels } = await pageTools.pixelsOf(await fetch(hidden));
   const { data: markedPixels } = await pageTools.pixelsOf(await fetch(marked));
@@ -146,14 +149,18 @@ async function letterBackgrounds({
   for (let offset = 0; offset < hiddenPixels.length; offset += channelCount) {
     const [red = 0, green = 0, blue = 0] = hiddenPixels.slice(offset, offset + channelCount);
     const channels = [red, green, blue];
-    const isLetter = channels.some(
-      (value, index) => Math.abs(value - (markedPixels[offset + index] ?? 0)) > visibleDifference,
+    const differences = channels.map((value, index) =>
+      Math.abs(value - (markedPixels[offset + index] ?? 0)),
     );
-    if (!isLetter) {
+    const difference = Math.max(...differences);
+    if (difference <= visibleDifference) {
       continue;
     }
+    const fullDifference = Math.max(
+      ...channels.map((value, index) => Math.abs(value - (marker[index] ?? 0))),
+    );
     const key = channels.join(',');
-    pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + 1);
+    pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + difference / fullDifference);
   }
   return Array.from(pixelCounts, ([key, pixelCount]) => ({
     channels: key.split(',').map(Number),
