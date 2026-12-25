@@ -2,7 +2,7 @@ import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
 import type { Configuration } from '#source/configuration';
 import { isAstroFile, isTypeScriptSourceFile, relativePath } from '#source/checks/file-kinds';
-import { descendants, parsedSource } from '#source/checks/syntax-tree';
+import { descendants, parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const allowedHexLinePatterns = [/name="theme-color"/u, /type="color"/u] as const;
@@ -48,18 +48,17 @@ function isHexCheckedFile(path: string): boolean {
 }
 
 function withoutPrivateNames(path: string, text: string): string {
-  if (!isTypeScriptSourceFile(path)) {
-    return text;
-  }
-  const source = parsedSource(path, text);
   const parts: string[] = [];
   let start = 0;
-  for (const node of descendants(source)) {
-    if (!typescript.isPrivateIdentifier(node)) {
-      continue;
+  for (const section of scriptTexts(path, text)) {
+    const source = parsedSource(path, section.text, section.kind);
+    for (const node of descendants(source)) {
+      if (!typescript.isPrivateIdentifier(node)) {
+        continue;
+      }
+      parts.push(text.slice(start, section.start + node.getStart(source)));
+      start = section.start + node.end;
     }
-    parts.push(text.slice(start, node.getStart(source)));
-    start = node.end;
   }
   parts.push(text.slice(start));
   return parts.join('');

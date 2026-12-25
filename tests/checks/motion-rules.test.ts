@@ -68,10 +68,14 @@ test('a script asks for motion with the same query as a style', () => {
   const text = [
     "const stillQuery = '(prefers-reduced-motion: reduce)';",
     "const motionQuery = '(hover: none) and (prefers-reduced-motion: no-preference)';",
+    "const bareQuery = '(prefers-reduced-motion)';",
+    "const oppositeQuery = 'not (prefers-reduced-motion: no-preference)';",
     '',
   ].join('\n');
   expect(motionQueryProblems(parsedSource('src/scripts/faq.ts', text))).toStrictEqual([
     'src/scripts/faq.ts:1 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
+    'src/scripts/faq.ts:3 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
+    'src/scripts/faq.ts:4 asks for reduced motion, ask for prefers-reduced-motion: no-preference',
   ]);
   expect(motionQueryProblems(parsedSource('tests/browser/faq.spec.ts', text))).toStrictEqual([]);
 });

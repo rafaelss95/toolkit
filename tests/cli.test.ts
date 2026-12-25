@@ -18,6 +18,7 @@ const FAKE_ASTRO = [
   '',
 ].join('\n');
 const LINT_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*import\(extensions\)/gmu;
+const RETURN_TYPE_PROBLEM_PATTERN = /^(\S+?):(\d+):\d+: .*explicit-function-return-type/gmu;
 const TYPE_PROBLEM_PATTERN = /^(\S+?)\((\d+),\d+\): error TS5097/gmu;
 
 function problemLines(
@@ -185,6 +186,23 @@ test('the lint finds the extension of a TypeScript file in an import, and no oth
     'src/basket.ts:4',
     'src/basket.ts:5',
   ]);
+});
+
+test('the lint asks every named function for its return type, a function in a function too', () => {
+  const files = {
+    '.oxlintrc.json': JSON.stringify({ extends: [join(repositoryRoot(), '.oxlintrc.json')] }),
+    'src/basket.ts': [
+      'export function weight(grapes: ReadonlyArray<number>) {',
+      '  const doubled = (grape: number) => grape + grape;',
+      '  const halved = (grape: number): number => grape / 2;',
+      '  return grapes.map((grape) => halved(doubled(grape)));',
+      '}',
+      '',
+    ].join('\n'),
+  };
+  expect(problemLines(['lint', '--format=unix'], files, RETURN_TYPE_PROBLEM_PATTERN)).toStrictEqual(
+    ['src/basket.ts:1', 'src/basket.ts:2'],
+  );
 });
 
 test('the types of Astro are written before anything reads them', () => {

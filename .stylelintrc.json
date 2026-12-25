@@ -16,7 +16,9 @@
     "declaration-property-value-disallowed-list": [
       {
         "/^(?:align|justify|place)-/": ["/\\bflex-(?:end|start)\\b/"],
-        "/^(?:border|outline)(?:-(?:block|bottom|inline|left|right|style|top))?$/": ["none"],
+        "/^(?:border|outline)(?:-(?:block|bottom|inline|left|right|top)(?:-(?:end|start))?)?(?:-style)?$/": [
+          "none"
+        ],
         "/^transition/": ["/(?:^|[\\s,])background(?:$|[\\s,])/"],
         "flex": ["/^1 1 0(?:%|[a-z]+)?$/", "0 0 auto", "1 1 auto"],
         "flex-direction": ["/-reverse$/"],

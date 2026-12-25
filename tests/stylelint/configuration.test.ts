@@ -49,6 +49,10 @@ test('a style never reverses the order of the markup', async () => {
 
 test.each([
   'align-items: flex-start',
+  'border-block-end: none',
+  'border-inline-start-style: none',
+  'border-style: none',
+  'border-top-style: none',
   'border-top: none',
   'flex: 1 1 0%',
   'justify-content: flex-end',
