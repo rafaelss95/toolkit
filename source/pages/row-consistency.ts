@@ -22,6 +22,7 @@ const LONE_PLACE = '0/0';
 const MAXIMUM_CARD_COUNT = 12;
 const MAXIMUM_SHORT_LINE_COUNT = 4;
 const QUOTE_TAG_PATTERN = /^(?:blockquote|q)$/u;
+const RECORD_LIST_TAG = 'dl';
 const SIDE_COUNT = 2;
 const TOLERANCE_IN_PIXELS = 1;
 const screens = [[{ width: 360 }], cardScreens].flat();
@@ -58,7 +59,11 @@ function unevenRows(parts: ReadonlyArray<PagePart>, screenWidth: number): Readon
       const wholeCards = cards.filter((card) => !isCut(card, screenWidth));
       const { lines, shifts } = unevenTexts(wholeCards);
       const isScrolled = wholeCards.length < cards.length;
-      const comparesLines = !isScrolled && !isInGallery(cards, children) && lines.length > 0;
+      const comparesLines =
+        !isScrolled &&
+        !isInGallery(cards, children) &&
+        !isRecordRow(layout, cards) &&
+        lines.length > 0;
       problems.push(...(comparesLines ? lines : shifts.slice(0, 1)));
     }
   }
@@ -72,6 +77,10 @@ function extremes<T>(
   const [lowest, ...others] = items.toSorted((one, other) => sizeOf(one) - sizeOf(other));
   const highest = others.at(-1);
   return highest == null || lowest == null ? [] : [{ highest, lowest }];
+}
+
+function holdsCards(column: PagePart): boolean {
+  return familyOf(column).some((part) => part.tag === 'li' && part !== column && hasSurface(part));
 }
 
 function isCut({ box: { left, right }, parent }: PagePart, screenWidth: number): boolean {
@@ -103,6 +112,10 @@ function isLone(text: PagePart, { bottom, top }: PageBox, card: PagePart): boole
     const isSurface = hasSurface(part) && familyOf(part).includes(text);
     return isBesideText && !isSurface;
   });
+}
+
+function isRecordRow(layout: PagePart, cards: ReadonlyArray<PagePart>): boolean {
+  return layout.tag === RECORD_LIST_TAG || cards.some((card) => holdsCards(card));
 }
 
 function isTwin(one: PagePart, other: PagePart): boolean {

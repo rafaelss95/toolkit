@@ -35,6 +35,8 @@ test('a project sets only what changes, page by page', () => {
         },
         { kilobyteBudgets: { image: 400, total: '600' } },
       ],
+      previewArguments: ['tests/screens/server.ts'],
+      skippedPageChecks: { 'page-head': 'the pages sit behind a login', theme: 1 },
     }),
   });
   expect(configurationAt(root)).toEqual({
@@ -51,6 +53,8 @@ test('a project sets only what changes, page by page', () => {
       },
       homePage,
     ],
+    previewArguments: ['tests/screens/server.ts'],
+    skippedPageChecks: { 'page-head': 'the pages sit behind a login', theme: '' },
   });
 });
 

@@ -26,3 +26,11 @@ test('a row that scrolls on its own is not the page', async () => {
   );
   await expect(sidewaysScrollProblems(page)).resolves.toEqual([]);
 });
+
+test('a page that draws itself again for the new width is waited for', async () => {
+  const page = await fixturePage(
+    'p { width: 340px; }',
+    "<main><p>Grapes</p></main><script>addEventListener('resize', () => { requestAnimationFrame(() => { document.querySelector('p').style.width = innerWidth < 600 ? '300px' : ''; }); });</script>",
+  );
+  await expect(sidewaysScrollProblems(page)).resolves.toEqual([]);
+});

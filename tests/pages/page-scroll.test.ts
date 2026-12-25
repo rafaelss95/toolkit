@@ -4,6 +4,7 @@ import { EndlessPageError } from '#source/errors/endless-page-error';
 import { settle, visitEveryScreen } from '#source/pages/page-scroll';
 import { realFramePage } from '#tests/pages/fixture-page';
 
+const BUSY_FRAME_COUNT = 30;
 const TALL_PAGE_SCREEN_COUNT = 3;
 const TALL_BODY = '<main><div class="space"></div></main>';
 
@@ -56,4 +57,13 @@ test('a motion that ends is waited for, and one that starts over does not hang t
     restart();
   });
   await expect(settle(page)).resolves.toBeUndefined();
+});
+
+test('a part that says it is busy is waited for', async () => {
+  const page = await realFramePage(
+    '',
+    `<main><p aria-busy="true">Loading</p></main><script>let frameCount = 0; const step = () => { frameCount += 1; if (frameCount === ${String(BUSY_FRAME_COUNT)}) { document.querySelector('main').textContent = 'Grapes'; } else { requestAnimationFrame(step); } }; requestAnimationFrame(step);</script>`,
+  );
+  await settle(page);
+  await expect(page.locator('main').textContent()).resolves.toBe('Grapes');
 });

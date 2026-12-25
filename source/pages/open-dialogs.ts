@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Box } from '#source/pages/dialog-pictures';
+import { configuration } from '#source/configuration';
 import { dialogAccessibilityProblems } from '#source/pages/accessibility';
 import { dialogPhraseProblems } from '#source/pages/broken-phrases';
 import { holdPictures, isBrighterThanPage, pictureLooks } from '#source/pages/dialog-pictures';
@@ -18,6 +19,7 @@ import { dialogTextFitProblems } from '#source/pages/text-fit';
 import { CONTROL_SELECTOR, dialogTouchAreaProblems } from '#source/pages/touch-area';
 
 const TOLERANCE_IN_PIXELS = 1;
+const TOUCH_CHECK_NAME = 'touch-area';
 const selectors = {
   control: CONTROL_SELECTOR,
   dialog: 'dialog, [role="dialog"], [role="alertdialog"]',
@@ -79,10 +81,7 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
     ].flat();
   }
   if (isPhone) {
-    insideProblems.push(
-      await dialogTouchAreaProblems(page, selectors.opened),
-      await dialogTextFitProblems(page, selectors.opened),
-    );
+    insideProblems.push(await dialogPhoneProblems(page));
   } else {
     insideProblems.push(await dialogPhraseProblems(page, selectors.opened));
   }
@@ -92,6 +91,14 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
       ? []
       : `the mouse opens the dialog of "${name}" with a focus ring on "${ringName}", give the focus to the dialog itself`,
     insideDialog(name, insideProblems),
+  ].flat();
+}
+
+async function dialogPhoneProblems(page: Page): Promise<ReadonlyArray<string>> {
+  const isTouchSkipped = Object.hasOwn(configuration().skippedPageChecks, TOUCH_CHECK_NAME);
+  return [
+    isTouchSkipped ? [] : await dialogTouchAreaProblems(page, selectors.opened),
+    await dialogTextFitProblems(page, selectors.opened),
   ].flat();
 }
 
@@ -227,6 +234,7 @@ function ringOnControl({ control, opened }: DialogSearch): string | null {
   if (
     !(focused instanceof HTMLElement) ||
     !focused.matches(control) ||
+    focused.role === 'combobox' ||
     focused.closest(opened) == null
   ) {
     return null;

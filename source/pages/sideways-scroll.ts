@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { settle } from '#source/pages/page-scroll';
 
 const screens = [
   { width: 320 },
@@ -19,6 +20,10 @@ export async function sidewaysScrollProblems(page: Page): Promise<ReadonlyArray<
   const problems: string[] = [];
   for (const { width } of screens) {
     await page.setViewportSize({ height: 800, width });
+    if ((await page.evaluate(extraPageWidth)) <= 0) {
+      continue;
+    }
+    await settle(page);
     const extraWidth = await page.evaluate(extraPageWidth);
     if (extraWidth <= 0) {
       continue;

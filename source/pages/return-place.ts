@@ -46,7 +46,11 @@ async function visitProblems(
   const visit = await startVisit(page, link);
   return visit == null
     ? []
-    : [await browserProblem(page, visit), hasReturnLink ? await linkProblem(page, visit) : null];
+    : [
+        visit.startProblem,
+        await browserProblem(page, visit),
+        hasReturnLink ? await linkProblem(page, visit) : null,
+      ];
 }
 
 async function startVisit(page: Page, link: PlacedLink): Promise<Visit | null> {
@@ -64,6 +68,9 @@ async function startVisit(page: Page, link: PlacedLink): Promise<Visit | null> {
         link: { address: link.address, ...place },
         name,
         start,
+        startProblem: (await page.evaluate(isPastTitle))
+          ? `a click on ${name} opens ${new URL(page.url()).pathname} past its title, start the new page at the top`
+          : null,
       };
 }
 
@@ -168,6 +175,15 @@ function isOnScreen(link: Element): boolean {
   const middle = new DOMPoint(left + width / sideCount, top + height / sideCount);
   const isInWidth = middle.x >= 0 && middle.x < globalThis.innerWidth;
   return isInWidth && middle.y >= 0 && middle.y < globalThis.innerHeight;
+}
+
+function isPastTitle(): boolean {
+  const title = document.querySelector('h1');
+  return (
+    location.hash.length === 0 &&
+    title?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) === true &&
+    title.getBoundingClientRect().bottom <= 0
+  );
 }
 
 function isSameDocument(): boolean {
@@ -292,4 +308,10 @@ type SpotPlace = { place: LinkPlace };
 
 type Stillness = { maximumFrameCount: number; neededFrameCount: number };
 
-type Visit = { advice: string; link: PlacedLink; name: string; start: string };
+type Visit = {
+  advice: string;
+  link: PlacedLink;
+  name: string;
+  start: string;
+  startProblem: string | null;
+};

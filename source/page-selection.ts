@@ -13,7 +13,7 @@ export function pageName({ name, path }: NamedPage): string {
 
 export function pageSelection<T extends NamedPage>(
   names: ReadonlyArray<string>,
-  { checkNames, pages }: SelectableNames<T>,
+  { checkNames, pages, skippedChecks }: SelectableNames<T>,
 ): PageSelection<T> {
   const chosenChecks = names.filter((name) => checkNames.includes(name));
   const otherNames = names.filter((name) => !checkNames.includes(name));
@@ -22,14 +22,32 @@ export function pageSelection<T extends NamedPage>(
   const pageNames = pages.map((page) =>
     checkNames.includes(pageName(page)) ? page.path : pageName(page),
   );
+  const usualChecks = checkNames.filter((name) => !Object.hasOwn(skippedChecks, name));
   return {
-    checkNames: new Set(chosenChecks.length === 0 ? checkNames : chosenChecks),
+    checkNames: new Set(chosenChecks.length === 0 ? usualChecks : chosenChecks),
     pages: chosenPages.length === 0 ? pages : chosenPages,
-    problems: unknownNames.map(
-      (name) =>
-        `${name} is not a page or a check, choose from ${[pageNames, checkNames].flat().join(', ')}`,
-    ),
+    problems: [
+      unknownNames.map(
+        (name) =>
+          `${name} is not a page or a check, choose from ${[pageNames, checkNames].flat().join(', ')}`,
+      ),
+      skippedCheckProblems(skippedChecks, checkNames),
+    ].flat(),
   };
+}
+
+function skippedCheckProblems(
+  skippedChecks: Readonly<Record<string, string>>,
+  checkNames: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  return Object.entries(skippedChecks).flatMap(([name, reason]) => {
+    if (!checkNames.includes(name)) {
+      return [`skippedPageChecks names ${name}, which is not a check`];
+    }
+    return reason.trim().length === 0
+      ? [`skippedPageChecks leaves out ${name} without a reason, write why`]
+      : [];
+  });
 }
 
 function isNameOf(page: NamedPage, name: string): boolean {
@@ -49,4 +67,5 @@ export type PageSelection<T extends NamedPage> = {
 export type SelectableNames<T extends NamedPage> = {
   checkNames: ReadonlyArray<string>;
   pages: ReadonlyArray<T>;
+  skippedChecks: Readonly<Record<string, string>>;
 };

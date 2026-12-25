@@ -133,6 +133,7 @@ const selection = pageSelection(process.argv.slice(FIRST_ARGUMENT_INDEX), {
     ),
   ].toSorted(),
   pages: configuration().pages,
+  skippedChecks: configuration().skippedPageChecks,
 });
 
 function isSelected(check: NamedCheck): boolean {

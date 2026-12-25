@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
+import { configuration } from '#source/configuration';
 
 export const ASTRO_PATH = 'node_modules/astro/bin/astro.mjs';
 const SERVER_ATTEMPT_COUNT = 60;
@@ -30,8 +31,14 @@ async function isAnswering(address: string): Promise<boolean> {
   }
 }
 
-export function previewArguments(portNumber: number, hasAstro: boolean): ReadonlyArray<string> {
+export function previewArguments(
+  portNumber: number,
+  { hasAstro, ownArguments }: PreviewSource,
+): ReadonlyArray<string> {
   const port = String(portNumber);
+  if (ownArguments.length > 0) {
+    return [...ownArguments, '--port', port];
+  }
   return hasAstro
     ? [ASTRO_PATH, 'preview', '--ignore-lock', '--port', port]
     : [VITE_PATH, 'preview', '--port', port, '--strictPort'];
@@ -40,7 +47,12 @@ export function previewArguments(portNumber: number, hasAstro: boolean): Readonl
 export async function startPreviewServer(portNumber: number): Promise<PreviewServer> {
   const server = spawn(
     process.execPath,
-    [...previewArguments(portNumber, existsSync(ASTRO_PATH))],
+    [
+      ...previewArguments(portNumber, {
+        hasAstro: existsSync(ASTRO_PATH),
+        ownArguments: configuration().previewArguments,
+      }),
+    ],
     { env: { ...process.env, ASTRO_PREVIEW_BACKGROUND: '0' }, stdio: 'ignore' },
   );
   const address = `http://localhost:${String(portNumber)}/`;
@@ -54,3 +66,5 @@ export async function startPreviewServer(portNumber: number): Promise<PreviewSer
 }
 
 export type PreviewServer = { address: string; isReady: boolean; stop: () => void };
+
+type PreviewSource = { hasAstro: boolean; ownArguments: ReadonlyArray<string> };

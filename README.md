@@ -38,12 +38,18 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
       "path": "/"
     }
   ],
+  "previewArguments": [],
   "screenshotTime": "2026-01-15T12:00:00Z",
+  "skippedPageChecks": {},
   "styleFolders": ["src"]
 }
 ```
 
 [Generated files](#generated-files), [Live site](#live-site), and [Encrypted files](#encrypted-files) say what goes in `delivery`, `generatedFiles`, and `liveSite`.
+
+`previewArguments` is what Node runs to serve the pages, when the preview of Astro or Vite is not enough, as in `["--import", "tsx", "tests/screens/server.ts"]`. The toolkit adds `--port` and its number at the end. An application that needs an account opens its screens this way, with a person signed in and sample records.
+
+`skippedPageChecks` leaves a page check out of the project, by its name, with the reason, as in `{ "page-head": "the screens sit behind a login" }`. A name that is no check fails, and so does an empty reason. The check still runs when the command names it.
 
 `styleFolders` names the folders whose style sheets and `<style>` blocks Stylelint checks. `toolkit styles` fails when a project has style sheets and none of them is there.
 

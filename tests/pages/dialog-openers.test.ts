@@ -65,3 +65,25 @@ test('a menu item or a button that names another operation is found', async () =
     '"Choose" opens the dialog "Pick the pears", give both the same title',
   ]);
 });
+
+test('a row carries the title before its values, and an icon carries only the verb', async () => {
+  const page = await fixturePage('', basketPage('Basket'));
+  await expect(dialogOpenerProblems(page)).resolves.toEqual([]);
+  const other = await fixturePage('', basketPage('Harvest'));
+  await expect(dialogOpenerProblems(other)).resolves.toEqual([
+    '"Basket $ 5" opens the dialog "Harvest", give both the same title',
+    '"Basket" opens the dialog "Harvest of grapes", give both the same title',
+  ]);
+});
+
+function basketPage(title: string): string {
+  return [
+    '<main>',
+    '<button aria-haspopup="dialog" data-opens="price"><b>Basket</b> <i>$ 5</i></button>',
+    `<dialog data-part="price"><h2>${title}</h2></dialog>`,
+    '<button aria-haspopup="dialog" aria-label="Basket" data-opens="basket"><svg></svg></button>',
+    `<dialog data-part="basket"><h2>${title} of grapes</h2></dialog>`,
+    '</main>',
+    OPENER_SCRIPT,
+  ].join('');
+}

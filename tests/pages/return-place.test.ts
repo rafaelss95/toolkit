@@ -57,6 +57,27 @@ test('a page with one link tries it once', async () => {
   ]);
 });
 
+test('a new page that keeps the scroll of the last one is found', async () => {
+  const router = [
+    '<script>',
+    "const main = document.querySelector('main');",
+    'const list = main.innerHTML;',
+    "document.addEventListener('click', (event) => {",
+    '  event.preventDefault();',
+    "  history.pushState({ place: main.scrollTop }, '', '/pears/');",
+    "  main.innerHTML = '<h1>Pears</h1><section></section><section></section>';",
+    '});',
+    "addEventListener('popstate', () => { main.innerHTML = list; });",
+    '</script>',
+  ].join('\n');
+  const page = await sitePage({
+    '/': `<main><section></section><section><a href="/pears/">Pears</a></section></main>${router}`,
+  });
+  await expect(returnPlaceProblems(page)).resolves.toEqual([
+    'a click on <a> "Pears" opens /pears/ past its title, start the new page at the top',
+  ]);
+});
+
 test('a link that is gone after the back button is found', async () => {
   const page = await gardenPage({
     keepsBrowser:

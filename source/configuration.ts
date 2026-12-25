@@ -18,7 +18,9 @@ const defaults: Configuration = {
   liveSite: null,
   maskedTexts: [],
   pages: [pageSettings({ path: '/' })],
+  previewArguments: [],
   screenshotTime: '2026-01-15T12:00:00Z',
+  skippedPageChecks: {},
   styleFolders: ['src'],
 };
 let loadedConfiguration: Configuration | null = null;
@@ -112,7 +114,9 @@ function ownConfiguration(own: JsonRecord): Configuration {
     liveSite: liveSiteSettings(own.liveSite),
     maskedTexts: [],
     pages: Array.isArray(own.pages) ? pageList(own) : defaults.pages,
+    previewArguments: textsAt(own, 'previewArguments') ?? defaults.previewArguments,
     screenshotTime: textAt(own, ['screenshotTime']) ?? defaults.screenshotTime,
+    skippedPageChecks: textsByName(own.skippedPageChecks),
     styleFolders: textsAt(own, 'styleFolders') ?? defaults.styleFolders,
   };
 }
@@ -148,6 +152,14 @@ function textsAt(value: unknown, key: string): ReadonlyArray<string> | null {
   return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : null;
 }
 
+function textsByName(value: unknown): Readonly<Record<string, string>> {
+  return isRecord(value)
+    ? Object.fromEntries(
+        Object.entries(value).map(([name, text]) => [name, typeof text === 'string' ? text : '']),
+      )
+    : {};
+}
+
 function withSecret(base: Configuration, secret: JsonRecord): Configuration {
   const { liveSite, pages } = base;
   const secretLivePages = listAt(secret, ['liveSitePages']).map((page) => livePageSettings(page));
@@ -174,7 +186,9 @@ export type Configuration = {
   liveSite: LiveSiteSettings | null;
   maskedTexts: ReadonlyArray<string>;
   pages: ReadonlyArray<PageSettings>;
+  previewArguments: ReadonlyArray<string>;
   screenshotTime: string;
+  skippedPageChecks: Readonly<Record<string, string>>;
   styleFolders: ReadonlyArray<string>;
 };
 

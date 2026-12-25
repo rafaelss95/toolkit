@@ -11,6 +11,7 @@ const STYLE =
 async function loadProblems(body: string): Promise<ReadonlyArray<string>> {
   const address = await fixtureSite({
     '/': { body: fixtureDocument(STYLE, body), type: 'text/html' },
+    '/fruits.json': { body: '"Pears"', type: 'application/json' },
   });
   const page = await emptyPage({ hasReducedMotion: false, screen: PageScreen.PHONE });
   return steadyLoadProblems(page, address);
@@ -41,3 +42,13 @@ test('a page that jumps is found with what moved', async () => {
     /^jumps while it loads, by 0\.\d\d of the screen, and moves body, keep the room of what comes late$/u,
   );
 });
+
+test('a skeleton with another shape than the records is found, since the records come late', async () => {
+  const [problem = ''] = await loadProblems(skeletonPage('line'));
+  expect(problem).toMatch(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u);
+  await expect(loadProblems(skeletonPage('note'))).resolves.toEqual([]);
+});
+
+function skeletonPage(className: string): string {
+  return `<main><p aria-busy="true" class="${className}">Loading</p><p>${'Plums '.repeat(WORD_COUNT)}</p></main><script>fetch('/fruits.json').then((answer) => answer.json()).then((name) => { const record = document.createElement('p'); record.className = 'note'; record.textContent = name; document.querySelector('[aria-busy]').replaceWith(record); });</script>`;
+}

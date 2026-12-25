@@ -7,7 +7,10 @@ export async function brokenLinkProblems(page: Page): Promise<ReadonlyArray<stri
   const links = await page.evaluate(siteLinks);
   const texts = new Map<string, string | null>();
   const problems: string[] = [];
-  for (const { address, name, target: encodedTarget } of links) {
+  for (const { address, isShown, name, target: encodedTarget } of links) {
+    if (isShown) {
+      continue;
+    }
     const target = decodedText(encodedTarget);
     if (!texts.has(address)) {
       const response = await page.request.get(address);
@@ -46,12 +49,14 @@ function hasTarget(text: string, target: string): boolean {
 
 function siteLinks(): ReadonlyArray<SiteLink> {
   const links = new Map<string, SiteLink>();
+  const shownTargets = new Set([...document.querySelectorAll('[id]')].map(({ id }) => id));
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')) {
     if (link.origin !== location.origin) {
       continue;
     }
     links.set(link.href, {
       address: `${link.origin}${link.pathname}${link.search}`,
+      isShown: link.matches('[href^="#"]') && shownTargets.has(link.hash.slice(1)),
       name: pageTools.nameOf(link),
       target: link.hash.slice(1),
     });
@@ -59,4 +64,4 @@ function siteLinks(): ReadonlyArray<SiteLink> {
   return [...links.values()];
 }
 
-type SiteLink = { address: string; name: string; target: string };
+type SiteLink = { address: string; isShown: boolean; name: string; target: string };
