@@ -65,6 +65,15 @@ function areaOf({ box: { height, width } }: PictureLook): number {
   return height * width;
 }
 
+async function brightestQuarterLevel(address: string): Promise<number> {
+  const channelCount = 4;
+  const darkerShareRatio = 0.75;
+  const greenIndex = 1;
+  const { data } = await pageTools.pixelsOf(await fetch(address));
+  const levels = data.filter((_level, offset) => offset % channelCount === greenIndex).toSorted();
+  return levels[Math.floor(levels.length * darkerShareRatio)] ?? 0;
+}
+
 function coversMiddle(picture: Box, opener: Box): boolean {
   const left = opener.left + opener.width * MIDDLE_SHARE_RATIO - picture.left;
   const top = opener.top + opener.height * MIDDLE_SHARE_RATIO - picture.top;
@@ -82,15 +91,6 @@ async function loadedAddress(route: Route): Promise<string> {
   return route.request().url();
 }
 
-async function middleLevelOf(address: string): Promise<number> {
-  const channelCount = 4;
-  const greenIndex = 1;
-  const sideCount = 2;
-  const { data } = await pageTools.pixelsOf(await fetch(address));
-  const levels = data.filter((_level, offset) => offset % channelCount === greenIndex).toSorted();
-  return levels[Math.floor(levels.length / sideCount)] ?? 0;
-}
-
 async function paintedWhiteLevel(picture: Locator): Promise<number> {
   await picture.evaluate((element, name) => {
     element.setAttribute(name, '');
@@ -99,7 +99,8 @@ async function paintedWhiteLevel(picture: Locator): Promise<number> {
   await picture.evaluate((element, name) => {
     element.removeAttribute(name);
   }, MEASURED_ATTRIBUTE_NAME);
-  return picture.page().evaluate(middleLevelOf, `${IMAGE_PREFIX}${image.toString('base64')}`);
+  const address = `${IMAGE_PREFIX}${image.toString('base64')}`;
+  return picture.page().evaluate(brightestQuarterLevel, address);
 }
 
 function readPictures(selector: string): ReadonlyArray<PictureLook> {
