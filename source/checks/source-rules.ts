@@ -51,6 +51,7 @@ import { pageCoverageProblems } from '#source/checks/page-coverage-rules';
 import { partNameProblems } from '#source/checks/part-name-rules';
 import { pluralProblems } from '#source/checks/plural-rules';
 import { polarityScriptProblems, polarityStyleProblems } from '#source/checks/polarity-rules';
+import { promiseProblems } from '#source/checks/promise-rules';
 import { proseProblems } from '#source/checks/prose-rules';
 import { pullRequestTemplateProblems } from '#source/checks/pull-request-template-rules';
 import { quantityNameProblems } from '#source/checks/quantity-rules';
@@ -167,6 +168,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     listParameterProblems(source),
     pluralProblems(source),
     polarityScriptProblems(source),
+    promiseProblems(source),
     quantityNameProblems(source),
     regularExpressionProblems(source),
     testConfigurationProblems(source),

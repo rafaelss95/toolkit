@@ -41,7 +41,9 @@ test('a letter keeps its own width, as on a phone, instead of a whole number of 
     }),
   );
   await page.goto(FIXTURE_ADDRESS);
-  await page.evaluate(() => document.fonts.ready.then(() => null));
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   const box = await page.locator('span').boundingBox();
   expect(box?.width).toBeCloseTo(TEN_LETTERS_WIDTH_IN_PIXELS);
 });
