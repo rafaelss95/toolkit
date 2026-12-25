@@ -53,6 +53,7 @@ async function paintedLetters(text: Locator, letterInk: string): Promise<string>
 }
 
 function markIconsBeside(text: Element, name: string): void {
+  const sideCount = 2;
   const lines: DOMRect[] = [];
   const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
@@ -62,7 +63,10 @@ function markIconsBeside(text: Element, name: string): void {
   }
   for (const icon of text.querySelectorAll('svg')) {
     const box = icon.getBoundingClientRect();
-    const isBehind = lines.some(({ left, right }) => left < box.right && right > box.left);
+    const isBehind = lines.some(({ bottom, height, left, right, top }) => {
+      const sharedHeight = Math.min(bottom, box.bottom) - Math.max(top, box.top);
+      return left < box.right && right > box.left && sharedHeight > height / sideCount;
+    });
     icon.toggleAttribute(name, !isBehind);
   }
 }

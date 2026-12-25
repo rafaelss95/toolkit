@@ -80,7 +80,14 @@ function extremes<T>(
 }
 
 function holdsCards(column: PagePart): boolean {
-  return familyOf(column).some((part) => part.tag === 'li' && part !== column && hasSurface(part));
+  const columnWidth = column.box.right - column.box.left;
+  return familyOf(column).some(
+    (part) =>
+      part.tag === 'li' &&
+      part !== column &&
+      hasSurface(part) &&
+      part.box.right - part.box.left > columnWidth / SIDE_COUNT,
+  );
 }
 
 function isCut({ box: { left, right }, parent }: PagePart, screenWidth: number): boolean {

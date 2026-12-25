@@ -81,7 +81,7 @@ function basketPage(title: string): string {
     '<main>',
     '<button aria-haspopup="dialog" data-opens="price"><b>Basket</b> <i>$ 5</i></button>',
     `<dialog data-part="price"><h2>${title}</h2></dialog>`,
-    '<button aria-haspopup="dialog" aria-label="Basket" data-opens="basket"><svg></svg></button>',
+    '<button aria-haspopup="dialog" aria-label="Basket" data-opens="basket"><svg><title>Wicker</title></svg><i hidden>Full</i></button>',
     `<dialog data-part="basket"><h2>${title} of grapes</h2></dialog>`,
     '</main>',
     OPENER_SCRIPT,

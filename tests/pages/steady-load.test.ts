@@ -47,6 +47,12 @@ test('a skeleton with another shape than the records is found, since the records
   const [problem = ''] = await loadProblems(skeletonPage('line'));
   expect(problem).toMatch(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u);
   await expect(loadProblems(skeletonPage('note'))).resolves.toEqual([]);
+  const silent = skeletonPage('line')
+    .replace(' aria-busy="true"', '')
+    .replace('[aria-busy]', '.line');
+  await expect(loadProblems(silent)).resolves.toEqual([
+    expect.stringMatching(/^jumps while it loads, by 0\.\d\d of the screen, and moves p, /u),
+  ]);
 });
 
 function skeletonPage(className: string): string {

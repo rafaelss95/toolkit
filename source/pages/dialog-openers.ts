@@ -76,8 +76,9 @@ function firstTargetText(): string | null {
   const target = document.querySelector('[data-toolkit-target]');
   const walker = document.createTreeWalker(target ?? document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode() != null) {
-    const text = (walker.currentNode.textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
-    if (text.length > 0) {
+    const { parentElement, textContent } = walker.currentNode;
+    const text = (textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
+    if (text.length > 0 && parentElement?.checkVisibility({ visibilityProperty: true }) === true) {
       return text;
     }
   }

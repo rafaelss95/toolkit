@@ -38,6 +38,11 @@ test('an icon beside the letters does not count, and a drawing behind them does'
     'main { background: linear-gradient(white, white); } p { color: rgb(100 100 100); position: relative; z-index: 0; } svg { height: 20px; width: 20px; }';
   const beside = await fixturePage(style, `<main><p>${drawing} Ripe</p></main>`);
   await expect(contrastProblem(beside, 'p')).resolves.toBeNull();
+  const wrapped = await fixturePage(
+    `${style} p { width: 60px; }`,
+    `<main><p>${drawing} Ripe grapes of the valley</p></main>`,
+  );
+  await expect(contrastProblem(wrapped, 'p')).resolves.toBeNull();
   const behind = await fixturePage(
     `${style} svg { height: 80px; left: -100px; position: absolute; top: -20px; width: 400px; z-index: -1; }`,
     `<main><p>${drawing} Ripe</p></main>`,

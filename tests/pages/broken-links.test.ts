@@ -42,7 +42,7 @@ test('a link to nothing is found', async () => {
 test('a link to a part that a script wrote on the page passes', async () => {
   await expect(
     linkProblems(
-      `<a href="#late">Late</a><script>const part = document.createElement('p'); part.id = 'late'; document.querySelector('main').append(part);</script>`,
+      `<a href="#late">Late</a><a href="#maçã">Apple</a><script>for (const name of ['late', 'maçã']) { const part = document.createElement('p'); part.id = name; document.querySelector('main').append(part); }</script>`,
     ),
   ).resolves.toEqual([]);
 });

@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { settle } from '#source/pages/page-scroll';
 
@@ -13,9 +13,20 @@ export async function steadyLoadProblems(
 ): Promise<ReadonlyArray<string>> {
   await page.addInitScript(watchFloatingParts);
   await page.addInitScript(watchShifts);
-  await page.route('**/*', answerLate);
+  const lateRequests: Request[] = [];
+  await page.route('**/*', async (route) => {
+    if (dataRequestTypes.has(route.request().resourceType())) {
+      lateRequests.push(route.request());
+      await delay(ANSWER_DELAY_IN_MILLISECONDS);
+    }
+    await route.fallback();
+  });
   await page.goto(address, { waitUntil: 'load' });
   await settle(page);
+  for (const request of lateRequests) {
+    await request.response();
+    await settle(page);
+  }
   const { leavingNames, movedNames, shiftScore } = await page.evaluate(firstLoadReport);
   const problems = leavingNames.map(
     (name) =>
@@ -27,13 +38,6 @@ export async function steadyLoadProblems(
     );
   }
   return problems;
-}
-
-async function answerLate(route: Route): Promise<void> {
-  if (dataRequestTypes.has(route.request().resourceType())) {
-    await delay(ANSWER_DELAY_IN_MILLISECONDS);
-  }
-  await route.fallback();
 }
 
 function firstLoadReport(): LoadReport {

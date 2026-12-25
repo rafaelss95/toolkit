@@ -244,6 +244,13 @@ test('columns that hold cards compare only where their cards start', async () =>
   ]);
   const level = await fixturePage(`${style} p { min-height: 48px; }`, row(...columns));
   await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+  const tags = await fixturePage(
+    `${style} p { min-height: 48px; } li { width: 40px; }`,
+    row(...columns),
+  );
+  await expect(rowConsistencyProblems(tags)).resolves.toEqual([
+    expect.stringContaining('"Pearsand plums"'),
+  ]);
 });
 
 function record(name: string, value: string): string {

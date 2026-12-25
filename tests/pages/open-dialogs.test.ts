@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { configuration, defaultConfiguration } from '#source/configuration';
 import { openDialogProblems } from '#source/pages/open-dialogs';
 import { PageScreen, PageTheme } from '#source/pages/page-browser';
 import { solidImage } from '#tests/pages/fixture-image';
@@ -28,6 +29,12 @@ const STYLE = [
 ].join(' ');
 const picture = solidImage({ colorBytes: 'ffd700', heightInPixels: 100, widthInPixels: 200 });
 const PICTURE_ADDRESS = `data:image/png;base64,${picture.toString('base64')}`;
+
+vi.mock(import('#source/configuration'), { spy: true });
+
+afterEach(() => {
+  vi.mocked(configuration).mockReset();
+});
 
 test('a dialog that holds the place of its pictures has no problem', async () => {
   const page = await dialogPage('.late { aspect-ratio: 2; }', dialog(LATE_PICTURE));
@@ -256,6 +263,12 @@ test('a short control and a text that leaves its box are found on the phone', as
   expect(page.viewportSize()).toEqual({ height: 844, width: 390 });
   const desktop = await dialogPage(style, body);
   await expect(openDialogProblems(desktop)).resolves.toEqual([]);
+  vi.mocked(configuration).mockReturnValue({
+    ...defaultConfiguration(),
+    skippedPageChecks: { 'text-fit': 'the letters keep their size', 'touch-area': 'a mouse only' },
+  });
+  const lenient = await dialogPage(style, body, { screen: PageScreen.PHONE });
+  await expect(openDialogProblems(lenient)).resolves.toEqual([]);
 });
 
 test('a value that escaped from the code is found in the dialog', async () => {

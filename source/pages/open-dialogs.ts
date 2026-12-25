@@ -19,7 +19,12 @@ import { dialogTextFitProblems } from '#source/pages/text-fit';
 import { CONTROL_SELECTOR, dialogTouchAreaProblems } from '#source/pages/touch-area';
 
 const TOLERANCE_IN_PIXELS = 1;
-const TOUCH_CHECK_NAME = 'touch-area';
+const insideChecks = {
+  accessibility: dialogAccessibilityProblems,
+  'broken-phrases': dialogPhraseProblems,
+  'text-fit': dialogTextFitProblems,
+  'touch-area': dialogTouchAreaProblems,
+} as const;
 const selectors = {
   control: CONTROL_SELECTOR,
   dialog: 'dialog, [role="dialog"], [role="alertdialog"]',
@@ -69,7 +74,7 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   const ringName = await page.evaluate(ringOnControl, selectors);
   const hasLatePictures = await showPictures();
   const after = await parts.evaluate(readParts);
-  const insideProblems = [await dialogAccessibilityProblems(page, selectors.opened)];
+  const insideProblems = [await insideCheckProblems(page, 'accessibility')];
   if (isDark) {
     const pictures = { openerBox, pagePictures };
     const isBrighter = await isBrighterThanPage(page, selectors.opened, pictures);
@@ -81,9 +86,12 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
     ].flat();
   }
   if (isPhone) {
-    insideProblems.push(await dialogPhoneProblems(page));
+    insideProblems.push(
+      await insideCheckProblems(page, 'touch-area'),
+      await insideCheckProblems(page, 'text-fit'),
+    );
   } else {
-    insideProblems.push(await dialogPhraseProblems(page, selectors.opened));
+    insideProblems.push(await insideCheckProblems(page, 'broken-phrases'));
   }
   return [
     (hasLatePictures ? movedPartProblem(name, before, after) : null) ?? [],
@@ -94,12 +102,15 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   ].flat();
 }
 
-async function dialogPhoneProblems(page: Page): Promise<ReadonlyArray<string>> {
-  const isTouchSkipped = Object.hasOwn(configuration().skippedPageChecks, TOUCH_CHECK_NAME);
-  return [
-    isTouchSkipped ? [] : await dialogTouchAreaProblems(page, selectors.opened),
-    await dialogTextFitProblems(page, selectors.opened),
-  ].flat();
+async function insideCheckProblems(
+  page: Page,
+  name: keyof typeof insideChecks,
+): Promise<ReadonlyArray<string>> {
+  const problems: string[] = [];
+  if (!Object.hasOwn(configuration().skippedPageChecks, name)) {
+    problems.push(...(await insideChecks[name](page, selectors.opened)));
+  }
+  return problems;
 }
 
 function centerWithoutFocus(control: Element): void {
