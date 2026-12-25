@@ -152,6 +152,12 @@ jobs:
     timeout-minutes: 20
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - 1/2
+          - 2/2
     steps:
       - uses: actions/checkout@v4
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
@@ -164,6 +170,8 @@ jobs:
         timeout-minutes: 5
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
+        env:
+          PAGES_SHARD: ${{ matrix.shard }}
 
   pull-request-title:
     if: github.event_name == 'pull_request'
