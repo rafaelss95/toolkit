@@ -1,9 +1,9 @@
 import type { SourceText } from '#source/checks/files';
-import { isMarkdownFile, isScriptFile, isTestFile } from '#source/checks/file-kinds';
+import { isMarkdownFile, isTestFile } from '#source/checks/file-kinds';
+import { runtimeVariables } from '#source/checks/runtime-variables';
 import { styleSources } from '#source/checks/style-sources';
 
 const READ_PATTERN = /(?:var\(\s*|["'`])(--[a-z0-9-]+)/giu;
-const RUNTIME_PROPERTY_PATTERN = /setProperty\(\s*["'`](--[a-z0-9-]+)/giu;
 const STYLE_DECLARATION_PATTERN = /(?:@property\s+|^|[\s;{])(--[a-z0-9-]+)\s*(?::|\{)/giu;
 const USAGE_PATTERN = /var\(\s*(--[a-z0-9-]+)/giu;
 
@@ -30,17 +30,9 @@ function declaredNames(
   styles: ReadonlyArray<SourceText>,
   sourceTexts: ReadonlyArray<SourceText>,
 ): ReadonlySet<string> {
-  const declared = new Set<string>();
+  const declared = new Set(runtimeVariables(sourceTexts));
   for (const { text } of styles) {
     for (const [, name = ''] of text.matchAll(STYLE_DECLARATION_PATTERN)) {
-      declared.add(name.toLowerCase());
-    }
-  }
-  for (const { filePath, text } of sourceTexts) {
-    if (!isScriptFile(filePath)) {
-      continue;
-    }
-    for (const [, name = ''] of text.matchAll(RUNTIME_PROPERTY_PATTERN)) {
       declared.add(name.toLowerCase());
     }
   }

@@ -1,5 +1,7 @@
 const CHARACTER_PATTERN = /[^\n]/gu;
 const COMMENT_PATTERN = /\/\*[\s\S]*?\*\//gu;
+const GROUP_SPACE_PATTERN = /(?<=\() | (?=\))/gu;
+const SPACE_PATTERN = /\s+/gu;
 
 export function blankedStrings(text: string): string {
   let result = '';
@@ -21,6 +23,13 @@ export function blankedStrings(text: string): string {
     result += character;
   }
   return result;
+}
+
+export function plainValue(value: string): string {
+  return withoutComments(blankedStrings(value))
+    .replaceAll(SPACE_PATTERN, ' ')
+    .replaceAll(GROUP_SPACE_PATTERN, '')
+    .trim();
 }
 
 export function splitOutsideGroups(text: string, pattern: RegExp): ReadonlyArray<string> {
