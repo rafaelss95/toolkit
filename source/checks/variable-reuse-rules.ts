@@ -10,7 +10,7 @@ const EASING_OR_GRADIENT_PATTERN =
   /^(?:cubic-bezier|linear|(?:repeating-)?(?:conic|linear|radial)-gradient)\(/u;
 const LEAST_SHADOW_WORD_COUNT = 3;
 const LINE_PATTERN = /^\S+ (?:dashed|dotted|double|solid) \S/u;
-const SHADOW_PROPERTY_PATTERN = /^(?:(?:box|text)-shadow|--[a-z-]+-shadow)$/u;
+const SHADOW_PROPERTY_PATTERN = /^(?:(?:box|text)-shadow|--(?:[a-z-]+-)?shadow)$/u;
 const SIZE_PATTERN = /^\d+$/u;
 
 export function variableReuseProblems(

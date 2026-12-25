@@ -63,6 +63,9 @@ test('a shadow that a variable holds is read from it, also as one of many', () =
   expect(problemsOf(`--card-shadow: ${shadow}`)).toEqual([
     problem(shadow, '--card-shadow', '--paper-shadow'),
   ]);
+  expect(problemsOf(`--shadow: ${shadow}`)).toEqual([
+    problem(shadow, '--shadow', '--paper-shadow'),
+  ]);
 });
 
 test('an easing or a gradient that a variable holds is read from it beside other words', () => {

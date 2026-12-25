@@ -38,6 +38,15 @@ test('a variable that a script sets is left out', () => {
   expect(rootNames(':root {\n  --size: 1rem;\n}\n', script)).toEqual([]);
 });
 
+test('a test that sets or declares a variable does not change it', () => {
+  const variables = rootVariables([
+    { filePath: 'src/styles/tokens.css', text: ':root {\n  --size: 1rem;\n}\n' },
+    { filePath: 'tests/card.css', text: '.card {\n  --size: 2rem;\n}\n' },
+    { filePath: 'tests/card.test.ts', text: "card.style.setProperty('--size', '2rem');\n" },
+  ]);
+  expect([...variables]).toEqual([['--size', '1rem']]);
+});
+
 test('a variable that reads the color of a theme keeps its value', () => {
   const style =
     ":not([data-theme='dark']):root {\n  --ink: black;\n}\n[data-theme='dark']:root {\n  --ink: white;\n}\n:root {\n  --line: 1px solid var(--ink);\n}\n";

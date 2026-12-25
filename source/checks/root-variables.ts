@@ -4,7 +4,7 @@ import { parse } from 'postcss';
 import type { SourceText } from '#source/checks/files';
 import { plainValue } from '#source/checks/css-text';
 import { ancestorNodes, closestRule } from '#source/checks/css-tree';
-import { isAstroFile, isCssFile, isScriptFile } from '#source/checks/file-kinds';
+import { isAstroFile, isCssFile, isScriptFile, isTestFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 import { runtimeVariables } from '#source/checks/runtime-variables';
 import { styleSources } from '#source/checks/style-sources';
@@ -32,10 +32,11 @@ export function projectRootVariables(): RootVariables {
 }
 
 export function rootVariables(sourceTexts: ReadonlyArray<SourceText>): RootVariables {
+  const siteTexts = sourceTexts.filter(({ filePath }) => !isTestFile(filePath));
   const values = new Map<string, string[]>();
-  const localNames = new Set(runtimeVariables(sourceTexts));
+  const localNames = new Set(runtimeVariables(siteTexts));
   const changingNames = new Set(localNames);
-  for (const { filePath, text } of styleSources(sourceTexts)) {
+  for (const { filePath, text } of styleSources(siteTexts)) {
     parse(text, { from: filePath }).walkDecls(NAME_PATTERN, (declaration) => {
       const { prop, value } = declaration;
       values.set(prop, [values.get(prop) ?? [], [plainValue(value)]].flat());
