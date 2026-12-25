@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest';
-import { installPackages, runPackageScript, scriptProblems } from '#source/package-scripts';
+import {
+  installPackages,
+  runPackageScript,
+  scriptProblems,
+  writeLockFile,
+} from '#source/package-scripts';
 import { callsOf, useFakePrograms } from '#tests/fake-programs';
 import { writeTree } from '#tests/temporary-files';
 
@@ -14,6 +19,21 @@ test('a project runs its scripts with the package manager of its lock file', () 
   installPackages(pnpmRoot);
   runPackageScript(pnpmRoot, 'build');
   expect(callsOf(pnpmRoot)).toBe('pnpm install --frozen-lockfile\npnpm run build\n');
+});
+
+test('the lock file is written without the scripts and the advice of the packages', () => {
+  const npmRoot = writeTree({ 'package-lock.json': '{}' });
+  useFakePrograms(npmRoot, { npm: [] });
+  writeLockFile(npmRoot);
+  expect(callsOf(npmRoot)).toBe(
+    'npm install --ignore-scripts --no-audit --no-fund --package-lock-only\n',
+  );
+  const pnpmRoot = writeTree({ 'pnpm-lock.yaml': '' });
+  useFakePrograms(pnpmRoot, { pnpm: [] });
+  writeLockFile(pnpmRoot);
+  expect(callsOf(pnpmRoot)).toBe(
+    'pnpm install --ignore-scripts --lockfile-only --no-frozen-lockfile\n',
+  );
 });
 
 test('a script that fails says why, line by line', () => {

@@ -8,7 +8,7 @@ const installParameters = {
   pnpm: ['install', '--frozen-lockfile'],
 } as const satisfies Record<string, ReadonlyArray<string>>;
 const lockParameters = {
-  npm: ['install', '--ignore-scripts', '--package-lock-only'],
+  npm: ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock-only'],
   pnpm: ['install', '--ignore-scripts', '--lockfile-only', '--no-frozen-lockfile'],
 } as const satisfies Record<PackageManager, ReadonlyArray<string>>;
 const PNPM_LOCK_FILE_NAME = 'pnpm-lock.yaml';
