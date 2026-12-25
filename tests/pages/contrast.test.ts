@@ -3,6 +3,7 @@ import { contrastProblem } from '#source/pages/contrast';
 import { fixturePage } from '#tests/pages/fixture-page';
 
 const GRAY_GRADIENT = 'linear-gradient(rgb(140 140 140), rgb(142 142 142))';
+const BAR_OVERLAP_IN_PIXELS = 16;
 
 test('a large text needs less contrast than a small one', async () => {
   const page = await fixturePage(
@@ -53,6 +54,23 @@ test('an icon beside the letters does not count, and a drawing behind them does'
     `<main><p><i>${drawing}</i> Ripe</p></main>`,
   );
   await expect(contrastProblem(band, 'p')).resolves.toContain('of its letters');
+});
+
+test('the faint edge of a letter counts only as much as it covers', async () => {
+  const page = await fixturePage(
+    'main { background: black; padding: 10.5px; } p { align-items: center; background: linear-gradient(silver, silver); border-radius: 9px; color: black; display: inline-flex; font-size: 9px; font-weight: 600; height: 18px; justify-content: center; line-height: 1; margin: 0; width: 18px; }',
+    '<main><p>OW</p></main>',
+  );
+  await expect(contrastProblem(page, 'p')).resolves.toBeNull();
+});
+
+test('a bar that stays at the top and covers part of the letters does not count', async () => {
+  const page = await fixturePage(
+    'main { background: linear-gradient(white, white); height: 2000px; } p { color: rgb(100 100 100); margin: 0; } .bar { background: rgb(0 0 0 / 50%); height: 29.5px; position: sticky; top: 0; }',
+    '<main><div class="bar"></div><p>Ripe grapes</p></main>',
+  );
+  await page.mouse.wheel(0, BAR_OVERLAP_IN_PIXELS);
+  await expect(contrastProblem(page, 'p')).resolves.toBeNull();
 });
 
 test('the shadow of a floating notice does not count, and a fixed background does', async () => {
