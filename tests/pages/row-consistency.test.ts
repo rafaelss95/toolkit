@@ -212,3 +212,51 @@ function scrolledRow(price: string): string {
 function row(...cards: ReadonlyArray<string>): string {
   return `<main><div class="row">${cards.join('')}</div></main>`;
 }
+
+test('the values of a definition list take any number of lines and start at one place', async () => {
+  const style = `${STYLE} dl, dd { margin: 0; } dt, dd { font: 16px/24px sans-serif; }`;
+  const long = await fixturePage(
+    style,
+    recordList(record('Cost', '$ 10<br>+ $ 5'), record('Profit', '$ 5')),
+  );
+  await expect(rowConsistencyProblems(long)).resolves.toEqual([]);
+  const shifted = recordList(record('Total<br>cost', '$ 15'), record('Profit', '$ 5'));
+  const loose = await fixturePage(style, shifted);
+  await expect(rowConsistencyProblems(loose)).resolves.toEqual([
+    `"$ 15" in "Totalcost" sits 24 pixels lower than "$ 5" in "Profit" beside it, pin it to the same place in every card, ${EVERY_WIDTH}`,
+  ]);
+  const pinned = await fixturePage(
+    `${style} .card { display: flex; flex-direction: column; } dd { margin-top: auto; }`,
+    shifted,
+  );
+  await expect(rowConsistencyProblems(pinned)).resolves.toEqual([]);
+});
+
+test('columns that hold cards compare only where their cards start', async () => {
+  const columns = ['Grapes', 'Pears<br>and plums'].map(
+    (note) =>
+      `<div class="card"><p>${note}</p><ul><li><a href="/">Ripe ${note.length}</a></li></ul></div>`,
+  );
+  const style = `${STYLE} li { background: silver; list-style: none; } p { margin: 0; }`;
+  const loose = await fixturePage(style, row(...columns));
+  await expect(rowConsistencyProblems(loose)).resolves.toEqual([
+    expect.stringContaining('"Ripe 18" in "Pearsand plums" sits 24 pixels lower than "Ripe 6"'),
+  ]);
+  const level = await fixturePage(`${style} p { min-height: 48px; }`, row(...columns));
+  await expect(rowConsistencyProblems(level)).resolves.toEqual([]);
+  const tags = await fixturePage(
+    `${style} p { min-height: 48px; } li { width: 40px; }`,
+    row(...columns),
+  );
+  await expect(rowConsistencyProblems(tags)).resolves.toEqual([
+    expect.stringContaining('"Pearsand plums"'),
+  ]);
+});
+
+function record(name: string, value: string): string {
+  return `<div class="card"><dt>${name}</dt><dd>${value}</dd></div>`;
+}
+
+function recordList(...records: ReadonlyArray<string>): string {
+  return `<main><dl class="row">${records.join('')}</dl></main>`;
+}

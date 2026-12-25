@@ -4,10 +4,12 @@ import type { PagePart, PagePoint } from '#source/pages/page-point';
 import { controlLook, controlsOfPage, isDriven, lookChanges } from '#source/pages/control-look';
 import { showAround } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
+import { settle } from '#source/pages/page-scroll';
 import { shortText } from '#source/pages/part-label';
 import { skipMotionAround } from '#source/pages/skip-motion';
 
 const COLOR_PATTERN = /color$|^(?:fill|stroke)$/u;
+const COVERED_SHARE = 0.95;
 const PICTURE_LIMIT_IN_MILLISECONDS = 10_000;
 const movingProperties = ['rotate', 'scale', 'transform', 'translate'] as const;
 
@@ -19,8 +21,12 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
   await forEachControl(page, async (control) => {
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(control);
+    const cardAtRest = await control.part.evaluate(readCoveredCard, COVERED_SHARE);
     await page.mouse.down();
     const press = await changeOf({ ...control, look: hover.look });
+    const hasOpened = await control.part.evaluate(isOpened);
+    const cardUnderPress = await control.part.evaluate(readCoveredCard, COVERED_SHARE);
+    const hasAnswered = press.hasChanged || hasOpened || cardUnderPress !== cardAtRest;
     const changes = [
       { ...hover, moment: 'on hover' },
       { ...press, moment: 'when pressed' },
@@ -31,6 +37,10 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
       changes.push({ ...chosen, moment: 'when chosen' });
     }
     await release(page);
+    if (hasOpened) {
+      await page.keyboard.press('Escape');
+      await settle(page);
+    }
     for (const { abruptChanges, moment } of withoutTradedColors(changes)) {
       if (abruptChanges.length === 0) {
         continue;
@@ -40,7 +50,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
         `${control.label} changes ${[...properties].join(', ')} at once ${moment}, give it a transition`,
       );
     }
-    if (!press.hasChanged && !control.isDrawnByBrowser) {
+    if (!hasAnswered && !control.isDrawnByBrowser) {
       problems.push(`${control.label} does not answer a press`);
     }
   });
@@ -104,6 +114,10 @@ async function forEachControl(
     const { look } = await controlLook(part);
     await visit({ ...point, ...control, label: `the ${word} "${shortText(name)}"`, look, part });
   }
+}
+
+function isOpened(control: Element): boolean {
+  return control.ariaHasPopup != null && control.ariaExpanded === 'true';
 }
 
 async function loadPictures(limitInMilliseconds: number): Promise<void> {
@@ -181,6 +195,19 @@ function withoutTradedColors(changes: ReadonlyArray<MomentChange>): ReadonlyArra
       ({ name, property }) => !(names.has(name) && COLOR_PATTERN.test(property)),
     ),
   }));
+}
+
+function readCoveredCard(control: Element, coveredShare: number): string | null {
+  const card = control instanceof HTMLElement ? control.offsetParent : null;
+  const { height, width } = control.getBoundingClientRect();
+  const box = card?.getBoundingClientRect();
+  const isCovered =
+    box != null && height >= box.height * coveredShare && width >= box.width * coveredShare;
+  if (card == null || !isCovered || getComputedStyle(control).position !== 'absolute') {
+    return null;
+  }
+  const { backgroundColor, boxShadow, filter, opacity, scale, transform } = getComputedStyle(card);
+  return [backgroundColor, boxShadow, filter, opacity, scale, transform].join(' ');
 }
 
 async function release(page: Page): Promise<void> {

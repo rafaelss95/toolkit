@@ -4,11 +4,14 @@ const IDENTIFIER_PATTERN =
   /\sid\s*=\s*(?:"(?<quoted>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'=<>`]+))/giu;
 
 export async function brokenLinkProblems(page: Page): Promise<ReadonlyArray<string>> {
-  const links = await page.evaluate(siteLinks);
+  const { links, shownTargets } = await page.evaluate(siteLinks);
   const texts = new Map<string, string | null>();
   const problems: string[] = [];
-  for (const { address, name, target: encodedTarget } of links) {
+  for (const { address, isInPage, name, target: encodedTarget } of links) {
     const target = decodedText(encodedTarget);
+    if (isInPage && shownTargets.includes(target)) {
+      continue;
+    }
     if (!texts.has(address)) {
       const response = await page.request.get(address);
       texts.set(address, response.ok() ? await response.text() : null);
@@ -44,7 +47,7 @@ function hasTarget(text: string, target: string): boolean {
   return false;
 }
 
-function siteLinks(): ReadonlyArray<SiteLink> {
+function siteLinks(): SiteLinks {
   const links = new Map<string, SiteLink>();
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]')) {
     if (link.origin !== location.origin) {
@@ -52,11 +55,17 @@ function siteLinks(): ReadonlyArray<SiteLink> {
     }
     links.set(link.href, {
       address: `${link.origin}${link.pathname}${link.search}`,
+      isInPage: link.matches('[href^="#"]'),
       name: pageTools.nameOf(link),
       target: link.hash.slice(1),
     });
   }
-  return [...links.values()];
+  return {
+    links: [...links.values()],
+    shownTargets: Array.from(document.querySelectorAll('[id]'), ({ id }) => id),
+  };
 }
 
-type SiteLink = { address: string; name: string; target: string };
+type SiteLink = { address: string; isInPage: boolean; name: string; target: string };
+
+type SiteLinks = { links: ReadonlyArray<SiteLink>; shownTargets: ReadonlyArray<string> };

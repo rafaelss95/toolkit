@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { enlargeLetters } from '#source/pages/letter-size';
+import { enlargeLetters, reloadAtWidth } from '#source/pages/letter-size';
 import { settle } from '#source/pages/page-scroll';
 
 const LARGE_LETTERS_RATIO = 2;
@@ -9,8 +9,7 @@ const screens = [{ width: 360 }, { width: 700 }, { width: 1440 }] as const;
 export async function largeLettersProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
   for (const { width } of screens) {
-    await page.setViewportSize({ height: 740, width });
-    await page.reload();
+    await reloadAtWidth(page, width);
     await settle(page);
     await page.evaluate(markLeavingParts, TOLERANCE_IN_PIXELS);
     await page.evaluate(leavingNames);

@@ -57,7 +57,7 @@ async function finishMotion(limitInMilliseconds: number): Promise<boolean> {
     globalThis.setTimeout(resolve, limitInMilliseconds);
   });
   await Promise.race([Promise.allSettled(endings), limit]);
-  return endings.length > 0;
+  return endings.length > 0 || document.querySelector('[aria-busy="true"]') != null;
 }
 
 function scrollDialog({ dialog, stepRatio }: DialogStep): boolean {

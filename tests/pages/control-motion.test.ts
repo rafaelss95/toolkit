@@ -53,6 +53,13 @@ test('a control that ignores a press is found, and one that moves by script is n
   await expect(controlMotionProblems(scripted)).resolves.toEqual([]);
 });
 
+test('a press that opens a menu is an answer, and the menu closes before the next control', async () => {
+  const body = `<main><button aria-expanded="false" aria-haspopup="menu" type="button">Fruits</button><div hidden role="menu"></div></main><script>const button = document.querySelector('button'); const show = (isShown) => { button.ariaExpanded = String(isShown); document.querySelector('[role=menu]').hidden = !isShown; }; button.addEventListener('mousedown', () => show(true)); document.addEventListener('keydown', () => show(false));</script>`;
+  const page = await realFramePage('main { padding: 40px; }', body, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+  await expect(page.locator('[role=menu]').isVisible()).resolves.toBe(false);
+});
+
 test('a decoration that never stops is not an answer to a press', async () => {
   const page = await realFramePage(
     'main { padding: 40px; } .buy { animation: shine 1s infinite; } @keyframes shine { to { outline-offset: 2px; } }',
@@ -311,6 +318,24 @@ test('a picture that nobody scrolls to holds no control', { timeout: 10_000 }, a
     'the button "Buy" does not answer a press',
     'the link "Home" does not answer a press',
     'the link "Help" does not answer a press',
+  ]);
+});
+
+test('the card that a link covers answers the press for the link', async () => {
+  const body = '<main><div class="card"><a href="/">Home</a></div></main>';
+  const style =
+    'main { padding: 40px; } .card { height: 80px; position: relative; transition: scale 0.05s; } a { color: black; inset: 0; position: absolute; }';
+  const answering = await realFramePage(`${style} .card:active { scale: 0.98; }`, body, {
+    hasReducedMotion: false,
+  });
+  await expect(controlMotionProblems(answering)).resolves.toEqual([]);
+  const smaller = await realFramePage(
+    `${style} .card:active { scale: 0.98; } a { inset: 0 50% 0 0; }`,
+    body,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(smaller)).resolves.toEqual([
+    'the link "Home" does not answer a press',
   ]);
 });
 

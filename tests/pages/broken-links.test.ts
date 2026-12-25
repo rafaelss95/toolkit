@@ -38,3 +38,11 @@ test('a link to nothing is found', async () => {
     'the link "Answers" leads to #answers of /, which has no such id',
   ]);
 });
+
+test('a link to a part that a script wrote on the page passes', async () => {
+  await expect(
+    linkProblems(
+      `<a href="#late">Late</a><a href="#maçã">Apple</a><script>for (const name of ['late', 'maçã']) { const part = document.createElement('p'); part.id = name; document.querySelector('main').append(part); }</script>`,
+    ),
+  ).resolves.toEqual([]);
+});

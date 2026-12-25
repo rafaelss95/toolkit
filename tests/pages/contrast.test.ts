@@ -31,6 +31,30 @@ test('only the part of the picture behind the letters counts', async () => {
   await expect(contrastProblem(page, 'p')).resolves.toBeNull();
 });
 
+test('an icon beside the letters does not count, and a drawing behind them does', async () => {
+  const drawing =
+    '<svg preserveAspectRatio="none" viewBox="0 0 10 10"><path d="M0 0h10v10H0z" fill="currentColor"/><path d="M5 1l4 4l-4 4l-4 -4z" fill="black"/></svg>';
+  const style =
+    'main { background: linear-gradient(white, white); } p { color: rgb(100 100 100); position: relative; z-index: 0; } svg { height: 20px; width: 20px; }';
+  const beside = await fixturePage(style, `<main><p>${drawing} Ripe</p></main>`);
+  await expect(contrastProblem(beside, 'p')).resolves.toBeNull();
+  const wrapped = await fixturePage(
+    `${style} p { width: 60px; }`,
+    `<main><p>${drawing} Ripe grapes of the valley</p></main>`,
+  );
+  await expect(contrastProblem(wrapped, 'p')).resolves.toBeNull();
+  const behind = await fixturePage(
+    `${style} svg { height: 80px; left: -100px; position: absolute; top: -20px; width: 400px; z-index: -1; }`,
+    `<main><p>${drawing} Ripe</p></main>`,
+  );
+  await expect(contrastProblem(behind, 'p')).resolves.toContain('of its letters');
+  const band = await fixturePage(
+    `${style} svg { bottom: 6px; height: 6px; left: 0; position: absolute; width: 400px; z-index: -1; }`,
+    `<main><p><i>${drawing}</i> Ripe</p></main>`,
+  );
+  await expect(contrastProblem(band, 'p')).resolves.toContain('of its letters');
+});
+
 test('the shadow of a floating notice does not count, and a fixed background does', async () => {
   const body = '<div class="fixed"></div><main><p>Ripe grapes</p></main>';
   const floating = await fixturePage(

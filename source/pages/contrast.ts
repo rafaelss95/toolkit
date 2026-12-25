@@ -27,6 +27,7 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
     return null;
   }
   await text.evaluate(markOverlays, OVERLAY_ATTRIBUTE_NAME);
+  await text.evaluate(markIconsBeside, OVERLAY_ATTRIBUTE_NAME);
   const requiredRatio = isLarge ? LARGE_TEXT_CONTRAST_RATIO : TEXT_CONTRAST_RATIO;
   const marked = await paintedLetters(text, MARKER_INK);
   const hidden = await paintedLetters(text, HIDDEN_INK);
@@ -49,6 +50,31 @@ async function paintedLetters(text: Locator, letterInk: string): Promise<string>
     element.removeAttribute(name);
   }, MEASURED_ATTRIBUTE_NAME);
   return `data:image/png;base64,${image.toString('base64')}`;
+}
+
+function markIconsBeside(text: Element, name: string): void {
+  const sideCount = 2;
+  const lines: DOMRect[] = [];
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode() != null) {
+    const letters = document.createRange();
+    letters.selectNodeContents(walker.currentNode);
+    lines.push(...letters.getClientRects());
+  }
+  for (const icon of text.querySelectorAll('svg')) {
+    const box = icon.getBoundingClientRect();
+    let holder: Element = icon;
+    while (holder !== text && getComputedStyle(holder).position !== 'absolute') {
+      holder = holder.parentElement ?? text;
+    }
+    const isInLine = holder === text;
+    const isBehind = lines.some(({ bottom, height, left, right, top }) => {
+      const sharedHeight = Math.min(bottom, box.bottom) - Math.max(top, box.top);
+      const allowedHeight = isInLine ? height / sideCount : 0;
+      return left < box.right && right > box.left && sharedHeight > allowedHeight;
+    });
+    icon.toggleAttribute(name, !isBehind);
+  }
 }
 
 function markOverlays(text: Element, name: string): void {

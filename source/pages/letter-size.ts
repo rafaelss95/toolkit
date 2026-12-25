@@ -13,3 +13,8 @@ export async function enlargeLetters(page: Page, ratio: number): Promise<void> {
     }
   }, ratio);
 }
+
+export async function reloadAtWidth(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ height: 740, width });
+  await page.reload();
+}

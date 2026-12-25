@@ -19,10 +19,9 @@ export async function dialogOpenerProblems(page: Page): Promise<ReadonlyArray<st
       if (popup !== 'dialog' && !menuPopups.has(popup)) {
         continue;
       }
-      const name = await openTarget(page);
       problems.push(
         ...(popup === 'dialog'
-          ? titleProblems(name, await page.evaluate(openedDialogTitle, dialogSelectors.dialog))
+          ? await openedProblems(page)
           : await menuProblems(page, index, address)),
       );
       await reload(page, address);
@@ -40,6 +39,7 @@ async function menuProblems(
   index: number,
   address: string,
 ): Promise<ReadonlyArray<string>> {
+  await openTarget(page);
   const itemCount = await page.evaluate(targetMenuItem, { ...menuSelectors, index: -1 });
   const problems: string[] = [];
   for (let itemIndex = 0; itemIndex < itemCount; itemIndex += 1) {
@@ -53,12 +53,36 @@ async function menuProblems(
     if (itemIndex >= currentCount) {
       continue;
     }
-    const name = await openTarget(page);
-    problems.push(
-      ...titleProblems(name, await page.evaluate(openedDialogTitle, dialogSelectors.dialog)),
-    );
+    problems.push(...(await openedProblems(page)));
   }
   return problems;
+}
+
+async function openedProblems(page: Page): Promise<ReadonlyArray<string>> {
+  const firstText = await page.evaluate(firstTargetText);
+  const name = await openTarget(page);
+  const title = await page.evaluate(openedDialogTitle, dialogSelectors.dialog);
+  if (title == null || name == null || name.length === 0) {
+    return [];
+  }
+  const isNamed =
+    firstText == null
+      ? `${comparable(title)} `.startsWith(`${comparable(name)} `)
+      : [name, firstText].some((text) => comparable(text) === comparable(title));
+  return isNamed ? [] : [`"${name}" opens the dialog "${title}", give both the same title`];
+}
+
+function firstTargetText(): string | null {
+  const target = document.querySelector('[data-toolkit-target]');
+  const walker = document.createTreeWalker(target ?? document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode() != null) {
+    const { parentElement, textContent } = walker.currentNode;
+    const text = (textContent ?? '').replaceAll(/\s+/gu, ' ').trim();
+    if (text.length > 0 && parentElement?.checkVisibility({ visibilityProperty: true }) === true) {
+      return text;
+    }
+  }
+  return null;
 }
 
 function openedDialogTitle(selector: string): string | null {
@@ -105,18 +129,6 @@ function targetMenuItem({ index, menu, menuItem }: MenuSearch): number {
     item.dataset.toolkitTarget = '';
   }
   return items.length;
-}
-
-function titleProblems(name: string | null, title: string | null): ReadonlyArray<string> {
-  if (
-    title == null ||
-    name == null ||
-    name.length === 0 ||
-    comparable(title) === comparable(name)
-  ) {
-    return [];
-  }
-  return [`"${name}" opens the dialog "${title}", give both the same title`];
 }
 
 type MenuSearch = { index: number; menu: string; menuItem: string };
