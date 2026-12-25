@@ -2,8 +2,9 @@ import type { Page, Route } from '@playwright/test';
 
 export async function withoutLeaving<T>(page: Page, visit: () => Promise<T>): Promise<T> {
   const address = withoutHash(page.url());
+  const closings: Promise<void>[] = [];
   page.context().on('page', (popup) => {
-    void popup.close();
+    closings.push(popup.close());
   });
   const stayOnPage = (route: Route): Promise<void> =>
     route.request().isNavigationRequest() && withoutHash(route.request().url()) !== address
@@ -11,6 +12,7 @@ export async function withoutLeaving<T>(page: Page, visit: () => Promise<T>): Pr
       : route.fallback();
   await page.route('**/*', stayOnPage);
   const result = await visit();
+  await Promise.all(closings);
   await page.unroute('**/*', stayOnPage);
   return result;
 }

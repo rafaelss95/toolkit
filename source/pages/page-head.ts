@@ -92,19 +92,19 @@ function readHead(selectors: Readonly<Record<string, string>>): PageHead {
 async function readIcon(address: string): Promise<IconPicture | null> {
   const opaqueAlpha = 255;
   const channelCount = 4;
-  const response = await fetch(address).catch(() => null);
-  if (response?.ok !== true || response.headers.get('content-type') !== 'image/png') {
+  try {
+    const response = await fetch(address);
+    if (!response.ok || response.headers.get('content-type') !== 'image/png') {
+      return null;
+    }
+    const { data, height, width } = await pageTools.pixelsOf(response);
+    const hasTransparency = data.some(
+      (value, index) => index % channelCount === channelCount - 1 && value !== opaqueAlpha,
+    );
+    return { hasTransparency, height, width };
+  } catch {
     return null;
   }
-  const pixels = await pageTools.pixelsOf(response).catch(() => null);
-  if (pixels == null) {
-    return null;
-  }
-  const { data, height, width } = pixels;
-  const hasTransparency = data.some(
-    (value, index) => index % channelCount === channelCount - 1 && value !== opaqueAlpha,
-  );
-  return { hasTransparency, height, width };
 }
 
 type IconPicture = { hasTransparency: boolean; height: number; width: number };
