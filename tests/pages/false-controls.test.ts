@@ -75,9 +75,10 @@ test('what the page writes on every click, on the first one, or by itself is no 
 test('an answer that looks like the one of the page, or that comes a moment later, counts', async () => {
   const page = await pressPage(
     [
-      '<main><p class="press same" data-tab="figs">Figs</p><p class="press late">Kiwis</p><p class="press near">Pears</p><i id="grapes"></i><i id="figs"></i></main>',
+      '<main><p class="press same" data-tab="figs">Figs</p><p class="press late">Kiwis</p><p class="press later">Plums</p><p class="press near">Pears</p><i id="grapes"></i><i id="figs"></i></main>',
       '<script>document.addEventListener("click", ({ target }) => {',
       'if (target.matches(".late")) { requestAnimationFrame(() => { document.title = "Kiwis"; }); return; }',
+      'if (target.matches(".later")) { fetch("/plums").then(() => { document.title = "Plums"; }); return; }',
       'document.querySelector("#" + (target.dataset.tab ?? "grapes")).className = "open"; });</script>',
     ].join('\n'),
   );
@@ -105,6 +106,13 @@ test('a press that only moves what is inside the part is a press too', async () 
     '.card:active b { opacity: 0.5; }',
   );
   await expect(falseControlProblems(page)).resolves.toEqual([
+    'div.card "Grapes" answers a press and does nothing, take its :active style away or make it a button',
+  ]);
+  const marked = await pressPage(
+    '<main><div class="card">Grapes</div></main>',
+    '.card::after { content: "+"; display: block; } .card:active::after { scale: 0.5; }',
+  );
+  await expect(falseControlProblems(marked)).resolves.toEqual([
     'div.card "Grapes" answers a press and does nothing, take its :active style away or make it a button',
   ]);
 });
