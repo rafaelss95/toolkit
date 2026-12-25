@@ -49,7 +49,7 @@ test('an icon beside the letters does not count, and a drawing behind them does'
   );
   await expect(contrastProblem(behind, 'p')).resolves.toContain('of its letters');
   const band = await fixturePage(
-    `${style} svg { bottom: 4px; height: 9px; left: 0; position: absolute; width: 400px; z-index: -1; }`,
+    `${style} svg { bottom: 6px; height: 6px; left: 0; position: absolute; width: 400px; z-index: -1; }`,
     `<main><p><i>${drawing}</i> Ripe</p></main>`,
   );
   await expect(contrastProblem(band, 'p')).resolves.toContain('of its letters');
