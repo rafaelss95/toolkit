@@ -1,12 +1,14 @@
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
 const DIMMED_PATTERN = /brightness\(0(?:\.\d+)?\)/u;
-const DIMMER_PATTERN = /^rgba\((?:[1-5]?\d, ){3}0\.\d+\)$/u;
 const DRAWING_PATTERN = /\.svg|^data:image\/svg/u;
+const IMAGE_PREFIX = 'data:image/png;base64,';
+const MAXIMUM_DIMMED_LEVEL_NUMBER = 250;
 const MAXIMUM_ICON_SIDE_IN_PIXELS = 80;
+const MEASURED_ATTRIBUTE_NAME = 'data-toolkit-measured';
 const MIDDLE_SHARE_RATIO = 0.5;
-const TOLERANCE_IN_PIXELS = 1;
+const WHITE_PICTURE_STYLE = `[${MEASURED_ATTRIBUTE_NAME}] { background: white !important; object-position: -99999px !important; transition: none !important; }`;
 
 export async function holdPictures(page: Page): Promise<() => Promise<boolean>> {
   const routes: Route[] = [];
@@ -40,20 +42,23 @@ export async function pictureLooks(
   );
 }
 
-export function isBrighterThanPage({
-  dialogPictures,
-  openerBox,
-  pagePictures,
-}: PictureComparison): boolean {
+export async function isBrighterThanPage(
+  page: Page,
+  container: string,
+  { openerBox, pagePictures }: PictureComparison,
+): Promise<boolean> {
   const openerPictures = pagePictures.filter(({ box }) => coversMiddle(box, openerBox));
   const comparedPictures = openerPictures.length > 0 ? openerPictures : pagePictures;
+  if (comparedPictures.length === 0 || !comparedPictures.every((picture) => isDimmed(picture))) {
+    return false;
+  }
+  const dialogPictures = await pictureLooks(page, container);
   const [largest] = dialogPictures.toSorted((one, other) => areaOf(other) - areaOf(one));
-  return (
-    largest != null &&
-    comparedPictures.length > 0 &&
-    comparedPictures.every((picture) => isDimmed(picture)) &&
-    !isDimmed(largest)
-  );
+  if (largest == null || isDimmed(largest)) {
+    return false;
+  }
+  const whiteLevel = await paintedWhiteLevel(page.locator(`${container} img`).nth(largest.index));
+  return whiteLevel > MAXIMUM_DIMMED_LEVEL_NUMBER;
 }
 
 function areaOf({ box: { height, width } }: PictureLook): number {
@@ -66,16 +71,8 @@ function coversMiddle(picture: Box, opener: Box): boolean {
   return left > 0 && left < picture.width && top > 0 && top < picture.height;
 }
 
-function isDimmed({ box, filters, layers }: PictureLook): boolean {
-  return (
-    filters.some((filter) => DIMMED_PATTERN.test(filter)) ||
-    layers.some(
-      ({ color, height, width }) =>
-        DIMMER_PATTERN.test(color) &&
-        height > box.height - TOLERANCE_IN_PIXELS &&
-        width > box.width - TOLERANCE_IN_PIXELS,
-    )
-  );
+function isDimmed({ filters }: PictureLook): boolean {
+  return filters.some((filter) => DIMMED_PATTERN.test(filter));
 }
 
 async function loadedAddress(route: Route): Promise<string> {
@@ -85,31 +82,40 @@ async function loadedAddress(route: Route): Promise<string> {
   return route.request().url();
 }
 
+async function middleLevelOf(address: string): Promise<number> {
+  const channelCount = 4;
+  const greenIndex = 1;
+  const sideCount = 2;
+  const { data } = await pageTools.pixelsOf(await fetch(address));
+  const levels = data.filter((_level, offset) => offset % channelCount === greenIndex).toSorted();
+  return levels[Math.floor(levels.length / sideCount)] ?? 0;
+}
+
+async function paintedWhiteLevel(picture: Locator): Promise<number> {
+  await picture.evaluate((element, name) => {
+    element.setAttribute(name, '');
+  }, MEASURED_ATTRIBUTE_NAME);
+  const image = await picture.screenshot({ animations: 'disabled', style: WHITE_PICTURE_STYLE });
+  await picture.evaluate((element, name) => {
+    element.removeAttribute(name);
+  }, MEASURED_ATTRIBUTE_NAME);
+  return picture.page().evaluate(middleLevelOf, `${IMAGE_PREFIX}${image.toString('base64')}`);
+}
+
 function readPictures(selector: string): ReadonlyArray<PictureLook> {
-  return Array.from(document.querySelectorAll<HTMLImageElement>(selector), (picture) => {
+  return Array.from(document.querySelectorAll<HTMLImageElement>(selector), (picture, index) => {
     const { height, left, top, width } = picture.getBoundingClientRect();
     const filters: string[] = [];
-    const layers: PictureLayer[] = [];
     let element: Element | null = picture;
     while (element != null) {
       filters.push(getComputedStyle(element).filter);
-      for (const pseudo of ['::before', '::after']) {
-        const style = getComputedStyle(element, pseudo);
-        if (style.position === 'absolute' && !style.zIndex.startsWith('-')) {
-          layers.push({
-            color: style.backgroundColor,
-            height: Number(style.height.replace('px', '')),
-            width: Number(style.width.replace('px', '')),
-          });
-        }
-      }
       element = element.parentElement;
     }
     return {
       box: { height, left, top, width },
       filters,
+      index,
       isVisible: picture.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-      layers,
       source: picture.currentSrc,
     };
   });
@@ -122,18 +128,12 @@ async function waitForPictures(addresses: ReadonlyArray<string>): Promise<void> 
 
 export type Box = { height: number; left: number; top: number; width: number };
 
-type PictureComparison = {
-  dialogPictures: ReadonlyArray<PictureLook>;
-  openerBox: Box;
-  pagePictures: ReadonlyArray<PictureLook>;
-};
-
-type PictureLayer = { color: string; height: number; width: number };
+type PictureComparison = { openerBox: Box; pagePictures: ReadonlyArray<PictureLook> };
 
 type PictureLook = {
   box: Box;
   filters: ReadonlyArray<string>;
+  index: number;
   isVisible: boolean;
-  layers: ReadonlyArray<PictureLayer>;
   source: string;
 };

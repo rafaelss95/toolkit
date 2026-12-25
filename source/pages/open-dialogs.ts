@@ -69,9 +69,10 @@ async function openerProblems(page: Page, name: string): Promise<ReadonlyArray<s
   const after = await parts.evaluate(readParts);
   const insideProblems = [await dialogAccessibilityProblems(page, selectors.opened)];
   if (isDark) {
-    const dialogPictures = await pictureLooks(page, selectors.opened);
+    const pictures = { openerBox, pagePictures };
+    const isBrighter = await isBrighterThanPage(page, selectors.opened, pictures);
     return [
-      isBrighterThanPage({ dialogPictures, openerBox, pagePictures })
+      isBrighter
         ? `the dialog of "${name}" shows its picture brighter than the page does, give it the same filter`
         : [],
       insideDialog(name, insideProblems),
