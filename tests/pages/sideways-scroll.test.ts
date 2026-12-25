@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
-import { fixturePage } from '#tests/pages/fixture-page';
+import { fixturePage, realFramePage } from '#tests/pages/fixture-page';
 
 test('a page that only scrolls down has no problem', async () => {
   const page = await fixturePage('p { height: 3000px; }', '<main><p>Grapes</p></main>');
@@ -28,7 +28,7 @@ test('a row that scrolls on its own is not the page', async () => {
 });
 
 test('a page that draws itself again for the new width is waited for', async () => {
-  const page = await fixturePage(
+  const page = await realFramePage(
     'p { width: 340px; }',
     "<main><p>Grapes</p></main><script>addEventListener('resize', () => { requestAnimationFrame(() => { document.querySelector('p').style.width = innerWidth < 600 ? '300px' : ''; }); });</script>",
   );
