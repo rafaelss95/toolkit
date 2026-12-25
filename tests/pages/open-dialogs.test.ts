@@ -114,6 +114,28 @@ test('a dialog brighter than the page in the dark theme is found', async () => {
   await expect(openDialogProblems(same)).resolves.toEqual([]);
 });
 
+test('a dark layer over the dialog picture dims it like a filter does', async () => {
+  const pagePicture = `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}">`;
+  const layered = dialog(`<div class="layer"><img alt="Pears" src="${PICTURE_ADDRESS}"></div>`);
+  const dimmed = await dialogPage(
+    layerStyle('rgb(0 0 0 / 20%)', '100%'),
+    `${pagePicture}${layered}`,
+    { theme: PageTheme.DARK },
+  );
+  await expect(openDialogProblems(dimmed)).resolves.toEqual([]);
+  for (const style of [
+    layerStyle('transparent', '100%'),
+    layerStyle('rgb(255 255 255 / 20%)', '100%'),
+    layerStyle('rgb(0 0 0 / 20%)', '10px'),
+    `${layerStyle('rgb(0 0 0 / 20%)', '100%')} .layer::before { z-index: -1; }`,
+  ]) {
+    const bright = await dialogPage(style, `${pagePicture}${layered}`, { theme: PageTheme.DARK });
+    await expect(openDialogProblems(bright)).resolves.toEqual([
+      'the dialog of "Zoom" shows its picture brighter than the page does, give it the same filter',
+    ]);
+  }
+});
+
 test('a page that leaves some pictures bright only answers for the one under the opener', async () => {
   const pictures = `<img alt="Pears" class="dim" src="${PICTURE_ADDRESS}"><img alt="Figs" src="${PICTURE_ADDRESS}">`;
   const bright = dialog(`<img alt="Pears" src="${PICTURE_ADDRESS}">`);
@@ -300,4 +322,8 @@ async function dialogPage(
     route.fulfill({ body: picture, contentType: 'image/png' }),
   );
   return page;
+}
+
+function layerStyle(color: string, height: string): string {
+  return `${DIM_STYLE} .layer { position: relative; } .layer::before { background: ${color}; content: ''; height: ${height}; left: 0; position: absolute; top: 0; width: 100%; }`;
 }

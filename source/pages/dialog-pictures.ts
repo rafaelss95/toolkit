@@ -2,9 +2,11 @@ import type { Page, Route } from '@playwright/test';
 import { settle } from '#source/pages/page-scroll';
 
 const DIMMED_PATTERN = /brightness\(0(?:\.\d+)?\)/u;
+const DIMMER_PATTERN = /^rgba\((?:[1-5]?\d, ){3}0\.\d+\)$/u;
 const DRAWING_PATTERN = /\.svg|^data:image\/svg/u;
 const MAXIMUM_ICON_SIDE_IN_PIXELS = 80;
 const MIDDLE_SHARE_RATIO = 0.5;
+const TOLERANCE_IN_PIXELS = 1;
 
 export async function holdPictures(page: Page): Promise<() => Promise<boolean>> {
   const routes: Route[] = [];
@@ -64,8 +66,16 @@ function coversMiddle(picture: Box, opener: Box): boolean {
   return left > 0 && left < picture.width && top > 0 && top < picture.height;
 }
 
-function isDimmed({ filters }: PictureLook): boolean {
-  return filters.some((filter) => DIMMED_PATTERN.test(filter));
+function isDimmed({ box, filters, layers }: PictureLook): boolean {
+  return (
+    filters.some((filter) => DIMMED_PATTERN.test(filter)) ||
+    layers.some(
+      ({ color, height, width }) =>
+        DIMMER_PATTERN.test(color) &&
+        height > box.height - TOLERANCE_IN_PIXELS &&
+        width > box.width - TOLERANCE_IN_PIXELS,
+    )
+  );
 }
 
 async function loadedAddress(route: Route): Promise<string> {
@@ -79,15 +89,27 @@ function readPictures(selector: string): ReadonlyArray<PictureLook> {
   return Array.from(document.querySelectorAll<HTMLImageElement>(selector), (picture) => {
     const { height, left, top, width } = picture.getBoundingClientRect();
     const filters: string[] = [];
+    const layers: PictureLayer[] = [];
     let element: Element | null = picture;
     while (element != null) {
       filters.push(getComputedStyle(element).filter);
+      for (const pseudo of ['::before', '::after']) {
+        const style = getComputedStyle(element, pseudo);
+        if (style.position === 'absolute' && !style.zIndex.startsWith('-')) {
+          layers.push({
+            color: style.backgroundColor,
+            height: Number(style.height.replace('px', '')),
+            width: Number(style.width.replace('px', '')),
+          });
+        }
+      }
       element = element.parentElement;
     }
     return {
       box: { height, left, top, width },
       filters,
       isVisible: picture.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+      layers,
       source: picture.currentSrc,
     };
   });
@@ -106,4 +128,12 @@ type PictureComparison = {
   pagePictures: ReadonlyArray<PictureLook>;
 };
 
-type PictureLook = { box: Box; filters: ReadonlyArray<string>; isVisible: boolean; source: string };
+type PictureLayer = { color: string; height: number; width: number };
+
+type PictureLook = {
+  box: Box;
+  filters: ReadonlyArray<string>;
+  isVisible: boolean;
+  layers: ReadonlyArray<PictureLayer>;
+  source: string;
+};
