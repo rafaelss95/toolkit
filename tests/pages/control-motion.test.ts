@@ -117,6 +117,14 @@ test('a surface that a style draws trades its color with the text too', async ()
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('the text trades its color with the surface nearest to it', async () => {
+  const style = `${CHOICE_STYLE} label { background: white; padding: 20px; transition: border-color 0.05s; } .face { color: maroon; position: relative; transition: border-color 0.05s, scale 0.05s; z-index: 0; } .face::after { background: white; content: ''; inset: 0; position: absolute; z-index: -1; } .face::before { background: silver; content: ''; height: 6px; position: absolute; right: 0; width: 6px; } label:has(:checked) { background: seashell; } input:checked + .face { background: none; color: white; } input:checked + .face::after { background: maroon; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the choice "Large" changes background-color at once when chosen, give it a transition',
+  ]);
+});
+
 test('a mark that a style draws beside a trade still needs a transition', async () => {
   const style = `${CHOICE_STYLE} .face { background: white; color: maroon; position: relative; transition: border-color 0.05s, scale 0.05s; } .face::before { background: silver; content: ''; height: 6px; position: absolute; right: 0; width: 6px; } input:checked + .face { background: maroon; color: white; } input:checked + .face::before { background: gold; }`;
   const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });

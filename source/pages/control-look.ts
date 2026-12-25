@@ -5,6 +5,7 @@ const CAPITAL_LETTER_PATTERN = /[A-Z]/gu;
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
 const emptyContents = new Set<string>(['none', 'normal']);
 const inheritedProperties = ['color', 'fill', 'stroke'] as const;
+const SURFACE_SHARE = 0.5;
 const lookProperties = [
   'background-color',
   'border-top-color',
@@ -19,6 +20,7 @@ const lookProperties = [
   'transform',
   'translate',
 ] as const;
+const sizeProperties = ['height', 'width'] as const;
 
 export function changedProperties(before: PartStyle, after: PartStyle): ReadonlyArray<string> {
   const changed: string[] = [];
@@ -35,15 +37,17 @@ export function changedProperties(before: PartStyle, after: PartStyle): Readonly
 
 export async function controlLook(control: PagePart): Promise<ControlLook> {
   const look: Record<string, PartLook> = {};
-  const { animatedNames, parts, ...answers } = await control.evaluate(readParts, [
-    'content',
-    ...lookProperties,
-  ]);
+  const { animatedNames, parts, ...answers } = await control.evaluate(
+    readParts,
+    ['content', lookProperties, sizeProperties].flat(),
+  );
   for (const { isSeen, name, parentName, styles } of parts) {
-    for (const [pseudoElement, { content = '', ...style }] of Object.entries(styles)) {
+    for (const [pseudoElement, measured] of Object.entries(styles)) {
+      const { content = '', height = '', width = '', ...style } = measured;
       const isOfPart = pseudoElement.length === 0;
       look[`${name}${pseudoElement}`] = {
         isSeen: isSeen && (isOfPart || !emptyContents.has(content)),
+        isSurface: isOfPart || isOnMostOf({ height, width }, styles['']),
         parentName: isOfPart ? parentName : name,
         style,
       };
@@ -102,6 +106,10 @@ export async function controlsOfPage(page: Page): Promise<ReadonlyArray<PagePart
 
 function changeText(property: string, before: PartStyle = {}, after: PartStyle = {}): string {
   return [property, before[property], after[property]].join(' ');
+}
+
+function isOnMostOf(drawn: PartStyle, part: PartStyle = {}): boolean {
+  return sizeProperties.every((side) => sizeOf(drawn[side]) >= sizeOf(part[side]) * SURFACE_SHARE);
 }
 
 function markChoices(): void {
@@ -188,6 +196,10 @@ function readParts(control: HTMLElement, properties: ReadonlyArray<string>): Mea
   };
 }
 
+function sizeOf(length = ''): number {
+  return Number(length.replace('px', ''));
+}
+
 function watchAnimations(): void {
   const { dataset } = document.documentElement;
   const names = new Set<string>();
@@ -272,7 +284,7 @@ type MeasuredParts = { parts: ReadonlyArray<MeasuredPart> };
 
 export type PartChange = { name: string; property: string };
 
-type PartLook = { isSeen: boolean; parentName: string; style: PartStyle };
+type PartLook = { isSeen: boolean; isSurface: boolean; parentName: string; style: PartStyle };
 
 type PartStyle = Readonly<Record<string, string>>;
 

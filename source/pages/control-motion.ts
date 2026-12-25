@@ -163,9 +163,9 @@ function tradingNames(changes: ReadonlyArray<PartChange>, look: Look): ReadonlyA
     if (property !== 'color') {
       continue;
     }
-    const parts = partsAround(name, look);
-    const drawnParts = parts.flatMap((part) => [`${part}::before`, `${part}::after`]);
-    const surface = [parts, drawnParts].flat().find((part) => surfaces.has(part));
+    const surface = partsAround(name, look)
+      .flatMap((part) => [part, `${part}::before`, `${part}::after`])
+      .find((part) => surfaces.has(part) && look[part]?.isSurface === true);
     if (surface != null) {
       names.push(name, surface);
     }
