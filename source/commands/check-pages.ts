@@ -2,12 +2,14 @@ import type { Browser, Page } from '@playwright/test';
 import { availableParallelism } from 'node:os';
 import type { ConcurrentTask } from '#source/concurrent-results';
 import type { PageSettings } from '#source/configuration';
+import type { MachineShare } from '#source/machine-share';
 import type { NamedCheck } from '#source/page-selection';
 import type { PageOptions } from '#source/pages/page-browser';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { configuration, lockedSecretProblems } from '#source/configuration';
 import { isEngineInstalled } from '#source/installed-browsers';
+import { machineShare, shareOf } from '#source/machine-share';
 import { checkName, pageName, pageSelection } from '#source/page-selection';
 import { accessibilityProblems } from '#source/pages/accessibility';
 import { brokenLinkProblems } from '#source/pages/broken-links';
@@ -55,6 +57,7 @@ import { earlyVideoProblems, videoMotionProblems } from '#source/pages/videos';
 import { startPreviewServer } from '#source/preview-server';
 
 const FIRST_ARGUMENT_INDEX = 2;
+const { PAGES_SHARD = '1/1' } = process.env;
 const PREVIEW_PORT_NUMBER = 4330;
 const SAFARI_ENGINE_NAME = 'webkit';
 const pageChecks = [
@@ -136,21 +139,18 @@ function isSelected(check: NamedCheck): boolean {
   return selection.checkNames.has(checkName(check));
 }
 
-async function loadProblems(
-  browser: Browser,
-  address: string,
-  settings: PageSettings,
-): Promise<ReadonlyArray<string>> {
-  const problems = isSelected(pageLoadProblems)
-    ? [await firstLoadProblems(browser, address, settings)]
-    : [];
+function loadTasks(browser: Browser, { address, settings }: SitePage): ReadonlyArray<PageTask> {
+  const tasks: PageTask[] = [];
+  if (isSelected(pageLoadProblems)) {
+    tasks.push(() => firstLoadProblems(browser, address, settings));
+  }
   if (isSelected(steadyLoadProblems)) {
-    problems.push(
-      await unsteadyLoadProblems(browser, address, PageScreen.DESKTOP),
-      await unsteadyLoadProblems(browser, address, PageScreen.PHONE),
+    tasks.push(
+      () => unsteadyLoadProblems(browser, address, PageScreen.DESKTOP),
+      () => unsteadyLoadProblems(browser, address, PageScreen.PHONE),
     );
   }
-  return problems.flat();
+  return tasks;
 }
 
 async function checkedProblems(
@@ -247,7 +247,31 @@ async function listedPaths(browser: Browser, siteAddress: string): Promise<Reado
   return paths;
 }
 
-async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>> {
+function searchTasks(browser: Browser, siteAddress: string): ReadonlyArray<PageTask> {
+  return isSelected(searchFileProblems) && selection.pages.length === configuration().pages.length
+    ? [
+        () =>
+          problemsOf(checkName(searchFileProblems), async () =>
+            searchFileProblems(siteAddress, await listedPaths(browser, siteAddress)),
+          ),
+      ]
+    : [];
+}
+
+function resultsOf(
+  tasks: ReadonlyArray<SiteTask>,
+  share: MachineShare,
+): Promise<ReadonlyArray<PageResult>> {
+  return concurrentResults(
+    shareOf(tasks, share).map(({ page, run }) => async () => ({ found: await run(), page })),
+    availableParallelism(),
+  );
+}
+
+async function siteProblems(
+  siteAddress: string,
+  share: MachineShare,
+): Promise<ReadonlyArray<string>> {
   const chromium = await launchBrowser();
   const safari = isEngineInstalled(SAFARI_ENGINE_NAME)
     ? await launchBrowser(PageEngine.SAFARI)
@@ -255,31 +279,22 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   if (safari == null) {
     process.stdout.write(`${SAFARI_ENGINE_NAME} is not installed, so only CI checks Safari\n`);
   }
-  const problems: string[] = [];
-  if (isSelected(searchFileProblems) && selection.pages.length === configuration().pages.length) {
-    problems.push(
-      ...(await problemsOf(checkName(searchFileProblems), async () =>
-        searchFileProblems(siteAddress, await listedPaths(chromium, siteAddress)),
-      )),
-    );
-  }
-  const loads: PageResult[] = [];
-  for (const settings of selection.pages) {
-    const address = new URL(settings.path, siteAddress).href;
-    const found = await loadProblems(chromium, address, settings);
-    loads.push({ address, found, settings });
-  }
-  const tasks = loads.flatMap(({ address, settings }) =>
-    pageTasks({ chromium, safari }, address).map((task) => async () => ({
-      address,
-      found: await task(),
-      settings,
-    })),
+  const pages = selection.pages.map((settings) => ({
+    address: new URL(settings.path, siteAddress).href,
+    settings,
+  }));
+  const firstTasks = [
+    searchTasks(chromium, siteAddress).map((run) => ({ page: null, run })),
+    pages.flatMap((page) => loadTasks(chromium, page).map((run) => ({ page, run }))),
+  ].flat();
+  const tasks = pages.flatMap((page) =>
+    pageTasks({ chromium, safari }, page.address).map((run) => ({ page, run })),
   );
-  const results = [loads, await concurrentResults(tasks, availableParallelism())].flat();
-  for (const { settings } of loads) {
-    const label = pageName(settings);
-    const found = results.flatMap((result) => (result.settings === settings ? result.found : []));
+  const results = [await resultsOf(firstTasks, share), await resultsOf(tasks, share)].flat();
+  const problems = foundOn(results, null);
+  for (const page of pages) {
+    const label = pageName(page.settings);
+    const found = foundOn(results, page);
     problems.push(...found.map((problem) => `${label} ${problem}`));
     process.stdout.write(`${label} checked, ${String(found.length)} problems\n`);
   }
@@ -287,14 +302,22 @@ async function siteProblems(siteAddress: string): Promise<ReadonlyArray<string>>
   return problems;
 }
 
+function foundOn(results: ReadonlyArray<PageResult>, page: SitePage | null): string[] {
+  return results.flatMap((result) => (result.page === page ? result.found : []));
+}
+
+const share = machineShare(PAGES_SHARD);
 const startProblems = [lockedSecretProblems(process.cwd()), selection.problems].flat();
-if (startProblems.length > 0) {
+if (share == null) {
+  startProblems.push(`PAGES_SHARD is "${PAGES_SHARD}", write the part and the count, as in 1/2`);
+}
+if (share == null || startProblems.length > 0) {
   process.exitCode = reportProblems(startProblems);
 } else {
   const server = await startPreviewServer(PREVIEW_PORT_NUMBER);
   try {
     process.exitCode = server.isReady
-      ? reportProblems(await siteProblems(server.address))
+      ? reportProblems(await siteProblems(server.address, share))
       : reportProblems([`the preview server did not answer at ${server.address}`]);
   } finally {
     server.stop();
@@ -305,6 +328,10 @@ type PageBrowsers = { chromium: Browser; safari: Browser | null };
 
 type PageCheck = { check: (page: Page) => Promise<ReadonlyArray<string>>; options: PageOptions };
 
-type PageResult = { address: string; found: ReadonlyArray<string>; settings: PageSettings };
+type PageResult = { found: ReadonlyArray<string>; page: SitePage | null };
 
 type PageTask = ConcurrentTask<ReadonlyArray<string>>;
+
+type SitePage = { address: string; settings: PageSettings };
+
+type SiteTask = { page: SitePage | null; run: PageTask };

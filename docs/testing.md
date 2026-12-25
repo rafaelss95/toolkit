@@ -40,6 +40,8 @@ The run stops after a few failures and prints a dot for each test. `--max-failur
 
 A name after the command picks a page or a check, as in `toolkit pages home focus-ring`. A check takes its name from its function, so `focusRingProblems` is `focus-ring`. A page also answers to its path, which picks it when a check has the same name. The check of `robots.txt` and the sitemap reads every page, so it stays out when only some pages run.
 
+`PAGES_SHARD` runs one part of the checks on each machine, as in `PAGES_SHARD=1/2 toolkit pages`. CI uses it, and the parts together run every check once.
+
 Outside CI, the checks of Safari stay out when the folder that `PLAYWRIGHT_BROWSERS_PATH` names has no WebKit, and the command says so. In CI a missing engine fails.
 
 - `accessibility.ts` runs axe on every screen of the page, on the desktop and the phone in both themes, and on the tablet and the phone on its side in the light theme
