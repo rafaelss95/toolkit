@@ -111,6 +111,23 @@ test('a choice that trades the color of its text with its surface changes both a
   await expect(controlMotionProblems(page)).resolves.toEqual([]);
 });
 
+test('an unrelated color that jumps beside a trade is found', async () => {
+  const style = `${CHOICE_STYLE} .face { background: white; color: maroon; transition: border-color 0.05s, scale 0.05s; } input:checked + .face { background: maroon; color: white; } label { transition: none; } label:hover { background: ivory; }`;
+  const page = await realFramePage(style, CHOICES_BODY, { hasReducedMotion: false });
+  await expect(controlMotionProblems(page)).resolves.toEqual([
+    'the choice "Large" changes background-color at once on hover, give it a transition',
+  ]);
+});
+
+test('a press that a script answers a moment later is an answer', async () => {
+  const page = await realFramePage(
+    'main { padding: 40px; }',
+    `${BUTTON_BODY}<script>document.querySelector('button').addEventListener('pointerdown', ({ currentTarget }) => { requestAnimationFrame(() => { currentTarget.animate([{ scale: 1 }, { scale: 0.9 }], 100); }); });</script>`,
+    { hasReducedMotion: false },
+  );
+  await expect(controlMotionProblems(page)).resolves.toEqual([]);
+});
+
 test('a mark inside a choice may change its color at once while it moves', async () => {
   const markStyle =
     'main { padding: 40px; } label { display: block; position: relative; width: 200px; } input { appearance: none; inset: 0; margin: 0; opacity: 0; position: absolute; } b { background: white; display: block; } label:active b { background: pink; scale: 0.9; }';

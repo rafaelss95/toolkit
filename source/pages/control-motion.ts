@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { Look } from '#source/pages/control-look';
+import type { Look, PartChange } from '#source/pages/control-look';
 import type { PagePart, PagePoint } from '#source/pages/page-point';
-import { controlLook, controlsOfPage, lookChanges } from '#source/pages/control-look';
+import { controlLook, controlsOfPage, isDriven, lookChanges } from '#source/pages/control-look';
 import { showAround } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
 import { shortText } from '#source/pages/part-label';
@@ -20,7 +20,7 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
     await page.mouse.move(control.leftInPixels, control.topInPixels);
     const hover = await changeOf(control);
     await page.mouse.down();
-    const press = await changeOf({ ...control, look: hover.look, motions: hover.motions });
+    const press = await changeOf({ ...control, look: hover.look });
     const changes = [
       { ...hover, moment: 'on hover' },
       { ...press, moment: 'when pressed' },
@@ -31,12 +31,13 @@ export async function controlMotionProblems(page: Page): Promise<ReadonlyArray<s
       changes.push({ ...chosen, moment: 'when chosen' });
     }
     await release(page);
-    for (const { abruptProperties, moment } of withoutTradedColors(changes)) {
-      if (abruptProperties.length === 0) {
+    for (const { abruptChanges, moment } of withoutTradedColors(changes)) {
+      if (abruptChanges.length === 0) {
         continue;
       }
+      const properties = new Set(abruptChanges.map(({ property }) => property));
       problems.push(
-        `${control.label} changes ${abruptProperties.join(', ')} at once ${moment}, give it a transition`,
+        `${control.label} changes ${[...properties].join(', ')} at once ${moment}, give it a transition`,
       );
     }
     if (!press.hasChanged && !control.isDrawnByBrowser) {
@@ -66,33 +67,25 @@ export async function reducedMotionProblems(page: Page): Promise<ReadonlyArray<s
   return problems;
 }
 
-async function changeOf({ look, motions, part }: Control): Promise<ControlChange> {
-  const currentMotions = await part.evaluate(readMotions);
-  const hasNewMotion = currentMotions.some((motion) => !motions.includes(motion));
+async function changeOf({ look, part }: Control): Promise<ControlChange> {
   await skipMotionAround(part);
-  const { animatedNames, easedNames, look: after } = await controlLook(part);
-  const changes = lookChanges(look, after).filter(
-    ({ name, property }) => !animatedNames.includes(`${name}/${property}`),
-  );
+  const { animatedNames, easedNames, hasNewMotion, look: after } = await controlLook(part);
+  const changes = lookChanges(look, after).filter((change) => !isDriven(change, animatedNames));
   const abrupt = changes.filter(
     ({ name, property }) => !easedNames.includes(`${name}/${property}`),
   );
   const movingNames = new Set([animatedNames, easedNames].flat());
-  const abruptProperties = abrupt.flatMap(({ name, property }) => {
-    const isColorOfMovingMark =
-      COLOR_PATTERN.test(property) &&
-      !name.endsWith('-0') &&
-      movingProperties.some((moving) => movingNames.has(`${name}/${moving}`));
-    return isColorOfMovingMark ? [] : [property];
-  });
   return {
-    abruptProperties: [...new Set(abruptProperties)],
-    areColorsTraded: ['background-color', 'color'].every((color) =>
-      abrupt.some(({ property }) => property === color),
-    ),
+    abruptChanges: abrupt.filter(({ name, property }) => {
+      const isColorOfMovingMark =
+        COLOR_PATTERN.test(property) &&
+        !name.endsWith('-0') &&
+        movingProperties.some((moving) => movingNames.has(`${name}/${moving}`));
+      return !isColorOfMovingMark;
+    }),
     hasChanged: hasNewMotion || changes.length > 0,
     look: after,
-    motions: await part.evaluate(readMotions),
+    tradingNames: tradingNames(abrupt, after),
   };
 }
 
@@ -109,14 +102,7 @@ async function forEachControl(
     }
     const { name, word, ...control } = await part.evaluate(readControl);
     const { look } = await controlLook(part);
-    await visit({
-      ...point,
-      ...control,
-      label: `the ${word} "${shortText(name)}"`,
-      look,
-      motions: await part.evaluate(readMotions),
-      part,
-    });
+    await visit({ ...point, ...control, label: `the ${word} "${shortText(name)}"`, look, part });
   }
 }
 
@@ -163,29 +149,31 @@ function readControl(control: Element): ReadControl {
   };
 }
 
-function readMotions(control: Element): ReadonlyArray<string> {
-  const motions: string[] = [];
-  for (const animation of control.getAnimations({ subtree: control.matches('label') })) {
-    const { effect } = animation;
-    const isOfControl = effect instanceof KeyframeEffect && effect.target === control;
-    if (animation instanceof CSSTransition || !(animation instanceof CSSAnimation || isOfControl)) {
+function tradingNames(changes: ReadonlyArray<PartChange>, look: Look): ReadonlyArray<string> {
+  const names: string[] = [];
+  const isChanged = (part: string, color: string): boolean =>
+    changes.some(({ name, property }) => name === part && property === color);
+  for (const { name, property } of changes) {
+    if (property !== 'color') {
       continue;
     }
-    if (animation.id.length === 0) {
-      animation.id =
-        animation instanceof CSSAnimation ? animation.animationName : crypto.randomUUID();
+    let surface = name;
+    while (surface.length > 0 && !isChanged(surface, 'background-color')) {
+      surface = look[surface]?.parentName ?? '';
     }
-    motions.push(animation.id);
+    if (surface.length > 0) {
+      names.push(name, surface);
+    }
   }
-  return motions;
+  return names;
 }
 
-function withoutTradedColors(changes: ReadonlyArray<AbruptChange>): ReadonlyArray<AbruptChange> {
-  const isTraded = changes.some(({ areColorsTraded }) => areColorsTraded);
-  return changes.map(({ abruptProperties, ...change }) => ({
+function withoutTradedColors(changes: ReadonlyArray<MomentChange>): ReadonlyArray<MomentChange> {
+  const names = new Set(changes.flatMap((change) => change.tradingNames));
+  return changes.map(({ abruptChanges, ...change }) => ({
     ...change,
-    abruptProperties: abruptProperties.filter(
-      (property) => !(isTraded && COLOR_PATTERN.test(property)),
+    abruptChanges: abruptChanges.filter(
+      ({ name, property }) => !(names.has(name) && COLOR_PATTERN.test(property)),
     ),
   }));
 }
@@ -195,28 +183,25 @@ async function release(page: Page): Promise<void> {
   await page.mouse.up();
 }
 
-type AbruptChange = {
-  abruptProperties: ReadonlyArray<string>;
-  areColorsTraded: boolean;
-  moment: string;
-};
-
 type ChoiceState = { canBeChosen: boolean; isDrawnByBrowser: boolean };
 
 type Control = ChoiceState & ControlLabel & MeasuredLook & PagePoint;
 
 type ControlChange = {
-  abruptProperties: ReadonlyArray<string>;
-  areColorsTraded: boolean;
+  abruptChanges: ReadonlyArray<PartChange>;
   hasChanged: boolean;
   look: Look;
-  motions: ReadonlyArray<string>;
+  tradingNames: ReadonlyArray<string>;
 };
 
 type ControlLabel = { label: string };
 
 type ControlName = { name: string; word: string };
 
-type MeasuredLook = { look: Look; motions: ReadonlyArray<string>; part: PagePart };
+type MeasuredLook = { look: Look; part: PagePart };
+
+type Moment = { moment: string };
+
+type MomentChange = ControlChange & Moment;
 
 type ReadControl = ChoiceState & ControlName;

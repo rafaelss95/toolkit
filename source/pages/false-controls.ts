@@ -40,6 +40,9 @@ export async function falseControlProblems(page: Page): Promise<ReadonlyArray<st
 async function pressProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
   const watch = await page.evaluateHandle(watchAnswers);
+  await page.locator('body').evaluate(async (body, { press }) => {
+    await press(body);
+  }, watch);
   for (const part of await page.$$(`[${PART_ATTRIBUTE_NAME}]`)) {
     const press = await pressOf(page, part);
     if (press == null || !(press.hasPointer || press.hasReaction)) {
@@ -57,21 +60,13 @@ async function pressProblems(page: Page): Promise<ReadonlyArray<string>> {
   return problems;
 }
 
-async function isAnswered(part: Element, { press, takeChanges }: AnswerWatch): Promise<boolean> {
-  const answersOf = async (target: Element): Promise<PressAnswers> => {
-    const atOnce = press(target);
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(resolve);
-      });
-    });
-    return { atOnce, late: takeChanges() };
-  };
-  const before = await answersOf(document.body);
-  const own = await answersOf(part);
-  const after = await answersOf(document.body);
-  const pageChanges = new Set([before.late, after.late].flat());
-  return own.atOnce !== after.atOnce || own.late.some((change) => !pageChanges.has(change));
+async function isAnswered(part: Element, { press }: AnswerWatch): Promise<boolean> {
+  const before = await press(document.body);
+  const own = await press(part);
+  const after = await press(document.body);
+  return [...own].some(
+    ([change, value]) => before.get(change) === after.get(change) && value !== after.get(change),
+  );
 }
 
 async function markListeningParts(page: Page): Promise<void> {
@@ -164,20 +159,17 @@ function readPart(part: HTMLElement, properties: ReadonlyArray<string>): Reactin
 }
 
 function watchAnswers(): AnswerWatch {
-  const changes = new Set<string>();
+  const answers = new Map<string, string>();
   const places = new Map<Node, number>();
-  const values: string[] = [];
-  const addAnswer = (change: string, value = ''): void => {
-    changes.add(change);
-    values.push(`${change} ${value}`);
-  };
   const addChanges = (records: ReadonlyArray<MutationRecord>): void => {
     for (const { attributeName, target, type } of records) {
       const place = places.get(target) ?? places.size;
       places.set(target, place);
-      const name = attributeName ?? '';
-      const value = target instanceof Element ? target.getAttribute(name) : target.nodeValue;
-      addAnswer([type, name, target.nodeName, String(place)].join(' '), value ?? '');
+      const value =
+        attributeName != null && target instanceof Element
+          ? target.getAttribute(attributeName)
+          : target.textContent;
+      answers.set([type, attributeName, target.nodeName, String(place)].join(' '), value ?? '');
     }
   };
   const observer = new MutationObserver(addChanges);
@@ -187,32 +179,36 @@ function watchAnswers(): AnswerWatch {
   if (navigation instanceof EventTarget) {
     navigation.addEventListener('navigate', (event) => {
       event.preventDefault();
-      addAnswer(event.type);
+      answers.set(event.type, '');
     });
   }
   for (const name of ['fetch', 'open', 'setTimeout'] as const) {
     const watched = new Proxy(globalThis[name], {
       apply: (called, owner, parameters): unknown => {
-        values.push(name);
+        answers.set(name, '');
         return name === 'open' ? null : Reflect.apply(called, owner, parameters);
       },
     });
     Reflect.set(globalThis, name, watched);
   }
-  const press = (target: Element): string => {
+  const press = async (target: Element): Promise<ReadonlyMap<string, string>> => {
     observer.takeRecords();
-    values.length = 0;
+    answers.clear();
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
       target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
     }
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
+    });
     addChanges(observer.takeRecords());
-    changes.clear();
-    return values.join(', ');
+    return new Map(answers);
   };
-  return { press, takeChanges: () => [...changes] };
+  return { press };
 }
 
-type AnswerWatch = { press: (target: Element) => string; takeChanges: () => ReadonlyArray<string> };
+type AnswerWatch = { press: (target: Element) => Promise<ReadonlyMap<string, string>> };
 
 type PartSearch = {
   attributeName: string;
@@ -221,8 +217,6 @@ type PartSearch = {
 };
 
 type Press = { hasPointer: boolean; hasReaction: boolean; label: string };
-
-type PressAnswers = { atOnce: string; late: ReadonlyArray<string> };
 
 type PressLook = { hasPointer: boolean; look: string };
 
