@@ -72,6 +72,43 @@ test('what the page writes on every click, on the first one, or by itself is no 
   ]);
 });
 
+test('an answer that looks like the one of the page, or that comes a moment later, counts', async () => {
+  const page = await pressPage(
+    [
+      '<main><p class="press same" data-tab="figs">Figs</p><p class="press late">Kiwis</p><p class="press near">Pears</p><i id="grapes"></i><i id="figs"></i></main>',
+      '<script>document.addEventListener("click", ({ target }) => {',
+      'if (target.matches(".late")) { requestAnimationFrame(() => { document.title = "Kiwis"; }); return; }',
+      'document.querySelector("#" + (target.dataset.tab ?? "grapes")).className = "open"; });</script>',
+    ].join('\n'),
+  );
+  await expect(falseControlProblems(page)).resolves.toEqual([
+    'p.press.near "Pears" answers a press and does nothing, take its :active style away or make it a button',
+  ]);
+});
+
+test('a press that sends the visitor away does not stop the check', async () => {
+  const page = await pressPage(
+    [
+      '<main><p class="press away">Away</p><p class="press still">Small</p></main>',
+      '<script>document.addEventListener("pointerdown", ({ target }) => { if (target.matches(".away")) location.assign("/pears"); });</script>',
+    ].join('\n'),
+  );
+  await expect(falseControlProblems(page)).resolves.toEqual([
+    'p.press.still "Small" answers a press and does nothing, take its :active style away or make it a button',
+  ]);
+  expect(page.url()).toBe(FIXTURE_ADDRESS);
+});
+
+test('a press that only moves what is inside the part is a press too', async () => {
+  const page = await pressPage(
+    '<main><div class="card"><b>Grapes</b></div></main>',
+    '.card:active b { opacity: 0.5; }',
+  );
+  await expect(falseControlProblems(page)).resolves.toEqual([
+    'div.card "Grapes" answers a press and does nothing, take its :active style away or make it a button',
+  ]);
+});
+
 test('a covered part is left out', async () => {
   const page = await pressPage(
     '<main><p class="press">Small</p><div class="cover"></div></main>',

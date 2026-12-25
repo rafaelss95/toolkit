@@ -35,13 +35,15 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
 }
 
 async function answerNotices(page: Page): Promise<void> {
-  for (const notice of await page.locator(NOTICE_SELECTOR).all()) {
-    for (const button of await notice.locator('button, [role="button"]').all()) {
+  for (const notice of await page.locator(NOTICE_SELECTOR).elementHandles()) {
+    for (const button of await notice.$$('button, [role="button"]')) {
       if (!(await notice.isVisible())) {
         break;
       }
-      await button.evaluate((element: HTMLElement) => {
-        element.click();
+      await button.evaluate((element) => {
+        if (element instanceof HTMLElement) {
+          element.click();
+        }
       });
       await settle(page);
     }

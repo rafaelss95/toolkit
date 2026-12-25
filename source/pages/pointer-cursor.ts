@@ -17,15 +17,14 @@ export async function pointerCursorProblems(page: Page): Promise<ReadonlyArray<s
       continue;
     }
     const points = await controlPoints(control);
-    const parts = await control.evaluate(touchedParts, points);
-    const touched = parts.find(({ cursor }) => silentCursors.has(cursor));
-    if (touched == null) {
-      continue;
-    }
-    await page.mouse.move(touched.leftInPixels, touched.topInPixels);
-    for (const { cursor, ...part } of await control.evaluate(touchedParts, points)) {
-      const kind = [look, partLabel(part), cursor].join(' ');
-      if (!silentCursors.has(cursor) || looks.has(kind)) {
+    for (const { cursor: restCursor, ...part } of await control.evaluate(touchedParts, points)) {
+      const kind = [look, partLabel(part), restCursor].join(' ');
+      if (!silentCursors.has(restCursor) || looks.has(kind)) {
+        continue;
+      }
+      await page.mouse.move(part.leftInPixels, part.topInPixels);
+      const [{ cursor } = { cursor: restCursor }] = await control.evaluate(touchedParts, [part]);
+      if (!silentCursors.has(cursor)) {
         continue;
       }
       looks.add(kind);
@@ -57,6 +56,8 @@ function touchedParts(
   control: HTMLElement,
   points: ReadonlyArray<ControlPoint>,
 ): ReadonlyArray<TouchedPart> {
+  const innerSelector =
+    'a[href], button, label, select, summary, [role="button"], [role="checkbox"], [role="link"], [role="menuitem"], [role="radio"], [role="switch"], [role="tab"]';
   const textFieldSelector =
     'input:not([type="button"], [type="checkbox"], [type="image"], [type="radio"], [type="reset"], [type="submit"]), textarea, [contenteditable]';
   const field = control instanceof HTMLLabelElement ? control.control : null;
@@ -66,7 +67,7 @@ function touchedParts(
     if (hit == null || hit.closest(textFieldSelector) != null || parts.has(hit)) {
       continue;
     }
-    const inner = hit.closest('a[href], button, label, select, summary, [role]');
+    const inner = hit.closest(innerSelector);
     const isOfInnerControl = inner !== control && control.contains(inner);
     if (hit === field || (control.contains(hit) && !isOfInnerControl)) {
       parts.set(hit, point);

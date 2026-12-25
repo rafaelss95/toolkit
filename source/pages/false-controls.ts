@@ -3,6 +3,7 @@ import type { PagePart } from '#source/pages/page-point';
 import type { NamedPart } from '#source/pages/part-label';
 import { showAround, stopStyledMotion } from '#source/pages/motion-around';
 import { reachableCenter } from '#source/pages/page-point';
+import { withoutLeaving } from '#source/pages/page-visit';
 import { partLabel } from '#source/pages/part-label';
 import { skipMotionAround } from '#source/pages/skip-motion';
 import { stateRules } from '#source/pages/state-rules';
@@ -29,13 +30,18 @@ export async function falseControlProblems(page: Page): Promise<ReadonlyArray<st
     listeningAttributeName: LISTENING_ATTRIBUTE_NAME,
     pressedSelectors: rules.map(({ selector }) => selector),
   });
+  return withoutLeaving(page, () => pressProblems(page));
+}
+
+async function pressProblems(page: Page): Promise<ReadonlyArray<string>> {
   const problems: string[] = [];
+  const watch = await page.evaluateHandle(watchAnswers);
   for (const part of await page.$$(`[${PART_ATTRIBUTE_NAME}]`)) {
     const press = await pressOf(page, part);
     if (press == null || !(press.hasPointer || press.hasReaction)) {
       continue;
     }
-    if (await part.evaluate(isAnswered)) {
+    if (await part.evaluate(isAnswered, watch)) {
       continue;
     }
     problems.push(
@@ -47,40 +53,21 @@ export async function falseControlProblems(page: Page): Promise<ReadonlyArray<st
   return problems;
 }
 
-function isAnswered(part: Element): boolean {
-  const answers: string[] = [];
-  const addChanges = (records: ReadonlyArray<MutationRecord>): void => {
-    for (const { attributeName, target, type } of records) {
-      answers.push([type, attributeName, target.nodeName].join(' '));
-    }
-  };
-  const observer = new MutationObserver(addChanges);
-  const answersOf = (target: Element): string => {
-    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
-      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
-    }
-    addChanges(observer.takeRecords());
-    return answers.splice(0).join(', ');
-  };
-  observer.observe(document, {
-    attributes: true,
-    characterData: true,
-    childList: true,
-    subtree: true,
-  });
-  globalThis.open = (): null => {
-    answers.push('open');
-    return null;
-  };
-  const navigation: unknown = Reflect.get(globalThis, 'navigation');
-  if (navigation instanceof EventTarget) {
-    navigation.addEventListener('navigate', (event) => {
-      event.preventDefault();
-      answers.push(event.type);
+async function isAnswered(part: Element, { press, takeChanges }: AnswerWatch): Promise<boolean> {
+  const answersOf = async (target: Element): Promise<PressAnswers> => {
+    const atOnce = press(target);
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
     });
-  }
-  answersOf(document.body);
-  return answersOf(part) !== answersOf(document.body);
+    return { atOnce, late: takeChanges() };
+  };
+  const before = await answersOf(document.body);
+  const own = await answersOf(part);
+  const after = await answersOf(document.body);
+  const pageChanges = new Set([before.late, after.late].flat());
+  return own.atOnce !== after.atOnce || own.late.some((change) => !pageChanges.has(change));
 }
 
 async function markListeningParts(page: Page): Promise<void> {
@@ -156,16 +143,65 @@ async function pressOf(page: Page, part: PagePart): Promise<Press | null> {
 }
 
 function readPart(part: HTMLElement, properties: ReadonlyArray<string>): ReactingPart {
-  const style = getComputedStyle(part);
-  const looks = properties.map((property) => style.getPropertyValue(property));
+  const looks = [[part], [...part.querySelectorAll('*')]].flat().map((element) => {
+    const style = getComputedStyle(element);
+    const values = properties.map((property) => style.getPropertyValue(property));
+    return [element.getBoundingClientRect(), values];
+  });
   return {
     classNames: [...part.classList],
-    hasPointer: style.cursor === 'pointer',
+    hasPointer: getComputedStyle(part).cursor === 'pointer',
     localName: part.localName,
-    look: JSON.stringify([part.getBoundingClientRect(), looks]),
+    look: JSON.stringify(looks),
     text: part.ariaLabel ?? part.textContent,
   };
 }
+
+function watchAnswers(): AnswerWatch {
+  const changes = new Set<string>();
+  const places = new Map<Node, number>();
+  const values: string[] = [];
+  const addAnswer = (change: string, value = ''): void => {
+    changes.add(change);
+    values.push(`${change} ${value}`);
+  };
+  const addChanges = (records: ReadonlyArray<MutationRecord>): void => {
+    for (const { attributeName, target, type } of records) {
+      const place = places.get(target) ?? places.size;
+      places.set(target, place);
+      const name = attributeName ?? '';
+      const value = target instanceof Element ? target.getAttribute(name) : target.nodeValue;
+      addAnswer([type, name, target.nodeName, String(place)].join(' '), value ?? '');
+    }
+  };
+  const observer = new MutationObserver(addChanges);
+  const options = { attributes: true, characterData: true, childList: true, subtree: true };
+  observer.observe(document, options);
+  globalThis.open = (): null => {
+    addAnswer('open');
+    return null;
+  };
+  const navigation: unknown = Reflect.get(globalThis, 'navigation');
+  if (navigation instanceof EventTarget) {
+    navigation.addEventListener('navigate', (event) => {
+      event.preventDefault();
+      addAnswer(event.type);
+    });
+  }
+  const press = (target: Element): string => {
+    observer.takeRecords();
+    values.length = 0;
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
+    }
+    addChanges(observer.takeRecords());
+    changes.clear();
+    return values.join(', ');
+  };
+  return { press, takeChanges: () => [...changes] };
+}
+
+type AnswerWatch = { press: (target: Element) => string; takeChanges: () => ReadonlyArray<string> };
 
 type PartSearch = {
   attributeName: string;
@@ -174,6 +210,8 @@ type PartSearch = {
 };
 
 type Press = { hasPointer: boolean; hasReaction: boolean; label: string };
+
+type PressAnswers = { atOnce: string; late: ReadonlyArray<string> };
 
 type PressLook = { hasPointer: boolean; look: string };
 

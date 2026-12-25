@@ -5,6 +5,14 @@ import { fixturePage } from '#tests/pages/fixture-page';
 const STYLE =
   'main { padding: 40px; } .holder { display: block; height: 60px; position: relative; width: 200px; } .holder > :first-child { box-sizing: border-box; height: 60px; width: 200px; } .cover { inset: 0; position: absolute; }';
 
+function tradingNotice(answer: string): string {
+  return [
+    '<main><button type="button">Buy</button><div class="space"></div><button type="button">Sell</button></main>',
+    `<div class="notice"><button onclick="${answer}" type="button">Yes</button><button type="button">No</button></div>`,
+    '<div class="last notice"><button onclick="this.parentElement.hidden = true" type="button">Close</button></div>',
+  ].join('');
+}
+
 test('a control under another element is found, and the element is named', async () => {
   const page = await fixturePage(
     STYLE,
@@ -107,6 +115,43 @@ test('the message names what still covers the control once the notices are answe
   await expect(coveredControlProblems(page)).resolves.toEqual([
     'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
   ]);
+});
+
+test('a control taller than the screen is found, and one line of a link is enough to reach it', async () => {
+  const page = await fixturePage(
+    `${STYLE} .tall, .tall > :first-child { height: 2000px; } .note { width: 150px; } .note a { position: relative; } .note i { background: gold; display: block; height: 24px; left: 0; position: absolute; top: 0; width: 150px; }`,
+    [
+      '<main><div class="holder tall"><button type="button">Buy</button><span class="cover"></span></div>',
+      '<p class="holder note"><a href="/grapes">Grapes of the valley and pears</a><i></i></p></main>',
+    ].join(''),
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    'no click reaches <button> "Buy", <span class="cover"> lies on top of it, move one of them or give the one on top pointer-events: none',
+  ]);
+});
+
+test('a covered link is found though another line of it is clipped, and a form answers a notice', async () => {
+  const page = await fixturePage(
+    `${STYLE} .clip { height: 24px; overflow: clip; position: relative; width: 150px; } .clip i { background: gold; inset: 0; position: absolute; } .notice { background: gold; bottom: 0; height: 100px; left: 0; position: fixed; width: 100%; } .low { bottom: 20px; left: 40px; position: absolute; }`,
+    [
+      '<main><p class="clip"><a href="/grapes">Grapes of the valley and pears</a><i></i></p><button class="low" type="button">Buy</button></main>',
+      '<div class="notice"><form method="dialog"><button type="submit">Yes</button></form></div>',
+      '<script>document.querySelector("form").addEventListener("submit", (event) => { event.preventDefault(); document.querySelector(".notice").hidden = true; });</script>',
+    ].join(''),
+  );
+  await expect(coveredControlProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^no click reaches <a> "Grapes of the valley and pears", /u),
+  ]);
+});
+
+test('a notice that trades its buttons is answered to the end, and so is the next one', async () => {
+  const style = `${STYLE} .notice { background: gold; height: 100px; inset: 0 0 auto; position: fixed; } .last { height: 300px; inset: 300px 0 auto; } .space { height: 350px; }`;
+  const traded = await fixturePage(style, tradingNotice("this.parentElement.innerHTML = 'Saved'"));
+  await expect(coveredControlProblems(traded)).resolves.toEqual([
+    'no click reaches <button> "Buy", <div class="notice"> lies on top of it, move one of them or give the one on top pointer-events: none',
+  ]);
+  const gone = await fixturePage(style, tradingNotice("this.parentElement.outerHTML = ''"));
+  await expect(coveredControlProblems(gone)).resolves.toEqual([]);
 });
 
 test('a notice whose answer is a link with the role of a button leaves too', async () => {
