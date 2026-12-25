@@ -15,7 +15,7 @@ export async function withoutLeaving<T>(page: Page, visit: () => Promise<T>): Pr
   return result;
 }
 
-export function withoutHash(address: string): string {
+function withoutHash(address: string): string {
   const url = new URL(address);
   url.hash = '';
   return url.href;

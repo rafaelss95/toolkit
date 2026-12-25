@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ControlPoint, PagePart } from '#source/pages/control-points';
 import { controlLabel, controlPoints, partLabel } from '#source/pages/control-points';
 import { settle } from '#source/pages/page-scroll';
-import { withoutHash, withoutLeaving } from '#source/pages/page-visit';
+import { withoutLeaving } from '#source/pages/page-visit';
 
 const CONTROL_SELECTOR =
   'a[href], button, input:not([type="hidden"]), select, summary, textarea, [role="button"], [role="tab"]';
@@ -35,13 +35,9 @@ export async function coveredControlProblems(page: Page): Promise<ReadonlyArray<
 }
 
 async function answerNotices(page: Page): Promise<void> {
-  const address = withoutHash(page.url());
-  let hasReloaded = false;
-  await page.route('**/*', (route) => {
-    const request = route.request();
-    hasReloaded ||= request.isNavigationRequest() && request.url() === address;
-    return request.isNavigationRequest() ? route.abort('aborted') : route.fallback();
-  });
+  await page.route('**/*', (route) =>
+    route.request().isNavigationRequest() ? route.abort('aborted') : route.fallback(),
+  );
   for (const notice of await page.locator(NOTICE_SELECTOR).elementHandles()) {
     for (const button of await notice.$$('button, [role="button"]')) {
       if (!(await notice.isVisible())) {
@@ -52,10 +48,6 @@ async function answerNotices(page: Page): Promise<void> {
         element.dispatchEvent(new MouseEvent('click', options));
       });
       await settle(page);
-      if (hasReloaded) {
-        hasReloaded = false;
-        await notice.evaluate(hideNotice);
-      }
     }
   }
 }
@@ -91,12 +83,6 @@ function elementOnTop(control: Element, points: ReadonlyArray<ControlPoint>): El
   }
   const [cover] = covers;
   return isDisabled ? null : (cover ?? null);
-}
-
-function hideNotice(notice: Element): void {
-  if (notice instanceof HTMLElement) {
-    notice.style.setProperty('display', 'none', 'important');
-  }
 }
 
 function isOtherSlide(cover: Element, control: Element | null): boolean {
