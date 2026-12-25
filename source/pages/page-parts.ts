@@ -6,7 +6,7 @@ const CONTROL_SELECTOR =
   'a[href], button, input:not([type="checkbox"], [type="radio"], [type="range"]), select, summary, [role="button"], [role="tab"]';
 const PINNED_POSITION_PATTERN = /absolute|fixed/u;
 const SIDE_COUNT = 2;
-const STRAIGHT_PATTERN = /^(?:none|matrix\([^,]+, 0, .+\))$/u;
+const STRAIGHT_PATTERN = /^(?:none|matrix\([^,]+, 0, 0, .+\))$/u;
 const TRANSPARENT_COLOR_PATTERN = /^rgba\(.+, 0\)$| \/ 0\)$/u;
 const styleProperties = [
   'align-content',

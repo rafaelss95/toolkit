@@ -23,6 +23,18 @@ test('the texts of a row take the same number of lines', async () => {
   await expect(rowConsistencyProblems(even)).resolves.toEqual([]);
 });
 
+test('texts of the same kind over each other are compared one by one', async () => {
+  const uneven = await fixturePage(
+    STYLE,
+    row(card('Kit</p><p>One<br>two'), card('Sheet</p><p>Three')),
+  );
+  await expect(rowConsistencyProblems(uneven)).resolves.toEqual([
+    `"Onetwo" takes 2 lines and "Three" beside it takes 1, give the texts of a row the same number of lines, ${EVERY_WIDTH}`,
+  ]);
+  const another = await fixturePage(STYLE, row(card('Kit</p><p>One<br>two'), card('Sheet')));
+  await expect(rowConsistencyProblems(another)).resolves.toEqual([]);
+});
+
 test('a row that breaks at one width names that width', async () => {
   const page = await fixturePage(
     `${STYLE} br { display: none; } @media (min-width: 1300px) { br { display: inline; } }`,
@@ -82,6 +94,10 @@ test('texts that may differ are left out', async () => {
         card('<span aria-hidden="true">One</span>'),
       ),
       row(card('<i>One<br>two</i>'), card('<i>One</i>')),
+      row(
+        '<div class="card" style="rotate: 2deg"><p>One<br>two</p></div>',
+        '<div class="card" style="rotate: 2deg"><p>One</p></div>',
+      ),
       row(card('Kit<small>One<br>two</small>'), card('Pen<small>One</small>')),
       row(
         '<ul class="card"><li>One<br>two</li><li>Three</li></ul>',

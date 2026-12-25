@@ -4,10 +4,11 @@ export function drawingBoxes(): ReadonlyArray<PageBox | null> {
   const sideCount = 2;
   const isDrawn = (shape: SVGGraphicsElement): boolean => {
     const { fill, stroke } = getComputedStyle(shape);
+    const isPainted = shape.localName === 'use' || fill !== 'none' || stroke !== 'none';
     return (
+      isPainted &&
       shape.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-      shape.closest(hiddenSelector) == null &&
-      (fill !== 'none' || stroke !== 'none')
+      shape.closest(hiddenSelector) == null
     );
   };
   const boxOf = (shape: SVGGraphicsElement): PageBox => {

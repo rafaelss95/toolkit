@@ -17,6 +17,8 @@ import {
 import { settle } from '#source/pages/page-scroll';
 
 const LAYOUT_DISPLAY_PATTERN = /flex|grid/u;
+const LIST_TAG_PATTERN = /^(?:dd|dt|li)$/u;
+const LONE_PLACE = '0/0';
 const MAXIMUM_SHORT_LINE_COUNT = 4;
 const QUOTE_TAG_PATTERN = /^(?:blockquote|q)$/u;
 const SIDE_COUNT = 2;
@@ -96,13 +98,6 @@ function isLone(text: PagePart, { bottom, top }: PageBox, card: PagePart): boole
   });
 }
 
-function isStacked({ box, look, parent }: PagePart): boolean {
-  return (parent?.children ?? []).some(
-    (sibling) =>
-      sibling.look === look && (sibling.box.top >= box.bottom || sibling.box.bottom <= box.top),
-  );
-}
-
 function isTwin(one: PagePart, other: PagePart): boolean {
   const [oneWidth, otherWidth] = [one.box.right - one.box.left, other.box.right - other.box.left];
   return (
@@ -126,11 +121,13 @@ function pathOf(text: PagePart, card: PagePart): string | null {
   const steps: string[] = [];
   let isNamed = false;
   for (let part: PagePart | null = text; part != null && part !== card; { parent: part } = part) {
-    if (isPinned(part) || isStacked(part) || isTilted(part) || QUOTE_TAG_PATTERN.test(part.tag)) {
+    const place = stackPlaceOf(part);
+    const isInList = LIST_TAG_PATTERN.test(part.tag) && place !== LONE_PLACE;
+    if (isInList || isPinned(part) || isTilted(part) || QUOTE_TAG_PATTERN.test(part.tag)) {
       return null;
     }
     if (!isNamed) {
-      steps.push(part.look);
+      steps.push([part.look, place].join(' '));
     }
     isNamed ||= part.isNamed;
   }
@@ -172,8 +169,18 @@ function shiftProblems(texts: ReadonlyArray<CardText>): ReadonlyArray<string> {
       });
 }
 
+function stackPlaceOf({ box, look, parent }: PagePart): string {
+  const siblings = (parent?.children ?? []).filter((sibling) => sibling.look === look);
+  const aboveCount = siblings.filter((sibling) => sibling.box.bottom <= box.top).length;
+  const belowCount = siblings.filter((sibling) => sibling.box.top >= box.bottom).length;
+  return `${String(aboveCount)}/${String(belowCount)}`;
+}
+
 function textsOf(card: PagePart): ReadonlyMap<string, CardText> {
   const texts = new Map<string, CardText>();
+  if (isTilted(card)) {
+    return texts;
+  }
   for (const [block, letters] of lettersByBlock(card)) {
     const box = unionBox(letters.map(({ line }) => line));
     const path = block.isDecoration ? null : pathOf(block, card);

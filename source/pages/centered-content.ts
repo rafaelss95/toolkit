@@ -163,8 +163,8 @@ function isInRow({ box, look, parent }: PagePart): boolean {
   const hasTwin = (parent?.children ?? []).some(
     (sibling) =>
       sibling.look === look &&
-      sibling.box.bottom > box.top &&
-      sibling.box.top < box.bottom &&
+      Math.abs(sibling.box.bottom - box.bottom) < 1 &&
+      Math.abs(sibling.box.top - box.top) < 1 &&
       isBeside(sibling.box, box),
   );
   return hasTwin || (parent != null && isInRow(parent));
@@ -280,7 +280,9 @@ function offCenterProblems(part: PagePart): ReadonlyArray<string> {
   }
   const cells = contentBoxes(part, { ...reading, isAcross: true });
   const contents = [contentBoxes(part, { ...reading, layer: 'line' }), boxes];
-  const isStretched = isInRow(part) && lettersByBlock(part).size > 1;
+  const texts = [...lettersByBlock(part).values()];
+  const isStretched =
+    isInRow(part) && (texts.length > 1 || texts.some((letters) => lineCountOf(letters) > 1));
   return [
     isCenteredDown(part) && !isStretched ? levelProblems(part, contents, tolerance) : [],
     isCenteredAcross(part)

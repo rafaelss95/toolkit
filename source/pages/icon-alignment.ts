@@ -34,7 +34,11 @@ function textsWithIcon(): ReadonlyArray<TextWithIcon> {
     const { bottom } = line.getBoundingClientRect();
     line.remove();
     found.push({
-      drawingIndex: drawings.findIndex((drawing) => element.contains(drawing)),
+      drawingIndex: drawings.findIndex(
+        (drawing) =>
+          element.contains(drawing) &&
+          drawing.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+      ),
       lineInPixels: bottom,
       text: text.textContent?.trim() ?? '',
     });

@@ -45,6 +45,16 @@ test('a moved shape is measured where it shows, and a shape that paints nothing 
   await expect(iconAlignmentProblems(empty)).resolves.toEqual([]);
 });
 
+test('the icon that shows is measured, also one that paints a shape of another picture', async () => {
+  const page = await fixturePage(
+    'p { align-items: baseline; display: flex; } .off { visibility: hidden; }',
+    '<main><svg height="0" width="0"><symbol id="box"><path d="M4 4h16v10h-16z" fill="black" /></symbol></svg><p data-part="text-with-icon"><svg class="off" width="24" height="24"><path d="M0 0h24v24h-24z" /></svg><svg fill="none" width="24" height="24"><use href="#box" /></svg><span>Download</span></p></main>',
+  );
+  await expect(iconAlignmentProblems(page)).resolves.toEqual([
+    'the icon beside "Download" ends 10.0 pixels above the line of the text',
+  ]);
+});
+
 function iconBody(shapes: string): string {
   return `<main><p data-part="text-with-icon"><svg width="24" height="24" viewBox="0 0 24 24">${shapes}</svg><span>Download</span></p></main>`;
 }

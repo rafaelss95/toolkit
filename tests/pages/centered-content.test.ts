@@ -240,8 +240,33 @@ test('cards of a row that share one height are left out', async () => {
   await expect(centeredContentProblems(page)).resolves.toEqual([]);
 });
 
+test('a card beside others that the row does not stretch ends with its content', async () => {
+  const style =
+    '.row { align-items: start; display: flex; gap: 10px; } .card { background: gold; box-sizing: border-box; padding: 10px; width: 120px; } .card:last-child { height: 160px; } p { margin: 0; }';
+  const page = await fixturePage(
+    style,
+    `<main><div class="row">${card('One<br>two')}${card('One')}</div></main>`,
+  );
+  await expect(centeredContentProblems(page)).resolves.toEqual([
+    expect.stringMatching(/^<div> "KitOne" leaves 10 pixels above its content and \d+ below/u),
+  ]);
+});
+
+test('in a row a text of one line stays in the middle, and one of several starts at the top', async () => {
+  const style =
+    '.row { display: flex; gap: 10px; } .chip { background: gold; padding: 10px; width: 120px; }';
+  const one = await fixturePage(style, chipRow('One<br>two', 'Three'));
+  await expect(centeredContentProblems(one)).resolves.toHaveLength(1);
+  const several = await fixturePage(style, chipRow('One<br>two<br>three', 'Four<br>five'));
+  await expect(centeredContentProblems(several)).resolves.toEqual([]);
+});
+
 function card(text: string): string {
   return `<div class="card"><p>Kit</p><p>${text}</p></div>`;
+}
+
+function chipRow(...texts: ReadonlyArray<string>): string {
+  return `<main><div class="row">${texts.map((text) => `<div class="chip">${text}</div>`).join('')}</div></main>`;
 }
 
 function iconButton(shape: string): string {
