@@ -4,7 +4,7 @@ import { placeOf } from '#source/checks/syntax-tree';
 
 const NUMBER_PATTERN = /\d+(?:[.,:/]\d+)*/gu;
 const ALLOWED_AFTER_PATTERN = /^(?:[ºª]|%)/u;
-const ALLOWED_BEFORE_PATTERN = /(?:\bartigo\s|\p{L})$/u;
+const ALLOWED_BEFORE_PATTERN = /(?:(?:\barts?\.|\bartigos?|\bCPC|\bCTN|\bEx\.:|\bLei|§)\s|\p{L})$/u;
 const WHOLE_PERCENT_TEXT = '100';
 
 export function copyNumberProblems(source: typescript.SourceFile): ReadonlyArray<string> {

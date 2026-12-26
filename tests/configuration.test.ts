@@ -24,6 +24,7 @@ test('a project sets only what changes, page by page', () => {
   const root = writeTree({
     [CONFIGURATION_PATH]: JSON.stringify({
       browserStorageFile: 'src/storage.ts',
+      copyFolders: ['source/texts'],
       copyObjects: ['copy', 1],
       pages: [
         {
@@ -42,6 +43,7 @@ test('a project sets only what changes, page by page', () => {
   expect(configurationAt(root)).toStrictEqual({
     ...defaultConfiguration(),
     browserStorageFile: 'src/storage.ts',
+    copyFolders: ['source/texts'],
     copyObjects: ['copy'],
     pages: [
       {

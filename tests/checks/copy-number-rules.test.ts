@@ -30,6 +30,12 @@ test('a paper size, a law article, an ordinal, and 100% stay in the copy', () =>
   expect(
     problemsOf(COPY_PATH, "const rights = 'Pela Lei Geral de Proteção de Dados, artigo 18.';"),
   ).toStrictEqual([]);
+  expect(
+    problemsOf(
+      COPY_PATH,
+      "const rule = 'Lei 9.514/1997, art. 27, § 2º, e CPC 891. Ex.: 1.234,56';",
+    ),
+  ).toStrictEqual([]);
   expect(problemsOf(COPY_PATH, "const place = 'O 1º lugar';")).toStrictEqual([]);
   expect(problemsOf(COPY_PATH, "const footer = 'Folheto 100% digital';")).toStrictEqual([]);
 });

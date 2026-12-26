@@ -25,5 +25,6 @@ test('code and docs are American English outside the copy file', () => {
   expect(languageProblems('docs/notes.md', markdown)).toStrictEqual([
     'docs/notes.md uses the British spelling grey',
   ]);
+  expect(languageProblems('docs/glossary.md', 'An `auction` is a leilão.\n')).toStrictEqual([]);
   expect(languageProblems('data.json', portuguese)).toStrictEqual([]);
 });

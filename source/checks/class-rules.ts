@@ -1,13 +1,13 @@
 import { isCssFile, isMarkupFile, isScriptFile } from '#source/checks/file-kinds';
 
-const CLASS_ATTRIBUTE_PATTERN = /class="([^"]*)"/gu;
+const CLASS_ATTRIBUTE_PATTERN = /class(?:Name)?="([^"]*)"/gu;
 const SPACE_PATTERN = /\s+/u;
 const builtClassPatterns = [
   /classList\.\w+\(\s*`[^`]*\$\{/u,
   /className\s*=\s*`[^`]*\$\{/u,
   /const \w*Class(?:es)?\s*=[^;]*`[^`]*\$\{/u,
 ];
-const CLASS_EXPRESSION_PATTERN = /class(?::list)?=\{/gu;
+const CLASS_EXPRESSION_PATTERN = /class(?:Name|:list)?=\{/gu;
 const INTERPOLATION_PATTERN = /`[^`]*\$\{/u;
 const STATE_CALL_PATTERN =
   /classList\.(?:add|contains|remove|toggle)\(\s*["'`](?:has|is)-[a-z0-9-]+/u;

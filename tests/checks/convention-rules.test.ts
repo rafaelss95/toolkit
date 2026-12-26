@@ -155,6 +155,7 @@ test('names spell out maximum and minimum', () => {
     'Math.max(1, 2);',
     'const options = { maxDiffPixelRatio: 1 };',
     'const options = { maxDiffPixels: 1 };',
+    'const group = { minShareCount: 1 };',
     'const isTouch = navigator.maxTouchPoints > 0;',
     '',
   ].join('\n');

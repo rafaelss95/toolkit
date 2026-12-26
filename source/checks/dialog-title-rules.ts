@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import type { SourceText } from '#source/checks/files';
-import { isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
+import { isMainCopyFile, isMarkupFile } from '#source/checks/file-kinds';
 import { markupTags, tagContent } from '#source/checks/markup-tags';
 import { descendants, parsedSource } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
@@ -14,7 +14,7 @@ const TITLE_ATTRIBUTE_PATTERN =
 const TITLE_KEY_PATTERN = /(?:dialog|modal)\w*(?:heading|title)$/iu;
 
 export function dialogTitleProblems(sourceTexts: ReadonlyArray<SourceText>): ReadonlyArray<string> {
-  const copyFile = sourceTexts.find(({ filePath }) => isCopyFile(filePath));
+  const copyFile = sourceTexts.find(({ filePath }) => isMainCopyFile(filePath));
   if (copyFile == null) {
     return [];
   }

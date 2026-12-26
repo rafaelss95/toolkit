@@ -17,6 +17,7 @@ const WORD_PATTERN = /[a-zà-ÿ]+/gu;
 const COMMENT_MARK_LENGTH = 2;
 const ESCAPED_PAIR_LENGTH = 2;
 const ACCENT_PATTERN = /[áàâãéêíóôõúç]/iu;
+const GLOSSARY_PATH = 'docs/glossary.md';
 const britishSpellings = new Set<string>([
   'analyse',
   'apologise',
@@ -56,29 +57,61 @@ const britishSpellings = new Set<string>([
 ]);
 const portugueseWords = new Set<string>([
   'aniversario',
+  'aporte',
+  'aportes',
+  'arrematacao',
+  'arrematante',
+  'arremate',
   'arvore',
+  'avaliacao',
   'baixar',
   'botao',
+  'caucao',
   'celular',
   'comentario',
+  'comissao',
   'computador',
+  'condominio',
+  'corretagem',
+  'cota',
+  'cotas',
+  'desconto',
   'desfazer',
+  'desocupacao',
   'duvida',
+  'editais',
+  'edital',
   'enfeite',
   'escreva',
+  'escritura',
   'estrela',
+  'funil',
   'icone',
+  'imoveis',
+  'imovel',
+  'leilao',
+  'leiloeiro',
   'limpar',
+  'lote',
+  'lotes',
+  'matricula',
   'miniatura',
+  'modalidade',
   'pagina',
+  'parcela',
   'politica',
   'posicao',
+  'prazo',
   'presente',
   'previa',
   'quadro',
+  'reforma',
   'revisao',
   'rodape',
   'titulo',
+  'triagem',
+  'venda',
+  'vistoria',
 ]);
 const REGULAR_EXPRESSION_PRECEDING_CHARACTERS = '([{,:;=?&|~!+-*%^';
 
@@ -170,7 +203,11 @@ function commentEndAt(text: string, index: number): number | null {
 
 function isExempt(filePath: string): boolean {
   const path = normalizedPath(filePath);
-  return isCopyFile(path) || path.endsWith('source/checks/language-rules.ts');
+  return (
+    isCopyFile(path) ||
+    path.endsWith('source/checks/language-rules.ts') ||
+    path.endsWith(GLOSSARY_PATH)
+  );
 }
 
 function listedWord(text: string, words: ReadonlySet<string>): string | null {
