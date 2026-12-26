@@ -159,7 +159,9 @@ The action in `.github/actions/build` builds the site from the pictures and the 
 
 The action in `.github/actions/install-packages` installs browsers and system packages, and only the browsers that the tests of the job open. The first job on a new version of the machine of GitHub installs them, starting from the packages of the version before, and saves each file that the install changed. The next jobs only put those files back.
 
-The new tests of a pull request run three times each, in jobs of their own. A small job asks Playwright for the list first and gives each project one part for every 120 tests, or for every 50 in WebKit, which is slower, so a pull request without new tests starts none of these jobs.
+The changed tests of a pull request run three times each, in jobs of their own. A small job asks Playwright for the list first and gives each project one part for every 120 tests, or for every 50 in WebKit, which is slower, so a pull request without changed tests starts none of these jobs.
+
+The actions in `.github/actions/plan-changed-tests` and `.github/actions/run-changed-tests` both use the toolkit of the main branch, so the tests that run are the ones the plan counted, whatever version the project has.
 
 The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests or builds stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
 
@@ -169,7 +171,7 @@ A workflow only calls commands. The logic lives in TypeScript files, where it ha
 
 A small job, such as the one that checks the title, only needs Node. `bin/loader.js` reads the TypeScript files with what Node brings, so these jobs run the command without the install of the packages.
 
-`.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the workflows below. The repetition of the new tests and the page checks have jobs of their own, so they run beside the full tests. `templates/ci.yml` calls it.
+`.github/workflows/project-checks.yml` is the CI of a project: it runs `toolkit check`, the tests, the site checks, and the workflows below. The repetition of the changed tests and the page checks have jobs of their own, so they run beside the full tests. `templates/ci.yml` calls it.
 
 `.github/workflows/secrets.yml` runs `toolkit secrets` and prints each finding redacted. `.github/workflows/tool-attribution.yml` runs `toolkit pull-request` on every pull request. A project calls both as reusable workflows, and this repository calls them from its own CI.
 

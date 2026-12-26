@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { changedTestOptions } from '#source/changed-tests';
 import { jsonRecord, textAt } from '#source/json-values';
 import { openMachineFiles, recordMachineFiles } from '#source/machine-files';
 import { cacheKeys, sortedWords } from '#source/machine-packages';
-import { newTestOptions } from '#source/new-tests';
 import { runCommand, setStepOutput } from '#source/shell';
 import { testProjects } from '#source/test-projects';
 
@@ -20,7 +20,7 @@ const archiveOptions = ['--include=*.deb', '--exclude=*', '--dirs'] as const;
 const {
   BROWSERS: browserText = '',
   HAS_FILES: fileText = '',
-  HAS_ONLY_NEW_TESTS: newTestText = '',
+  HAS_ONLY_CHANGED_TESTS: changedTestText = '',
   ImageVersion: imageVersion = '',
   PACKAGES: packageText = '',
   TEST_ARGUMENTS: testText = '',
@@ -75,7 +75,7 @@ function testBrowsers(): ReadonlyArray<string> {
   if (testArguments.length === 0) {
     return [];
   }
-  const options = newTestText === 'true' ? newTestOptions(ROOT) : [];
+  const options = changedTestText === 'true' ? changedTestOptions(ROOT) : [];
   const projects = testProjects(ROOT, [testArguments, options].flat());
   return projects.map(({ browserName }) => browserName);
 }

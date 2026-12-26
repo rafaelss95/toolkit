@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { changedTestOptions } from '#source/changed-tests';
 import { MissingBranchError } from '#source/errors/missing-branch-error';
-import { newTestOptions } from '#source/new-tests';
 import { git, startRepositoryWithOrigin } from '#tests/git-repository';
 import { writeTree } from '#tests/temporary-files';
 
@@ -11,15 +11,18 @@ function repository(): string {
   return root;
 }
 
-test('the new tests compare with the branch the pull request goes to', () => {
+test('the changed tests compare with the branch the pull request goes to', () => {
   const root = repository();
   vi.stubEnv('GITHUB_BASE_REF', '');
-  expect(newTestOptions(root)).toStrictEqual(['--repeat-each=3', '--only-changed=origin/main']);
+  expect(changedTestOptions(root)).toStrictEqual(['--repeat-each=3', '--only-changed=origin/main']);
   vi.stubEnv('GITHUB_BASE_REF', 'orchard');
-  expect(newTestOptions(root)).toStrictEqual(['--repeat-each=3', '--only-changed=origin/orchard']);
+  expect(changedTestOptions(root)).toStrictEqual([
+    '--repeat-each=3',
+    '--only-changed=origin/orchard',
+  ]);
 });
 
-test('a branch that origin does not have stops the new tests', () => {
+test('a branch that origin does not have stops the changed tests', () => {
   vi.stubEnv('GITHUB_BASE_REF', 'vineyard');
-  expect(() => newTestOptions(repository())).toThrow(MissingBranchError);
+  expect(() => changedTestOptions(repository())).toThrow(MissingBranchError);
 });

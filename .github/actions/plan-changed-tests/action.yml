@@ -1,4 +1,4 @@
-name: Plan new tests
+name: Plan changed tests
 description: Counts the tests that a pull request changed and splits them into parts
 
 inputs:
@@ -17,5 +17,5 @@ runs:
     - id: plan
       env:
         PLAYWRIGHT_PROJECTS: ${{ inputs.playwright-projects }}
-      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" new-test-parts
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" changed-test-parts
       shell: bash

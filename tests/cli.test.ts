@@ -96,19 +96,19 @@ test('the commands of the small CI jobs run before any package is installed', ()
 
 test('a command says which package the project has to install', () => {
   const root = writeTree({ 'package.json': '{ "name": "grapes" }\n' });
-  const messages = ['browser-tests', 'lighthouse', 'new-tests', 'pages'].map((command) => {
+  const messages = ['browser-tests', 'changed-tests', 'lighthouse', 'pages'].map((command) => {
     const { status, stdout } = runToolkit(root, [command]);
     return `${String(status)} ${stdout.trim()}`;
   });
   expect(messages).toStrictEqual([
     '1 toolkit browser-tests needs @playwright/test in the project, installed as a development dependency',
+    '1 toolkit changed-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit lighthouse needs @playwright/test and lighthouse in the project, installed as a development dependency',
-    '1 toolkit new-tests needs @playwright/test in the project, installed as a development dependency',
     '1 toolkit pages needs @playwright/test in the project, installed as a development dependency',
   ]);
 });
 
-test('the new tests are the ones that changed since the branch the pull request goes to', () => {
+test('the changed tests are the ones that differ from the branch the pull request goes to', () => {
   const root = writeTree({
     'node_modules/@playwright/test/cli.js': 'console.log(process.argv.slice(2).join(" "));\n',
     'package.json': '{ "name": "grapes" }\n',
@@ -118,7 +118,7 @@ test('the new tests are the ones that changed since the branch the pull request 
     git(root, ['update-ref', `refs/remotes/origin/${name}`, 'HEAD']);
   }
   const changes = ['', 'orchard'].map((baseBranchName) =>
-    runToolkit(root, ['new-tests'], {
+    runToolkit(root, ['changed-tests'], {
       GITHUB_BASE_REF: baseBranchName,
       PLAYWRIGHT_BROWSERS_PATH: '',
     }).stdout.trim(),
