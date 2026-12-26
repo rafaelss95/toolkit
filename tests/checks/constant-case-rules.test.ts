@@ -1,17 +1,9 @@
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { constantCaseProblems } from '#source/checks/constant-case-rules';
-import { writeTree } from '#tests/temporary-files';
+import { typedTreeProblems } from '#tests/typed-tree';
 
 function problems(files: Readonly<Record<string, string>>): ReadonlyArray<string> {
-  const root = writeTree({
-    'tsconfig.json': JSON.stringify({
-      compilerOptions: { lib: ['es2022'], strict: true, types: [] },
-      include: ['*.ts'],
-    }),
-    ...files,
-  });
-  return constantCaseProblems(root).map((problem) => problem.replace(join(root, '/'), ''));
+  return typedTreeProblems(files, constantCaseProblems);
 }
 
 test('a single value at the top level is named in upper case, also when it is worked out', () => {
@@ -78,8 +70,8 @@ test('a constant inside a function or a component is named in camelCase', () => 
   expect(
     problems({ 'Plain.astro': '<p />\n', 'Star.astro': component, 'total.ts': script }),
   ).toStrictEqual([
-    'Star.astro names VIEW_BOX in upper case, but it is not at the top level of a module',
     'total.ts names ITEM_COUNT in upper case, but it is not at the top level of a module',
+    'Star.astro names VIEW_BOX in upper case, but it is not at the top level of a module',
   ]);
 });
 

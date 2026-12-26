@@ -127,7 +127,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, line endings, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
-- `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and checks the case of the constants
+- `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and runs the checks that read the type of a value, which are the case of the constants and the comparison of texts
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-project`, in the CI of this repository, opens the pull request that brings a project to the last version of the toolkit, or updates the open one

@@ -9,7 +9,6 @@ export enum CheckState {
 
 const ALL_CHECKS_NAME = 'all-checks';
 const COMPLETED_STATUS_NAME = 'COMPLETED';
-const LATEST_START_TEXT = '9999';
 const MERGEABLE_STATE_NAME = 'MERGEABLE';
 const MERGE_JOB_NAME = 'merge-ready-pull-request';
 const REVERT_TITLE_PREFIX = 'revert';
@@ -105,11 +104,11 @@ function latestContexts(contexts: ReadonlyArray<CheckContext>): ReadonlyArray<Ch
   return [...latest.values()];
 }
 
-function startOf({ startedAt, status }: CheckContext): string {
+function startOf({ startedAt, status }: CheckContext): number {
   if (startedAt != null) {
-    return startedAt;
+    return Date.parse(startedAt);
   }
-  return status === COMPLETED_STATUS_NAME ? '' : LATEST_START_TEXT;
+  return status === COMPLETED_STATUS_NAME ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
 }
 
 export type CheckContext = {

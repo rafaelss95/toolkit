@@ -1,34 +1,28 @@
 import typescript from 'typescript';
+import type { ProjectScripts } from '#source/checks/project-program';
 import type { NamedVariable } from '#source/checks/syntax-tree';
-import { frontmatterSection } from '#source/checks/astro-sections';
-import { isAstroFile } from '#source/checks/file-kinds';
-import { readSourceTexts } from '#source/checks/files';
 import { frameworkFunctionNames, frameworkValueNames } from '#source/checks/framework-names';
-import { projectScripts } from '#source/checks/project-program';
 import {
   descendants,
   isConst,
   isNamedVariable,
   isTopLevelVariable,
-  parsedSource,
 } from '#source/checks/syntax-tree';
 
 const UPPER_CASE_PATTERN = /^[A-Z][A-Z\d]*(?:_[A-Z\d]+)*$/u;
 const singleValueClassNames = new Set<string>(['Date', 'RegExp']);
 
-export function constantCaseProblems(root: string): ReadonlyArray<string> {
-  const sourceTexts = readSourceTexts(root);
-  const problems = sourceTexts.flatMap(({ filePath, text }) =>
-    isAstroFile(filePath) ? frontmatterProblems(filePath, text) : [],
-  );
-  const { checker, scripts } = projectScripts(root, sourceTexts);
-  for (const { filePath, source } of scripts) {
+export function constantCaseProblems({ checker, scripts }: ProjectScripts): ReadonlyArray<string> {
+  const problems: string[] = [];
+  for (const { filePath, isModule, source } of scripts) {
     for (const declaration of constantDeclarations(source)) {
       const { name } = declaration;
-      const type = checker.getTypeAtLocation(name);
-      if (!isTopLevelVariable(declaration)) {
+      if (!isModule || !isTopLevelVariable(declaration)) {
         problems.push(...innerNameProblems(filePath, name.text));
-      } else if (!isUnknown(type) && !isFrameworkName(name.text)) {
+        continue;
+      }
+      const type = checker.getTypeAtLocation(name);
+      if (!isUnknown(type) && !isFrameworkName(name.text)) {
         problems.push(...topLevelNameProblems(filePath, name.text, type));
       }
     }
@@ -40,15 +34,6 @@ function constantDeclarations(source: typescript.SourceFile): ReadonlyArray<Name
   return descendants(source).flatMap((node) =>
     isNamedVariable(node) && isConst(node) ? [node] : [],
   );
-}
-
-function frontmatterProblems(filePath: string, text: string): ReadonlyArray<string> {
-  const frontmatter = frontmatterSection(text);
-  if (frontmatter == null) {
-    return [];
-  }
-  const source = parsedSource(filePath, frontmatter.text, frontmatter.kind);
-  return constantDeclarations(source).flatMap(({ name }) => innerNameProblems(filePath, name.text));
 }
 
 function innerNameProblems(filePath: string, name: string): ReadonlyArray<string> {
