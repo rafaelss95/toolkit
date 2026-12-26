@@ -1,4 +1,5 @@
 import { isWorkflowFile } from '#source/checks/file-kinds';
+import { isSorted } from '#source/checks/sorted-texts';
 
 const JOBS_LINE_PATTERN = /^jobs:\s*$/mu;
 const PULL_REQUEST_PATTERN = /^[ \t]*pull_request:/mu;
@@ -77,7 +78,7 @@ function unsortedStepProblems(filePath: string, name: string, body: string): Rea
       group.push(command);
       continue;
     }
-    if (group.join('\n') !== group.toSorted().join('\n')) {
+    if (!isSorted(group)) {
       problems.push(`${filePath} job ${name} runs ${group.join(', ')} out of alphabetical order`);
     }
     group = [];

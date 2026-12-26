@@ -1,5 +1,6 @@
 import typescript from 'typescript';
 import { nameWords } from '#source/checks/name-words';
+import { isSorted } from '#source/checks/sorted-texts';
 import { descendants, isExit, lineNumberOf, withoutWrapper } from '#source/checks/syntax-tree';
 
 const abbreviatedLimitWords = new Set<string>(['max', 'min']);
@@ -242,7 +243,7 @@ function switchProblems(node: typescript.SwitchStatement): ReadonlyArray<string>
     const { expression } = clause;
     labels.push(typescript.isStringLiteral(expression) ? expression.text : expression.getText());
   }
-  if (labels.some((label, index) => index > 0 && (labels[index - 1] ?? '') > label)) {
+  if (!isSorted(labels)) {
     problems.push(`does not sort the cases of the switch at line ${line}`);
   }
   return problems;

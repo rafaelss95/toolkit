@@ -15,7 +15,8 @@ export function naturalOrder(one: string, other: string): number {
     if (DIGITS_PATTERN.test(oneChunk) && DIGITS_PATTERN.test(otherChunk)) {
       return Number(oneChunk) - Number(otherChunk);
     }
-    return oneChunk < otherChunk ? -1 : 1;
+    const [firstChunk] = [oneChunk, otherChunk].toSorted();
+    return firstChunk === oneChunk ? -1 : 1;
   }
   return oneChunks.length === otherChunks.length ? 0 : -1;
 }

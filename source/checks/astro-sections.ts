@@ -2,8 +2,28 @@ import typescript from 'typescript';
 
 const FRONTMATTER_CLOSING_FENCE = '\n---';
 const FRONTMATTER_FENCE = '---';
-const SCRIPT_PATTERN = /<script\b([^>]*)>([\s\S]*?)<\/script>/giu;
+const GENERIC_ARROW_PATTERN = /(?<![\w$])<([A-Z]\w*)>\(/gu;
+const PROPS_PATTERN = /\bProps\b/u;
+const SCRIPT_PATTERN = /<script\b((?:[^>]*[^>/])?)>([\s\S]*?)<\/script>/giu;
+const DECLARATION_START = '<!';
 const STYLE_PATTERN = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
+const UNTYPED_BLOCK_PATTERN =
+  /<!--[\s\S]*?-->|<!doctype\b[^>]*>|<(script|style)\b(?:[^>]*[^>/])?>[\s\S]*?<\/\1>/giu;
+
+export function componentProgramText(text: string): string {
+  const frontmatter = frontmatterSection(text);
+  const template =
+    frontmatter == null ? text : text.slice(frontmatter.end + FRONTMATTER_CLOSING_FENCE.length);
+  const markup = template.replaceAll(UNTYPED_BLOCK_PATTERN, (block) =>
+    block.startsWith(DECLARATION_START) ? lineBreaksOf(block) : `<></>${lineBreaksOf(block)}`,
+  );
+  const script =
+    frontmatter == null ? '' : `${frontmatter.text.replaceAll(GENERIC_ARROW_PATTERN, '<$1,>(')}\n;`;
+  const propsType = PROPS_PATTERN.test(script)
+    ? "declare const Astro: import('astro').AstroGlobal<Props>;"
+    : '';
+  return `${script}<>${markup}</>;${propsType}`;
+}
 
 export function frontmatterSection(text: string): ScriptSection | null {
   if (!text.startsWith(FRONTMATTER_FENCE)) {
@@ -19,6 +39,10 @@ export function frontmatterSection(text: string): ScriptSection | null {
     start: FRONTMATTER_FENCE.length,
     text: text.slice(FRONTMATTER_FENCE.length, end),
   };
+}
+
+function lineBreaksOf(text: string): string {
+  return '\n'.repeat(text.split('\n').length - 1);
 }
 
 export function scriptSections(text: string): ReadonlyArray<ScriptSection> {

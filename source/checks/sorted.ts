@@ -13,6 +13,7 @@ import {
   relativePath,
 } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
+import { isSorted } from '#source/checks/sorted-texts';
 import {
   descendants,
   isConst,
@@ -123,10 +124,6 @@ function gitignoreProblems(text: string): ReadonlyArray<string> {
     }
   }
   return isSorted(entries) ? [] : ['.gitignore entries are not sorted'];
-}
-
-function isSorted(values: ReadonlyArray<string>): boolean {
-  return values.every((value, index) => index === 0 || (values[index - 1] ?? '') <= value);
 }
 
 function jsonFileProblems(filePath: string): ReadonlyArray<string> {

@@ -238,7 +238,7 @@ async function runTypes(): Promise<number> {
   const typesExitCode = await runTogether([
     ...astroTypeRuns(),
     [compilerPath, '--noEmit'],
-    [...loaderOptions, join(COMMAND_FOLDER, 'check-constant-names.ts')],
+    [...loaderOptions, join(COMMAND_FOLDER, 'check-typed-rules.ts')],
   ]);
   return Math.max(writeExitCode, astroExitCode, typesExitCode);
 }
