@@ -68,3 +68,8 @@ test('a comment mark inside a script does not take the markup after it', () => {
   const text = "<script>mark('<!--');</script>\n<p>{text}</p>\n<!-- end -->\n";
   expect(componentProgramText(text)).toBe('<><></>\n<p>{text}</p>\n\n</>;');
 });
+
+test('a script mark inside a comment does not take the markup after it', () => {
+  const text = '<!-- <script> -->\n<p>{text}</p>\n<script>run();</script>\n';
+  expect(componentProgramText(text)).toBe('<>\n<p>{text}</p>\n<></>\n</>;');
+});

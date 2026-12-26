@@ -51,7 +51,7 @@ Where the language offers two ways, the toolkit accepts one and refuses the othe
 - An animation or a move is added in `prefers-reduced-motion: no-preference`, never stopped in `reduce`, which only holds a gentler version, such as a fade. A script asks for `no-preference`
 - An export has a name, except where a tool asks for a default one
 - Every function declares its return type, inside another function and inside an object too. A callback passed to a call leaves it out, unless its type has to be wider than what it returns
-- Two texts are equal or not, with `===`, and never compared with `<`, `<=`, `>`, or `>=`, which go letter by letter, so `'9' > '10'`. A day or a moment becomes a number first, with `Date.parse()`, and a list of texts is put in order with `toSorted()`
+- Two texts are equal or not, with `===`, and never compared with `<`, `<=`, `>`, or `>=`, which go letter by letter, so `'9' > '10'`. A day or a moment is compared as a date or a number, and a list of texts is put in order with `toSorted()`
 
 <!-- /sort:one-way -->
 
