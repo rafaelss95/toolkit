@@ -62,7 +62,7 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 
 <!-- sort:jobs -->
 
-- `browser` runs the Playwright tests of the project, in two jobs for each name in `playwright-projects`
+- `browser` runs the Playwright tests of the project, in one job for each name in `playwright-projects` and each part in `playwright-shards`. A project with long tests asks for more parts, as in `'["1/3", "2/3", "3/3"]'`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
 - `new-tests`, on a pull request that is not a draft, runs `toolkit new-tests` in parts of about the same time for each name in `playwright-projects`

@@ -15,6 +15,10 @@ on:
         default: '[]'
         required: false
         type: string
+      playwright-shards:
+        default: '["1/2", "2/2"]'
+        required: false
+        type: string
       system-packages:
         default: ''
         required: false
@@ -38,9 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         project: ${{ fromJSON(inputs.playwright-projects) }}
-        shard:
-          - 1/2
-          - 2/2
+        shard: ${{ fromJSON(inputs.playwright-shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: rafaelss95/toolkit/.github/actions/set-up@main
