@@ -88,6 +88,33 @@ test('every part of a component is read, with the line it has in the file', () =
   ).toStrictEqual(['Label.astro:5 >=', 'Label.astro:12 >', 'Label.astro:15 <']);
 });
 
+test('a generic function in the frontmatter does not hide what comes after it', () => {
+  const component = [
+    '---',
+    'const firstOf = <T>(items: ReadonlyArray<T>): T | undefined => items.at(0);',
+    "const day = String(firstOf<string>(['2026']));",
+    "const isLate = day > '2025';",
+    '---',
+    "<p hidden={isLate}>{day < '2027' && day}</p>",
+    '',
+  ].join('\n');
+  expect(places({ 'Label.astro': component })).toStrictEqual([
+    'Label.astro:4 >',
+    'Label.astro:6 <',
+  ]);
+});
+
+test('a script in TSX is read with its elements', () => {
+  const component = [
+    '<script lang="tsx">',
+    "  const day = '2026';",
+    '  export const Label = () => <p>{day} > {day > "2025"}</p>;',
+    '</script>',
+    '',
+  ].join('\n');
+  expect(places({ 'Label.astro': component })).toStrictEqual(['Label.astro:3 >']);
+});
+
 test('two scripts that give a constant the same name do not mix its type', () => {
   const component = [
     '<script>',

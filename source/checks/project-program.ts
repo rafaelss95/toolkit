@@ -59,7 +59,8 @@ function componentScriptsOf(
     scripts.set(`${path}.tsx`, { filePath, isModule: false, text: componentProgramText(text) });
     for (const [index, section] of scriptSections(text).entries()) {
       const lineBreaks = text.slice(0, section.start).replaceAll(LINE_PATTERN, '');
-      scripts.set(`${path}.${String(index)}.ts`, {
+      const extension = section.kind === typescript.ScriptKind.TSX ? 'tsx' : 'ts';
+      scripts.set(`${path}.${String(index)}.${extension}`, {
         filePath,
         isModule: true,
         text: `${lineBreaks}${section.text}`,

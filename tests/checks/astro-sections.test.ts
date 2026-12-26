@@ -63,3 +63,8 @@ test('the program of a component keeps the lines and leaves out what is not Type
   ]);
   expect(componentProgramText('<p>{text}</p>\n')).toBe('<><p>{text}</p>\n</>;');
 });
+
+test('a comment mark inside a script does not take the markup after it', () => {
+  const text = "<script>mark('<!--');</script>\n<p>{text}</p>\n<!-- end -->\n";
+  expect(componentProgramText(text)).toBe('<><></>\n<p>{text}</p>\n\n</>;');
+});

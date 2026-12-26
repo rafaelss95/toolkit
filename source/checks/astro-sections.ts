@@ -4,7 +4,8 @@ const COMMENT_PATTERN = /<!--[\s\S]*?-->/gu;
 const DOCTYPE_PATTERN = /<!doctype\b[^>]*>/giu;
 const FRONTMATTER_CLOSING_FENCE = '\n---';
 const FRONTMATTER_FENCE = '---';
-const PROPS_PATTERN = /^type Props\b/mu;
+const GENERIC_ARROW_PATTERN = /(?<![\w$])<([A-Z]\w*)>\(/gu;
+const PROPS_PATTERN = /\bProps\b/u;
 const SCRIPT_PATTERN = /<script\b((?:[^>]*[^>/])?)>([\s\S]*?)<\/script>/giu;
 const STYLE_PATTERN = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
 
@@ -13,11 +14,12 @@ export function componentProgramText(text: string): string {
   const template =
     frontmatter == null ? text : text.slice(frontmatter.end + FRONTMATTER_CLOSING_FENCE.length);
   const markup = template
-    .replaceAll(COMMENT_PATTERN, lineBreaksOf)
-    .replaceAll(DOCTYPE_PATTERN, lineBreaksOf)
     .replaceAll(SCRIPT_PATTERN, (whole) => `<></>${lineBreaksOf(whole)}`)
-    .replaceAll(STYLE_PATTERN, (whole) => `<></>${lineBreaksOf(whole)}`);
-  const script = frontmatter == null ? '' : `${frontmatter.text}\n;`;
+    .replaceAll(STYLE_PATTERN, (whole) => `<></>${lineBreaksOf(whole)}`)
+    .replaceAll(COMMENT_PATTERN, lineBreaksOf)
+    .replaceAll(DOCTYPE_PATTERN, lineBreaksOf);
+  const script =
+    frontmatter == null ? '' : `${frontmatter.text.replaceAll(GENERIC_ARROW_PATTERN, '<$1,>(')}\n;`;
   const propsType = PROPS_PATTERN.test(script)
     ? "declare const Astro: import('astro').AstroGlobal<Props>;"
     : '';
