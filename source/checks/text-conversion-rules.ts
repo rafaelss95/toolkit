@@ -1,6 +1,6 @@
 import typescript from 'typescript';
 import type { ProjectScripts } from '#source/checks/project-program';
-import { isJavaScriptFile, isTestFile } from '#source/checks/file-kinds';
+import { isTestFile, normalizedPath } from '#source/checks/file-kinds';
 import { outerFunctions, sentToPage } from '#source/checks/page-functions';
 import { descendants, lineNumberOf } from '#source/checks/syntax-tree';
 import { holdsText } from '#source/checks/text-type';
@@ -17,6 +17,7 @@ const conversionAdvices: ReadonlyMap<string, string> = new Map([
     'which stops at the first wrong letter and answers the rest with NaN. Use numberFrom or hexadecimalFrom of @rafaelss95/toolkit/parsed-number, or numberOrNull or hexadecimalOrNull for a text that can be wrong',
   ],
 ]);
+const readerPaths = ['/helpers/parsed-date.js', '/helpers/parsed-number.js'] as const;
 
 export function textConversionProblems({
   checker,
@@ -25,7 +26,7 @@ export function textConversionProblems({
   const problems: string[] = [];
   const pageFunctions = functionsOfPages({ checker, scripts });
   for (const { filePath, source } of scripts) {
-    if (isJavaScriptFile(filePath) || isTestFile(filePath)) {
+    if (isReader(filePath) || isTestFile(filePath)) {
       continue;
     }
     for (const node of descendants(source)) {
@@ -48,9 +49,13 @@ function declaredFunction(
   const symbol = checker.getSymbolAtLocation(node);
   const isImported = symbol != null && (symbol.flags & typescript.SymbolFlags.Alias) !== 0;
   const declaration = (isImported ? checker.getAliasedSymbol(symbol) : symbol)?.valueDeclaration;
-  return declaration != null && typescript.isVariableDeclaration(declaration)
-    ? (declaration.initializer ?? node)
-    : (declaration ?? node);
+  if (declaration == null || !typescript.isVariableDeclaration(declaration)) {
+    return declaration ?? node;
+  }
+  const { initializer = node } = declaration;
+  return typescript.isIdentifier(initializer) && initializer !== node
+    ? declaredFunction(checker, initializer)
+    : initializer;
 }
 
 function functionsOfPages({ checker, scripts }: ProjectScripts): ReadonlySet<typescript.Node> {
@@ -66,8 +71,25 @@ function functionsOfPages({ checker, scripts }: ProjectScripts): ReadonlySet<typ
   return functions;
 }
 
+function getsText(checker: typescript.TypeChecker, handler: typescript.Expression): boolean {
+  const [signature] = checker.getContextualType(handler)?.getCallSignatures() ?? [];
+  const [parameter] = signature?.parameters ?? [];
+  return (
+    parameter == null || isTextType(checker, checker.getTypeOfSymbolAtLocation(parameter, handler))
+  );
+}
+
 function isNamed(node: typescript.Node, name: string): boolean {
   return typescript.isIdentifier(node) && node.text === name;
+}
+
+function isReader(filePath: string): boolean {
+  return readerPaths.some((path) => normalizedPath(filePath).endsWith(path));
+}
+
+function isTextType(checker: typescript.TypeChecker, type: typescript.Type): boolean {
+  const isUnknown = (type.flags & (typescript.TypeFlags.Any | typescript.TypeFlags.Unknown)) !== 0;
+  return isUnknown || holdsText(checker, type);
 }
 
 function isTextWithPlus(checker: typescript.TypeChecker, node: typescript.Node): boolean {
@@ -82,9 +104,7 @@ function mayHoldText(checker: typescript.TypeChecker, node: typescript.Node | nu
   if (node == null) {
     return false;
   }
-  const type = checker.getTypeAtLocation(node);
-  const isUnknown = (type.flags & (typescript.TypeFlags.Any | typescript.TypeFlags.Unknown)) !== 0;
-  return isUnknown || holdsText(checker, type);
+  return isTextType(checker, checker.getTypeAtLocation(node));
 }
 
 function readsDate(checker: typescript.TypeChecker, node: typescript.NewExpression): boolean {
@@ -95,7 +115,7 @@ function readsDate(checker: typescript.TypeChecker, node: typescript.NewExpressi
 function readsNumber(checker: typescript.TypeChecker, node: typescript.CallExpression): boolean {
   const [value = null] = node.arguments;
   return (
-    node.arguments.some((argument) => isNamed(argument, 'Number')) ||
+    node.arguments.some((argument) => isNamed(argument, 'Number') && getsText(checker, argument)) ||
     (isNamed(node.expression, 'Number') && mayHoldText(checker, value))
   );
 }

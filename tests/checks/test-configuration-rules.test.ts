@@ -22,6 +22,8 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
   expect(
     problems('vitest.config.ts', [
       'const COVERAGE_MINIMUM_IN_PERCENT = 90;',
+      'const LIMIT_IN_MILLISECONDS = 60_000;',
+      'const MASK = 0xff;',
       'const { folder } = options;',
       'export default defineConfig({ test: {',
       '  coverage: { thresholds: { branches: COVERAGE_MINIMUM_IN_PERCENT, functions: 95, lines: 100, statements: 90 } },',

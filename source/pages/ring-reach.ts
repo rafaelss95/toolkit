@@ -1,6 +1,6 @@
 import { numberFrom } from '#helpers/parsed-number.js';
 
-const LENGTH_PATTERN = /-?[\d.]+px/gu;
+const LENGTH_PATTERN = /-?\d*\.?\d+px/gu;
 const LAYER_PATTERN = /,(?![^(]*\))/u;
 const TOLERANCE_IN_PIXELS = 0.5;
 

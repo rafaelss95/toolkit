@@ -12,7 +12,7 @@ const unitFactors = new Map<string, number>([
   ['rem', PIXELS_PER_REM],
   ['s', MILLISECONDS_PER_SECOND],
 ]);
-const VALUE_PATTERN = /^(?<amount>-?[\d.]+)(?<unit>[a-z]*)$/u;
+const VALUE_PATTERN = /^(?<amount>-?\d*\.?\d+)(?<unit>[a-z]*)$/u;
 
 export function tokenSizeProblems(filePath: string, style: string): ReadonlyArray<string> {
   const problems: string[] = [];

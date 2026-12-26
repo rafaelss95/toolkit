@@ -72,6 +72,10 @@ function playwrightProblems(source: typescript.SourceFile): ReadonlyArray<string
   );
 }
 
+function writtenNumber(source: typescript.SourceFile, node: typescript.Expression): number | null {
+  return numberOrNull(typescript.isNumericLiteral(node) ? node.text : node.getText(source));
+}
+
 function vitestProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   const problems: string[] = [];
   const constants = constantNumbers(source);
@@ -82,7 +86,7 @@ function vitestProblems(source: typescript.SourceFile): ReadonlyArray<string> {
       const plainValue = withoutWrapper(value);
       const number = typescript.isIdentifier(plainValue)
         ? constants.get(plainValue.text)
-        : numberOrNull(plainValue.getText(source));
+        : writtenNumber(source, plainValue);
       return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
     });
     if (values.length > 0 && !isLow) {

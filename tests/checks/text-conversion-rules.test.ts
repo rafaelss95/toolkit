@@ -12,6 +12,8 @@ test('a text becomes a number only through the helper', () => {
     'export const colorOf = (text: string): number => Number.parseInt(text, 16);',
     'export const shareOf = (text: string): number => Number.parseFloat(text);',
     "export const numbersOf = (text: string): number[] => text.split(',').map(Number);",
+    'export const digitsOf = (text: string): number[] => Array.from(text, Number);',
+    'export const valuesOf = (values: unknown[]): number[] => values.map(Number);',
     "export const sharesOf = (text: string): number[] => text.split(',').map(Number.parseFloat);",
     'export const amountOf = (text: string): number => +text;',
     '',
@@ -23,8 +25,10 @@ test('a text becomes a number only through the helper', () => {
     'numbers.ts:4 Number.parseInt',
     'numbers.ts:5 Number.parseFloat',
     'numbers.ts:6 Number',
-    'numbers.ts:7 Number.parseFloat',
-    'numbers.ts:8 +',
+    'numbers.ts:7 Number',
+    'numbers.ts:8 Number',
+    'numbers.ts:9 Number.parseFloat',
+    'numbers.ts:10 +',
   ]);
 });
 
@@ -53,6 +57,8 @@ test('a number, a date, and the present are no text', () => {
     'export const smallOf = (large: bigint): number => Number(large);',
     'export const isWhole = (amount: number): boolean => Number.isSafeInteger(amount);',
     'export const nothing = (): number => Number();',
+    'export const marksOf = (areDone: boolean[]): number[] => areDone.map(Number);',
+    'export const timesOf = (days: Date[]): number[] => Array.from(days, Number);',
     'export const opposite = (amount: number): number => -amount;',
     '',
   ].join('\n');
@@ -83,6 +89,9 @@ test('a function that runs inside the page and a test have no import to use', ()
     'type Page = { evaluate: <T>(run: (() => T) | string) => T };',
     'export const read = (page: Page): number => page.evaluate(() => Number("1"));',
     'export const readNamed = (page: Page): number => page.evaluate(sizeOf);',
+    'export const readAlias = (page: Page): number => page.evaluate(widthAlias);',
+    'const width = (): number => Number("1");',
+    'const widthAlias = width;',
     'function sizeOf(): number {',
     '  return Number("1");',
     '}',

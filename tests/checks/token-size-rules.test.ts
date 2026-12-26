@@ -10,6 +10,7 @@ test('a token named by its size holds that size', () => {
     '  --radius-8: 1rem;',
     '  --radius-pill: 999px;',
     '  --space-16: 12px;',
+    '  --space-24: 1.2.3px;',
     '  --space-8: calc(1rem / 2);',
     '}',
   ].join('\n');
