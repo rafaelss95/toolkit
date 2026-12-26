@@ -6,7 +6,7 @@ inputs:
     default: ''
     description: The Playwright browsers to install, separated by spaces
     required: false
-  has-only-new-tests:
+  has-only-changed-tests:
     default: 'false'
     description: Whether test-arguments counts only the tests that the pull request changed
     required: false
@@ -30,7 +30,7 @@ runs:
     - id: plan
       env:
         BROWSERS: ${{ inputs.browsers }}
-        HAS_ONLY_NEW_TESTS: ${{ inputs.has-only-new-tests }}
+        HAS_ONLY_CHANGED_TESTS: ${{ inputs.has-only-changed-tests }}
         PACKAGES: ${{ inputs.packages }}
         TEST_ARGUMENTS: ${{ inputs.test-arguments }}
       run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" install-packages --plan

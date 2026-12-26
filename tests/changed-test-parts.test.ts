@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { newTestParts } from '#source/new-test-parts';
+import { changedTestParts } from '#source/changed-test-parts';
 
-test('a project gets one more part when its new tests are too many for one', () => {
-  const parts = newTestParts([
+test('a project gets one more part when its changed tests are too many for one', () => {
+  const parts = changedTestParts([
     { browserName: 'chromium', name: 'desktop', testCount: 361 },
     { browserName: 'webkit', name: 'iphone', testCount: 150 },
     { browserName: 'chromium', name: 'tablet', testCount: 0 },
@@ -15,7 +15,7 @@ test('a project gets one more part when its new tests are too many for one', () 
 });
 
 test('a part of WebKit has fewer tests, because it is slower', () => {
-  const parts = newTestParts([
+  const parts = changedTestParts([
     { browserName: 'chromium', name: 'desktop', testCount: 151 },
     { browserName: 'webkit', name: 'iphone', testCount: 151 },
   ]);

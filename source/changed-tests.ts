@@ -3,7 +3,7 @@ import { isCommandSuccessful, runCommand } from '#source/shell';
 
 const MAIN_BRANCH_NAME = 'main';
 
-export function newTestOptions(root: string): ReadonlyArray<string> {
+export function changedTestOptions(root: string): ReadonlyArray<string> {
   const name = targetBranchName();
   const reference = `refs/remotes/origin/${name}`;
   if (!hasReference(root, reference)) {

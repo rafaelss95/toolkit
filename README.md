@@ -63,9 +63,9 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 <!-- sort:jobs -->
 
 - `browser` runs the Playwright tests of the project, in one job for each name in `playwright-projects` and each part in `playwright-shards`. A project with long tests asks for more parts, as in `'["1/3", "2/3", "3/3"]'`
+- `changed-tests`, on a pull request, runs `toolkit changed-tests` in parts of about the same time for each name in `playwright-projects`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
-- `new-tests`, on a pull request, runs `toolkit new-tests` in parts of about the same time for each name in `playwright-projects`
 - `pages`, with `has-site: true`, builds the site and runs `toolkit pages`, in two jobs that share the checks
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks
@@ -81,7 +81,7 @@ What the jobs need from the project:
 
 - `.node-version`, for every job
 - `@astrojs/check`, in an Astro project, for `check`
-- `@playwright/test`, for `browser`, `new-tests`, `pages`, and `site`
+- `@playwright/test`, for `browser`, `changed-tests`, `pages`, and `site`
 - `lighthouse`, for `site`
 
 <!-- /sort:job-needs -->
@@ -99,6 +99,8 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
 - `toolkit browser-tests [names]` builds the site and runs the Playwright tests of the project, or only the files named, such as `toolkit browser-tests faq header`. It runs with the browsers the machine has, and skips a file that already passed on the same code
 - `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
+- `toolkit changed-test-parts`, in CI, counts the Playwright tests that `toolkit changed-tests` repeats and splits each project of `PLAYWRIGHT_PROJECTS` into parts of about the same time
+- `toolkit changed-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit check` runs types, lint, styles, format with `--check`, sorted, source, duplicates, dead-code, asset-usage, and encrypted
 - `toolkit commit-message <file>` removes the lines that credit a coding tool from a commit message, for a `commit-msg` hook
 - `toolkit commit-title` checks that `COMMIT_TITLE` is a Conventional Commit
@@ -114,8 +116,6 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit lint` runs oxlint with type information
 - `toolkit live-site` opens the published pages of `liveSite`, and `--report`, in CI, keeps an issue open while one is broken and undoes the merge that broke it
 - `toolkit merge`, in CI, squash merges the oldest pull request that is ready
-- `toolkit new-test-parts`, in CI, counts the Playwright tests that `toolkit new-tests` repeats and splits each project of `PLAYWRIGHT_PROJECTS` into parts of about the same time
-- `toolkit new-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit open`, before a build outside GitHub Actions, opens the encrypted files with the key in `GIT_CRYPT_KEY`, and refuses inside GitHub Actions
 - `toolkit pages` opens the built site in Chromium and in the engine of Safari and checks how each page in `toolkit.config.json` looks and moves
 - `toolkit pictures`, in CI, encrypts the pictures and the fonts of a build for the cache with the key in `GIT_CRYPT_KEY`, and `--open` puts them back before the next build

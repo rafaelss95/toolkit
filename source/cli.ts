@@ -5,11 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CommandResult } from '#source/shell';
 import { numberFrom } from '#helpers/parsed-number.js';
+import { changedTestOptions } from '#source/changed-tests';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { useInstalledBrowsers } from '#source/installed-browsers';
 import { isRecord } from '#source/json-values';
-import { newTestOptions } from '#source/new-tests';
 import { ASTRO_PATH } from '#source/preview-server';
 import { commandResult } from '#source/shell';
 
@@ -30,6 +30,8 @@ export enum Command {
   ASSET_USAGE = 'asset-usage',
   BROWSER_TESTS = 'browser-tests',
   BUILT_ASSETS = 'built-assets',
+  CHANGED_TESTS = 'changed-tests',
+  CHANGED_TEST_PARTS = 'changed-test-parts',
   CHECK = 'check',
   COMMIT_MESSAGE = 'commit-message',
   COMMIT_TITLE = 'commit-title',
@@ -45,8 +47,6 @@ export enum Command {
   LINT = 'lint',
   LIVE_SITE = 'live-site',
   MERGE = 'merge',
-  NEW_TESTS = 'new-tests',
-  NEW_TEST_PARTS = 'new-test-parts',
   OPEN = 'open',
   PAGES = 'pages',
   PICTURES = 'pictures',
@@ -81,6 +81,7 @@ const moduleCommands = {
   [Command.ASSET_USAGE]: '#source/commands/check-unused-assets',
   [Command.BROWSER_TESTS]: '#source/commands/run-browser-tests',
   [Command.BUILT_ASSETS]: '#source/commands/check-built-assets',
+  [Command.CHANGED_TEST_PARTS]: '#source/commands/plan-changed-tests',
   [Command.COMMIT_MESSAGE]: '#source/commands/clean-commit-message',
   [Command.COMMIT_TITLE]: '#source/commands/check-commit-message',
   [Command.DELIVER]: '#source/commands/deliver-files',
@@ -91,7 +92,6 @@ const moduleCommands = {
   [Command.LIGHTHOUSE]: '#source/commands/check-lighthouse',
   [Command.LIVE_SITE]: '#source/commands/check-live-site',
   [Command.MERGE]: '#source/commands/merge-pull-request',
-  [Command.NEW_TEST_PARTS]: '#source/commands/plan-new-tests',
   [Command.OPEN]: '#source/commands/open-files',
   [Command.PAGES]: '#source/commands/check-pages',
   [Command.PICTURES]: '#source/commands/keep-pictures',
@@ -110,8 +110,8 @@ const moduleCommands = {
 } as const satisfies Readonly<Partial<Record<Command, string>>>;
 const neededPackages: NeededPackages = {
   [Command.BROWSER_TESTS]: ['@playwright/test'],
+  [Command.CHANGED_TESTS]: ['@playwright/test'],
   [Command.LIGHTHOUSE]: ['@playwright/test', 'lighthouse'],
-  [Command.NEW_TESTS]: ['@playwright/test'],
   [Command.PAGES]: ['@playwright/test'],
   [Command.SCREENSHOTS]: ['@playwright/test'],
 };
@@ -147,6 +147,8 @@ function run(current: Command): number | Promise<number> {
     return runModule(moduleCommands[current]);
   }
   switch (current) {
+    case Command.CHANGED_TESTS:
+      return runChangedTests();
     case Command.CHECK:
       return runChecks();
     case Command.DEAD_CODE:
@@ -160,8 +162,6 @@ function run(current: Command): number | Promise<number> {
       return runFormatters();
     case Command.LINT:
       return runLint();
-    case Command.NEW_TESTS:
-      return runNewTests();
     case Command.TYPES:
       return runTypes();
   }
@@ -178,6 +178,13 @@ function runWithPackages(current: Command): number | Promise<number> {
     useInstalledBrowsers(process.cwd());
   }
   return run(current);
+}
+
+function runChangedTests(): number {
+  return runTool(
+    PLAYWRIGHT_PATH,
+    [['test', '--pass-with-no-tests'], changedTestOptions(process.cwd()), commandArguments].flat(),
+  );
 }
 
 async function runChecks(): Promise<number> {
@@ -217,13 +224,6 @@ function runLint(): number {
     [projectArguments, ['--type-aware'], commandArguments].flat(),
     [],
     { OXLINT_TSGOLINT_PATH: packageFile('oxlint-tsgolint/package.json', 'bin/tsgolint.js') },
-  );
-}
-
-function runNewTests(): number {
-  return runTool(
-    PLAYWRIGHT_PATH,
-    [['test', '--pass-with-no-tests'], newTestOptions(process.cwd()), commandArguments].flat(),
   );
 }
 

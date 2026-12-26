@@ -1,0 +1,15 @@
+name: Run changed tests
+description: Runs the tests that a pull request changed three times each, with the command of this version and the Playwright of the project
+
+inputs:
+  test-arguments:
+    description: The arguments of the Playwright run, such as its project and its shard
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - env:
+        TEST_ARGUMENTS: ${{ inputs.test-arguments }}
+      run: node "$GITHUB_ACTION_PATH/../../../bin/toolkit.js" changed-tests $TEST_ARGUMENTS
+      shell: bash

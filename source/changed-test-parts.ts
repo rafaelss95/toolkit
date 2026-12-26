@@ -3,7 +3,9 @@ import type { TestProject } from '#source/test-projects';
 const TESTS_IN_ONE_PART = 360;
 const WEBKIT_TESTS_IN_ONE_PART = 150;
 
-export function newTestParts(projects: ReadonlyArray<TestProject>): ReadonlyArray<NewTestPart> {
+export function changedTestParts(
+  projects: ReadonlyArray<TestProject>,
+): ReadonlyArray<ChangedTestPart> {
   return projects.flatMap(({ browserName, name, testCount }) => {
     const partSize = browserName === 'webkit' ? WEBKIT_TESTS_IN_ONE_PART : TESTS_IN_ONE_PART;
     const partCount = Math.ceil(testCount / partSize);
@@ -14,4 +16,4 @@ export function newTestParts(projects: ReadonlyArray<TestProject>): ReadonlyArra
   });
 }
 
-type NewTestPart = { project: string; shard: string };
+type ChangedTestPart = { project: string; shard: string };
