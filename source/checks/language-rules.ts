@@ -89,8 +89,6 @@ const portugueseWords = new Set<string>([
   'icone',
   'imoveis',
   'imovel',
-  'lance',
-  'lances',
   'leilao',
   'leiloeiro',
   'limpar',

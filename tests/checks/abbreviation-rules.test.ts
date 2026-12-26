@@ -20,7 +20,7 @@ test('names are written in full', () => {
     'const options = { allowJs: true };',
     "import { Faker } from '@faker-js/faker';",
     "const columns = 'SELECT name FROM pragma_table_info(?)';",
-    "const appliedHash = '1cb267c4cb2b823c';",
+    "const appliedHashes = ['1cb267c4cb2b823c', '1CB267C4CB2B823C'];",
     'const root = this.ctx.config.root;',
     '',
   ].join('\n');
