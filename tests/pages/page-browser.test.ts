@@ -51,16 +51,16 @@ test('a letter keeps its own width, as on a phone, instead of a whole number of 
 
 test('the edge of a round surface stays the same when only the letters on it change', async () => {
   const page = await realFramePage(
-    'main { display: flex; flex-wrap: wrap; gap: 7.3px; } p { background: brown; border-radius: 9px; color: transparent; font-size: 9px; height: 18px; line-height: 18px; margin: 0; text-align: center; width: 18px; } .marked p { color: magenta; }',
+    'main { display: flex; flex-wrap: wrap; gap: 7.3px; } p { background: brown; border-radius: 9px; color: transparent; font-size: 9px; height: 18px; line-height: 18px; margin: 0; text-align: center; width: 18px; } [data-marked] p { color: magenta; }',
     `<main>${'<p>GR</p>'.repeat(BADGE_COUNT)}</main>`,
   );
   const before = await page.screenshot();
   await page.locator('main').evaluate((main) => {
-    main.className = 'marked';
+    main.toggleAttribute('data-marked', true);
   });
   await page.screenshot();
   await page.locator('main').evaluate((main) => {
-    main.className = '';
+    main.toggleAttribute('data-marked', false);
   });
   const after = await page.screenshot();
   expect(after.equals(before)).toBe(true);
