@@ -42,20 +42,26 @@ export function textConversionProblems({
   return problems;
 }
 
-function declaredFunction(
+function declaredValue(
   checker: typescript.TypeChecker,
-  node: typescript.Expression,
+  name: typescript.Identifier,
 ): typescript.Node {
-  const symbol = checker.getSymbolAtLocation(node);
+  const symbol = checker.getSymbolAtLocation(name);
   const isImported = symbol != null && (symbol.flags & typescript.SymbolFlags.Alias) !== 0;
   const declaration = (isImported ? checker.getAliasedSymbol(symbol) : symbol)?.valueDeclaration;
-  if (declaration == null || !typescript.isVariableDeclaration(declaration)) {
-    return declaration ?? node;
+  return declaration != null && typescript.isVariableDeclaration(declaration)
+    ? (declaration.initializer ?? name)
+    : (declaration ?? name);
+}
+
+function functionNamed(checker: typescript.TypeChecker, sent: typescript.Node): typescript.Node {
+  const followedNames = new Set<typescript.Node>();
+  let node = sent;
+  while (typescript.isIdentifier(node) && !followedNames.has(node)) {
+    followedNames.add(node);
+    node = declaredValue(checker, node);
   }
-  const { initializer = node } = declaration;
-  return typescript.isIdentifier(initializer) && initializer !== node
-    ? declaredFunction(checker, initializer)
-    : initializer;
+  return node;
 }
 
 function functionsOfPages({ checker, scripts }: ProjectScripts): ReadonlySet<typescript.Node> {
@@ -64,7 +70,7 @@ function functionsOfPages({ checker, scripts }: ProjectScripts): ReadonlySet<typ
     for (const node of descendants(source)) {
       const sent = sentToPage(node);
       if (sent != null) {
-        functions.add(typescript.isIdentifier(sent) ? declaredFunction(checker, sent) : sent);
+        functions.add(functionNamed(checker, sent));
       }
     }
   }
