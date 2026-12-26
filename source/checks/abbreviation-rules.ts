@@ -12,7 +12,8 @@ const outsideNamePatterns = [
   /(["'`])(?:img|init|nav)\1/gu,
   /\bposthog(?:-js\b|\.init\b)/gu,
   /\bpragma_\w+/gu,
-  /\b(?=[a-f]*\d)[\da-f]{9,64}\b/giu,
+  /\b(?=[A-F]*\d)[\dA-F]{9,64}\b/gu,
+  /\b(?=[a-f]*\d)[\da-f]{9,64}\b/gu,
   /\bthis\.ctx\b/gu,
 ] as const;
 const forbiddenWords = new Set<string>([

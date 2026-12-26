@@ -28,6 +28,10 @@ test('names are written in full', () => {
     `labels.ts uses the abbreviation ${ABBREVIATED_BUTTON}`,
     `labels.ts uses the abbreviation ${ABBREVIATED_START}`,
   ]);
+  const mixedCaseName = ['c', 'bFacade1'].join('');
+  expect(abbreviationProblems('labels.ts', `const ${mixedCaseName} = 1;\n`)).toStrictEqual([
+    `labels.ts uses the abbreviation ${['c', 'b'].join('')}`,
+  ]);
   expect(
     abbreviationProblems('button.tsx', `const ${ABBREVIATED_BUTTON}Label = 1;\n`),
   ).toStrictEqual([`button.tsx uses the abbreviation ${ABBREVIATED_BUTTON}`]);
