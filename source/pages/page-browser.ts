@@ -5,6 +5,7 @@ import { PAGE_TOOLS_SCRIPT } from '#source/pages/page-tools';
 const CLOSED_PROXY_ADDRESS = 'http://127.0.0.1:9';
 const LOCAL_HOSTS = 'localhost,127.0.0.1';
 const TRUE_LETTER_WIDTHS_SWITCH = '--font-render-hinting=none';
+const WHOLE_PAINT_SWITCH = '--disable-partial-raster';
 
 export enum PageEngine {
   CHROMIUM = 'Chromium',
@@ -43,7 +44,7 @@ export function launchBrowser({
     case PageEngine.CHROMIUM:
       return chromium.launch({
         ...launchOptions,
-        args: hasRoundedLetters ? [] : [TRUE_LETTER_WIDTHS_SWITCH],
+        args: hasRoundedLetters ? [] : [TRUE_LETTER_WIDTHS_SWITCH, WHOLE_PAINT_SWITCH],
       });
     case PageEngine.SAFARI:
       return webkit.launch(launchOptions);

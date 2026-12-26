@@ -74,6 +74,8 @@ The run stops after a few failures and prints a dot for each test. `--max-failur
 
 Chromium on a machine without a screen rounds the width of each letter of a web font to a whole pixel, so a line that fits on a phone could break in two. The page checks open it with `--font-render-hinting=none`, which keeps the true width. `toolkit screenshots` keeps the rounded letters, since the saved pictures have them.
 
+When only part of the screen changes, Chromium paints that part alone, and the edge of a round surface comes out a little different from a full paint. The contrast check compares two pictures of the same text, so it could take that edge for a letter. The page checks open Chromium with `--disable-partial-raster`, which paints every part of the screen in full. `toolkit screenshots` leaves it out, since it paints the page again before its pictures.
+
 A page is ready when its fonts are there, nothing moves, and no part has `aria-busy="true"`, so an application that marks its skeleton is checked with its records on the screen. `source/pages/page-scroll.ts` stops waiting after a hundred rounds.
 
 A name after the command picks a page or a check, as in `toolkit pages home focus-ring`. A check takes its name from its function, so `focusRingProblems` is `focus-ring`. A page also answers to its path, which picks it when a check has the same name. The check of `robots.txt` and the sitemap reads every page, so it stays out when only some pages run.
