@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { PageBox } from '#source/pages/drawing-box';
 import type { LetterBox, PagePart } from '#source/pages/page-parts';
+import { numberFrom } from '#helpers/parsed-number.js';
 import {
   familyOf,
   hasSurface,
@@ -314,7 +315,7 @@ function offAxisProblems(part: PagePart): ReadonlyArray<string> {
 }
 
 function pixelsOf(part: PagePart, property: Parameters<typeof styleOf>[1]): number {
-  return Number(styleOf(part, property).replace('px', ''));
+  return numberFrom(styleOf(part, property).replace('px', ''));
 }
 
 function roomsOf(part: PagePart, boxes: ReadonlyArray<PageBox>): PageBox {

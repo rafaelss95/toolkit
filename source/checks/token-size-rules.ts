@@ -1,5 +1,6 @@
 import type { Declaration } from 'postcss';
 import { parse } from 'postcss';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { startLineNumber } from '#source/checks/css-tree';
 
 const MILLISECONDS_PER_SECOND = 1000;
@@ -29,10 +30,10 @@ export function tokenSizeProblems(filePath: string, style: string): ReadonlyArra
 }
 
 function sizeOf({ prop, value }: Declaration): TokenSize | null {
-  const named = Number(TOKEN_PATTERN.exec(prop)?.groups?.size);
+  const named = numberFrom(TOKEN_PATTERN.exec(prop)?.groups?.size);
   const { amount, unit = '' } = VALUE_PATTERN.exec(value.trim())?.groups ?? {};
   const factor = unitFactors.get(unit);
-  return amount == null || factor == null ? null : { named, written: Number(amount) * factor };
+  return amount == null || factor == null ? null : { named, written: numberFrom(amount) * factor };
 }
 
 type TokenSize = { named: number; written: number };

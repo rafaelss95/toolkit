@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { list } from 'postcss';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
@@ -125,7 +126,7 @@ function lengthSamples(text: string, dimension: string): ReadonlyArray<number> {
 }
 
 function lengthInRem(length: string, unit: string): number {
-  return unit === 'px' ? Number(length) / REM_IN_PIXELS : Number(length);
+  return unit === 'px' ? numberFrom(length) / REM_IN_PIXELS : numberFrom(length);
 }
 
 function matchesCondition(

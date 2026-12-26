@@ -64,7 +64,7 @@ test('the format check reports a blank line that the formatter removes', () => {
 
 test('the commands of the small CI jobs run before any package is installed', () => {
   const root = writeTree({ 'network.js': BLOCKED_NETWORK });
-  for (const name of ['bin', 'package.json', 'source']) {
+  for (const name of ['bin', 'helpers', 'package.json', 'source']) {
     cpSync(join(repositoryRoot(), name), join(root, name), { recursive: true });
   }
   const messages = [

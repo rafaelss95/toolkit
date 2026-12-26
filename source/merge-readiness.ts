@@ -1,3 +1,4 @@
+import { instantFrom } from '#helpers/parsed-date.js';
 import { isConventionalCommitSubject } from '#source/checks/commit-type';
 import { undoBranchName } from '#source/undo-branch';
 
@@ -106,7 +107,7 @@ function latestContexts(contexts: ReadonlyArray<CheckContext>): ReadonlyArray<Ch
 
 function startOf({ startedAt, status }: CheckContext): number {
   if (startedAt != null) {
-    return Date.parse(startedAt);
+    return instantFrom(startedAt).getTime();
   }
   return status === COMPLETED_STATUS_NAME ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
 }

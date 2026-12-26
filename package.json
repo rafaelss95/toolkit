@@ -35,6 +35,8 @@
     "./counted-text": "./helpers/counted-text.js",
     "./oxfmt.json": "./.oxfmtrc.json",
     "./oxlint.json": "./.oxlintrc.json",
+    "./parsed-date": "./helpers/parsed-date.js",
+    "./parsed-number": "./helpers/parsed-number.js",
     "./prettier.json": "./.prettierrc.json",
     "./stylelint.json": "./.stylelintrc.json",
     "./tsconfig.json": "./configs/tsconfig.json"

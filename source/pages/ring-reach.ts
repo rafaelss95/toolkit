@@ -1,3 +1,5 @@
+import { numberFrom } from '#helpers/parsed-number.js';
+
 const LENGTH_PATTERN = /-?[\d.]+px/gu;
 const LAYER_PATTERN = /,(?![^(]*\))/u;
 const TOLERANCE_IN_PIXELS = 0.5;
@@ -22,7 +24,7 @@ export function sideReach(outlineReach: number, layers: ReadonlyArray<string>): 
     }
     const [across = 0, down = 0, blur = 0, spread = 0] = Array.from(
       layer.match(LENGTH_PATTERN) ?? [],
-      (length) => Number(length.replace('px', '')),
+      (length) => numberFrom(length.replace('px', '')),
     );
     const growth = Math.abs(blur) + spread;
     bottom = Math.max(bottom, growth + down);

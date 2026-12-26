@@ -96,6 +96,10 @@ export function isImageFile(filePath: string): boolean {
   return imageExtensions.has(extname(filePath));
 }
 
+export function isJavaScriptFile(filePath: string): boolean {
+  return extname(filePath) === '.js';
+}
+
 export function isJsonFile(filePath: string): boolean {
   return extname(filePath) === '.json';
 }

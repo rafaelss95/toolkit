@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GitCryptKey } from '#source/git-crypt';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { decryptedFile, isEncryptedFile } from '#source/git-crypt';
 
 const ATTRIBUTE_PART_COUNT = 3;
@@ -36,8 +37,8 @@ export function plainCommittedPaths(root: string): ReadonlyArray<string> {
   let offset = 0;
   for (const path of paths) {
     const headerEnd = output.indexOf(NEW_LINE, offset);
-    const size = output.subarray(offset, headerEnd).toString('utf8').split(' ').at(-1) ?? '0';
-    const contentEnd = headerEnd + 1 + Number(size);
+    const size = output.subarray(offset, headerEnd).toString('utf8').split(' ').at(-1);
+    const contentEnd = headerEnd + 1 + numberFrom(size);
     offset = contentEnd + 1;
     if (isEncryptedFile(output.subarray(headerEnd + 1, contentEnd))) {
       continue;

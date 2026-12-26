@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import typescript from 'typescript';
+import { numberFrom, numberOrNull } from '#helpers/parsed-number.js';
 import {
   descendants,
   isNamedVariable,
@@ -43,7 +44,7 @@ function constantNumbers(source: typescript.SourceFile): ReadonlyMap<string, num
     }
     const value = withoutWrapper(node.initializer);
     if (typescript.isNumericLiteral(value)) {
-      numbers.set(node.name.text, Number(value.text));
+      numbers.set(node.name.text, numberFrom(value.text));
     }
   }
   return numbers;
@@ -81,7 +82,7 @@ function vitestProblems(source: typescript.SourceFile): ReadonlyArray<string> {
       const plainValue = withoutWrapper(value);
       const number = typescript.isIdentifier(plainValue)
         ? constants.get(plainValue.text)
-        : Number(plainValue.getText(source));
+        : numberOrNull(plainValue.getText(source));
       return number != null && number < MINIMUM_COVERAGE_IN_PERCENT;
     });
     if (values.length > 0 && !isLow) {
