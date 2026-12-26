@@ -65,7 +65,7 @@ Copy `node_modules/@rafaelss95/toolkit/templates/ci.yml` to `.github/workflows/c
 - `browser` runs the Playwright tests of the project, in two jobs for each name in `playwright-projects`
 - `check` runs `toolkit check` and the `test` script
 - `generated`, with `has-generated-files: true`, makes the files of `generatedFiles` again and fails when one differs from the commit. `system-packages` lists what `apt-get` installs first, such as `ffmpeg`
-- `new-tests`, on a pull request, runs `toolkit new-tests` in two jobs for each name in `playwright-projects`
+- `new-tests`, on a pull request that is not a draft, runs `toolkit new-tests` in parts of about the same time for each name in `playwright-projects`
 - `pages`, with `has-site: true`, builds the site and runs `toolkit pages`, in two jobs that share the checks
 - `pull-request-title` checks that the title is a Conventional Commit
 - `secrets` scans the Git history with gitleaks

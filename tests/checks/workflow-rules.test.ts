@@ -23,6 +23,11 @@ test('a pull request workflow skips drafts and cancels older runs', () => {
     '    if: github.event.pull_request.draft == false',
   ]);
   expect(workflowProblems('ci.yml', valid)).toStrictEqual([]);
+  const labeled = pullRequestWorkflow([
+    '  check:',
+    "    if: github.event.pull_request.draft == false || contains(github.event.pull_request.labels.*.name, 'test-draft')",
+  ]);
+  expect(workflowProblems('ci.yml', labeled)).toStrictEqual([]);
   const invalid = [
     'on:',
     '  pull_request:',

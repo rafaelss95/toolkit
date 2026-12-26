@@ -151,6 +151,8 @@ A test proves a condition, never a delay. Playwright should retry a failed test 
 
 CI skips a draft pull request. A workflow that listens to `pull_request` uses `opened`, `ready_for_review`, `reopened`, and `synchronize`, and each job checks `github.event.pull_request.draft == false`.
 
+A project that shows its work on a draft for a long time can test that draft on every push. The condition of its jobs then also accepts a label, as in `github.event.pull_request.draft == false || contains(github.event.pull_request.labels.*.name, 'test-draft')`, and the draft gets that label. The new tests are not repeated there, because a long draft has too many of them. They repeat when it is ready for review. A draft never merges, with or without the label.
+
 A job named `all-checks` waits for every other job and passes only when none failed, so it is the only check a branch rule has to ask for. `source/checks/workflow-rules.ts` fails when a job is missing from its list.
 
 The action in `.github/actions/set-up` installs Node and the packages of a project and opens its encrypted files.
