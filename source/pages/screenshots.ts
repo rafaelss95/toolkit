@@ -2,6 +2,7 @@ import type { Browser } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import type { PageSettings } from '#source/configuration';
+import { instantFrom } from '#helpers/parsed-date.js';
 import { listFiles } from '#source/checks/files';
 import { SharedScreenshotNameError } from '#source/errors/shared-screenshot-name-error';
 import { newPage, PageScreen, PageTheme } from '#source/pages/page-browser';
@@ -58,7 +59,7 @@ async function lookPictures(
   const pictures = new Map<string, Buffer>();
   for (const { name: pageLabel, path } of pages) {
     const page = await newPage(browser, { screen, theme });
-    await page.clock.setFixedTime(new Date(time));
+    await page.clock.setFixedTime(instantFrom(time));
     await page.goto(new URL(path, siteAddress).href, { waitUntil: 'load' });
     await settle(page);
     await paintAgain(page);

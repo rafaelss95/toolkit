@@ -1,6 +1,7 @@
 import typescript from 'typescript';
 import type { ProjectScripts } from '#source/checks/project-program';
 import { descendants, lineNumberOf } from '#source/checks/syntax-tree';
+import { holdsText } from '#source/checks/text-type';
 
 const orderOperators = new Set<typescript.SyntaxKind>([
   typescript.SyntaxKind.GreaterThanEqualsToken,
@@ -30,13 +31,6 @@ export function textComparisonProblems({
     }
   }
   return problems;
-}
-
-function holdsText(checker: typescript.TypeChecker, type: typescript.Type): boolean {
-  const knownType = checker.getBaseConstraintOfType(type) ?? type;
-  return knownType.isUnionOrIntersection()
-    ? knownType.types.some((part) => holdsText(checker, part))
-    : (knownType.flags & typescript.TypeFlags.StringLike) !== 0;
 }
 
 function isOrderComparison(node: typescript.Node): node is typescript.BinaryExpression {

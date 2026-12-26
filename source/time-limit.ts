@@ -1,3 +1,4 @@
+import { instantOrNull } from '#helpers/parsed-date.js';
 import { listAt, textAt } from '#source/json-values';
 
 const CREATION_DELAY_IN_MILLISECONDS = 10_000;
@@ -121,8 +122,7 @@ function slowestStep(steps: ReadonlyArray<TimeSpan>): TimeSpan | null {
 }
 
 function timeAt(value: unknown, key: string): number | null {
-  const time = Date.parse(textAt(value, [key]) ?? '');
-  return Number.isNaN(time) ? null : time;
+  return instantOrNull(textAt(value, [key]))?.getTime() ?? null;
 }
 
 function timeSpan(value: unknown, readAt: number): TimeSpan | null {

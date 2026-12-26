@@ -1,17 +1,9 @@
 import typescript from 'typescript';
 import { isTestFile } from '#source/checks/file-kinds';
+import { outerFunctions, sentToPage } from '#source/checks/page-functions';
 import { descendants, isNamedVariable, isTopLevelVariable } from '#source/checks/syntax-tree';
 
 const POSITION_FLAG_PATTERN = /[gy]/u;
-const pageMethodNames = new Set([
-  '$$eval',
-  '$eval',
-  'addInitScript',
-  'evaluate',
-  'evaluateAll',
-  'evaluateHandle',
-  'waitForFunction',
-]);
 const positionMethodNames = new Set(['exec', 'test']);
 
 export function regularExpressionProblems(source: typescript.SourceFile): ReadonlyArray<string> {
@@ -42,22 +34,10 @@ function isInsideFunction(node: typescript.Node, sentNames: ReadonlySet<string>)
   return functions.length > 0 && !functions.some((entry) => isSentAsText(entry, sentNames));
 }
 
-function outerFunctions(node: typescript.Node): ReadonlyArray<typescript.Node> {
-  const functions: typescript.Node[] = [];
-  let { parent } = node;
-  while (!typescript.isSourceFile(parent)) {
-    if (typescript.isFunctionLike(parent)) {
-      functions.push(parent);
-    }
-    ({ parent } = parent);
-  }
-  return functions;
-}
-
 function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): boolean {
   const { parent } = node;
   if (typescript.isCallExpression(parent)) {
-    return sentArgument(parent) === node;
+    return sentToPage(parent) === node;
   }
   if (typescript.isFunctionDeclaration(node)) {
     return node.name != null && sentNames.has(node.name.text);
@@ -69,35 +49,9 @@ function isSentAsText(node: typescript.Node, sentNames: ReadonlySet<string>): bo
   );
 }
 
-function sentArgument(call: typescript.CallExpression): typescript.Expression | null {
-  const { expression } = call;
-  const [first = null, second = null] = call.arguments;
-  if (typescript.isIdentifier(expression)) {
-    return expression.text === 'String' ? first : null;
-  }
-  if (
-    !typescript.isPropertyAccessExpression(expression) ||
-    !pageMethodNames.has(expression.name.text)
-  ) {
-    return null;
-  }
-  return expression.name.text.startsWith('$') ? second : first;
-}
-
 function sentFunctionNames(node: typescript.Node): ReadonlyArray<string> {
-  if (!typescript.isCallExpression(node)) {
-    return [];
-  }
-  const { expression } = node;
-  if (
-    typescript.isPropertyAccessExpression(expression) &&
-    expression.name.text === 'toString' &&
-    typescript.isIdentifier(expression.expression)
-  ) {
-    return [expression.expression.text];
-  }
-  const argument = sentArgument(node);
-  return argument != null && typescript.isIdentifier(argument) ? [argument.text] : [];
+  const sent = sentToPage(node);
+  return sent != null && typescript.isIdentifier(sent) ? [sent.text] : [];
 }
 
 function positionProblems(

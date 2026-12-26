@@ -120,7 +120,9 @@ function isSameNumberList(values: unknown, expected: ReadonlyArray<number>): boo
   if (!Array.isArray(values) || values.length !== expected.length) {
     return false;
   }
-  const sortedValues = values.map(Number).toSorted((one, other) => one - other);
+  const sortedValues = values
+    .filter((value) => typeof value === 'number')
+    .toSorted((one, other) => one - other);
   return expected.every((value, index) => sortedValues[index] === value);
 }
 

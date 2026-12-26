@@ -127,7 +127,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit source` checks TypeScript, markup, CSS, names, language, copy, line endings, dependency pins, and the oxlint configuration
 - `toolkit styles` runs Stylelint with the project plugins
 - `toolkit time-limit`, in CI, fails when the run goes over the time limit and warns when it gets close, with the slowest jobs. The wait for a free machine and the install of browsers and system packages do not count
-- `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and runs the checks that read the type of a value, which are the case of the constants and the comparison of texts
+- `toolkit types` runs `astro check` in an Astro project, which generates its types and fails on a hint, then the TypeScript compiler, and runs the checks that read the type of a value, which are the case of the constants, the comparison of texts, and the reading of a date or a number from a text
 - `toolkit unlock`, in CI, installs git-crypt, unlocks the checkout with the key in `GIT_CRYPT_KEY`, and hides the texts of `maskedTexts` in the logs
 - `toolkit update-branch`, in CI, brings `main` into a branch and makes its generated files and screenshots again
 - `toolkit update-project`, in the CI of this repository, opens the pull request that brings a project to the last version of the toolkit, or updates the open one
@@ -149,7 +149,7 @@ The first run of a page without a budget prints the requests and the kilobytes o
 
 - A page takes its name from `name` in its settings, or else from its address. A page whose address is secret needs a `name`, so the file names do not show it
 - A section takes its name from `data-part`, its `id`, or its first class, and a tall one has more than one picture. A page without sections has a picture of each screen
-- The page sees the clock stopped at `screenshotTime`, so a countdown or an offer that ends does not change it
+- The page sees the clock stopped at `screenshotTime`, a moment with its time zone, so a countdown or an offer that ends does not change it
 - It runs on Linux only, as CI does, since each system draws the letters in its own way. On another system, the [update of a branch](#update-of-a-branch) takes the pictures
 
 ## Generated files
@@ -265,6 +265,30 @@ countForm(2, 'madura', 'maduras'); // maduras
 ```
 
 The number is written the way Brazilian Portuguese does, unless a fourth argument names another language.
+
+## Dates and numbers
+
+JavaScript reads a wrong text without an error: `Number('')` is 0, `Number('12px')` is `NaN`, and `new Date('2026-02-30')` is March 2. `parsed-date` and `parsed-number` check the text before they read it, and `toolkit types` refuses every other way:
+
+```ts
+import { calendarDateFrom, instantFrom } from '@rafaelss95/toolkit/parsed-date';
+import { numberFrom, numberOrNull } from '@rafaelss95/toolkit/parsed-number';
+
+calendarDateFrom('2026-12-26'); // { day: 26, month: 12, year: 2026 }
+calendarDateFrom('2026-02-30'); // RangeError
+instantFrom('2026-12-26T09:00:00-03:00'); // Date
+instantFrom('2026-12-26T09:00:00'); // RangeError, it has no time zone
+numberFrom('28.9'); // 28.9
+numberFrom(''); // RangeError
+numberOrNull('abc'); // null
+```
+
+- A name that ends in `From` is for a text the project writes, such as an attribute or a setting. A wrong one is a mistake in the code, so it throws a `RangeError`
+- A name that ends in `OrNull` is for a text from outside, such as an address, a form, or what the browser keeps. The type makes the caller say what a wrong one means
+- `calendarDateAt(new Date(), 'America/Maceio')` is the day of a moment in a time zone
+- `hexadecimalFrom()` and `hexadecimalOrNull()` read a number of base sixteen, such as a part of a color
+
+A day has the same fields as `Temporal.PlainDate`, and a wrong text throws the same error, so both can turn to `Temporal` when every browser and Node version in use has it.
 
 ## Tool attribution
 

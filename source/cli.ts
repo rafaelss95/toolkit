@@ -4,6 +4,7 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CommandResult } from '#source/shell';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { reportProblems } from '#source/checks/report';
 import { concurrentResults } from '#source/concurrent-results';
 import { useInstalledBrowsers } from '#source/installed-browsers';
@@ -245,7 +246,7 @@ async function runTypes(): Promise<number> {
 
 async function runModule(path: string): Promise<number> {
   await import(path);
-  return Number(process.exitCode ?? 0);
+  return numberFrom(String(process.exitCode ?? 0));
 }
 
 function runScript(name: string, scriptArguments: ReadonlyArray<string> = []): number {

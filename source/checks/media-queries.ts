@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { list } from 'postcss';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { isCssFile } from '#source/checks/file-kinds';
 import { listFiles } from '#source/checks/files';
 
@@ -11,10 +12,10 @@ const CONDITION_PATTERN = /\(([^()]*)\)/gu;
 const CUSTOM_MEDIA_NAME_PATTERN = /--[\w-]+/gu;
 const CUSTOM_MEDIA_PATTERN = /@custom-media\s+(--[\w-]+)\s+([^;]+);/gu;
 const FEATURE_PATTERN = /^([a-z-]+)(?:\s*:\s*([\w-]+))?$/u;
-const LIMIT_PATTERN = /^(max|min)-(height|width)\s*:\s*([\d.]+)(em|px|rem)$/u;
+const LIMIT_PATTERN = /^(max|min)-(height|width)\s*:\s*(\d*\.?\d+)(em|px|rem)$/u;
 const NEGATION_PATTERN = /^not\s+/u;
 const ONLY_PATTERN = /^only\s+/u;
-const RANGE_PATTERN = /^(height|width)\s*(<=|>=|<|>)\s*([\d.]+)(em|px|rem)$/u;
+const RANGE_PATTERN = /^(height|width)\s*(<=|>=|<|>)\s*(\d*\.?\d+)(em|px|rem)$/u;
 const sizeFeatureNames = new Set<string>(['height', 'orientation', 'width']);
 const BOOLEAN_FEATURE_VALUE = 'true';
 const OTHER_FEATURE_VALUE = '';
@@ -125,7 +126,7 @@ function lengthSamples(text: string, dimension: string): ReadonlyArray<number> {
 }
 
 function lengthInRem(length: string, unit: string): number {
-  return unit === 'px' ? Number(length) / REM_IN_PIXELS : Number(length);
+  return unit === 'px' ? numberFrom(length) / REM_IN_PIXELS : numberFrom(length);
 }
 
 function matchesCondition(

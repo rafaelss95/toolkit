@@ -1,7 +1,11 @@
+import { numberOrNull } from '#helpers/parsed-number.js';
+
 const SHARD_PATTERN = /^([1-9]\d*)\/([1-9]\d*)$/u;
 
 export function machineShare(shard: string): MachineShare | null {
-  const [, part, count] = (SHARD_PATTERN.exec(shard) ?? []).map(Number);
+  const [, partText, countText] = SHARD_PATTERN.exec(shard) ?? [];
+  const count = numberOrNull(countText);
+  const part = numberOrNull(partText);
   return part == null || count == null || part > count ? null : { count, index: part - 1 };
 }
 

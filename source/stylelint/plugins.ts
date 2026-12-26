@@ -2,6 +2,7 @@ import type { Root } from 'postcss';
 import type { Plugin, PostcssResult, Rule } from 'stylelint';
 import { relative } from 'node:path';
 import stylelint from 'stylelint';
+import { numberFrom } from '#helpers/parsed-number.js';
 import { breakpointNotationProblems } from '#source/checks/breakpoint-rules';
 import { componentClassProblems } from '#source/checks/component-class-rules';
 import { propertyOrderProblems } from '#source/checks/css-order-rules';
@@ -67,7 +68,7 @@ function problemMessage(filePath: string, problem: string): StyleProblem {
   const prefix = `${filePath}:`;
   if (problem.startsWith(prefix)) {
     const [lineText = '', ...words] = problem.slice(prefix.length).split(' ');
-    return { lineNumber: Number(lineText), message: words.join(' ') };
+    return { lineNumber: numberFrom(lineText), message: words.join(' ') };
   }
   const filePrefix = `${filePath} `;
   return {

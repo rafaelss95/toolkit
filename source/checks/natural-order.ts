@@ -1,3 +1,5 @@
+import { numberFrom } from '#helpers/parsed-number.js';
+
 const CHUNK_PATTERN = /\d+|\D+/gu;
 const DIGITS_PATTERN = /^\d+$/u;
 
@@ -13,7 +15,7 @@ export function naturalOrder(one: string, other: string): number {
       continue;
     }
     if (DIGITS_PATTERN.test(oneChunk) && DIGITS_PATTERN.test(otherChunk)) {
-      return Number(oneChunk) - Number(otherChunk);
+      return numberFrom(oneChunk) - numberFrom(otherChunk);
     }
     const [firstChunk] = [oneChunk, otherChunk].toSorted();
     return firstChunk === oneChunk ? -1 : 1;

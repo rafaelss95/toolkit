@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { PagePart } from '#source/pages/page-point';
+import { numberOrNull } from '#helpers/parsed-number.js';
 
 const CAPITAL_LETTER_PATTERN = /[A-Z]/gu;
 const CONTROL_ATTRIBUTE_NAME = 'data-toolkit-control';
@@ -109,7 +110,11 @@ function changeText(property: string, before: PartStyle = {}, after: PartStyle =
 }
 
 function isOnMostOf(drawn: PartStyle, part: PartStyle = {}): boolean {
-  return sizeProperties.every((side) => sizeOf(drawn[side]) >= sizeOf(part[side]) * SURFACE_SHARE);
+  return sizeProperties.every((side) => {
+    const drawnSize = sizeOf(drawn[side]);
+    const partSize = sizeOf(part[side]);
+    return drawnSize != null && partSize != null && drawnSize >= partSize * SURFACE_SHARE;
+  });
 }
 
 function markChoices(): void {
@@ -196,8 +201,8 @@ function readParts(control: HTMLElement, properties: ReadonlyArray<string>): Mea
   };
 }
 
-function sizeOf(length = ''): number {
-  return Number(length.replace('px', ''));
+function sizeOf(length = ''): number | null {
+  return numberOrNull(length.replace('px', ''));
 }
 
 function watchAnimations(): void {
