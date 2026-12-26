@@ -8,8 +8,9 @@ import {
 } from '#source/pages/page-browser';
 import { sidewaysScrollProblems } from '#source/pages/sideways-scroll';
 import { touchAreaProblems } from '#source/pages/touch-area';
-import { emptyPage, FIXTURE_ADDRESS } from '#tests/pages/fixture-page';
+import { emptyPage, FIXTURE_ADDRESS, realFramePage } from '#tests/pages/fixture-page';
 
+const BADGE_COUNT = 60;
 const FONT_ADDRESS = 'http://localhost/square.ttf';
 const SQUARE_FONT_PATH = 'tests/fixtures/square-letter.ttf';
 const TEN_LETTERS_WIDTH_IN_PIXELS = 64;
@@ -46,6 +47,23 @@ test('a letter keeps its own width, as on a phone, instead of a whole number of 
   });
   const box = await page.locator('span').boundingBox();
   expect(box?.width).toBeCloseTo(TEN_LETTERS_WIDTH_IN_PIXELS);
+});
+
+test('the edge of a round surface stays the same when only the letters on it change', async () => {
+  const page = await realFramePage(
+    'main { display: flex; flex-wrap: wrap; gap: 7.3px; } p { background: brown; border-radius: 9px; color: transparent; font-size: 9px; height: 18px; line-height: 18px; margin: 0; text-align: center; width: 18px; } .marked p { color: magenta; }',
+    `<main>${'<p>GR</p>'.repeat(BADGE_COUNT)}</main>`,
+  );
+  const before = await page.screenshot();
+  await page.locator('main').evaluate((main) => {
+    main.className = 'marked';
+  });
+  await page.screenshot();
+  await page.locator('main').evaluate((main) => {
+    main.className = '';
+  });
+  const after = await page.screenshot();
+  expect(after.equals(before)).toBe(true);
 });
 
 test('the checks run in the engine of Safari too', async () => {
