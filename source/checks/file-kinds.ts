@@ -1,7 +1,8 @@
 import { basename, extname } from 'node:path';
+import type { Configuration } from '#source/configuration';
 import { configuration } from '#source/configuration';
 
-const abbreviationCheckedExtensions = new Set<string>(['.astro', '.css', '.js', '.ts']);
+const abbreviationCheckedExtensions = new Set<string>(['.astro', '.css', '.js', '.ts', '.tsx']);
 const dataExtensions = new Set<string>(['.json', '.sql']);
 const imageExtensions = new Set<string>([
   '.avif',
@@ -51,9 +52,9 @@ const scriptExtensions = new Set<string>(['.js', '.mjs', '.ts', '.tsx']);
 const scriptWithCommonModuleExtensions = new Set<string>(['.cjs', '.js', '.mjs', '.ts', '.tsx']);
 const typeScriptExtensions = new Set<string>(['.ts', '.tsx']);
 const workflowExtensions = new Set<string>(['.yaml', '.yml']);
-const BROWSER_TEST_PATTERN = /\.spec\.[jt]s$/u;
-const TEST_FILE_PATTERN = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]s$/u;
-const UNIT_TEST_PATTERN = /\.test\.[jt]s$/u;
+const BROWSER_TEST_PATTERN = /\.spec\.[jt]sx?$/u;
+const TEST_FILE_PATTERN = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]sx?$/u;
+const UNIT_TEST_PATTERN = /\.test\.[jt]sx?$/u;
 
 export function isAbbreviationCheckedFile(filePath: string): boolean {
   return abbreviationCheckedExtensions.has(extname(filePath));
@@ -71,8 +72,12 @@ export function isBrowserTestFile(filePath: string): boolean {
   return BROWSER_TEST_PATTERN.test(filePath);
 }
 
-export function isCopyFile(filePath: string): boolean {
-  return normalizedPath(filePath).endsWith(configuration().copyFile);
+export function isCopyFile(
+  filePath: string,
+  { copyFile, copyFolders }: Configuration = configuration(),
+): boolean {
+  const path = `/${normalizedPath(filePath)}`;
+  return path.endsWith(copyFile) || copyFolders.some((folder) => path.includes(`/${folder}/`));
 }
 
 export function isCssFile(filePath: string): boolean {
@@ -101,6 +106,10 @@ export function isLanguageCheckedFile(filePath: string): boolean {
 
 export function isLineEndingCheckedFile(filePath: string): boolean {
   return lineEndingCheckedExtensions.has(extname(filePath));
+}
+
+export function isMainCopyFile(filePath: string): boolean {
+  return normalizedPath(filePath).endsWith(configuration().copyFile);
 }
 
 export function isMarkdownFile(filePath: string): boolean {

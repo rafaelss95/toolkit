@@ -1,6 +1,7 @@
 import { parse } from '@astrojs/compiler-rs';
 import type { JsonRecord } from '#source/json-values';
 import { templateText, withoutEmbeddedBlocks } from '#source/checks/astro-sections';
+import { isAttributeOrder } from '#source/checks/attribute-order';
 import { isAstroFile, isCopyFile, isMarkupFile } from '#source/checks/file-kinds';
 import { configuration } from '#source/configuration';
 import { isRecord, listAt, textAt, valueAt } from '#source/json-values';
@@ -9,7 +10,6 @@ const IMAGE_PATTERN = /<img\b/u;
 const KEPT_TEXT_PATTERN = /<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
 const LINE_BREAK_PATTERN = /<br\b/iu;
 const STYLE_ATTRIBUTE_PATTERN = /\bstyle\s*=/iu;
-const MINIMUM_ATTRIBUTE_COUNT = 2;
 const ATTRIBUTE_NAME_PATTERN = /(?:^|\s)([@A-Za-z_:][\w:.@-]*)(?=\s|=|$)/gu;
 const ARIA_DISABLED_PATTERN = /\saria-disabled="true"/u;
 const ATTRIBUTE_VALUE_PATTERN = /"[^"]*"|'[^']*'|\{[^}]*\}/gu;
@@ -66,7 +66,7 @@ function attributeNames(attributes: string): ReadonlyArray<string> {
   for (const [, name = ''] of attributes
     .replaceAll(ATTRIBUTE_VALUE_PATTERN, '')
     .matchAll(ATTRIBUTE_NAME_PATTERN)) {
-    names.push(name.toLowerCase());
+    names.push(name);
   }
   return names;
 }
@@ -76,12 +76,7 @@ function firstUnsortedTag(markup: string): string | null {
     if (attributes.includes('{...')) {
       continue;
     }
-    const names = attributeNames(attributes);
-    if (names.length < MINIMUM_ATTRIBUTE_COUNT) {
-      continue;
-    }
-    const sortedNames = names.toSorted((one, other) => one.localeCompare(other, 'en'));
-    if (names.some((name, index) => name !== sortedNames[index])) {
+    if (!isAttributeOrder(attributeNames(attributes))) {
       return tagName;
     }
   }

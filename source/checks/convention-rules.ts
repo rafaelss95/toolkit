@@ -12,6 +12,7 @@ const thirdPartyOptionNames = new Set<string>([
   'maxDiffPixelRatio',
   'maxDiffPixels',
   'maxTouchPoints',
+  'minShareCount',
 ]);
 const declarationKinds = new Set([
   typescript.SyntaxKind.BindingElement,

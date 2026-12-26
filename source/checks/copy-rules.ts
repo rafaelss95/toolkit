@@ -4,7 +4,7 @@ import type { SourceText } from '#source/checks/files';
 import type { Configuration } from '#source/configuration';
 import type { JsonRecord } from '#source/json-values';
 import { templateText } from '#source/checks/astro-sections';
-import { isAstroFile, isCopyFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
+import { isAstroFile, isMainCopyFile, isScriptFile, relativePath } from '#source/checks/file-kinds';
 import {
   descendants,
   parsedSource,
@@ -34,7 +34,7 @@ export function copyProblems(
   };
   const consumers = sourceTexts.filter(({ filePath }) => isCopyConsumer(root, filePath));
   const problems = consumers.flatMap((file) => compositionProblems(root, file, names));
-  const copyFile = sourceTexts.find(({ filePath }) => isCopyFile(filePath));
+  const copyFile = sourceTexts.find(({ filePath }) => isMainCopyFile(filePath));
   if (copyFile == null) {
     return problems;
   }
@@ -200,7 +200,9 @@ function hasScriptCopyText(node: typescript.Node, textPrefixes: ReadonlyArray<st
 function isCopyConsumer(root: string, filePath: string): boolean {
   const path = relativePath(root, filePath);
   return (
-    (isScriptFile(path) || isAstroFile(path)) && !isCopyFile(path) && !path.startsWith(TEST_FOLDER)
+    (isScriptFile(path) || isAstroFile(path)) &&
+    !isMainCopyFile(path) &&
+    !path.startsWith(TEST_FOLDER)
   );
 }
 

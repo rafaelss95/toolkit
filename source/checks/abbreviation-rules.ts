@@ -4,12 +4,16 @@ import { nameWords } from '#source/checks/name-words';
 const INIT_PATTERN = /^init(?:[A-Z]|$)/u;
 const SEPARATOR_PATTERN = /[_-]/u;
 const TOKEN_PATTERN = /[A-Za-z][\w-]*/gu;
-const addressPatterns = [
+const outsideNamePatterns = [
   /https?:\/\/\S+/gu,
+  /@[a-z][\w-]*\/[\w.-]+/gu,
   /\.(?:cjs|css|html|js|json|jsx|md|mjs|svg|ts|tsx)\b/gu,
   /<\/?(?:img|nav)\b/gu,
   /(["'`])(?:img|init|nav)\1/gu,
   /\bposthog(?:-js\b|\.init\b)/gu,
+  /\bpragma_\w+/gu,
+  /\b(?=[a-f]*\d)[\da-f]{9,64}\b/gu,
+  /\bthis\.ctx\b/gu,
 ] as const;
 const forbiddenWords = new Set<string>([
   'act',
@@ -64,7 +68,7 @@ export function abbreviationProblems(filePath: string, text: string): ReadonlyAr
 function abbreviatedWords(text: string): ReadonlySet<string> {
   const words = new Set<string>();
   let scanned = text;
-  for (const pattern of addressPatterns) {
+  for (const pattern of outsideNamePatterns) {
     scanned = scanned.replaceAll(pattern, ' ');
   }
   for (const [token] of scanned.matchAll(TOKEN_PATTERN)) {

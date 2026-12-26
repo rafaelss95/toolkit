@@ -11,6 +11,7 @@ export const SECRET_FILE_NAME = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
   copyFile: 'source/copy.ts',
+  copyFolders: [],
   copyObjects: ['copy'],
   delivery: null,
   generatedFiles: [],
@@ -106,6 +107,7 @@ function ownConfiguration(own: JsonRecord): Configuration {
   return {
     browserStorageFile: textAt(own, ['browserStorageFile']) ?? defaults.browserStorageFile,
     copyFile: textAt(own, ['copyFile']) ?? defaults.copyFile,
+    copyFolders: textsAt(own, 'copyFolders') ?? defaults.copyFolders,
     copyObjects: textsAt(own, 'copyObjects') ?? defaults.copyObjects,
     delivery: deliverySettings(own.delivery),
     generatedFiles: listAt(own, ['generatedFiles']).map((output) => generatedSettings(output)),
@@ -179,6 +181,7 @@ function withSecret(base: Configuration, secret: JsonRecord): Configuration {
 export type Configuration = {
   browserStorageFile: string;
   copyFile: string;
+  copyFolders: ReadonlyArray<string>;
   copyObjects: ReadonlyArray<string>;
   delivery: DeliverySettings | null;
   generatedFiles: ReadonlyArray<GeneratedSettings>;

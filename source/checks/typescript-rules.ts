@@ -1,6 +1,7 @@
 import typescript from 'typescript';
+import { isAttributeOrder } from '#source/checks/attribute-order';
 import { isCopyFile } from '#source/checks/file-kinds';
-import { descendants } from '#source/checks/syntax-tree';
+import { descendants, lineNumberOf } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
@@ -24,12 +25,29 @@ export function typescriptProblems(source: typescript.SourceFile): ReadonlyArray
     ) {
       problems.push(`${filePath} uses a literal union where an enum is required`);
     }
-    if (typescript.isJsxAttribute(node) && node.name.getText(source) === 'style') {
-      problems.push(`${filePath} uses an inline style`);
+    if (typescript.isJsxAttributes(node)) {
+      problems.push(...attributeProblems(node, source));
     }
     if (!isCopy && hasVisibleText(node, source)) {
       problems.push(`${filePath} has visible text outside ${configuration().copyFile}`);
     }
+  }
+  return problems;
+}
+
+function attributeProblems(
+  attributes: typescript.JsxAttributes,
+  source: typescript.SourceFile,
+): ReadonlyArray<string> {
+  const { fileName: filePath } = source;
+  const names = attributes.properties.flatMap((property) =>
+    typescript.isJsxAttribute(property) ? [property.name.getText(source)] : [],
+  );
+  const problems = names.includes('style') ? [`${filePath} uses an inline style`] : [];
+  if (names.length === attributes.properties.length && !isAttributeOrder(names)) {
+    problems.push(
+      `${filePath}:${String(lineNumberOf(attributes))} must sort the attributes alphabetically on <${attributes.parent.tagName.getText(source)}>`,
+    );
   }
   return problems;
 }

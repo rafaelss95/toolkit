@@ -24,6 +24,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 {
   "browserStorageFile": "src/scripts/browser-storage.ts",
   "copyFile": "source/copy.ts",
+  "copyFolders": [],
   "copyObjects": ["copy"],
   "delivery": null,
   "generatedFiles": [],
@@ -46,6 +47,8 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 ```
 
 [Generated files](#generated-files), [Live site](#live-site), and [Encrypted files](#encrypted-files) say what goes in `delivery`, `generatedFiles`, and `liveSite`.
+
+`copyFolders` names the folders that hold texts of the page besides the copy file, such as the labels of the enums and the sentences a screen builds from its values. Every file there follows the rules of the copy.
 
 `previewArguments` is what Node runs to serve the pages, when the preview of Astro or Vite is not enough, as in `["--import", "tsx", "tests/screens/server.ts"]`. The toolkit adds `--port` and its number at the end. An application that needs an account opens its screens this way, with a person signed in and sample records.
 

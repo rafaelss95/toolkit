@@ -10,7 +10,7 @@ test('typescript uses types, enums, and no comments', () => {
       "type Kind = 'stone' | 'tower';",
       'type Mixed = string | null;',
       "enum Color { red = 'red', GREEN = 'green' }",
-      "const view = <p style={{}} title='Hello' alt={label}>Merry</p>;",
+      "const view = <p alt={label} style={{}} title='Hello'>Merry</p>;",
       "const empty = <p title=''>{label}</p>;",
       '',
     ].join('\n'),
@@ -28,6 +28,23 @@ test('typescript uses types, enums, and no comments', () => {
     typescript.ScriptKind.TSX,
   );
   expect(typescriptProblems(copy)).toStrictEqual([]);
+});
+
+test('the attributes of an element are sorted', () => {
+  const unsorted = parsedSource(
+    'field.tsx',
+    'const view = <Field onChange={save} label={label} />;\n',
+  );
+  expect(typescriptProblems(unsorted)).toStrictEqual([
+    'field.tsx:1 must sort the attributes alphabetically on <Field>',
+  ]);
+  const sorted = parsedSource('field.tsx', 'const view = <Field isOpen label={label} />;\n');
+  expect(typescriptProblems(sorted)).toStrictEqual([]);
+  const spread = parsedSource(
+    'field.tsx',
+    'const view = <Field label={label} {...field} id={id} />;\n',
+  );
+  expect(typescriptProblems(spread)).toStrictEqual([]);
 });
 
 test('a comment anywhere in typescript fails', () => {

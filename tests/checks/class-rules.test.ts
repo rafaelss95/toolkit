@@ -14,6 +14,9 @@ test('interactive state is a data attribute instead of a class', () => {
   expect(classProblems('card.ts', `const markup = '<div ${STATE_CLASS}></div>';\n`)).toStrictEqual([
     'card.ts uses a state class',
   ]);
+  expect(
+    classProblems('card.tsx', `const card = <p ${STATE_CLASS.replace('class', 'className')} />;\n`),
+  ).toStrictEqual(['card.tsx uses a state class']);
   expect(classProblems('card.css', '.card.is-open {}')).toStrictEqual([
     'card.css uses a state class',
   ]);
@@ -34,6 +37,11 @@ test('a class name is never built from a value', () => {
   expect(
     classProblems('card.astro', `---\nconst cardClasses = ['card', ${interpolation}];\n---\n`),
   ).toStrictEqual([message]);
+  expect(
+    classProblems('card.tsx', `const card = <p className={${interpolation}} />;\n`),
+  ).toStrictEqual([
+    'card.tsx builds a class name from a value, map each value to its own class instead',
+  ]);
   expect(classProblems('card.ts', `element.classList.add(${interpolation});\n`)).toStrictEqual([
     'card.ts builds a class name from a value, map each value to its own class instead',
   ]);
