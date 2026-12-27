@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { stripMarkupBlankLines } from '#source/checks/astro-format';
 import { stripBlankLines } from '#source/checks/blank-line-rules';
+import { docListProblems, outdatedReadme } from '#source/checks/doc-list-rules';
 import { isAstroFile } from '#source/checks/file-kinds';
 import { readSourceTexts } from '#source/checks/files';
 import { reportProblems } from '#source/checks/report';
@@ -27,8 +28,16 @@ async function astroText(text: string): Promise<string> {
   );
 }
 
-const problems: string[] = [];
-for (const { filePath, text } of readSourceTexts(ROOT)) {
+const sourceTexts = readSourceTexts(ROOT);
+const problems = [...docListProblems(ROOT, sourceTexts)];
+const readme = outdatedReadme(ROOT, sourceTexts);
+if (readme != null && IS_CHECK_MODE) {
+  problems.push(`${readme.filePath} has an old list of the docs, run toolkit format`);
+}
+if (readme != null && !IS_CHECK_MODE) {
+  writeFileSync(readme.filePath, readme.text);
+}
+for (const { filePath, text } of sourceTexts) {
   const formatted = stripBlankLines(filePath, isAstroFile(filePath) ? await astroText(text) : text);
   if (formatted === text) {
     continue;

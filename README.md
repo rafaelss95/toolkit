@@ -108,7 +108,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit deliver`, in CI, sends the files of `delivery` that the run made to the `delivered` folder of a private repository
 - `toolkit duplicates` runs jscpd, with the project `.jscpd.json` when there is one and otherwise with a limit of 5 lines and 50 tokens, and fails on a block that appears twice
 - `toolkit encrypted` fails on a file that `.gitattributes` encrypts with git-crypt and that is committed in plain text
-- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule for function bodies and `const` declarations, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order, except in a style with a comment or a `@layer`. `--check` only reports
+- `toolkit format` formats with oxfmt, the Astro formatter, and the blank line rule for function bodies and `const` declarations, with the shared options when the project has no `.oxfmtrc.json` or Prettier configuration, and puts the rules and properties of each style in order, except in a style with a comment or a `@layer`. It also writes the [list of the docs](#list-of-the-docs). `--check` only reports
 - `toolkit generated` makes the files of `generatedFiles` again when something they read changed since `origin/main`, and `--check` fails when one differs from the commit
 - `toolkit hooks` writes the Git hooks: `commit-msg` removes the lines that credit a coding tool, and `pre-commit` runs `toolkit check`. A hook the project already has stays, and CI gets none
 - `toolkit install-packages`, in CI, installs the browsers and system packages of a job, or puts back the files of an earlier install
@@ -134,6 +134,17 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 - `toolkit update-pull-requests`, in CI, starts that update on every pull request that conflicts with `main`
 
 <!-- /sort:commands -->
+
+## List of the docs
+
+`toolkit format` writes the list of the docs in the `README.md` of a project that has these two lines, each one alone, and `toolkit check` fails while the list is old:
+
+```md
+<!-- docs -->
+<!-- /docs -->
+```
+
+The list has every Markdown file in `docs`, by title, with the first sentence below the title. So each doc starts with a title and a sentence that says what it covers, and nobody writes the list by hand. A project without those lines keeps the list it has.
 
 ## Page checks
 

@@ -137,6 +137,24 @@ test('a project without scripts passes the lint, and a path that matches nothing
   expect(statuses).toStrictEqual([0, 1]);
 });
 
+test('the format writes the list of the docs, and its check reports an old one', () => {
+  const root = writeTree({
+    'README.md': '# Farm\n\n<!-- docs -->\n\n<!-- /docs -->\n',
+    'docs/harvest.md': '# Harvest\n\nThe harvest starts in March.\n',
+    'package.json': '{ "name": "grapes" }\n',
+  });
+  const [oldCheck, format, newCheck] = [
+    ['format', '--check'],
+    ['format'],
+    ['format', '--check'],
+  ].map((commandArguments) => runToolkit(root, commandArguments));
+  expect([oldCheck?.status, format?.status, newCheck?.status]).toStrictEqual([1, 0, 0]);
+  expect(oldCheck?.stdout).toContain('README.md has an old list of the docs, run toolkit format');
+  expect(readFileSync(join(root, 'README.md'), 'utf8')).toBe(
+    '# Farm\n\n<!-- docs -->\n\n- [Harvest](docs/harvest.md): The harvest starts in March\n\n<!-- /docs -->\n',
+  );
+});
+
 test('the format puts the styles in order, and its check leaves them to the style rules', () => {
   const root = writeTree({
     'package.json': '{\n  "name": "grapes"\n}\n',
