@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
 import {
-  installLines,
   slowestJobLines,
   timedJobs,
   timeReport,
   TimeVerdict,
+  uncountedLines,
   workingSeconds,
 } from '#source/time-limit';
 
@@ -140,10 +140,57 @@ test('the install of packages does not count, and a slow one is told', () => {
   expect(slowestJobLines(jobs)).toStrictEqual([
     'site took 3 min 0 s, with 3 min 0 s in "Run pages"',
   ]);
-  expect(installLines(jobs)).toStrictEqual([
+  expect(uncountedLines(jobs)).toStrictEqual([
     'The slowest install of packages took 12 min 0 s and does not count',
   ]);
-  expect(installLines([])).toStrictEqual([]);
+  expect(uncountedLines([])).toStrictEqual([]);
+});
+
+test('the build and the save of its pictures do not count, and a slow build is told', () => {
+  const phone = {
+    ...jobAt('phone', ['10:00', '10:00', '10:09']),
+    steps: [
+      {
+        completed_at: dateText('10:05'),
+        name: 'Run rafaelss95/toolkit/.github/actions/build@main',
+        started_at: dateText('10:00'),
+      },
+      {
+        completed_at: dateText('10:08'),
+        name: 'Run playwright test',
+        started_at: dateText('10:05'),
+      },
+      {
+        completed_at: dateText('10:09'),
+        name: 'Post Run rafaelss95/toolkit/.github/actions/build@main',
+        started_at: dateText('10:08'),
+      },
+    ],
+  };
+  const jobs = timedJobs({ jobs: [phone] }, reading);
+  expect(summaryOf([phone])).toBe('CI took 3 min 0 s');
+  expect(slowestJobLines(jobs)).toStrictEqual([
+    'phone took 3 min 0 s, with 3 min 0 s in "Run playwright test"',
+  ]);
+  expect(uncountedLines(jobs)).toStrictEqual([
+    'The slowest build with its pictures took 5 min 0 s and does not count',
+  ]);
+});
+
+test('slow tests fail the limit, however fast the build is', () => {
+  const site = {
+    ...jobAt('site', ['10:00', '10:00', '10:07']),
+    steps: [
+      {
+        completed_at: dateText('10:01'),
+        name: 'Run rafaelss95/toolkit/.github/actions/build@main',
+        started_at: dateText('10:00'),
+      },
+      { completed_at: dateText('10:07'), name: 'Run pages', started_at: dateText('10:01') },
+    ],
+  };
+  expect(summaryOf([site])).toBe('CI took 6 min 0 s, over the limit of 5 min');
+  expect(uncountedLines(timedJobs({ jobs: [site] }, reading))).toStrictEqual([]);
 });
 
 test('the report warns close to the limit and fails only over it', () => {

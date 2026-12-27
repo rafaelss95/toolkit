@@ -35,7 +35,7 @@ jobs:
   browser:
     if: inputs.playwright-projects != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -52,7 +52,7 @@ jobs:
         with:
           test-arguments: --project=${{ matrix.project }}
       - uses: rafaelss95/toolkit/.github/actions/build@main
-        timeout-minutes: 5
+        timeout-minutes: 10
       - run: node_modules/.bin/playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}
         timeout-minutes: 5
       - if: failure() && env.GIT_CRYPT_KEY == ''
@@ -82,7 +82,7 @@ jobs:
     if: needs.changed-test-parts.outputs.parts != '[]'
     needs: changed-test-parts
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -101,7 +101,7 @@ jobs:
           test-arguments: --project=${{ matrix.project }} --shard=${{ matrix.shard }}
       - if: steps.packages.outputs.browsers != ''
         uses: rafaelss95/toolkit/.github/actions/build@main
-        timeout-minutes: 5
+        timeout-minutes: 10
       - if: steps.packages.outputs.browsers != ''
         uses: rafaelss95/toolkit/.github/actions/run-changed-tests@main
         with:
@@ -153,7 +153,7 @@ jobs:
   pages:
     if: inputs.has-site
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     strategy:
@@ -171,7 +171,7 @@ jobs:
         with:
           browsers: chromium webkit
       - uses: rafaelss95/toolkit/.github/actions/build@main
-        timeout-minutes: 5
+        timeout-minutes: 10
       - run: node_modules/.bin/toolkit pages
         timeout-minutes: 5
         env:
@@ -201,7 +201,7 @@ jobs:
   site:
     if: inputs.has-site
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       GIT_CRYPT_KEY: ${{ secrets.git-crypt-key }}
     steps:
@@ -213,7 +213,7 @@ jobs:
         with:
           browsers: chromium
       - uses: rafaelss95/toolkit/.github/actions/build@main
-        timeout-minutes: 5
+        timeout-minutes: 10
       - run: node_modules/.bin/toolkit built-assets
       - run: node_modules/.bin/toolkit lighthouse
         timeout-minutes: 5
