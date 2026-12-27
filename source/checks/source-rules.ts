@@ -22,6 +22,7 @@ import { missingKeyframeNames } from '#source/checks/css-rules';
 import { cssVariableProblems } from '#source/checks/css-variable-rules';
 import { folderDepthProblems } from '#source/checks/depth-rules';
 import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
+import { docLinkProblems } from '#source/checks/doc-link-rules';
 import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { enumMapProblems } from '#source/checks/enum-map-rules';
 import { errorProblems } from '#source/checks/error-rules';
@@ -90,6 +91,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     identifierProblems(sourceTexts),
     cssVariableProblems(sourceTexts),
     dialogTitleProblems(sourceTexts),
+    docLinkProblems(root, sourceTexts),
     generatedAttributeProblems(root),
     hexColorProblems(root, sourceTexts),
     folderDepthProblems(root, filePaths),
