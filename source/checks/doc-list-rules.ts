@@ -14,6 +14,7 @@ const OTHER_BLOCK_PATTERN = /^(?:[#<>|]|```|[-*] |\d+\. )/u;
 const README_PATH = 'README.md';
 const SENTENCE_PATTERN = /^.+?(?=[!.?](?:\s|$))/u;
 const SPACE_PATTERN = /\s+/gu;
+const TITLE_LANGUAGE = 'en';
 const TITLE_PATTERN = /^# (.+)$/u;
 
 export function docListProblems(
@@ -53,7 +54,7 @@ export function outdatedReadme(
   }
   const [oldList] = match;
   const items = docSummaries(root, sourceTexts)
-    .toSorted((one, other) => one.title.localeCompare(other.title))
+    .toSorted((one, other) => one.title.localeCompare(other.title, TITLE_LANGUAGE))
     .map(({ item }) => item);
   const list = [LIST_START, items.join('\n'), LIST_END].join('\n\n');
   const start = readme.text.slice(0, match.index);

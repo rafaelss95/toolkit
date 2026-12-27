@@ -27,6 +27,15 @@ test('every kind of fence hides its code', () => {
   ]);
 });
 
+test('a fence with another indentation neither ends a block nor starts one', () => {
+  expect(shownLines('vine\n```sh\n    ```\ngrape\n```\nsoil\n')).toStrictEqual(['vine', 'soil']);
+  expect(shownLines('vine\n\n    ```\n\n# Soil\n\n```sh\ngrape\n```\n')).toStrictEqual([
+    'vine',
+    '    ```',
+    '# Soil',
+  ]);
+});
+
 test('code inside a line stays', () => {
   expect(shownLines('The `vine` and ```grape```.\n')).toStrictEqual([
     'The `vine` and ```grape```.',
