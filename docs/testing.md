@@ -163,9 +163,13 @@ The changed tests of a pull request run three times each, in jobs of their own. 
 
 The actions in `.github/actions/plan-changed-tests` and `.github/actions/run-changed-tests` both use the toolkit of the main branch, so the tests that run are the ones the plan counted, whatever version the project has.
 
-The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests or builds stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
+The CI of every project has a time limit, set in `source/time-limit.ts`. A step that tests stops by itself at the limit. `.github/workflows/time-limit.yml` then runs `toolkit time-limit`, which reads the times of the jobs of the run.
 
-GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine. It also leaves out the install of browsers and system packages, since a slow package mirror is not the fault of the project. After a fix, run every job again, since a job that does not run again keeps its time.
+GitHub creates a job right after the last job it needs ends, so the command adds the times of the two and leaves out the wait for a machine. It also leaves out the install of browsers and system packages, since a slow package mirror is not the fault of the project.
+
+The build of the site does not count either. A change in the configuration of Astro makes every picture again, which takes minutes on each machine and says nothing about the tests. The report still names a slow build. Its step has more time than a test before it stops by itself, since a build that stops halfway saves no picture for the next one.
+
+After a fix, run every job again, since a job that does not run again keeps its time.
 
 A workflow only calls commands. The logic lives in TypeScript files, where it has types, lint, and tests.
 

@@ -2,12 +2,15 @@ import { instantOrNull } from '#helpers/parsed-date.js';
 import { listAt, textAt } from '#source/json-values';
 
 const CREATION_DELAY_IN_MILLISECONDS = 10_000;
-const INSTALL_STEP_PATTERN = /install-packages|playwright install/u;
 const LIMIT_IN_MINUTES = 5;
 const LISTED_JOB_COUNT = 3;
 const MEASURE_STEP_PATTERN = /toolkit(?:\.js)? time-limit/u;
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
+const uncountedSteps = [
+  { label: 'build with its pictures', pattern: /\.github\/actions\/build/u },
+  { label: 'install of packages', pattern: /install-packages|playwright install/u },
+] as const;
 const WARNING_IN_MINUTES = 4;
 
 export enum TimeVerdict {
@@ -16,22 +19,13 @@ export enum TimeVerdict {
   WITHIN_LIMIT = 'within-limit',
 }
 
-export function installLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
-  const install = slowestStep(jobs.flatMap(({ steps }) => steps.filter((step) => isInstall(step))));
-  return install == null || secondsOf(install) <= SECONDS_PER_MINUTE
-    ? []
-    : [
-        `The slowest install of packages took ${durationText(secondsOf(install))} and does not count`,
-      ];
-}
-
 export function slowestJobLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
   return jobs
     .toSorted((one, other) => workingTime(other) - workingTime(one))
     .slice(0, LISTED_JOB_COUNT)
     .map((job) => {
       const line = `${job.name} took ${durationText(workingTime(job))}`;
-      const step = slowestStep(job.steps.filter((candidate) => !isInstall(candidate)));
+      const step = slowestStep(job.steps.filter((candidate) => !isUncounted(candidate)));
       return step == null
         ? line
         : `${line}, with ${durationText(secondsOf(step))} in "${step.name}"`;
@@ -74,6 +68,16 @@ export function timeReport(seconds: number): TimeReport {
   return { summary: `CI took ${duration}`, verdict: TimeVerdict.WITHIN_LIMIT };
 }
 
+export function uncountedLines(jobs: ReadonlyArray<TimedJob>): ReadonlyArray<string> {
+  const steps = jobs.flatMap((job) => job.steps);
+  return uncountedSteps.flatMap(({ label, pattern }) => {
+    const slowest = slowestStep(steps.filter(({ name }) => pattern.test(name)));
+    return slowest == null || secondsOf(slowest) <= SECONDS_PER_MINUTE
+      ? []
+      : [`The slowest ${label} took ${durationText(secondsOf(slowest))} and does not count`];
+  });
+}
+
 export function workingSeconds(jobs: ReadonlyArray<TimedJob>): number {
   const chains: Chain[] = [];
   let longestSeconds = 0;
@@ -92,15 +96,15 @@ function durationText(seconds: number): string {
   return minuteCount === 0 ? remainingText : `${String(minuteCount)} min ${remainingText}`;
 }
 
-function isInstall({ name }: TimeSpan): boolean {
-  return INSTALL_STEP_PATTERN.test(name);
-}
-
 function isMeasure(job: unknown, ownRunnerName: string): boolean {
   return (
     textAt(job, ['runner_name']) === ownRunnerName ||
     listAt(job, ['steps']).some((step) => MEASURE_STEP_PATTERN.test(textAt(step, ['name']) ?? ''))
   );
+}
+
+function isUncounted({ name }: TimeSpan): boolean {
+  return uncountedSteps.some(({ pattern }) => pattern.test(name));
 }
 
 function secondsBefore({ createdAt }: TimedJob, chains: ReadonlyArray<Chain>): number {
@@ -139,7 +143,7 @@ function timeSpan(value: unknown, readAt: number): TimeSpan | null {
 function workingTime(job: TimedJob): number {
   let seconds = secondsOf(job);
   for (const step of job.steps) {
-    seconds -= isInstall(step) ? secondsOf(step) : 0;
+    seconds -= isUncounted(step) ? secondsOf(step) : 0;
   }
   return seconds;
 }
