@@ -3,6 +3,7 @@ import type { SourceText } from '#source/checks/files';
 import { docListProblems, outdatedReadme } from '#source/checks/doc-list-rules';
 
 const LIST = '- [Harvest](docs/harvest.md): The harvest starts in March';
+const LONG_SENTENCE_WORD_COUNT = 98;
 const readme = { filePath: '/farm/README.md', text: readmeText('- old') };
 
 function doc(name: string, text: string): SourceText {
@@ -17,6 +18,8 @@ test('the list has the title and the first sentence of every doc, by title', () 
   const files = [
     doc('a-soil.md', '# Soil\n\nThe [soil](a-soil.md#ph) rests\nin `v1.2` fields. It is dry.\n'),
     doc('grapes/red.md', '# Red grapes\n\nWho picks them?\n\n## Pickers\n'),
+    doc('grapes/seeds.md', '# Red grapes without seeds\n\nThey are new.\n'),
+    doc('grapes/white.md', '# Red\n\nIt is a color.\n'),
     doc('license.txt', 'Free.\n'),
     doc('z-harvest.md', '# Harvest\n\nThe harvest starts in March.\n'),
     readme,
@@ -28,7 +31,9 @@ test('the list has the title and the first sentence of every doc, by title', () 
     text: readmeText(
       [
         '- [Harvest](docs/z-harvest.md): The harvest starts in March',
+        '- [Red](docs/grapes/white.md): It is a color',
         '- [Red grapes](docs/grapes/red.md): Who picks them',
+        '- [Red grapes without seeds](docs/grapes/seeds.md): They are new',
         '- [Soil](docs/a-soil.md): The soil rests in `v1.2` fields',
       ].join('\n'),
     ),
@@ -58,6 +63,17 @@ test('a doc of the list needs a title and a sentence below it', () => {
     ),
   );
   expect(outdatedReadme('/farm', [...files, readme])).toBeNull();
+});
+
+test('a sentence too long for the list is reported in its doc', () => {
+  const files = [
+    doc('harvest.md', `# Harvest\n\n${'ripe '.repeat(LONG_SENTENCE_WORD_COUNT)}.\n`),
+    readme,
+  ];
+  expect(docListProblems('/farm', files)).toStrictEqual([
+    'docs/harvest.md starts with a sentence too long for the list of the docs in README.md, split it',
+  ]);
+  expect(outdatedReadme('/farm', files)).toBeNull();
 });
 
 test('a list without its end is reported', () => {

@@ -1,9 +1,9 @@
 import type { SourceText } from '#source/checks/files';
 import { isMarkdownFile, relativePath } from '#source/checks/file-kinds';
+import { withoutCodeBlocks } from '#source/checks/markdown-code';
+import { MAXIMUM_PARAGRAPH_LENGTH_IN_CHARACTERS } from '#source/checks/prose-rules';
 
 const BLOCK_GAP_PATTERN = /\n\s*\n/u;
-const CHARACTER_PATTERN = /[^\n]/gu;
-const CODE_BLOCK_PATTERN = /^```.*?^```/gmsu;
 const DOC_FOLDER = 'docs/';
 const LINK_PATTERN = /\[([^\]]*)\]\([^)]*\)/gu;
 const LIST_END = '<!-- /docs -->';
@@ -27,13 +27,19 @@ export function docListProblems(
   if (!LIST_PATTERN.test(withoutCodeBlocks(readme.text))) {
     return [`${README_PATH} starts the list of the docs and never ends it, add ${LIST_END}`];
   }
-  return docSummaries(root, sourceTexts).flatMap(({ path, sentence, title }) =>
-    sentence == null || title == null
-      ? [
-          `${path} needs a title and, right below it, a sentence that says what it covers, for the list of the docs in ${README_PATH}`,
-        ]
-      : [],
-  );
+  const problems: string[] = [];
+  for (const { item, path } of docSummaries(root, sourceTexts)) {
+    if (item == null) {
+      problems.push(
+        `${path} needs a title and, right below it, a sentence that says what it covers, for the list of the docs in ${README_PATH}`,
+      );
+    } else if (item.length > MAXIMUM_PARAGRAPH_LENGTH_IN_CHARACTERS) {
+      problems.push(
+        `${path} starts with a sentence too long for the list of the docs in ${README_PATH}, split it`,
+      );
+    }
+  }
+  return problems;
 }
 
 export function outdatedReadme(
@@ -47,8 +53,8 @@ export function outdatedReadme(
   }
   const [oldList] = match;
   const items = docSummaries(root, sourceTexts)
-    .map(({ path, sentence, title }) => `- [${title ?? ''}](${path}): ${sentence ?? ''}`)
-    .toSorted();
+    .toSorted((one, other) => one.title.localeCompare(other.title))
+    .map(({ item }) => item);
   const list = [LIST_START, items.join('\n'), LIST_END].join('\n\n');
   const start = readme.text.slice(0, match.index);
   const end = readme.text.slice(match.index + oldList.length);
@@ -67,8 +73,10 @@ function docSummaries(
       continue;
     }
     const [heading = '', introduction = ''] = text.trim().split(BLOCK_GAP_PATTERN);
-    const [, title = null] = TITLE_PATTERN.exec(heading) ?? [];
-    summaries.push({ path, sentence: firstSentence(introduction), title });
+    const [, title = ''] = TITLE_PATTERN.exec(heading) ?? [];
+    const sentence = firstSentence(introduction);
+    const isListed = sentence != null && title.length > 0;
+    summaries.push({ item: isListed ? `- [${title}](${path}): ${sentence}` : null, path, title });
   }
   return summaries;
 }
@@ -87,10 +95,4 @@ function listedReadme(root: string, sourceTexts: ReadonlyArray<SourceText>): Sou
   return readme != null && LIST_START_PATTERN.test(withoutCodeBlocks(readme.text)) ? readme : null;
 }
 
-function withoutCodeBlocks(text: string): string {
-  return text.replaceAll(CODE_BLOCK_PATTERN, (code) =>
-    code.replaceAll(CHARACTER_PATTERN, (character) => ' '.repeat(character.length)),
-  );
-}
-
-type DocSummary = { path: string; sentence: string | null; title: string | null };
+type DocSummary = { item: string | null; path: string; title: string };

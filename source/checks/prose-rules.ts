@@ -14,7 +14,7 @@ const EM_DASH = String.fromCodePoint(EM_DASH_CODE_POINT);
 const EMPHASIS_PATTERN = /[\p{L}\d,] (?:\*\*[^*]+\*\*|__[^_]+__)/u;
 const LINK_ADDRESS_PATTERN = /\]\([^)]*\)|https?:\S+/gu;
 const LOUD_WORD_PATTERN = /[\p{Ll}\d,] (?:ALWAYS|MUST|NEVER|NOT|NUNCA|NÃO|ONLY|SEMPRE|SOMENTE)\b/u;
-const MAXIMUM_PARAGRAPH_LENGTH_IN_CHARACTERS = 500;
+export const MAXIMUM_PARAGRAPH_LENGTH_IN_CHARACTERS = 500;
 const OTHER_BLOCK_PATTERN = /^\s*(?:#|\||>|<|\[[^\]]+\]:)/u;
 const START_LENGTH_IN_CHARACTERS = 40;
 
