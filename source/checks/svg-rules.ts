@@ -1,19 +1,35 @@
+import { styleSections } from '#source/checks/astro-sections';
+import { hasCssComment } from '#source/checks/css-text';
 import { isSvgFile, relativePath } from '#source/checks/file-kinds';
+
+const CHARACTER_DATA_PATTERN = /<!\[CDATA\[([\s\S]*?)\]\]>/gu;
+const COMMENT_START = '<!--';
+const COMMENT_START_OR_CHARACTER_DATA_PATTERN = /<!--|<!\[CDATA\[[\s\S]*?\]\]>/gu;
 
 export function svgProblems(root: string, filePath: string, text: string): ReadonlyArray<string> {
   const path = relativePath(root, filePath);
-  if (!isSvgFile(path) || !path.startsWith('public/')) {
+  if (!isSvgFile(path)) {
     return [];
   }
   const markup = text.trim();
-  if (!markup.includes('<svg')) {
-    return [`${path} must contain an <svg> root element`];
+  if (path.startsWith('public/')) {
+    if (!markup.includes('<svg')) {
+      return [`${path} must contain an <svg> root element`];
+    }
+    if (!markup.endsWith('</svg>')) {
+      return [`${path} must end with a closing </svg> tag`];
+    }
   }
-  if (!markup.endsWith('</svg>')) {
-    return [`${path} must end with a closing </svg> tag`];
-  }
-  if (markup.includes('<!--')) {
-    return [`${path} has a comment`];
-  }
-  return [];
+  return hasComment(markup) ? [`${path} has a comment`] : [];
+}
+
+function hasComment(markup: string): boolean {
+  return (
+    [...markup.matchAll(COMMENT_START_OR_CHARACTER_DATA_PATTERN)].some(
+      ([match]) => match === COMMENT_START,
+    ) ||
+    styleSections(markup).some((style) =>
+      hasCssComment(style.replaceAll(CHARACTER_DATA_PATTERN, '$1')),
+    )
+  );
 }

@@ -6,6 +6,9 @@ import { isAstroFile, isCopyFile, isMarkupFile } from '#source/checks/file-kinds
 import { configuration } from '#source/configuration';
 import { isRecord, listAt, textAt, valueAt } from '#source/json-values';
 
+const COMMENT_START = '<!--';
+const HTML_COMMENT_OR_LITERAL_PATTERN =
+  /<!--|<(textarea|title)\b[^>]*>[\s\S]*?<\/\1>|<[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>/giu;
 const IMAGE_PATTERN = /<img\b/u;
 const KEPT_TEXT_PATTERN = /<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
 const LINE_BREAK_PATTERN = /<br\b/iu;
@@ -29,7 +32,10 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
   const markup = withoutEmbeddedBlocks(template);
   const unsortedTag = firstUnsortedTag(markup);
   const findings = [
-    { isFound: markup.includes('<!--'), problem: 'has a comment' },
+    {
+      isFound: isAstroFile(filePath) ? hasAstroComment(markup) : hasHtmlComment(markup),
+      problem: 'has a comment',
+    },
     { isFound: STYLE_ATTRIBUTE_PATTERN.test(markup), problem: 'uses an inline style' },
     {
       isFound: hasVisibleCopyNode(parse(markup).ast.body),
@@ -54,6 +60,14 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
     },
   ];
   return findings.flatMap(({ isFound, problem }) => (isFound ? [`${filePath} ${problem}`] : []));
+}
+
+function hasAstroComment(markup: string): boolean {
+  const result = parse(markup);
+  if (listAt(result, ['diagnostics']).length > 0 && markup.includes(COMMENT_START)) {
+    return true;
+  }
+  return listAt(result, ['ast', 'comments']).length > 0 || hasCommentNode(result.ast.body);
 }
 
 function hasBlankLine(template: string): boolean {
@@ -81,6 +95,22 @@ function firstUnsortedTag(markup: string): string | null {
     }
   }
   return null;
+}
+
+function hasCommentNode(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some((item) => hasCommentNode(item));
+  }
+  return (
+    isRecord(value) &&
+    (value.type === 'AstroComment' || Object.values(value).some((item) => hasCommentNode(item)))
+  );
+}
+
+function hasHtmlComment(markup: string): boolean {
+  return [...markup.matchAll(HTML_COMMENT_OR_LITERAL_PATTERN)].some(
+    ([match]) => match === COMMENT_START,
+  );
 }
 
 function hasUndescribedDisabledControl(markup: string): boolean {

@@ -123,3 +123,46 @@ test('a line breaks in its own block', () => {
     'first.astro breaks a line with <br>, put each line in a block of its own',
   ]);
 });
+
+test.each([
+  '<!-- note -->\n<p>{label}</p>\n',
+  '<p>{/* note */}</p>\n',
+  '<p>{\n  // note\n}</p>\n',
+  '<p>{label /* note */}</p>\n',
+  '<p title={/* note */ label}></p>\n',
+  '<p /* note */ title={label}></p>\n',
+  '<ul>{items.map((item) => {\n  // note\n  return <li>{item}</li>;\n})}</ul>\n',
+  '{isOpen && <p>{/* note */}</p>}\n',
+  '{isOpen && <p><!-- note --></p>}\n',
+  `<p title={\`\${/* note */ label}\`}></p>\n`,
+  '{isOpen && <!-- note --> <p></p>}\n',
+])('a comment anywhere in an astro template fails: %j', (text) => {
+  expect(markupProblems('stone.astro', text)).toStrictEqual(['stone.astro has a comment']);
+});
+
+test.each([
+  '<p>// 1</p>\n',
+  '<p>/* 1 */</p>\n',
+  '<a href="https://example.com//stone">{label}</a>\n',
+  '<p data-text="<!-- 1 -->"></p>\n',
+  '<p>{"<!-- 1 --> /* 1 */ // 1"}</p>\n',
+  '<p>{`<!-- 1 --> /* 1 */ // 1`}</p>\n',
+  '<p>{label.replace(/[/*]/u, separator)}</p>\n',
+  "<p>{Object.keys(import.meta.glob('/src/stones/*.webp'))}</p>\n",
+])('an astro text that looks like a comment passes: %j', (text) => {
+  expect(markupProblems('stone.astro', text)).toStrictEqual([]);
+});
+
+test('a comment of a script or a style is left to the rule of that language', () => {
+  const text = '<style>/* note */</style>\n<script>// note\n</script>\n';
+  expect(markupProblems('stone.astro', text)).toStrictEqual([]);
+});
+
+test('an html page has no comment, and its braces are text', () => {
+  expect(markupProblems('stone.html', '<p title="1"><!-- note --></p>\n')).toStrictEqual([
+    'stone.html has a comment',
+  ]);
+  expect(markupProblems('stone.html', '<p>{/* 1 */}</p>\n')).toStrictEqual([]);
+  expect(markupProblems('stone.html', '<p data-text="<!-- 1 -->"></p>\n')).toStrictEqual([]);
+  expect(markupProblems('stone.html', '<textarea><!-- 1 --></textarea>\n')).toStrictEqual([]);
+});

@@ -1,5 +1,5 @@
 import { selectorProblems } from '#source/checks/css-selector-rules';
-import { blankedStrings, withoutComments } from '#source/checks/css-text';
+import { blankedStrings, hasCssComment, withoutComments } from '#source/checks/css-text';
 
 const ANIMATION_PATTERN = /animation(?:-name)?\s*:\s*([^;}{]+)/giu;
 const KEYFRAMES_PATTERN = /@keyframes\s+([a-z0-9_-]+)/giu;
@@ -84,7 +84,7 @@ const VARIABLE_PATTERN = /var\([^)]*\)/gu;
 export function cssProblems(filePath: string, text: string): ReadonlyArray<string> {
   const problems: string[] = [];
   const stripped = blankedStrings(text);
-  if (stripped.includes('/*')) {
+  if (hasCssComment(text)) {
     problems.push(`${filePath} has a comment`);
   }
   const declarations = declarationsIn(stripped);

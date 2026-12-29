@@ -1,18 +1,23 @@
 const CHARACTER_PATTERN = /[^\n]/gu;
 const COMMENT_PATTERN = /\/\*[\s\S]*?\*\//gu;
+const COMMENT_START = '/*';
+const COMMENT_START_OR_LITERAL_PATTERN =
+  /\/\*|\\[\s\S]|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|(?<![\w-])url\(\s*(?!["'\s])(?:\\[\s\S]|[^)\\])*\)/giu;
 const GROUP_SPACE_PATTERN = /(?<=\() | (?=\))/gu;
 const SPACE_PATTERN = /\s+/gu;
 
 export function blankedStrings(text: string): string {
   let result = '';
+  let isEscaped = false;
   let quote = '';
   for (let index = 0; index < text.length; index += 1) {
     const character = text.charAt(index);
     if (quote.length > 0) {
       result += ' ';
-      if (character === quote && text.charAt(index - 1) !== '\\') {
+      if (character === quote && !isEscaped) {
         quote = '';
       }
+      isEscaped = character === '\\' && !isEscaped;
       continue;
     }
     if (character === '"' || character === "'") {
@@ -23,6 +28,12 @@ export function blankedStrings(text: string): string {
     result += character;
   }
   return result;
+}
+
+export function hasCssComment(text: string): boolean {
+  return [...text.matchAll(COMMENT_START_OR_LITERAL_PATTERN)].some(
+    ([match]) => match === COMMENT_START,
+  );
 }
 
 export function plainValue(value: string): string {
