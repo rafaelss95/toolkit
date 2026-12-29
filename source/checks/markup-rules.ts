@@ -8,7 +8,7 @@ import { isRecord, listAt, textAt, valueAt } from '#source/json-values';
 
 const COMMENT_START = '<!--';
 const HTML_COMMENT_OR_LITERAL_PATTERN =
-  /<!--|<(textarea|title)\b[^>]*>[\s\S]*?<\/\1>|<[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>/giu;
+  /<!--|<textarea\b[^>]*>[\s\S]*?<\/textarea>|<[a-z](?:"[^"]*"|'[^']*'|[^"'>])*>/giu;
 const IMAGE_PATTERN = /<img\b/u;
 const KEPT_TEXT_PATTERN = /<(pre|textarea)\b[^>]*>[\s\S]*?<\/\1>/giu;
 const LINE_BREAK_PATTERN = /<br\b/iu;
@@ -64,7 +64,7 @@ export function markupProblems(filePath: string, text: string): ReadonlyArray<st
 
 function hasAstroComment(markup: string): boolean {
   const result = parse(markup);
-  if (listAt(result, ['diagnostics']).length > 0 && markup.includes(COMMENT_START)) {
+  if (listAt(result, ['diagnostics']).length > 0 && hasHtmlComment(markup)) {
     return true;
   }
   return listAt(result, ['ast', 'comments']).length > 0 || hasCommentNode(result.ast.body);

@@ -165,4 +165,12 @@ test('an html page has no comment, and its braces are text', () => {
   expect(markupProblems('stone.html', '<p>{/* 1 */}</p>\n')).toStrictEqual([]);
   expect(markupProblems('stone.html', '<p data-text="<!-- 1 -->"></p>\n')).toStrictEqual([]);
   expect(markupProblems('stone.html', '<textarea><!-- 1 --></textarea>\n')).toStrictEqual([]);
+  expect(markupProblems('stone.html', '<svg><title><!-- note --></title></svg>\n')).toStrictEqual([
+    'stone.html has a comment',
+  ]);
+});
+
+test('an attribute that looks like a comment passes in a template that does not parse', () => {
+  const text = '<p data-text="<!-- 1 -->">{label +}</p>\n';
+  expect(markupProblems('stone.astro', text)).toStrictEqual([]);
 });

@@ -22,6 +22,7 @@ test.each([
   '<!-- note --><svg></svg>',
   '<svg><style>/* note */</style></svg>',
   '<svg><style><![CDATA[.a { fill: red; } /* note */]]></style></svg>',
+  '<svg><style><!-- note --></style></svg>',
   '<svg><!-- <![CDATA[ note ]]> --></svg>',
 ])('a comment in any svg fails: %j', (text) => {
   for (const path of ['public/stone.svg', 'src/assets/stone.svg']) {
@@ -34,6 +35,7 @@ test.each([
 test.each([
   '<svg><text>/* 1 */</text></svg>',
   '<svg><text><![CDATA[<!-- 1 -->]]></text></svg>',
+  '<svg><text><![CDATA[<style>/* 1 */</style>]]></text></svg>',
   '<svg><style>.a { content: "/* 1 */"; }</style></svg>',
   '<svg><style><![CDATA[.a { fill: url(/stones/*.svg); }]]></style></svg>',
 ])('an svg text that looks like a comment passes: %j', (text) => {
