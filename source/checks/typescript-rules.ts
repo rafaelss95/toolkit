@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { isAttributeOrder } from '#source/checks/attribute-order';
 import { isCopyFile } from '#source/checks/file-kinds';
-import { descendants, lineNumberOf } from '#source/checks/syntax-tree';
+import { descendants, lineNumberOf, tokensOf } from '#source/checks/syntax-tree';
 import { configuration } from '#source/configuration';
 
 const ENUM_MEMBER_PATTERN = /^[A-Z][A-Z\d_]*$/u;
@@ -68,10 +68,11 @@ function enumMemberProblems(
 
 function hasComment(source: typescript.SourceFile): boolean {
   const text = source.getFullText();
-  return descendants(source).some(
-    (node) =>
-      typescript.getLeadingCommentRanges(text, node.pos) != null ||
-      typescript.getTrailingCommentRanges(text, node.end) != null,
+  return tokensOf(source).some(
+    (token) =>
+      !typescript.isJsxText(token) &&
+      (typescript.getLeadingCommentRanges(text, token.pos) != null ||
+        typescript.getTrailingCommentRanges(text, token.pos) != null),
   );
 }
 

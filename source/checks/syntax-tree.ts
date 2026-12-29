@@ -101,6 +101,21 @@ export function statementsOf(node: typescript.Node): ReadonlyArray<typescript.St
     : [];
 }
 
+export function tokensOf(source: typescript.SourceFile): ReadonlyArray<typescript.Node> {
+  const tokens: typescript.Node[] = [];
+  const visit = (node: typescript.Node): void => {
+    const children = node === source.endOfFileToken ? [] : node.getChildren(source);
+    if (children.length === 0) {
+      tokens.push(node);
+    }
+    for (const child of children) {
+      visit(child);
+    }
+  };
+  visit(source);
+  return tokens;
+}
+
 export function withoutWrapper(expression: typescript.Expression): typescript.Expression {
   return typescript.isAsExpression(expression) ||
     typescript.isParenthesizedExpression(expression) ||
