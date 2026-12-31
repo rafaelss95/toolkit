@@ -28,6 +28,33 @@ test('the scripts of a page count together, and a later one does not', () => {
   ).toStrictEqual(['The first screen takes 6 kilobytes compressed, more than 4']);
 });
 
+test('a script counts by the file it loads, and a link to a script does not', () => {
+  const page = [
+    '<script src="/assets/main-1.js?v=1"></script>',
+    '<script src="../assets/start-1.js"></script>',
+    '<link as="script" href="/assets/next%201.js" rel="preload">',
+  ].join('');
+  const other = [
+    '<a href="/assets/main-1.js">Code</a>',
+    '<link href="/assets/main-1.js" rel="prefetch">',
+    '<script data-src="/assets/main-1.js"></script>',
+    '<script src="/assets/small.js"></script>',
+  ].join('');
+  const scripts = {
+    'assets/main-1.js': heavy,
+    'assets/next 1.js': heavy,
+    'assets/small.js': '',
+    'assets/start-1.js': heavy,
+  };
+  const limit = { ...pageScripts, page: 'guest/index.html' };
+  expect(
+    builtSizeProblems(builtFiles({ ...scripts, 'guest/index.html': page }), [limit]),
+  ).toStrictEqual(['The first screen takes 9 kilobytes compressed, more than 4']);
+  expect(
+    builtSizeProblems(builtFiles({ ...scripts, 'guest/index.html': other }), [limit]),
+  ).toStrictEqual([]);
+});
+
 test('a name with a star finds the files of one folder', () => {
   expect(builtSizeProblems(builtFiles({ 'assets/main-1.css': 'p {}' }), [style])).toStrictEqual([]);
   expect(builtSizeProblems(builtFiles({ 'assets/main-1.css': heavy }), [style])).toStrictEqual([

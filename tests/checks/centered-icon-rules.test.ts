@@ -5,7 +5,7 @@ const settings = { classes: ['lock'], marks: ['lockMarkup()'] };
 const markupFiles = [
   {
     filePath: 'source/page.html',
-    text: '<button class="opener wide"><svg></svg>Open</button><a class="plain">Read</a>',
+    text: '<button class="opener wide"><svg></svg>Open</button><a class="plain">Read</a><a data-class="noted"><svg></svg>See</a>',
   },
   {
     filePath: 'source/menu.ts',
@@ -57,6 +57,9 @@ test.each([
 });
 
 test.each([
+  '.noted { display: block; }',
+  '.opener::before { display: block; }',
+  '.opener { color: red; &::before { display: block; } }',
   '.opener { align-items: center; display: flex; }',
   '.plain, .tested { display: block; }',
   '.card.wide, div.wide { display: block; }',

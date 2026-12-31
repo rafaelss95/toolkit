@@ -9,7 +9,7 @@ import { isMarkupFile, isTestFile, isTypeScriptSourceFile } from '#source/checks
 import { styleSources } from '#source/checks/style-sources';
 
 const CLASS_PATTERN =
-  /\bclass(?:Name|:list)?=(?:["'](?<names>[\w -]+)|\{(?<expression>.*?)\}(?=[\s/>]|$))/gsu;
+  /(?<![\w:-])class(?:Name|:list)?=(?:["'](?<names>[\w -]+)|\{(?<expression>.*?)\}(?=[\s/>]|$))/gsu;
 const HOST_PATTERN =
   /<(?<tag>a|button|label|summary)\b(?<attributes>[^>]*)>(?<inside>.*?)<\/\k<tag>>/gsu;
 const ICON_PATTERN = /<svg\b|<\w*Icon\b|_ICON\}/u;
@@ -79,6 +79,9 @@ function isHost(
   { names, tag }: IconHost,
   knownNames: ReadonlySet<string>,
 ): boolean {
+  if (part.some((node) => selectorParser.isPseudoElement(node))) {
+    return false;
+  }
   const classes = part.flatMap((node) => (node.type === 'class' ? [node.value] : []));
   const isOtherTag = part.some((node) => node.type === 'tag' && node.value !== tag);
   const hasOtherClass = classes.some((name) => knownNames.has(name) && !names.has(name));

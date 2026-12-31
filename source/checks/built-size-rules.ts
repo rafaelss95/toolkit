@@ -1,10 +1,13 @@
 import { gzipSync } from 'node:zlib';
 import type { BuiltFile } from '#source/checks/built-file-rules';
+import type { HtmlTag } from '#source/checks/html-tags';
 import type { SizeLimit } from '#source/configuration';
+import { htmlTags } from '#source/checks/html-tags';
 
 const BYTES_PER_KILOBYTE = 1024;
-const PAGE_SCRIPT_PATTERN = /\b(?:href|src)=["']\/(?<path>[^"'/][^"']*\.js)["']/gu;
 const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
+const SITE_ORIGIN = 'https://site.invalid';
+const SPACE_PATTERN = /\s+/u;
 const WILDCARD_PATTERN = /\*+/gu;
 
 export function builtSizeProblems(
@@ -41,13 +44,29 @@ function filePattern(name: string): RegExp {
   return new RegExp(`^${escaped.replaceAll(WILDCARD_PATTERN, '[^/]*')}$`, 'u');
 }
 
+function loadedScript({ attributes, name }: HtmlTag): string | null {
+  if (name === 'script') {
+    return attributes.get('src') ?? null;
+  }
+  const relations = (attributes.get('rel') ?? '').toLowerCase().split(SPACE_PATTERN);
+  const isScriptLink =
+    relations.includes('modulepreload') ||
+    (relations.includes('preload') && attributes.get('as') === 'script');
+  return name === 'link' && isScriptLink ? (attributes.get('href') ?? null) : null;
+}
+
 function pageScripts(files: ReadonlyArray<BuiltFile>, page: string | null): ReadonlySet<string> {
-  const text =
-    files
-      .find(({ path }) => path === page)
-      ?.read()
-      .toString('utf8') ?? '';
-  return new Set(
-    Array.from(text.matchAll(PAGE_SCRIPT_PATTERN), ({ groups }) => groups?.path ?? ''),
-  );
+  const file = files.find(({ path }) => path === page);
+  const paths = new Set<string>();
+  if (file == null) {
+    return paths;
+  }
+  for (const tag of htmlTags(file.read().toString('utf8'))) {
+    const address = loadedScript(tag);
+    const url = address == null ? null : URL.parse(address, `${SITE_ORIGIN}/${file.path}`);
+    if (url?.origin === SITE_ORIGIN) {
+      paths.add(decodeURI(url.pathname.slice(1)));
+    }
+  }
+  return paths;
 }
