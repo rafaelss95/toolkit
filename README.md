@@ -23,12 +23,15 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 ```json
 {
   "browserStorageFile": "src/scripts/browser-storage.ts",
+  "builtSizeLimits": [],
+  "centeredIcons": null,
   "copyFile": "source/copy.ts",
   "copyFolders": [],
   "copyObjects": ["copy"],
   "delivery": null,
   "generatedFiles": [],
   "hexColorIgnoredFolders": [],
+  "isHiddenFromSearch": false,
   "liveSite": null,
   "pages": [
     {
@@ -40,6 +43,8 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
     }
   ],
   "previewArguments": [],
+  "publicKeyFiles": [],
+  "reexportPaths": [],
   "screenshotTime": "2026-01-15T12:00:00Z",
   "skippedPageChecks": {},
   "styleFolders": ["src"]
@@ -48,9 +53,28 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 
 [Generated files](#generated-files), [Live site](#live-site), and [Encrypted files](#encrypted-files) say what goes in `delivery`, `generatedFiles`, and `liveSite`.
 
+`builtSizeLimits` gives `toolkit built-assets` the largest size of a part of the build, in kilobytes compressed with gzip. `files` names the files by their path in `dist`, with `*` for the part of a name that changes, and `page` adds every script that a page of `dist` loads. A limit that finds no file fails, so a new file name never leaves the limit empty. It needs no browser, and the budgets of `pages` measure the first load in one:
+
+```json
+{
+  "builtSizeLimits": [
+    { "kilobytes": 125, "name": "The script of the first screen", "page": "index.html" },
+    { "files": ["assets/main-*.css"], "kilobytes": 40, "name": "The style of the page" }
+  ]
+}
+```
+
+`centeredIcons` is for a project where one shared rule centers each icon with the text beside it, as in `{ "classes": ["lock"], "marks": ["lockMarkup()"] }`. An icon is an `svg`, a component that ends in `Icon`, or a constant that ends in `_ICON`, and `classes` and `marks` name the other ones, by their class in a style and by their text in the markup. Both can be empty. Leave it out where an icon ends on the line of the text, as in `data-part="text-with-icon"`.
+
 `copyFolders` names the folders that hold texts of the page besides the copy file, such as the labels of the enums and the sentences a screen builds from its values. Every file there follows the rules of the copy.
 
+`isHiddenFromSearch` is for a private site on Cloudflare. After the build, `toolkit built-assets` fails when a page has no `noindex`, when `robots.txt` has no `Disallow: /`, or when `_headers` has no `X-Robots-Tag: noindex, nofollow`.
+
 `previewArguments` is what Node runs to serve the pages, when the preview of Astro or Vite is not enough, as in `["--import", "tsx", "tests/screens/server.ts"]`. The toolkit adds `--port` and its number at the end. An application that needs an account opens its screens this way, with a person signed in and sample records.
+
+`publicKeyFiles` names each file that looks like a key and that anyone may read, such as the key of a test. `toolkit source` refuses any other.
+
+`reexportPaths` names the files and folders that exist to export what others own, such as `source/contract`. Any other file exports only what it declares.
 
 `skippedPageChecks` leaves a page check out of the project, by its name, with the reason, as in `{ "page-head": "the screens sit behind a login" }`. A name that is no check fails, and so does an empty reason. The check still runs when the command names it.
 
@@ -98,7 +122,7 @@ The `time-limit` job of the toolkit does not wait for a job of the project. A pr
 
 - `toolkit asset-usage` fails on a file in `public` or `src/assets` that neither the site nor a database migration uses
 - `toolkit browser-tests [names]` builds the site and runs the Playwright tests of the project, or only the files named, such as `toolkit browser-tests faq header`. It runs with the browsers the machine has, and skips a file that already passed on the same code
-- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, and on an inline script that keeps its line breaks in the built page
+- `toolkit built-assets`, after the build, fails on an image in `src/assets` that no built page shows, such as an image imported into a list that no section reads, on an inline script that keeps its line breaks in the built page, on a file that is still encrypted, and on a build over `builtSizeLimits`
 - `toolkit changed-test-parts`, in CI, counts the Playwright tests that `toolkit changed-tests` repeats and splits each project of `PLAYWRIGHT_PROJECTS` into parts of about the same time
 - `toolkit changed-tests`, in CI, runs the Playwright tests that changed since the branch the pull request goes to three times each, so a test that passes only sometimes fails before the merge
 - `toolkit check` runs types, lint, styles, format with `--check`, sorted, source, duplicates, dead-code, asset-usage, and encrypted
@@ -251,6 +275,7 @@ A public repository gets its CI for free, but everyone can read it. Files that a
 - `.gitattributes` marks them with `filter=git-crypt diff=git-crypt`, and `toolkit encrypted`, part of `toolkit check`, fails on one committed in plain text
 - No file or folder name carries a secret. A route with a secret in its address is a dynamic route that reads it from an encrypted module
 - The key, in base64, is the secret `GIT_CRYPT_KEY` of the repository, which the templates pass to the workflows. With it, each job runs `toolkit unlock` after the install and attaches no file to the run, since anyone can download what a run of a public repository attaches
+- `toolkit built-assets` fails when a file reaches the build still encrypted, so a missing key never publishes a broken file
 - A build outside GitHub Actions, such as Workers Builds, has no git-crypt. A `prebuild` script that runs `toolkit open` opens the files with the same key, read from the build variables. Inside GitHub Actions it refuses, since a file opened without git-crypt would go into the next commit in plain text
 - `toolkit.secret.json`, encrypted, holds what the configuration cannot show: `pages` and `liveSitePages`, joined to `pages` and to the pages of `liveSite`, and `maskedTexts`, the texts that `toolkit unlock` hides in the logs and that the issue and the undo of the live site show as `***`. The other commands read only `toolkit.config.json` while it is still encrypted
 - Each page of `pages` there takes a `name`, so its screenshots and reports do not show the address. The addresses of the pages there count as masked texts by themselves. A text that a secret page has to contain shows in the issue of the live site when the page misses it, so a secret one goes in `maskedTexts` too

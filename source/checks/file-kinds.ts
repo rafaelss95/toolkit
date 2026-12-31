@@ -64,6 +64,10 @@ export function isAstroFile(filePath: string): boolean {
   return extname(filePath) === '.astro';
 }
 
+export function isBinaryText(text: string): boolean {
+  return text.includes('\0');
+}
+
 export function isBrowserStorageFile(filePath: string): boolean {
   return normalizedPath(filePath).endsWith(configuration().browserStorageFile);
 }

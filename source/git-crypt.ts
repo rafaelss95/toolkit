@@ -40,7 +40,7 @@ export function encryptedFile(plain: Buffer, key: GitCryptKey): Buffer {
 }
 
 export function gitCryptKey(keyFile: Buffer): GitCryptKey {
-  if (!keyFile.subarray(0, keyFileHeader.length).equals(keyFileHeader)) {
+  if (!isKeyFile(keyFile)) {
     throw new KeyHeaderError();
   }
   let offset = keyFileHeader.length;
@@ -69,6 +69,10 @@ export function gitCryptKey(keyFile: Buffer): GitCryptKey {
 
 export function isEncryptedFile(file: Buffer): boolean {
   return file.subarray(0, fileHeader.length).equals(fileHeader);
+}
+
+export function isKeyFile(file: Buffer): boolean {
+  return file.subarray(0, keyFileHeader.length).equals(keyFileHeader);
 }
 
 function counterStart(nonce: Buffer): Buffer {

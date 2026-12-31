@@ -36,6 +36,29 @@ test('the build is read although Git ignores its folder', () => {
   );
 });
 
+test('the build keeps the limits of the project and holds no encrypted file', () => {
+  const configuration = {
+    builtSizeLimits: [{ files: ['assets/main-*.css'], kilobytes: 1, name: 'The style' }],
+    isHiddenFromSearch: true,
+  };
+  expect(
+    builtAssets({
+      'dist/_astro/index.css': '/_astro/grapes.Ab12.webp /_astro/pears.Bx1_2.webp',
+      'dist/_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n',
+      'dist/index.html': '<p>Grapes</p>',
+      'dist/letter.pdf': '\0GITCRYPT\0grapes',
+      'dist/robots.txt': 'User-agent: *\nDisallow: /\n',
+      'toolkit.config.json': JSON.stringify(configuration),
+    }),
+  ).toBe(
+    [
+      '1 The style is not in the build, so its size has no limit',
+      'index.html has no <meta content="noindex, nofollow" name="robots">, so search engines could list it',
+      'letter.pdf is still encrypted in the build, run toolkit open before the build',
+    ].join('\n'),
+  );
+});
+
 test('the command asks for the build first', () => {
   expect(builtAssets({})).toBe('1 run npm run build before checking the built images');
 });
