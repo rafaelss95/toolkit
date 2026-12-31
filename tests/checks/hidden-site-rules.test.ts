@@ -23,7 +23,9 @@ test.each([
   {
     'robots.txt': '# Private\nUser-agent: ExampleBot\n\nUser-agent: *\nDisallow: / # all\nAllow:\n',
   },
-  { _headers: '/assets/*\n  Cache-Control: max-age=60\n\n/*\n  X-Robots-Tag: noindex\n' },
+  {
+    _headers: '/assets/*\n  Cache-Control: max-age=60\n\n/*\n# Private\n  X-Robots-Tag: noindex\n',
+  },
 ])('another way to say the same passes: %o', (changed) => {
   expect(problemsOf({ ...hiddenSite, ...changed })).toStrictEqual([]);
 });

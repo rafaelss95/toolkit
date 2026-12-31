@@ -8,6 +8,7 @@ import { descendants, parsedSource, placeOf, scriptTexts } from '#source/checks/
 const CLASS_ATTRIBUTE_PATTERN = /\bclass(?:Name)?=/u;
 const CLASS_NAME_PATTERN = /\.(?<name>[A-Za-z_][\w-]*)/gu;
 const CLASS_OR_ID_PATTERN = /(?:^|[\s(+,>\]~])[\w-]*[#.][A-Za-z_]/u;
+const CLASS_OR_ID_ATTRIBUTE_PATTERN = /\[\s*(?:class|id)\s*[$*^|~]?=/u;
 const documentLookupNames = new Set<string>([
   'closest',
   'getElementsByClassName',
@@ -82,6 +83,9 @@ function calledName({ expression }: typescript.CallExpression): string {
 
 function isStyleSelector(name: string, text: string, classNames: ReadonlySet<string>): boolean {
   const selector = text.replaceAll(QUOTED_VALUE_PATTERN, '');
+  if (CLASS_OR_ID_ATTRIBUTE_PATTERN.test(selector) && !selector.includes(RULE_BODY_MARK)) {
+    return true;
+  }
   return selectorLookupNames.has(name)
     ? CLASS_OR_ID_PATTERN.test(selector)
     : !selector.includes(RULE_BODY_MARK) &&

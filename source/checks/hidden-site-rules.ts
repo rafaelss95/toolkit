@@ -8,6 +8,7 @@ const EVERY_PAGE = '/*';
 const EVERY_ROBOT = '*';
 const FIELD_PATTERN = /^\s*(?<name>[\w-]+)\s*:\s*(?<value>.*?)\s*$/u;
 const groupFields = new Set<string>(['allow', 'disallow', AGENT_FIELD]);
+const HEADER_COMMENT_PATTERN = /^\s*#.*$/gmu;
 const HEADER_PATTERN = /^\s+x-robots-tag\s*:.*\bnoindex\b/iu;
 const HIDDEN_CONTENT_PATTERN = /\bnoindex\b/iu;
 const INDENT_PATTERN = /^\s/u;
@@ -41,7 +42,7 @@ export function hiddenSiteProblems(files: ReadonlyArray<BuiltFile>): ReadonlyArr
 
 function isEveryPageHidden(headers: string): boolean {
   let route = '';
-  for (const line of headers.split('\n')) {
+  for (const line of headers.replaceAll(HEADER_COMMENT_PATTERN, '').split('\n')) {
     if (route === EVERY_PAGE && HEADER_PATTERN.test(line)) {
       return true;
     }

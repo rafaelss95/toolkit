@@ -23,6 +23,8 @@ test.each([
 test.each([
   "page.locator('.other');",
   "page.locator('main #grapes');",
+  'page.locator(\'[class="card"]\');',
+  "page.locator('p[id^=grapes]');",
   `page.locator(\`.card-\${name}\`);`,
   "dialog.matches('.other');",
   "controlsMatching('.card');",

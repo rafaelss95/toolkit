@@ -39,6 +39,7 @@ test('a script counts by the file it loads, and a link to a script does not', ()
     '<link href="/assets/main-1.js" rel="prefetch">',
     '<script data-src="/assets/main-1.js"></script>',
     '<script src="/assets/small.js"></script>',
+    '<script src="/assets/%zz.js"></script>',
   ].join('');
   const scripts = {
     'assets/main-1.js': heavy,

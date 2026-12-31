@@ -21,7 +21,7 @@ export function builtSizeProblems(
     let size = 0;
     let fileCount = 0;
     for (const { path, read } of files) {
-      if (!scripts.has(path) && !patterns.some((pattern) => pattern.test(path))) {
+      if (!scripts.has(addressPath(path)) && !patterns.some((pattern) => pattern.test(path))) {
         continue;
       }
       size += gzipSync(read()).length;
@@ -37,6 +37,12 @@ export function builtSizeProblems(
     }
   }
   return problems;
+}
+
+function addressPath(path: string): string {
+  const url = new URL(SITE_ORIGIN);
+  url.pathname = path;
+  return url.pathname;
 }
 
 function filePattern(name: string): RegExp {
@@ -65,7 +71,7 @@ function pageScripts(files: ReadonlyArray<BuiltFile>, page: string | null): Read
     const address = loadedScript(tag);
     const url = address == null ? null : URL.parse(address, `${SITE_ORIGIN}/${file.path}`);
     if (url?.origin === SITE_ORIGIN) {
-      paths.add(decodeURI(url.pathname.slice(1)));
+      paths.add(url.pathname);
     }
   }
   return paths;
