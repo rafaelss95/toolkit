@@ -14,6 +14,9 @@ test('a binary or an encrypted file is left alone, and Markdown has its own rule
   expect(dashProblems({ filePath: 'grapes.webp', text: `\0${DASHED_TEXT}` }, false)).toStrictEqual(
     [],
   );
+  expect(dashProblems({ filePath: 'a.woff2', text: `\uFFFD${DASHED_TEXT}` }, false)).toStrictEqual(
+    [],
+  );
   expect(dashProblems({ filePath: 'data/letter.txt', text: DASHED_TEXT }, true)).toStrictEqual([]);
   expect(dashProblems({ filePath: 'docs/harvest.md', text: DASHED_TEXT }, false)).toStrictEqual([]);
 });

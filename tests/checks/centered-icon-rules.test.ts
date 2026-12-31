@@ -14,6 +14,14 @@ const markupFiles = [
       ['<label class="secret">$', '{lockMarkup()}Pears</label>`;'].join(''),
     ].join(''),
   },
+  {
+    filePath: 'src/card.astro',
+    text: [
+      "<a class:list={['listed', { open: isOpen }]} href='/'><GrapeIcon /></a>",
+      "<button className={isOpen ? 'shown' : 'closed'}><GrapeIcon /></button>",
+      '<div class="card wide">Grapes</div>',
+    ].join(''),
+  },
   { filePath: 'tests/menu.test.ts', text: '<a class="tested"><svg></svg>Open</a>' },
 ];
 
@@ -27,6 +35,9 @@ function problemsOf(style: string): ReadonlyArray<string> {
 test.each([
   '.list .opener { align-items: end; }',
   '.wide:hover { display: block; }',
+  'button.opener.pressed { display: block; }',
+  '.listed { display: block; }',
+  '.closed { display: block; }',
   '.other, .item { display: inline-block; }',
   '.secret { @media (width >= 48rem) { display: block; } }',
   '.opener { color: red; &:hover { display: inline; } }',
@@ -48,6 +59,7 @@ test.each([
 test.each([
   '.opener { align-items: center; display: flex; }',
   '.plain, .tested { display: block; }',
+  '.card.wide, div.wide { display: block; }',
   '.opener svg { margin-top: 0; transform: rotate(180deg); }',
   '.lock { position: absolute; top: -0.25rem; }',
   '.opener { display: flex; .note { display: block; } }',

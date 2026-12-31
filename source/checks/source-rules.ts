@@ -165,7 +165,7 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     vocabularyProblems(filePath, text),
     workflowProblems(filePath, text),
     isCssFile(filePath) || isMarkupFile(filePath) ? polarityStyleProblems(filePath, text) : [],
-    scriptTexts(filePath, text).flatMap((script) => scriptProblems(filePath, script)),
+    scriptTexts(filePath, text).flatMap((script) => scriptProblems(root, filePath, script)),
   ].flat();
 }
 
@@ -181,7 +181,11 @@ function openFileProblems(
   ].flat();
 }
 
-function scriptProblems(filePath: string, { kind, text }: ScriptSection): ReadonlyArray<string> {
+function scriptProblems(
+  root: string,
+  filePath: string,
+  { kind, text }: ScriptSection,
+): ReadonlyArray<string> {
   const source = parsedSource(filePath, text, kind);
   return [
     blankLineBetweenMemberProblems(source),
@@ -202,7 +206,7 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     polarityScriptProblems(source),
     promiseProblems(source),
     quantityNameProblems(source),
-    reexportProblems(source),
+    reexportProblems(root, source),
     regularExpressionProblems(source),
     testConfigurationProblems(source),
     typescriptProblems(source),

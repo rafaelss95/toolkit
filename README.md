@@ -53,7 +53,7 @@ npm works the same way: `npm install --save-dev --save-exact github:rafaelss95/t
 
 [Generated files](#generated-files), [Live site](#live-site), and [Encrypted files](#encrypted-files) say what goes in `delivery`, `generatedFiles`, and `liveSite`.
 
-`builtSizeLimits` gives `toolkit built-assets` the largest size of a part of the build, in kilobytes compressed with gzip. `files` names the files by their path in `dist`, with `*` for the part of a name that changes, and `page` adds every script that a page of `dist` loads. A limit that finds no file fails, so a new file name never leaves the limit empty. It needs no browser, and the budgets of `pages` measure the first load in one:
+`builtSizeLimits` gives `toolkit built-assets` the largest size of a part of the build, in kilobytes compressed with gzip. `files` names the files by their path in `dist`, or in `dist/client` when the build puts the site there, with `*` for the part of a name that changes, and `page` adds every script that a page there loads. A limit that finds no file fails, so a new file name never leaves the limit empty. It needs no browser, and the budgets of `pages` measure the first load in one:
 
 ```json
 {

@@ -7,7 +7,7 @@ function problemsOf(
   text: string,
   reexportPaths: ReadonlyArray<string> = [],
 ): ReadonlyArray<string> {
-  return reexportProblems(parsedSource('/shop/source/contract/grapes.ts', text), {
+  return reexportProblems('/shop', parsedSource('/shop/source/contract/grapes.ts', text), {
     ...defaultConfiguration(),
     reexportPaths,
   });
@@ -22,6 +22,7 @@ test.each([
   "import { pick } from '#source/harvest'; export { pick as pickGrapes };",
   "import * as harvest from '#source/harvest'; export { harvest };",
   "import harvest from '#source/harvest'; export { harvest };",
+  "import { pick } from '#source/harvest'; export default pick;",
 ])('a file does not pass on what another file exports: %s', (text) => {
   expect(problemsOf(text)).toStrictEqual([
     '/shop/source/contract/grapes.ts:1 exports what another file owns, import it from that file where it is used',
@@ -33,6 +34,7 @@ test.each([
   'const grapes = 1; export { grapes };',
   'export function pick(): void {}',
   'export {};',
+  'const grapes = 1; export default grapes;',
 ])('a file exports what it owns: %s', (text) => {
   expect(problemsOf(text)).toStrictEqual([]);
 });
@@ -42,4 +44,13 @@ test('a file or a folder that the project names is the entry to others', () => {
   expect(problemsOf(text, ['source/contract'])).toStrictEqual([]);
   expect(problemsOf(text, ['source/contract/grapes.ts'])).toStrictEqual([]);
   expect(problemsOf(text, ['source/con', 'grapes'])).toHaveLength(1);
+});
+
+test('a folder around the project never opens the project', () => {
+  const source = parsedSource(
+    '/contract/shop/grapes.ts',
+    "export { pick } from '#source/harvest';",
+  );
+  const settings = { ...defaultConfiguration(), reexportPaths: ['contract'] };
+  expect(reexportProblems('/contract/shop', source, settings)).toHaveLength(1);
 });

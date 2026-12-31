@@ -11,14 +11,25 @@ import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 
 const BUILD_FOLDER = 'dist';
+const CLIENT_FOLDER = 'dist/client';
+const SITE_FOLDER =
+  existsSync(CLIENT_FOLDER) && !existsSync(`${BUILD_FOLDER}/index.html`)
+    ? CLIENT_FOLDER
+    : BUILD_FOLDER;
+
+function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
+  return listFolderFiles(folder).map((filePath) => ({
+    path: relativePath(folder, filePath),
+    read: () => readFileSync(filePath),
+  }));
+}
 
 if (existsSync(BUILD_FOLDER)) {
   const builtTexts: string[] = [];
-  const files: BuiltFile[] = [];
   const { builtSizeLimits, isHiddenFromSearch } = configuration();
   const problems: string[] = [];
+  const siteFiles = builtFiles(SITE_FOLDER);
   for (const filePath of listFolderFiles(BUILD_FOLDER)) {
-    files.push({ path: relativePath(BUILD_FOLDER, filePath), read: () => readFileSync(filePath) });
     if (!isCssFile(filePath) && !isHtmlFile(filePath) && !isScriptFile(filePath)) {
       continue;
     }
@@ -31,9 +42,9 @@ if (existsSync(BUILD_FOLDER)) {
   process.exitCode = reportProblems(
     [
       problems,
-      builtSizeProblems(files, builtSizeLimits),
-      isHiddenFromSearch ? hiddenSiteProblems(files) : [],
-      lockedBuiltFileProblems(files),
+      builtSizeProblems(siteFiles, builtSizeLimits),
+      isHiddenFromSearch ? hiddenSiteProblems(siteFiles) : [],
+      lockedBuiltFileProblems(builtFiles(BUILD_FOLDER)),
       unshownAssetProblems(listFiles('.'), builtTexts, (assetPath) => readFileSync(assetPath)),
     ].flat(),
   );

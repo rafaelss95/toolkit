@@ -59,6 +59,24 @@ test('the build keeps the limits of the project and holds no encrypted file', ()
   );
 });
 
+test('the site can sit in the client folder of the build', () => {
+  const configuration = {
+    builtSizeLimits: [{ kilobytes: 1, name: 'The first screen', page: 'index.html' }],
+    isHiddenFromSearch: true,
+  };
+  expect(
+    builtAssets({
+      'dist/client/_headers': '/*\n  X-Robots-Tag: noindex, nofollow\n',
+      'dist/client/app.js': '/_astro/grapes.Ab12.webp /_astro/pears.Bx1_2.webp',
+      'dist/client/index.html':
+        '<meta content="noindex, nofollow" name="robots"><script src="/app.js"></script>',
+      'dist/client/robots.txt': 'User-agent: *\nDisallow: /\n',
+      'dist/server/letter.pdf': '\0GITCRYPT\0grapes',
+      'toolkit.config.json': JSON.stringify(configuration),
+    }),
+  ).toBe('1 server/letter.pdf is still encrypted in the build, run toolkit open before the build');
+});
+
 test('the command asks for the build first', () => {
   expect(builtAssets({})).toBe('1 run npm run build before checking the built images');
 });
