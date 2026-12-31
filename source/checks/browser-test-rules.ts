@@ -5,7 +5,6 @@ const EVALUATED_NAME_PATTERN =
   /\.evaluate(?:All)?\s*\(\s*(?:[A-Za-z_]\w*\.)?([A-Za-z_]\w*)\s*[,)]/u;
 const EVALUATE_PATTERN = /\.evaluate(?:All)?\s*\(/gu;
 const FORCED_ACTION_PATTERN = /force\s*:\s*true/u;
-const STYLE_LOCATOR_PATTERN = /locator\(\s*['"`][#.]/u;
 const EVALUATE_SOURCE_WINDOW_LENGTH = 4000;
 const layoutActions = [
   'classList',
@@ -37,9 +36,6 @@ export function browserTestProblems(filePath: string, text: string): ReadonlyArr
   }
   if (DISPATCH_EVENT_PATTERN.test(text)) {
     problems.push(`${filePath} dispatches a synthetic event`);
-  }
-  if (STYLE_LOCATOR_PATTERN.test(text)) {
-    problems.push(`${filePath} uses a class or id locator`);
   }
   if (hasActionEvaluate(text)) {
     problems.push(`${filePath} uses evaluate for an action`);

@@ -10,16 +10,21 @@ export const CONFIGURATION_FILE_NAME = 'toolkit.config.json';
 export const SECRET_FILE_NAME = 'toolkit.secret.json';
 const defaults: Configuration = {
   browserStorageFile: 'src/scripts/browser-storage.ts',
+  builtSizeLimits: [],
+  centeredIcons: null,
   copyFile: 'source/copy.ts',
   copyFolders: [],
   copyObjects: ['copy'],
   delivery: null,
   generatedFiles: [],
   hexColorIgnoredFolders: [],
+  isHiddenFromSearch: false,
   liveSite: null,
   maskedTexts: [],
   pages: [pageSettings({ path: '/' })],
   previewArguments: [],
+  publicKeyFiles: [],
+  reexportPaths: [],
   screenshotTime: '2026-01-15T12:00:00Z',
   skippedPageChecks: {},
   styleFolders: ['src'],
@@ -47,6 +52,12 @@ export function lockedSecretProblems(root: string): ReadonlyArray<string> {
 
 export function defaultConfiguration(): Configuration {
   return defaults;
+}
+
+function centeredIconSettings(value: unknown): CenteredIcons | null {
+  return isRecord(value)
+    ? { classes: textsAt(value, 'classes') ?? [], marks: textsAt(value, 'marks') ?? [] }
+    : null;
 }
 
 function deliverySettings(value: unknown): DeliverySettings | null {
@@ -106,20 +117,24 @@ function numbersByName(value: unknown): Readonly<Record<string, number>> | null 
 function ownConfiguration(own: JsonRecord): Configuration {
   return {
     browserStorageFile: textAt(own, ['browserStorageFile']) ?? defaults.browserStorageFile,
+    builtSizeLimits: listAt(own, ['builtSizeLimits']).map((limit) => sizeLimit(limit)),
+    centeredIcons: centeredIconSettings(own.centeredIcons),
     copyFile: textAt(own, ['copyFile']) ?? defaults.copyFile,
-    copyFolders: textsAt(own, 'copyFolders') ?? defaults.copyFolders,
-    copyObjects: textsAt(own, 'copyObjects') ?? defaults.copyObjects,
+    copyFolders: textsOr(own, 'copyFolders', defaults.copyFolders),
+    copyObjects: textsOr(own, 'copyObjects', defaults.copyObjects),
     delivery: deliverySettings(own.delivery),
     generatedFiles: listAt(own, ['generatedFiles']).map((output) => generatedSettings(output)),
-    hexColorIgnoredFolders:
-      textsAt(own, 'hexColorIgnoredFolders') ?? defaults.hexColorIgnoredFolders,
+    hexColorIgnoredFolders: textsOr(own, 'hexColorIgnoredFolders', defaults.hexColorIgnoredFolders),
+    isHiddenFromSearch: own.isHiddenFromSearch === true,
     liveSite: liveSiteSettings(own.liveSite),
     maskedTexts: [],
     pages: Array.isArray(own.pages) ? pageList(own) : defaults.pages,
-    previewArguments: textsAt(own, 'previewArguments') ?? defaults.previewArguments,
+    previewArguments: textsOr(own, 'previewArguments', defaults.previewArguments),
+    publicKeyFiles: textsOr(own, 'publicKeyFiles', defaults.publicKeyFiles),
+    reexportPaths: textsOr(own, 'reexportPaths', defaults.reexportPaths),
     screenshotTime: textAt(own, ['screenshotTime']) ?? defaults.screenshotTime,
     skippedPageChecks: textsByName(own.skippedPageChecks),
-    styleFolders: textsAt(own, 'styleFolders') ?? defaults.styleFolders,
+    styleFolders: textsOr(own, 'styleFolders', defaults.styleFolders),
   };
 }
 
@@ -149,9 +164,26 @@ function settingsFile(path: string): JsonRecord | null {
   return isRecord(settings) ? settings : null;
 }
 
+function sizeLimit(value: unknown): SizeLimit {
+  return {
+    files: textsAt(value, 'files') ?? [],
+    kilobytes: numberAt(value, ['kilobytes']) ?? 0,
+    name: textAt(value, ['name']) ?? 'A size without a name',
+    page: textAt(value, ['page']),
+  };
+}
+
 function textsAt(value: unknown, key: string): ReadonlyArray<string> | null {
   const list = valueAt(value, [key]);
   return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : null;
+}
+
+function textsOr(
+  value: unknown,
+  key: string,
+  fallback: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  return textsAt(value, key) ?? fallback;
 }
 
 function textsByName(value: unknown): Readonly<Record<string, string>> {
@@ -178,18 +210,25 @@ function withSecret(base: Configuration, secret: JsonRecord): Configuration {
   };
 }
 
+export type CenteredIcons = { classes: ReadonlyArray<string>; marks: ReadonlyArray<string> };
+
 export type Configuration = {
   browserStorageFile: string;
+  builtSizeLimits: ReadonlyArray<SizeLimit>;
+  centeredIcons: CenteredIcons | null;
   copyFile: string;
   copyFolders: ReadonlyArray<string>;
   copyObjects: ReadonlyArray<string>;
   delivery: DeliverySettings | null;
   generatedFiles: ReadonlyArray<GeneratedSettings>;
   hexColorIgnoredFolders: ReadonlyArray<string>;
+  isHiddenFromSearch: boolean;
   liveSite: LiveSiteSettings | null;
   maskedTexts: ReadonlyArray<string>;
   pages: ReadonlyArray<PageSettings>;
   previewArguments: ReadonlyArray<string>;
+  publicKeyFiles: ReadonlyArray<string>;
+  reexportPaths: ReadonlyArray<string>;
   screenshotTime: string;
   skippedPageChecks: Readonly<Record<string, string>>;
   styleFolders: ReadonlyArray<string>;
@@ -220,4 +259,11 @@ export type PageSettings = {
   name: string | null;
   outsideOrigins: ReadonlyArray<string>;
   path: string;
+};
+
+export type SizeLimit = {
+  files: ReadonlyArray<string>;
+  kilobytes: number;
+  name: string;
+  page: string | null;
 };

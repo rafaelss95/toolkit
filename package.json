@@ -5,11 +5,13 @@
   "dependencies": {
     "@astrojs/compiler-rs": "0.5.3",
     "axe-core": "4.14.1",
+    "htmlparser2": "9.1.0",
     "jscpd": "5.4.3",
     "knip": "6.52.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
+    "parse5": "8.1.1",
     "postcss": "8.5.34",
     "postcss-html": "2.0.1",
     "postcss-selector-parser": "7.2.1",

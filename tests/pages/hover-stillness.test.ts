@@ -102,13 +102,11 @@ test('a text that moves by itself is not pushed by a hover', async () => {
     `${ROW_STYLE} .calm:hover { --zoom: 1.1; }`,
     '<main><button class="calm">Order</button><p class="news" style="position: absolute">News</p></main>',
   );
-  await page.evaluate(() => {
+  await page.getByText('News').evaluate((news) => {
     let leftInPixels = 0;
     const step = (): void => {
       leftInPixels += 1;
-      document
-        .querySelector<HTMLElement>('.news')
-        ?.style.setProperty('left', `${String(leftInPixels)}px`);
+      news.style.setProperty('left', `${String(leftInPixels)}px`);
       requestAnimationFrame(step);
     };
     step();
@@ -121,9 +119,9 @@ test('a control that shows only after the page scrolls is tested there', async (
     `${LIFT_STYLE} main { height: 300vh; } .late { left: 20px; position: fixed; top: 100px; } .late[hidden] { display: none; }`,
     '<main><p>Grapes</p><button class="card late" hidden>Top</button></main>',
   );
-  await page.evaluate(() => {
+  await page.getByText('Top').evaluate((late) => {
     document.addEventListener('scroll', () => {
-      document.querySelector('.late')?.toggleAttribute('hidden', scrollY === 0);
+      late.toggleAttribute('hidden', scrollY === 0);
     });
   });
   await expect(hoverStillnessProblems(page)).resolves.toStrictEqual([
@@ -146,9 +144,9 @@ test('one part stands for its look, and a covered or hidden one is left out', as
 
 test('a long motion somewhere else does not hold the check', async () => {
   const page = await movingPage(LIFT_STYLE, '<main><p class="card">Grapes</p><b>Pears</b></main>');
-  await page.evaluate((durationInMilliseconds) => {
+  await page.getByText('Pears').evaluate((pears, durationInMilliseconds) => {
     document.addEventListener('mousemove', () => {
-      document.querySelector('b')?.animate([{ rotate: '9deg' }], durationInMilliseconds);
+      pears.animate([{ rotate: '9deg' }], durationInMilliseconds);
     });
   }, LONG_MOTION_IN_MILLISECONDS);
   await expect(hoverStillnessProblems(page)).resolves.toHaveLength(1);

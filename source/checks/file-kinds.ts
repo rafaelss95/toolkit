@@ -53,6 +53,7 @@ const scriptWithCommonModuleExtensions = new Set<string>(['.cjs', '.js', '.mjs',
 const typeScriptExtensions = new Set<string>(['.ts', '.tsx']);
 const workflowExtensions = new Set<string>(['.yaml', '.yml']);
 const BROWSER_TEST_PATTERN = /\.spec\.[jt]sx?$/u;
+const INVALID_CHARACTER = '\uFFFD';
 const TEST_FILE_PATTERN = /(?:^|\/)tests\/|\.(?:spec|test)\.[jt]sx?$/u;
 const UNIT_TEST_PATTERN = /\.test\.[jt]sx?$/u;
 
@@ -62,6 +63,10 @@ export function isAbbreviationCheckedFile(filePath: string): boolean {
 
 export function isAstroFile(filePath: string): boolean {
   return extname(filePath) === '.astro';
+}
+
+export function isBinaryText(text: string): boolean {
+  return text.includes('\0') || text.includes(INVALID_CHARACTER);
 }
 
 export function isBrowserStorageFile(filePath: string): boolean {

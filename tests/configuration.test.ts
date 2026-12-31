@@ -60,6 +60,29 @@ test('a project sets only what changes, page by page', () => {
   });
 });
 
+test('a project sets the rules that depend on it', () => {
+  const settings = {
+    builtSizeLimits: [
+      { files: ['assets/main-*.css'], kilobytes: 40, name: 'The style' },
+      { page: 'index.html' },
+    ],
+    centeredIcons: { classes: ['lock'] },
+    isHiddenFromSearch: true,
+    publicKeyFiles: ['tests/test.key'],
+    reexportPaths: ['source/contract'],
+  };
+  const root = writeTree({ [CONFIGURATION_PATH]: JSON.stringify(settings) });
+  expect(configurationAt(root)).toStrictEqual({
+    ...defaultConfiguration(),
+    ...settings,
+    builtSizeLimits: [
+      { files: ['assets/main-*.css'], kilobytes: 40, name: 'The style', page: null },
+      { files: [], kilobytes: 0, name: 'A size without a name', page: 'index.html' },
+    ],
+    centeredIcons: { classes: ['lock'], marks: [] },
+  });
+});
+
 test('the files to deliver go to the repository that the project names', () => {
   const delivery = { files: ['out/menu.pdf'], repository: 'shop/private' };
   const withRepository = JSON.stringify({ delivery });

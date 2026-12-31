@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GitCryptKey } from '#source/git-crypt';
@@ -8,6 +8,10 @@ import { decryptedFile, isEncryptedFile } from '#source/git-crypt';
 const ATTRIBUTE_PART_COUNT = 3;
 const ENCRYPTED_FILTER = 'git-crypt';
 const NEW_LINE = 10;
+
+export function encryptedPathsIn(root: string, paths: ReadonlyArray<string>): ReadonlySet<string> {
+  return isRepository(root) ? new Set(encryptedAmong(root, paths)) : new Set();
+}
 
 export function lockedPaths(root: string): ReadonlyArray<string> {
   return encryptedPaths(root).filter((path) => {
@@ -49,13 +53,20 @@ export function plainCommittedPaths(root: string): ReadonlyArray<string> {
 }
 
 function encryptedPaths(root: string): ReadonlyArray<string> {
-  const paths = execFileSync('git', ['ls-files', '-z'], {
+  return encryptedAmong(root, committedPaths(root));
+}
+
+function committedPaths(root: string): ReadonlyArray<string> {
+  return execFileSync('git', ['ls-files', '-z'], {
     cwd: root,
     encoding: 'utf8',
     maxBuffer: 1_073_741_824,
   })
     .split('\0')
     .filter((path) => path.length > 0);
+}
+
+function encryptedAmong(root: string, paths: ReadonlyArray<string>): ReadonlyArray<string> {
   const parts = execFileSync('git', ['check-attr', '-z', '--stdin', 'filter'], {
     cwd: root,
     encoding: 'utf8',
@@ -71,4 +82,9 @@ function encryptedPaths(root: string): ReadonlyArray<string> {
     encrypted.push(path);
   }
   return encrypted;
+}
+
+function isRepository(root: string): boolean {
+  const { status } = spawnSync('git', ['rev-parse', '--git-dir'], { cwd: root, stdio: 'ignore' });
+  return status === 0;
 }

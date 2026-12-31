@@ -8,6 +8,7 @@ import { breakpointFileProblems } from '#source/checks/breakpoint-rules';
 import { browserStorageProblems } from '#source/checks/browser-storage-rules';
 import { browserTestProblems } from '#source/checks/browser-test-rules';
 import { buttonOrderProblems } from '#source/checks/button-order-rules';
+import { centeredIconProblems } from '#source/checks/centered-icon-rules';
 import { classProblems } from '#source/checks/class-rules';
 import { comparatorProblems } from '#source/checks/comparator-rules';
 import { componentDialogProblems } from '#source/checks/component-dialog-rules';
@@ -20,6 +21,7 @@ import { copyNumberProblems } from '#source/checks/copy-number-rules';
 import { copyProblems } from '#source/checks/copy-rules';
 import { missingKeyframeNames } from '#source/checks/css-rules';
 import { cssVariableProblems } from '#source/checks/css-variable-rules';
+import { dashProblems } from '#source/checks/dash-rules';
 import { folderDepthProblems } from '#source/checks/depth-rules';
 import { dialogTitleProblems } from '#source/checks/dialog-title-rules';
 import { docLinkProblems } from '#source/checks/doc-link-rules';
@@ -27,7 +29,12 @@ import { emptyResultProblems } from '#source/checks/empty-result-rules';
 import { enumMapProblems } from '#source/checks/enum-map-rules';
 import { errorProblems } from '#source/checks/error-rules';
 import { fileExtensionProblems } from '#source/checks/file-extension-rules';
-import { isCssFile, isMarkupFile, isModuleImportFile } from '#source/checks/file-kinds';
+import {
+  isCssFile,
+  isMarkupFile,
+  isModuleImportFile,
+  relativePath,
+} from '#source/checks/file-kinds';
 import { filenameProblems } from '#source/checks/filename-rules';
 import { readSourceTexts } from '#source/checks/files';
 import { flakyTestProblems } from '#source/checks/flaky-test-rules';
@@ -58,11 +65,13 @@ import { proseProblems } from '#source/checks/prose-rules';
 import { pullRequestTemplateProblems } from '#source/checks/pull-request-template-rules';
 import { quantityNameProblems } from '#source/checks/quantity-rules';
 import { quoteProblems } from '#source/checks/quote-rules';
+import { reexportProblems } from '#source/checks/reexport-rules';
 import { referenceProblems } from '#source/checks/reference-rules';
 import { regularExpressionProblems } from '#source/checks/regular-expression-rules';
 import { renderProblems } from '#source/checks/render-rules';
 import { repositoryProblems } from '#source/checks/repository-rules';
 import { scriptElementProblems } from '#source/checks/script-element-rules';
+import { secretFileProblems } from '#source/checks/secret-file-rules';
 import { styleSources } from '#source/checks/style-sources';
 import { submitButtonProblems } from '#source/checks/submit-button-rules';
 import { svgProblems } from '#source/checks/svg-rules';
@@ -71,12 +80,16 @@ import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { testConfigurationProblems } from '#source/checks/test-configuration-rules';
 import { testCopyProblems } from '#source/checks/test-copy-rules';
 import { testFileProblems, testRunnerProblems } from '#source/checks/test-file-rules';
+import { testLookupProblems } from '#source/checks/test-lookup-rules';
+import { textStyleProblems } from '#source/checks/text-style-rules';
 import { themeProblems } from '#source/checks/theme-rules';
 import { tokenNameProblems } from '#source/checks/token-name-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
 import { valueProblems } from '#source/checks/value-rules';
 import { vocabularyProblems } from '#source/checks/vocabulary-rules';
 import { workflowProblems } from '#source/checks/workflow-rules';
+import { configuration } from '#source/configuration';
+import { encryptedPathsIn } from '#source/encrypted-files';
 
 export function checkSourceRules(root: string): ReadonlyArray<string> {
   const sourceTexts = readSourceTexts(root);
@@ -84,6 +97,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
   const problems = [
     oxlintConfigurationProblems(root),
     breakpointFileProblems(sourceTexts),
+    centeredIconProblems(sourceTexts, configuration().centeredIcons),
     componentLengthProblems(root, sourceTexts),
     importCycleProblems(root, sourceTexts),
     importPathProblems(root),
@@ -102,10 +116,16 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     repositoryProblems(root, sourceTexts),
     testCopyProblems(sourceTexts),
     testFileProblems(root, filePaths),
+    testLookupProblems(sourceTexts),
     tokenNameProblems(root, sourceTexts),
   ].flat();
+  const encryptedPaths = encryptedPathsIn(
+    root,
+    filePaths.map((filePath) => relativePath(root, filePath)),
+  );
   for (const file of sourceTexts) {
-    problems.push(...fileProblems(root, file));
+    const isEncrypted = encryptedPaths.has(relativePath(root, file.filePath));
+    problems.push(...fileProblems(root, file), ...openFileProblems(root, file, isEncrypted));
   }
   const styles = styleSources(sourceTexts).map(({ text }) => text);
   for (const name of missingKeyframeNames(styles.join('\n'))) {
@@ -137,7 +157,6 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     nativeControlProblems(root, filePath, text),
     packageProblems(filePath, text),
     proseProblems(filePath, text),
-    quoteProblems(filePath, text),
     referenceProblems(filePath, text),
     renderProblems(filePath, text),
     scriptElementProblems(root, filePath, text),
@@ -149,11 +168,27 @@ function fileProblems(root: string, { filePath, text }: SourceText): ReadonlyArr
     vocabularyProblems(filePath, text),
     workflowProblems(filePath, text),
     isCssFile(filePath) || isMarkupFile(filePath) ? polarityStyleProblems(filePath, text) : [],
-    scriptTexts(filePath, text).flatMap((script) => scriptProblems(filePath, script)),
+    scriptTexts(filePath, text).flatMap((script) => scriptProblems(root, filePath, script)),
   ].flat();
 }
 
-function scriptProblems(filePath: string, { kind, text }: ScriptSection): ReadonlyArray<string> {
+function openFileProblems(
+  root: string,
+  file: SourceText,
+  isEncrypted: boolean,
+): ReadonlyArray<string> {
+  return [
+    dashProblems(file, isEncrypted),
+    quoteProblems(file, isEncrypted),
+    isEncrypted ? [] : secretFileProblems(root, file),
+  ].flat();
+}
+
+function scriptProblems(
+  root: string,
+  filePath: string,
+  { kind, text }: ScriptSection,
+): ReadonlyArray<string> {
   const source = parsedSource(filePath, text, kind);
   return [
     blankLineBetweenMemberProblems(source),
@@ -174,8 +209,10 @@ function scriptProblems(filePath: string, { kind, text }: ScriptSection): Readon
     polarityScriptProblems(source),
     promiseProblems(source),
     quantityNameProblems(source),
+    reexportProblems(root, source),
     regularExpressionProblems(source),
     testConfigurationProblems(source),
+    textStyleProblems(source),
     typescriptProblems(source),
     valueProblems(source),
   ].flat();
