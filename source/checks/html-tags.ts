@@ -18,15 +18,13 @@ export function markupTags(markup: string): ReadonlyArray<HtmlTag> {
 }
 
 function tagsIn(parent: DefaultTreeAdapterTypes.ParentNode): ReadonlyArray<HtmlTag> {
-  const tags: HtmlTag[] = [];
-  for (const node of parent.childNodes) {
+  return parent.childNodes.flatMap((node) => {
     if (!defaultTreeAdapter.isElementNode(node)) {
-      continue;
+      return [];
     }
     const attributes = new Map(node.attrs.map(({ name, value }) => [name, value]));
-    tags.push({ attributes, name: node.tagName }, ...tagsIn(node));
-  }
-  return tags;
+    return [{ attributes, name: node.tagName }, tagsIn(node)].flat();
+  });
 }
 
 export type HtmlTag = { attributes: ReadonlyMap<string, string>; name: string };

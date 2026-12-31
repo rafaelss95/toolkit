@@ -11,7 +11,8 @@ import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 
 const BUILD_FOLDER = 'dist';
-const CLIENT_FOLDER = 'client';
+const CLIENT_NAME = 'client';
+const CLIENT_FOLDER = `${CLIENT_NAME}/`;
 
 function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
   return listFolderFiles(folder).map((filePath) => ({
@@ -21,13 +22,14 @@ function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
 }
 
 function siteFolder(): string {
-  const pages = listFolderFiles(BUILD_FOLDER).filter((filePath) => isHtmlFile(filePath));
+  const paths = listFolderFiles(BUILD_FOLDER).map((filePath) =>
+    relativePath(BUILD_FOLDER, filePath),
+  );
   const isClientSite =
-    existsSync(`${BUILD_FOLDER}/${CLIENT_FOLDER}`) &&
-    pages.every((filePath) => relativePath(BUILD_FOLDER, filePath).startsWith(`${CLIENT_FOLDER}/`));
-  return isClientSite && !existsSync(`${BUILD_FOLDER}/robots.txt`)
-    ? `${BUILD_FOLDER}/${CLIENT_FOLDER}`
-    : BUILD_FOLDER;
+    paths.some((path) => path.startsWith(CLIENT_FOLDER)) &&
+    paths.every((path) => path.startsWith(CLIENT_FOLDER) || !isHtmlFile(path)) &&
+    !paths.includes('robots.txt');
+  return isClientSite ? `${BUILD_FOLDER}/${CLIENT_NAME}` : BUILD_FOLDER;
 }
 
 if (existsSync(BUILD_FOLDER)) {

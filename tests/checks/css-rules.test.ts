@@ -84,6 +84,7 @@ test('a selector never names an element, except the document itself', () => {
     'main:nth-child(odd)',
     '.icon SVG',
     '.row:nth-child(2n of button)',
+    '.row:nth-child(odd of .card:nth-last-child(1 of button))',
   ];
   for (const selector of selectors) {
     expect(cssProblems('part.css', `${selector} { gap: 1rem; }\n`)).toStrictEqual([

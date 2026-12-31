@@ -4,12 +4,11 @@ import selectorParser from 'postcss-selector-parser';
 import { closestRule, keyframesName, selectorCompounds } from '#source/checks/css-tree';
 
 const COLON_PATTERN = /^::?/u;
-const countingPseudoNames = new Set<string>([':nth-child', ':nth-last-child']);
+const COUNTED_SELECTOR_PATTERN = /:nth-(?:last-)?child\([^"'()[\]]*?\sof\s/giu;
 const documentElementNames = new Set<string>(['body', 'html']);
 const GLOBAL_PSEUDO_ELEMENT_PATTERN = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
 const LETTER_START_PATTERN = /^[a-z]/iu;
 const logicalPseudoNames = new Set<string>(['has', 'is', 'not', 'where']);
-const OF_PATTERN = /^[^"'()[\]]*?\sof\s(?<selector>.*)$/su;
 const selectorPseudoNames = new Set<string>([
   ':global',
   ':has',
@@ -68,14 +67,11 @@ export function selectorProblems(filePath: string, style: string): ReadonlyArray
 
 function hasElementName(selector: string): boolean {
   let isFound = false;
-  const root = selectorParser().astSync(selector);
-  root.walkTags((tag) => {
-    isFound ||= !documentElementNames.has(tag.value.toLowerCase()) && isInSelector(tag);
-  });
-  root.walkPseudos((pseudo) => {
-    const counted = OF_PATTERN.exec(pseudo.nodes.join(','))?.groups?.selector ?? '';
-    isFound ||= countingPseudoNames.has(pseudo.value.toLowerCase()) && hasElementName(counted);
-  });
+  selectorParser()
+    .astSync(selector.replaceAll(COUNTED_SELECTOR_PATTERN, ':is('))
+    .walkTags((tag) => {
+      isFound ||= !documentElementNames.has(tag.value.toLowerCase()) && isInSelector(tag);
+    });
   return isFound;
 }
 

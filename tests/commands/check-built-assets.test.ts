@@ -104,6 +104,15 @@ test('a client folder without a page is still the site', () => {
   ).toBe('0');
 });
 
+test('a file named client is not the site', () => {
+  expect(
+    builtAssets({
+      'dist/app.js': '/_astro/grapes.Ab12.webp /_astro/pears.Bx1_2.webp',
+      'dist/client': '',
+    }),
+  ).toBe('0');
+});
+
 test('the command asks for the build first', () => {
   expect(builtAssets({})).toBe('1 run npm run build before checking the built images');
 });
