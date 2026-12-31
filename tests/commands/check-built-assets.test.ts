@@ -91,6 +91,19 @@ test('a page of the site can be named client', () => {
   ).toBe('0');
 });
 
+test('a client folder without a page is still the site', () => {
+  const configuration = {
+    builtSizeLimits: [{ files: ['app.js'], kilobytes: 1, name: 'The script' }],
+  };
+  expect(
+    builtAssets({
+      'dist/client/app.js': '/_astro/grapes.Ab12.webp /_astro/pears.Bx1_2.webp',
+      'dist/server/index.js': '',
+      'toolkit.config.json': JSON.stringify(configuration),
+    }),
+  ).toBe('0');
+});
+
 test('the command asks for the build first', () => {
   expect(builtAssets({})).toBe('1 run npm run build before checking the built images');
 });

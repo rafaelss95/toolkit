@@ -5,7 +5,7 @@ import { isTestFile } from '#source/checks/file-kinds';
 import { styleSources } from '#source/checks/style-sources';
 import { descendants, parsedSource, placeOf, scriptTexts } from '#source/checks/syntax-tree';
 
-const CLASS_ATTRIBUTE_PATTERN = /(?<!-)\bclass(?:Name)?=/u;
+const CLASS_ATTRIBUTE_PATTERN = /(?<![\w-])(?:class(?:Name)?=|id=\\?["'])/u;
 const CLASS_NAME_PATTERN = /\.(?<name>[A-Za-z_][\w-]*)/gu;
 const CLASS_OR_ID_PATTERN = /(?:^|[\s(+,>\]~])[\w-]*[#.][A-Za-z_]/u;
 const CLASS_OR_ID_ATTRIBUTE_PATTERN = /\[\s*(?:class|id)\s*(?:[$*^|~]?=|\])/u;

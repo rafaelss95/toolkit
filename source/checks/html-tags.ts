@@ -1,37 +1,31 @@
+import type { DefaultTreeAdapterTypes } from 'parse5';
 import { Parser } from 'htmlparser2';
-
-const silentNames = new Set<string>([
-  'iframe',
-  'noembed',
-  'noframes',
-  'noscript',
-  'template',
-  'xmp',
-]);
+import { defaultTreeAdapter, parse } from 'parse5';
 
 export function htmlTags(page: string): ReadonlyArray<HtmlTag> {
-  return tagsOutside(page, silentNames);
+  return tagsIn(parse(page));
 }
 
 export function markupTags(markup: string): ReadonlyArray<HtmlTag> {
-  return tagsOutside(markup, new Set<string>());
-}
-
-function tagsOutside(page: string, hiddenNames: ReadonlySet<string>): ReadonlyArray<HtmlTag> {
   const tags: HtmlTag[] = [];
-  let silentDepth = 0;
   const parser = new Parser({
-    onclosetag: (name): void => {
-      silentDepth -= Number(hiddenNames.has(name));
-    },
     onopentag: (name, attributes): void => {
-      if (silentDepth === 0) {
-        tags.push({ attributes: new Map(Object.entries(attributes)), name });
-      }
-      silentDepth += Number(hiddenNames.has(name));
+      tags.push({ attributes: new Map(Object.entries(attributes)), name });
     },
   });
-  parser.end(page);
+  parser.end(markup);
+  return tags;
+}
+
+function tagsIn(parent: DefaultTreeAdapterTypes.ParentNode): ReadonlyArray<HtmlTag> {
+  const tags: HtmlTag[] = [];
+  for (const node of parent.childNodes) {
+    if (!defaultTreeAdapter.isElementNode(node)) {
+      continue;
+    }
+    const attributes = new Map(node.attrs.map(({ name, value }) => [name, value]));
+    tags.push({ attributes, name: node.tagName }, ...tagsIn(node));
+  }
   return tags;
 }
 

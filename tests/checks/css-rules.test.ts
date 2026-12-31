@@ -98,6 +98,7 @@ test('a selector never names an element, except the document itself', () => {
     "html[data-theme='dark'] .card { gap: 1rem; }",
     '.row:nth-child(odd) { gap: 1rem; }',
     '.row:nth-child(2n + 1) { gap: 1rem; }',
+    '.row:not([aria-label="A bunch of grapes"]) { gap: 1rem; }',
     '.row:nth-last-child(odd of .shown) { gap: 1rem; }',
     '.text:lang(pt) { gap: 1rem; }',
     '::view-transition-old(card) { gap: 1rem; }',

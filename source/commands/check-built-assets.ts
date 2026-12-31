@@ -23,7 +23,7 @@ function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
 function siteFolder(): string {
   const pages = listFolderFiles(BUILD_FOLDER).filter((filePath) => isHtmlFile(filePath));
   const isClientSite =
-    pages.length > 0 &&
+    existsSync(`${BUILD_FOLDER}/${CLIENT_FOLDER}`) &&
     pages.every((filePath) => relativePath(BUILD_FOLDER, filePath).startsWith(`${CLIENT_FOLDER}/`));
   return isClientSite && !existsSync(`${BUILD_FOLDER}/robots.txt`)
     ? `${BUILD_FOLDER}/${CLIENT_FOLDER}`
