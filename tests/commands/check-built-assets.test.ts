@@ -77,6 +77,20 @@ test('the site can sit in the client folder of the build', () => {
   ).toBe('1 server/letter.pdf is still encrypted in the build, run toolkit open before the build');
 });
 
+test('a page of the site can be named client', () => {
+  const configuration = {
+    builtSizeLimits: [{ files: ['client/app.js'], kilobytes: 1, name: 'The client script' }],
+  };
+  expect(
+    builtAssets({
+      'dist/client/app.js': '/_astro/grapes.Ab12.webp /_astro/pears.Bx1_2.webp',
+      'dist/client/index.html': '<p>Grapes</p>',
+      'dist/guest/index.html': '<p>Pears</p>',
+      'toolkit.config.json': JSON.stringify(configuration),
+    }),
+  ).toBe('0');
+});
+
 test('the command asks for the build first', () => {
   expect(builtAssets({})).toBe('1 run npm run build before checking the built images');
 });

@@ -17,7 +17,7 @@ const markupFiles = [
   {
     filePath: 'src/card.astro',
     text: [
-      "<a class:list={['listed', { open: isOpen }]} href='/'><GrapeIcon /></a>",
+      "<a class:list={['listed', { open: isOpen, wide: isWide }]} href='/'><GrapeIcon /></a>",
       "<button className={isOpen ? 'shown' : 'closed'}><GrapeIcon /></button>",
       '<div class="card wide">Grapes</div>',
     ].join(''),
@@ -37,6 +37,7 @@ test.each([
   '.wide:hover { display: block; }',
   'button.opener.pressed { display: block; }',
   '.listed { display: block; }',
+  '.listed.wide { display: block; }',
   '.closed { display: block; }',
   '.other, .item { display: inline-block; }',
   '.secret { @media (width >= 48rem) { display: block; } }',

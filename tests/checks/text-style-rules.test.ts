@@ -10,6 +10,9 @@ test.each([
   ['const card = \'<p style="color: gold">Grapes</p>\';', 'color: gold'],
   ["const card = \"<p class='card' style='color: gold;'>Grapes</p>\";", 'color: gold'],
   ['const card = `<p style="color: gold">Grapes</p>`;', 'color: gold'],
+  ["const card = '<p style=color:gold>Grapes</p>';", 'color:gold'],
+  ['const card = \'<p title="a > b" style="color: gold">Grapes</p>\';', 'color: gold'],
+  ['const card = \'<tr style="color: gold"></tr>\';', 'color: gold'],
   [
     `const card = \`<p id="\${name}" style="left: \${left}px; color: gold">Grapes</p>\`;`,
     'color: gold',
@@ -24,6 +27,8 @@ test.each([
   `const card = \`<p style="left: \${left}px; --gap: \${gap}px">Grapes</p>\`;`,
   `const card = \`<p style="\${CARD_STYLE}">Grapes</p>\`;`,
   'const card = \'<p class="card" data-style="gold">Grapes</p>\';',
+  `const card = '<p title="a style=color:gold">Grapes</p>';`,
+  `const card = \`<p style="background: url('data:image/svg+xml;utf8,\${svg}')">Grapes</p>\`;`,
   'const query = \'style="color: gold"\';',
 ])('a value worked out while the page runs stays in the markup: %s', (text) => {
   expect(problemsOf(text)).toStrictEqual([]);

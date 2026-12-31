@@ -12,10 +12,6 @@ import { configuration } from '#source/configuration';
 
 const BUILD_FOLDER = 'dist';
 const CLIENT_FOLDER = 'dist/client';
-const SITE_FOLDER =
-  existsSync(CLIENT_FOLDER) && !existsSync(`${BUILD_FOLDER}/index.html`)
-    ? CLIENT_FOLDER
-    : BUILD_FOLDER;
 
 function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
   return listFolderFiles(folder).map((filePath) => ({
@@ -24,11 +20,18 @@ function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
   }));
 }
 
+function siteFolder(): string {
+  const pages = listFolderFiles(BUILD_FOLDER).filter((filePath) => isHtmlFile(filePath));
+  const isClientSite =
+    pages.length > 0 && pages.every((filePath) => filePath.startsWith(`${CLIENT_FOLDER}/`));
+  return isClientSite && !existsSync(`${BUILD_FOLDER}/robots.txt`) ? CLIENT_FOLDER : BUILD_FOLDER;
+}
+
 if (existsSync(BUILD_FOLDER)) {
   const builtTexts: string[] = [];
   const { builtSizeLimits, isHiddenFromSearch } = configuration();
   const problems: string[] = [];
-  const siteFiles = builtFiles(SITE_FOLDER);
+  const siteFiles = builtFiles(siteFolder());
   for (const filePath of listFolderFiles(BUILD_FOLDER)) {
     if (!isCssFile(filePath) && !isHtmlFile(filePath) && !isScriptFile(filePath)) {
       continue;

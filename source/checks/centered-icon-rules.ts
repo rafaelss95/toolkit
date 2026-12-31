@@ -13,6 +13,7 @@ const CLASS_PATTERN =
 const HOST_PATTERN =
   /<(?<tag>a|button|label|summary)\b(?<attributes>[^>]*)>(?<inside>.*?)<\/\k<tag>>/gsu;
 const ICON_PATTERN = /<svg\b|<\w*Icon\b|_ICON\}/u;
+const KEY_PATTERN = /[,{]\s*([\w-]+)\s*:/gu;
 const LINE_DISPLAY_PATTERN = /^(?:block|inline|inline-block)$/u;
 const MOVE_PROPERTY_PATTERN = /^(?:margin-block|margin-bottom|margin-top|top|translate)$/u;
 const MOVE_VALUE_PATTERN = /[1-9]/u;
@@ -56,9 +57,12 @@ export function centeredIconProblems(
 
 function classNames(markup: string): ReadonlyArray<string> {
   return [...markup.matchAll(CLASS_PATTERN)].flatMap(({ groups }) => {
+    const expression = groups?.expression ?? '';
     const texts =
       groups?.names == null
-        ? Array.from((groups?.expression ?? '').matchAll(TEXT_PATTERN), ([, text = '']) => text)
+        ? [TEXT_PATTERN, KEY_PATTERN].flatMap((pattern) =>
+            Array.from(expression.matchAll(pattern), ([, text = '']) => text),
+          )
         : [groups.names];
     return texts.flatMap((text) => [...text.matchAll(NAME_PATTERN)].map(([name]) => name));
   });

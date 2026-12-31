@@ -5,6 +5,7 @@
   "dependencies": {
     "@astrojs/compiler-rs": "0.5.3",
     "axe-core": "4.14.1",
+    "htmlparser2": "9.1.0",
     "jscpd": "5.4.3",
     "knip": "6.52.0",
     "oxfmt": "0.81.0",

@@ -8,6 +8,7 @@ const documentElementNames = new Set<string>(['body', 'html']);
 const GLOBAL_PSEUDO_ELEMENT_PATTERN = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
 const LETTER_START_PATTERN = /^[a-z]/iu;
 const logicalPseudoNames = new Set<string>(['has', 'is', 'not', 'where']);
+const OF_PATTERN = /\sof\s(?<selector>.*)$/su;
 const selectorPseudoNames = new Set<string>([
   ':global',
   ':has',
@@ -66,11 +67,14 @@ export function selectorProblems(filePath: string, style: string): ReadonlyArray
 
 function hasElementName(selector: string): boolean {
   let isFound = false;
-  selectorParser()
-    .astSync(selector)
-    .walkTags((tag) => {
-      isFound ||= !documentElementNames.has(tag.value.toLowerCase()) && isInSelector(tag);
-    });
+  const root = selectorParser().astSync(selector);
+  root.walkTags((tag) => {
+    isFound ||= !documentElementNames.has(tag.value.toLowerCase()) && isInSelector(tag);
+  });
+  root.walkPseudos((pseudo) => {
+    const { selector: counted } = OF_PATTERN.exec(pseudo.nodes.join(','))?.groups ?? {};
+    isFound ||= counted != null && hasElementName(counted);
+  });
   return isFound;
 }
 

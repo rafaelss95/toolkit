@@ -1,26 +1,30 @@
-const ATTRIBUTE_PATTERN =
-  /(?<name>[^\s"'/=>]+)(?:\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>]+)))?/gu;
-const SILENT_TEXT_PATTERN =
-  /<!--.*?-->|(?<open><(?<tag>iframe|noembed|noframes|noscript|script|style|template|textarea|title|xmp)\b(?:"[^"]*"|'[^']*'|[^"'>])*>).*?<\/\k<tag>\s*>/gisu;
-const TAG_PATTERN = /<(?<name>[a-z][\w-]*)(?<attributes>(?:"[^"]*"|'[^']*'|[^"'>])*)>/giu;
+import { Parser } from 'htmlparser2';
+
+const silentNames = new Set<string>([
+  'iframe',
+  'noembed',
+  'noframes',
+  'noscript',
+  'template',
+  'xmp',
+]);
 
 export function htmlTags(page: string): ReadonlyArray<HtmlTag> {
-  return Array.from(
-    page.replaceAll(SILENT_TEXT_PATTERN, '$<open>').matchAll(TAG_PATTERN),
-    ({ groups }) => ({
-      attributes: attributesOf(groups?.attributes ?? ''),
-      name: (groups?.name ?? '').toLowerCase(),
-    }),
-  );
-}
-
-function attributesOf(text: string): ReadonlyMap<string, string> {
-  return new Map(
-    Array.from(text.matchAll(ATTRIBUTE_PATTERN), ({ groups }) => [
-      (groups?.name ?? '').toLowerCase(),
-      groups?.double ?? groups?.single ?? groups?.bare ?? '',
-    ]),
-  );
+  const tags: HtmlTag[] = [];
+  let silentDepth = 0;
+  const parser = new Parser({
+    onclosetag: (name): void => {
+      silentDepth -= Number(silentNames.has(name));
+    },
+    onopentag: (name, attributes): void => {
+      if (silentDepth === 0) {
+        tags.push({ attributes: new Map(Object.entries(attributes)), name });
+      }
+      silentDepth += Number(silentNames.has(name));
+    },
+  });
+  parser.end(page);
+  return tags;
 }
 
 export type HtmlTag = { attributes: ReadonlyMap<string, string>; name: string };

@@ -83,6 +83,7 @@ test('a selector never names an element, except the document itself', () => {
     ':global(p)',
     'main:nth-child(odd)',
     '.icon SVG',
+    '.row:nth-child(2n of button)',
   ];
   for (const selector of selectors) {
     expect(cssProblems('part.css', `${selector} { gap: 1rem; }\n`)).toStrictEqual([
@@ -97,6 +98,7 @@ test('a selector never names an element, except the document itself', () => {
     "html[data-theme='dark'] .card { gap: 1rem; }",
     '.row:nth-child(odd) { gap: 1rem; }',
     '.row:nth-child(2n + 1) { gap: 1rem; }',
+    '.row:nth-last-child(odd of .shown) { gap: 1rem; }',
     '.text:lang(pt) { gap: 1rem; }',
     '::view-transition-old(card) { gap: 1rem; }',
     '',

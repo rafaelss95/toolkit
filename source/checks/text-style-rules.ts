@@ -1,10 +1,12 @@
 import typescript from 'typescript';
+import { blankedStrings, splitOutsideGroups } from '#source/checks/css-text';
 import { isTestFile } from '#source/checks/file-kinds';
+import { htmlTags } from '#source/checks/html-tags';
 import { descendants, placeOf } from '#source/checks/syntax-tree';
 
-const COMPUTED_MARK = '\0';
-const STYLE_ATTRIBUTE_PATTERN =
-  /<[a-z][^<>]*?\sstyle\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/giu;
+const COMPUTED_MARK = '\u{E000}';
+const DECLARATION_END_PATTERN = /[();]/gu;
+const STYLE_PATTERN = /\bstyle\s*=/iu;
 
 export function textStyleProblems(source: typescript.SourceFile): ReadonlyArray<string> {
   if (isTestFile(source.fileName)) {
@@ -18,12 +20,22 @@ export function textStyleProblems(source: typescript.SourceFile): ReadonlyArray<
   );
 }
 
+function declarationsOf(style: string): ReadonlyArray<string> {
+  let start = 0;
+  return splitOutsideGroups(blankedStrings(style), DECLARATION_END_PATTERN).map(({ length }) => {
+    const declaration = style.slice(start, start + length).trim();
+    start += length + 1;
+    return declaration;
+  });
+}
+
 function fixedDeclarations(markup: string): ReadonlyArray<string> {
-  const declarations: string[] = [];
-  for (const { groups } of markup.matchAll(STYLE_ATTRIBUTE_PATTERN)) {
-    const style = groups?.double ?? groups?.single ?? '';
-    declarations.push(...style.split(';').map((declaration) => declaration.trim()));
+  if (!STYLE_PATTERN.test(markup)) {
+    return [];
   }
+  const declarations = htmlTags(markup).flatMap(({ attributes }) =>
+    declarationsOf(attributes.get('style') ?? ''),
+  );
   return declarations.filter(
     (declaration) => declaration.length > 0 && !declaration.includes(COMPUTED_MARK),
   );

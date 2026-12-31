@@ -1,8 +1,10 @@
 import { gzipSync } from 'node:zlib';
+import typescript from 'typescript';
 import type { BuiltFile } from '#source/checks/built-file-rules';
 import type { HtmlTag } from '#source/checks/html-tags';
 import type { SizeLimit } from '#source/configuration';
 import { htmlTags } from '#source/checks/html-tags';
+import { parsedSource } from '#source/checks/syntax-tree';
 
 const BYTES_PER_KILOBYTE = 1024;
 const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
@@ -50,6 +52,16 @@ function filePattern(name: string): RegExp {
   return new RegExp(`^${escaped.replaceAll(WILDCARD_PATTERN, '[^/]*')}$`, 'u');
 }
 
+function importedAddresses({ path, read }: BuiltFile): ReadonlyArray<string> {
+  return parsedSource(path, read().toString('utf8')).statements.flatMap((statement) =>
+    (typescript.isImportDeclaration(statement) || typescript.isExportDeclaration(statement)) &&
+    statement.moduleSpecifier != null &&
+    typescript.isStringLiteral(statement.moduleSpecifier)
+      ? [statement.moduleSpecifier.text]
+      : [],
+  );
+}
+
 function loadedScript({ attributes, name }: HtmlTag): string | null {
   if (name === 'script') {
     return attributes.get('src') ?? null;
@@ -68,11 +80,24 @@ function pageScripts(files: ReadonlyArray<BuiltFile>, page: string | null): Read
     return paths;
   }
   for (const tag of htmlTags(file.read().toString('utf8'))) {
-    const address = loadedScript(tag);
-    const url = address == null ? null : URL.parse(address, `${SITE_ORIGIN}/${file.path}`);
-    if (url?.origin === SITE_ORIGIN) {
-      paths.add(url.pathname);
+    const path = sitePath(loadedScript(tag), addressPath(file.path));
+    if (path != null) {
+      paths.add(path);
+    }
+  }
+  for (const path of paths) {
+    const script = files.find((candidate) => addressPath(candidate.path) === path);
+    for (const address of script == null ? [] : importedAddresses(script)) {
+      const imported = sitePath(address, path);
+      if (imported != null) {
+        paths.add(imported);
+      }
     }
   }
   return paths;
+}
+
+function sitePath(address: string | null, from: string): string | null {
+  const url = address == null ? null : URL.parse(address, `${SITE_ORIGIN}${from}`);
+  return url?.origin === SITE_ORIGIN ? url.pathname : null;
 }

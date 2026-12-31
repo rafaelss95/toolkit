@@ -56,6 +56,20 @@ test('a script counts by the file it loads, and a link to a script does not', ()
   ).toStrictEqual([]);
 });
 
+test('a script counts what it imports at once, and not what it loads later', () => {
+  const here = '.';
+  const files = builtFiles({
+    'assets/chunk.js': `export * from '${here}/deep.js'; import '${here}/chunk.js'; import 'far';`,
+    'assets/deep.js': `/*${heavy.toString('hex')}*/`,
+    'assets/late.js': heavy,
+    'assets/main.js': `import{a}from'${here}/chunk.js';import('${here}/late.js');import'https://example.com/a.js';`,
+    'index.html': '<script src="/assets/main.js" type="module"></script>',
+  });
+  expect(builtSizeProblems(files, [{ ...pageScripts, kilobytes: 3 }])).toStrictEqual([
+    'The first screen takes 4 kilobytes compressed, more than 3',
+  ]);
+});
+
 test('a name with a star finds the files of one folder', () => {
   expect(builtSizeProblems(builtFiles({ 'assets/main-1.css': 'p {}' }), [style])).toStrictEqual([]);
   expect(builtSizeProblems(builtFiles({ 'assets/main-1.css': heavy }), [style])).toStrictEqual([

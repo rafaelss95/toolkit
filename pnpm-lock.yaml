@@ -17,6 +17,9 @@ importers:
       axe-core:
         specifier: 4.14.1
         version: 4.14.1
+      htmlparser2:
+        specifier: 9.1.0
+        version: 9.1.0
       jscpd:
         specifier: 5.4.3
         version: 5.4.3
