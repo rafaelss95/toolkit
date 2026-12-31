@@ -10,12 +10,12 @@ const TEXTS_BODY = '<main><p id="grapes"><b>Grapes</b></p><p id="pears">Pears</p
 
 test('a motion around the part ends at once, and one somewhere else goes on', async () => {
   const page = await fixturePage(LONG_MOTION_STYLE, TEXTS_BODY);
-  await page.evaluate(() => {
-    for (const text of document.querySelectorAll('p')) {
+  await page.locator('p').evaluateAll((texts) => {
+    for (const text of texts) {
       text.classList.add('faded');
     }
   });
-  await skipMotionAround(await page.locator('#grapes b').elementHandle());
+  await skipMotionAround(await page.getByText('Grapes').elementHandle());
   const [faded, fading] = await page
     .locator('p')
     .evaluateAll((texts) => texts.map((text) => getComputedStyle(text).opacity));
@@ -34,7 +34,7 @@ test('a motion that starts over or never ends does not hang the check', async ()
 
 test('a part is shown in the middle of the screen, and the motion of the styles can stop', async () => {
   const page = await fixturePage(LONG_MOTION_STYLE, TEXTS_BODY);
-  const pears = await page.locator('#pears').elementHandle();
+  const pears = await page.getByText('Pears').elementHandle();
   await expect(reachableCenter(pears)).resolves.toBeNull();
   await showAround(pears);
   await expect(reachableCenter(pears)).resolves.not.toBeNull();
@@ -50,13 +50,13 @@ test('a part is shown in the middle of the screen, and the motion of the styles 
 test('only a box that a visitor can scroll is scrolled to show a part', async () => {
   const page = await fixturePage(
     '.stage { height: 300px; margin-top: 200vh; overflow: hidden; } .tall { height: 900px; padding-top: 250px; } .row { display: flex; overflow: auto hidden; } p { flex: none; width: 90vw; }',
-    '<main><div class="stage"><div class="tall"><div class="row"><p>Grapes</p><p class="last">Pears</p></div></div></div></main>',
+    '<main><div class="stage" data-part="stage"><div class="tall"><div class="row" data-part="row"><p>Grapes</p><p class="last">Pears</p></div></div></div></main>',
   );
-  const pears = await page.locator('.last').elementHandle();
+  const pears = await page.getByText('Pears').elementHandle();
   await showAround(pears);
   await expect(reachableCenter(pears)).resolves.not.toBeNull();
   const offsets = await page
-    .locator('.stage, .row')
+    .locator('[data-part="stage"], [data-part="row"]')
     .evaluateAll((boxes) => boxes.map(({ scrollLeft, scrollTop }) => [scrollLeft > 0, scrollTop]));
   expect(offsets).toStrictEqual([
     [false, 0],

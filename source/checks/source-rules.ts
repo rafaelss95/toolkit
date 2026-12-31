@@ -80,6 +80,8 @@ import { parsedSource, scriptTexts } from '#source/checks/syntax-tree';
 import { testConfigurationProblems } from '#source/checks/test-configuration-rules';
 import { testCopyProblems } from '#source/checks/test-copy-rules';
 import { testFileProblems, testRunnerProblems } from '#source/checks/test-file-rules';
+import { testLookupProblems } from '#source/checks/test-lookup-rules';
+import { textStyleProblems } from '#source/checks/text-style-rules';
 import { themeProblems } from '#source/checks/theme-rules';
 import { tokenNameProblems } from '#source/checks/token-name-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
@@ -114,6 +116,7 @@ export function checkSourceRules(root: string): ReadonlyArray<string> {
     repositoryProblems(root, sourceTexts),
     testCopyProblems(sourceTexts),
     testFileProblems(root, filePaths),
+    testLookupProblems(sourceTexts),
     tokenNameProblems(root, sourceTexts),
   ].flat();
   const encryptedPaths = encryptedPathsIn(
@@ -209,6 +212,7 @@ function scriptProblems(
     reexportProblems(root, source),
     regularExpressionProblems(source),
     testConfigurationProblems(source),
+    textStyleProblems(source),
     typescriptProblems(source),
     valueProblems(source),
   ].flat();

@@ -9,8 +9,8 @@ test('a motion that ends is brought to its end, and one that starts over goes on
     '<main><p>Grapes <i>Pears</i></p></main>',
     { hasReducedMotion: false },
   );
-  await page.evaluate(() => {
-    document.querySelector('p')?.classList.add('faded');
+  await page.locator('p').evaluate((text) => {
+    text.classList.add('faded');
   });
   await skipMotion(page);
   await expect(page.locator('p').evaluate((text) => getComputedStyle(text).opacity)).resolves.toBe(

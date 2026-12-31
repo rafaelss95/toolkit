@@ -5,7 +5,6 @@ test('browser tests drive the page like a person', () => {
   const text = [
     "await page.getByRole('button').click({ force: true });",
     "await page.getByRole('button').dispatchEvent(new Event('x'));",
-    "await page.locator('.card').click();",
     "await page.getByRole('main').evaluate((element) => element.scrollWidth);",
     "await page.getByRole('main').evaluate((element) => element.click());",
     '',
@@ -13,7 +12,6 @@ test('browser tests drive the page like a person', () => {
   expect(browserTestProblems('tests/browser/home.spec.ts', text)).toStrictEqual([
     'tests/browser/home.spec.ts forces a pointer action',
     'tests/browser/home.spec.ts dispatches a synthetic event',
-    'tests/browser/home.spec.ts uses a class or id locator',
     'tests/browser/home.spec.ts uses evaluate for an action',
   ]);
   const named = [

@@ -89,7 +89,7 @@ test('cards of one list that overlap are not slides', async () => {
 test('a notice that leaves with an answer has no problem, and a bar that stays has', async () => {
   const notice = [
     '<main><button type="button">Buy</button></main>',
-    '<div class="notice"><a href="/more">More</a>',
+    '<div class="notice" data-part="notice"><a href="/more">More</a>',
     '<button onclick="location.assign(\'/more\')" type="button">Details</button>',
     '<button onclick="this.parentElement.hidden = this.dataset.stays == null" type="button">Accept</button></div>',
   ].join('');
@@ -97,7 +97,7 @@ test('a notice that leaves with an answer has no problem, and a bar that stays h
     'main { padding: 10px; } .notice:not([hidden]) { background: gold; display: flex; gap: 200px; height: 80px; inset: 0 0 auto; padding-left: 200px; position: fixed; }';
   const leaving = await fixturePage(style, notice);
   await expect(coveredControlProblems(leaving)).resolves.toStrictEqual([]);
-  await expect(leaving.locator('.notice').isVisible()).resolves.toBe(false);
+  await expect(leaving.locator('[data-part="notice"]').isVisible()).resolves.toBe(false);
   const staying = await fixturePage(
     style,
     notice.replaceAll('type="button">Accept', 'data-stays type="button">Accept'),
@@ -179,10 +179,10 @@ test('a notice that trades its buttons is answered to the end, and so is the nex
 test('a notice whose answer is a link with the role of a button leaves too', async () => {
   const page = await fixturePage(
     `${STYLE} .notice { background: gold; height: 200px; inset: 0 0 auto; position: fixed; }`,
-    '<main><button type="button">Buy</button></main><div class="notice"><a onclick="this.parentElement.remove()" role="button" tabindex="0">Accept</a></div>',
+    '<main><button type="button">Buy</button></main><div class="notice" data-part="notice"><a onclick="this.parentElement.remove()" role="button" tabindex="0">Accept</a></div>',
   );
   await expect(coveredControlProblems(page)).resolves.toStrictEqual([]);
-  await expect(page.locator('.notice').count()).resolves.toBe(0);
+  await expect(page.locator('[data-part="notice"]').count()).resolves.toBe(0);
 });
 
 test('a notice that takes its own controls away does not mix up the others', async () => {

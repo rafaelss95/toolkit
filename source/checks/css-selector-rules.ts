@@ -4,9 +4,19 @@ import selectorParser from 'postcss-selector-parser';
 import { closestRule, keyframesName, selectorCompounds } from '#source/checks/css-tree';
 
 const COLON_PATTERN = /^::?/u;
+const documentElementNames = new Set<string>(['body', 'html']);
 const GLOBAL_PSEUDO_ELEMENT_PATTERN = /^::[a-z-]+(?::[a-z-]+(?:\(:[a-z-]+\))?)*$/u;
 const LETTER_START_PATTERN = /^[a-z]/iu;
 const logicalPseudoNames = new Set<string>(['has', 'is', 'not', 'where']);
+const selectorPseudoNames = new Set<string>([
+  ':global',
+  ':has',
+  ':host',
+  ':is',
+  ':not',
+  ':where',
+  '::slotted',
+]);
 const SPACE_PATTERN = /\s+/gu;
 const statePseudoNames = new Set<string>([
   'active',
@@ -36,9 +46,14 @@ export function selectorProblems(filePath: string, style: string): ReadonlyArray
   const problems: string[] = [];
   parse(style).walkRules((rule) => {
     const { selector } = rule;
+    if (keyframesName(rule) != null) {
+      return;
+    }
+    if (hasElementName(selector)) {
+      problems.push(`${filePath} selector names an element, use a class: ${selector}`);
+    }
     if (
       closestRule(rule) != null ||
-      keyframesName(rule) != null ||
       selector.includes(':global(') ||
       isClassBasedSelector(selector)
     ) {
@@ -47,6 +62,16 @@ export function selectorProblems(filePath: string, style: string): ReadonlyArray
     problems.push(`${filePath} selector is not a class: ${selector}`);
   });
   return problems;
+}
+
+function hasElementName(selector: string): boolean {
+  let isFound = false;
+  selectorParser()
+    .astSync(selector)
+    .walkTags((tag) => {
+      isFound ||= !documentElementNames.has(tag.value.toLowerCase()) && isInSelector(tag);
+    });
+  return isFound;
 }
 
 function isClassBasedNode(node: Node, index: number): boolean {
@@ -80,4 +105,12 @@ function isClassBasedSelector(selector: string): boolean {
         ),
       )
   );
+}
+
+function isInSelector({ parent }: Pick<Node, 'parent'>): boolean {
+  if (parent == null) {
+    return true;
+  }
+  const isRead = parent.type !== 'pseudo' || selectorPseudoNames.has(parent.value.toLowerCase());
+  return isRead && isInSelector(parent);
 }

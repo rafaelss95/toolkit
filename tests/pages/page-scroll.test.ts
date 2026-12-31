@@ -29,9 +29,9 @@ test('every screen is visited, also when the box around the page cannot scroll',
 
 test('a page that never ends stops the check with an error', async () => {
   const page = await realFramePage('.space { height: 400vh; }', TALL_BODY);
-  await page.evaluate(() => {
+  await page.getByRole('main').evaluate((main) => {
     document.addEventListener('scroll', () => {
-      document.querySelector('main')?.insertAdjacentHTML('beforeend', '<div class="space"></div>');
+      main.insertAdjacentHTML('beforeend', '<div class="space"></div>');
     });
   });
   await expect(visitCount(page)).rejects.toThrow(EndlessPageError);
@@ -42,17 +42,17 @@ test('a motion that ends is waited for, and one that starts over does not hang t
     'p { transition: opacity 0.2s; } .faded { opacity: 0.5; }',
     '<main><p>Grapes</p></main>',
   );
-  await page.evaluate(() => {
-    document.querySelector('p')?.classList.add('faded');
+  await page.getByText('Grapes').evaluate((text) => {
+    text.classList.add('faded');
   });
   await settle(page);
   await expect(page.locator('p').evaluate((text) => getComputedStyle(text).opacity)).resolves.toBe(
     '0.5',
   );
-  await page.evaluate(() => {
+  await page.getByText('Grapes').evaluate((text) => {
     const restart = (): void => {
-      const motion = document.querySelector('p')?.animate([{ opacity: 0 }], 1);
-      motion?.addEventListener('finish', restart);
+      const motion = text.animate([{ opacity: 0 }], 1);
+      motion.addEventListener('finish', restart);
     };
     restart();
   });

@@ -39,15 +39,15 @@ test('a style sheet uses rem and variables', () => {
   );
 });
 
-test('a selector is a class, an element, or document state', () => {
+test('a selector is a class or document state', () => {
   const style = [
     '*, *::before, *::after { box-sizing: border-box; }',
     ':root { --color-gold: gold; }',
     '#hero { gap: 1rem; }',
     '* { margin: 0; }',
-    '.card:hover, .card > .title, a[href] { gap: 1rem; }',
+    '.card:hover, .card > .title, .link[href] { gap: 1rem; }',
     ':hover { gap: 1rem; }',
-    '.list :is(.item, li):not(#first) { gap: 1rem; }',
+    '.list :is(.item, .row):not(#first) { gap: 1rem; }',
     '.button::before:focus-visible { gap: 1rem; }',
     '::view-transition-old(root) { gap: 1rem; }',
     ':global(.runtime) { gap: 1rem; }',
@@ -67,9 +67,41 @@ test('a selector is a class, an element, or document state', () => {
   expect(cssProblems('selectors.css', style)).toStrictEqual([
     'selectors.css selector is not a class: #hero',
     'selectors.css selector is not a class: *',
-    'selectors.css selector is not a class: .list :is(.item, li):not(#first)',
+    'selectors.css selector is not a class: .list :is(.item, .row):not(#first)',
     'selectors.css selector is not a class: .card ::selection',
   ]);
+});
+
+test('a selector never names an element, except the document itself', () => {
+  const selectors = [
+    'h3',
+    '.card h3',
+    'button:hover',
+    '.list > li::before',
+    '.card:not(:has(textarea))',
+    ':where(a[href])',
+    ':global(p)',
+    'main:nth-child(odd)',
+    '.icon SVG',
+  ];
+  for (const selector of selectors) {
+    expect(cssProblems('part.css', `${selector} { gap: 1rem; }\n`)).toStrictEqual([
+      `part.css selector names an element, use a class: ${selector}`,
+    ]);
+  }
+  expect(cssProblems('part.css', '.card { h3 { gap: 1rem; } }\n')).toStrictEqual([
+    'part.css selector names an element, use a class: h3',
+  ]);
+  const kept = [
+    'html, body { margin: 0; }',
+    "html[data-theme='dark'] .card { gap: 1rem; }",
+    '.row:nth-child(odd) { gap: 1rem; }',
+    '.row:nth-child(2n + 1) { gap: 1rem; }',
+    '.text:lang(pt) { gap: 1rem; }',
+    '::view-transition-old(card) { gap: 1rem; }',
+    '',
+  ].join('\n');
+  expect(cssProblems('part.css', kept)).toStrictEqual([]);
 });
 
 test('a font names itself only where it is declared', () => {
