@@ -18,11 +18,12 @@ test('a tag is read with its attributes, quoted or not', () => {
 
 test('a tag inside a comment, a script, a style, or a field is only text', () => {
   const page =
-    '<!-- <meta> --><style>/* <a> */</style><script>"<b>"</script><textarea><i></textarea><p>Grapes</p>';
+    '<!-- <meta> --><style>/* <a> */</style><script>"<b>"</script><textarea><i></textarea><iframe><u></iframe><p>Grapes</p>';
   expect(htmlTags(page).map(({ name }) => name)).toStrictEqual([
     'style',
     'script',
     'textarea',
+    'iframe',
     'p',
   ]);
 });
