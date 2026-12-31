@@ -11,7 +11,7 @@ import { reportProblems } from '#source/checks/report';
 import { configuration } from '#source/configuration';
 
 const BUILD_FOLDER = 'dist';
-const CLIENT_FOLDER = 'dist/client';
+const CLIENT_FOLDER = 'client';
 
 function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
   return listFolderFiles(folder).map((filePath) => ({
@@ -23,8 +23,11 @@ function builtFiles(folder: string): ReadonlyArray<BuiltFile> {
 function siteFolder(): string {
   const pages = listFolderFiles(BUILD_FOLDER).filter((filePath) => isHtmlFile(filePath));
   const isClientSite =
-    pages.length > 0 && pages.every((filePath) => filePath.startsWith(`${CLIENT_FOLDER}/`));
-  return isClientSite && !existsSync(`${BUILD_FOLDER}/robots.txt`) ? CLIENT_FOLDER : BUILD_FOLDER;
+    pages.length > 0 &&
+    pages.every((filePath) => relativePath(BUILD_FOLDER, filePath).startsWith(`${CLIENT_FOLDER}/`));
+  return isClientSite && !existsSync(`${BUILD_FOLDER}/robots.txt`)
+    ? `${BUILD_FOLDER}/${CLIENT_FOLDER}`
+    : BUILD_FOLDER;
 }
 
 if (existsSync(BUILD_FOLDER)) {

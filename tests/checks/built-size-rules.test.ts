@@ -59,9 +59,11 @@ test('a script counts by the file it loads, and a link to a script does not', ()
 test('a script counts what it imports at once, and not what it loads later', () => {
   const here = '.';
   const files = builtFiles({
-    'assets/chunk.js': `export * from '${here}/deep.js'; import '${here}/chunk.js'; import 'far';`,
+    'assets/chunk.js': `export * from '${here}/deep.js'; import '${here}/chunk.js'; import 'far.js'; import '${here}/look.css';`,
     'assets/deep.js': `/*${heavy.toString('hex')}*/`,
+    'assets/far.js': heavy,
     'assets/late.js': heavy,
+    'assets/look.css': heavy,
     'assets/main.js': `import{a}from'${here}/chunk.js';import('${here}/late.js');import'https://example.com/a.js';`,
     'index.html': '<script src="/assets/main.js" type="module"></script>',
   });

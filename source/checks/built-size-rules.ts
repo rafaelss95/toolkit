@@ -3,9 +3,11 @@ import typescript from 'typescript';
 import type { BuiltFile } from '#source/checks/built-file-rules';
 import type { HtmlTag } from '#source/checks/html-tags';
 import type { SizeLimit } from '#source/configuration';
+import { isScriptFile } from '#source/checks/file-kinds';
 import { htmlTags } from '#source/checks/html-tags';
 import { parsedSource } from '#source/checks/syntax-tree';
 
+const ADDRESS_PATTERN = /^(?:\.{0,2}\/|[a-z]+:)/iu;
 const BYTES_PER_KILOBYTE = 1024;
 const REGULAR_EXPRESSION_CHARACTERS = /[$()+.?[\\\]^{|}]/gu;
 const SITE_ORIGIN = 'https://site.invalid';
@@ -57,7 +59,7 @@ function importedAddresses({ path, read }: BuiltFile): ReadonlyArray<string> {
     (typescript.isImportDeclaration(statement) || typescript.isExportDeclaration(statement)) &&
     statement.moduleSpecifier != null &&
     typescript.isStringLiteral(statement.moduleSpecifier)
-      ? [statement.moduleSpecifier.text]
+      ? [statement.moduleSpecifier.text].filter((address) => ADDRESS_PATTERN.test(address))
       : [],
   );
 }
@@ -85,16 +87,28 @@ function pageScripts(files: ReadonlyArray<BuiltFile>, page: string | null): Read
       paths.add(path);
     }
   }
+  const scripts = scriptsByAddress(files);
   for (const path of paths) {
-    const script = files.find((candidate) => addressPath(candidate.path) === path);
+    const script = scripts.get(path);
     for (const address of script == null ? [] : importedAddresses(script)) {
       const imported = sitePath(address, path);
-      if (imported != null) {
+      if (imported != null && scripts.has(imported)) {
         paths.add(imported);
       }
     }
   }
   return paths;
+}
+
+function scriptsByAddress(files: ReadonlyArray<BuiltFile>): ReadonlyMap<string, BuiltFile> {
+  const scripts = new Map<string, BuiltFile>();
+  for (const script of files) {
+    if (!isScriptFile(script.path)) {
+      continue;
+    }
+    scripts.set(addressPath(script.path), script);
+  }
+  return scripts;
 }
 
 function sitePath(address: string | null, from: string): string | null {

@@ -12,6 +12,7 @@ test.each([
   ['const card = `<p style="color: gold">Grapes</p>`;', 'color: gold'],
   ["const card = '<p style=color:gold>Grapes</p>';", 'color:gold'],
   ['const card = \'<p title="a > b" style="color: gold">Grapes</p>\';', 'color: gold'],
+  ['const card = \'<template><p style="color: gold"></p></template>\';', 'color: gold'],
   ['const card = \'<tr style="color: gold"></tr>\';', 'color: gold'],
   [
     `const card = \`<p id="\${name}" style="left: \${left}px; color: gold">Grapes</p>\`;`,

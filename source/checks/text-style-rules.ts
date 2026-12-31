@@ -1,7 +1,7 @@
 import typescript from 'typescript';
 import { blankedStrings, splitOutsideGroups } from '#source/checks/css-text';
 import { isTestFile } from '#source/checks/file-kinds';
-import { htmlTags } from '#source/checks/html-tags';
+import { markupTags } from '#source/checks/html-tags';
 import { descendants, placeOf } from '#source/checks/syntax-tree';
 
 const COMPUTED_MARK = '\u{E000}';
@@ -33,7 +33,7 @@ function fixedDeclarations(markup: string): ReadonlyArray<string> {
   if (!STYLE_PATTERN.test(markup)) {
     return [];
   }
-  const declarations = htmlTags(markup).flatMap(({ attributes }) =>
+  const declarations = markupTags(markup).flatMap(({ attributes }) =>
     declarationsOf(attributes.get('style') ?? ''),
   );
   return declarations.filter(

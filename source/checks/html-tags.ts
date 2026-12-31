@@ -10,17 +10,25 @@ const silentNames = new Set<string>([
 ]);
 
 export function htmlTags(page: string): ReadonlyArray<HtmlTag> {
+  return tagsOutside(page, silentNames);
+}
+
+export function markupTags(markup: string): ReadonlyArray<HtmlTag> {
+  return tagsOutside(markup, new Set<string>());
+}
+
+function tagsOutside(page: string, hiddenNames: ReadonlySet<string>): ReadonlyArray<HtmlTag> {
   const tags: HtmlTag[] = [];
   let silentDepth = 0;
   const parser = new Parser({
     onclosetag: (name): void => {
-      silentDepth -= Number(silentNames.has(name));
+      silentDepth -= Number(hiddenNames.has(name));
     },
     onopentag: (name, attributes): void => {
       if (silentDepth === 0) {
         tags.push({ attributes: new Map(Object.entries(attributes)), name });
       }
-      silentDepth += Number(silentNames.has(name));
+      silentDepth += Number(hiddenNames.has(name));
     },
   });
   parser.end(page);
