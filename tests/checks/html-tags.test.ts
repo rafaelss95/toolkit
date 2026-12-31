@@ -16,7 +16,13 @@ test('a tag is read with its attributes, quoted or not', () => {
   expect(script?.attributes.get('src')).toBe('/b.js');
 });
 
-test('a tag inside a comment, a script, or a style is only text', () => {
-  const page = '<!-- <meta> --><style>/* <a> */</style><script>"<b>"</script><p>Grapes</p>';
-  expect(htmlTags(page).map(({ name }) => name)).toStrictEqual(['style', 'script', 'p']);
+test('a tag inside a comment, a script, a style, or a field is only text', () => {
+  const page =
+    '<!-- <meta> --><style>/* <a> */</style><script>"<b>"</script><textarea><i></textarea><p>Grapes</p>';
+  expect(htmlTags(page).map(({ name }) => name)).toStrictEqual([
+    'style',
+    'script',
+    'textarea',
+    'p',
+  ]);
 });

@@ -1,7 +1,7 @@
 const ATTRIBUTE_PATTERN =
   /(?<name>[^\s"'/=>]+)(?:\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>]+)))?/gu;
 const SILENT_TEXT_PATTERN =
-  /<!--.*?-->|(?<open><(?<tag>script|style|template)\b(?:"[^"]*"|'[^']*'|[^"'>])*>).*?<\/\k<tag>\s*>/gisu;
+  /<!--.*?-->|(?<open><(?<tag>noscript|script|style|template|textarea|title)\b(?:"[^"]*"|'[^']*'|[^"'>])*>).*?<\/\k<tag>\s*>/gisu;
 const TAG_PATTERN = /<(?<name>[a-z][\w-]*)(?<attributes>(?:"[^"]*"|'[^']*'|[^"'>])*)>/giu;
 
 export function htmlTags(page: string): ReadonlyArray<HtmlTag> {
