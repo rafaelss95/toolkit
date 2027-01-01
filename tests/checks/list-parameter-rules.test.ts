@@ -6,7 +6,7 @@ function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return listParameterProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
-test('a list that a function only reads is a ReadonlyArray', () => {
+test('a list that a function only reads is a ReadonlyArray', () =>
   expect(
     problemsOf([
       'function first(names: string[]): string | null {',
@@ -23,10 +23,9 @@ test('a list that a function only reads is a ReadonlyArray', () => {
     'fruit.ts takes the list names as string[], use ReadonlyArray',
     'fruit.ts takes the list weights as number[], use ReadonlyArray',
     'fruit.ts takes the list names as string[], use ReadonlyArray',
-  ]);
-});
+  ]));
 
-test('a list that the function changes or hands over stays as it is', () => {
+test('a list that the function changes or hands over stays as it is', () =>
   expect(
     problemsOf([
       'function add(names: string[]): void {',
@@ -46,5 +45,4 @@ test('a list that the function changes or hands over stays as it is', () => {
       '}',
       'type Reader = (names: string[]) => void;',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));

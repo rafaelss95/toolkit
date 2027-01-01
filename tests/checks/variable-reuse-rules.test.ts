@@ -99,9 +99,8 @@ test('a size inside a function is read from the token of its own scale', () => {
   ]);
 });
 
-test('a value that only happens to match a variable is not a problem', () => {
-  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]);
-});
+test('a value that only happens to match a variable is not a problem', () =>
+  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]));
 
 test('a variable of the root and the registration of a variable write their own value', () => {
   const style =
@@ -109,8 +108,7 @@ test('a variable of the root and the registration of a variable write their own 
   expect(variableReuseProblems('tokens.css', style, project)).toStrictEqual([]);
 });
 
-test('without a project of its own the rule reads the files of the repository', () => {
+test('without a project of its own the rule reads the files of the repository', () =>
   expect(variableReuseProblems('card.css', '.card {\n  border: 1px solid red;\n}\n')).toStrictEqual(
     [],
-  );
-});
+  ));

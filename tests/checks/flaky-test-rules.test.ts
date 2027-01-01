@@ -12,7 +12,7 @@ const habits = [
   ['page.waitForTime', 'out(100)'].join(''),
 ] as const;
 
-test('a test file may not lean on time, chance, a focused test, or another try', () => {
+test('a test file may not lean on time, chance, a focused test, or another try', () =>
   expect(flakyTestProblems('tests/browser/home.spec.ts', habits.join('\n'))).toStrictEqual([
     'tests/browser/home.spec.ts depends on chance',
     'tests/browser/home.spec.ts waits for the network to go quiet instead of a condition',
@@ -21,8 +21,7 @@ test('a test file may not lean on time, chance, a focused test, or another try',
     'tests/browser/home.spec.ts retries a test instead of fixing it',
     'tests/browser/home.spec.ts waits on a timer instead of a condition',
     'tests/browser/home.spec.ts waits for a fixed time instead of a condition',
-  ]);
-});
+  ]));
 
 test('helpers under tests and unit tests beside their module are checked too', () => {
   expect(flakyTestProblems('tests/browser/maps-steps.ts', TIMER)).toStrictEqual([
@@ -33,9 +32,8 @@ test('helpers under tests and unit tests beside their module are checked too', (
   ]);
 });
 
-test('code outside the tests may use timers', () => {
-  expect(flakyTestProblems('src/scripts/share.ts', TIMER)).toStrictEqual([]);
-});
+test('code outside the tests may use timers', () =>
+  expect(flakyTestProblems('src/scripts/share.ts', TIMER)).toStrictEqual([]));
 
 test('a test never expects how long something took', () => {
   const text = [

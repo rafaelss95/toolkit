@@ -28,21 +28,23 @@ export function centeredIconProblems(
     return [];
   }
   const { classes, marks } = settings;
-  const markup = sourceTexts.flatMap(({ filePath, text }) =>
+  const markupTexts = sourceTexts.flatMap(({ filePath, text }) =>
     (isMarkupFile(filePath) || isTypeScriptSourceFile(filePath)) && !isTestFile(filePath)
       ? [text]
       : [],
   );
-  const hosts = markup.flatMap((text) => iconHosts(text, marks));
-  const knownNames = new Set(markup.flatMap((text) => classNames(text)));
+  const hosts = markupTexts.flatMap((text) => iconHosts(text, marks));
+  const knownNames = new Set(markupTexts.flatMap((text) => classNames(text)));
   const problems: string[] = [];
   for (const { filePath, text } of styleSources(sourceTexts)) {
     parse(text).walkRules((rule) => {
       const parts = lastCompounds(rule);
       const declarations = ownDeclarations(rule);
-      const isHostRule = parts.some((part) => hosts.some((host) => isHost(part, host, knownNames)));
+      const isHostRule = parts.some((nodes) =>
+        hosts.some((host) => isHost(nodes, host, knownNames)),
+      );
       const place = `${filePath}:${String(startLineNumber(rule))}`;
-      if (parts.some((part) => isIcon(part, classes)) && isMoved(declarations)) {
+      if (parts.some((nodes) => isIcon(nodes, classes)) && isMoved(declarations)) {
         problems.push(`${place} moves the icon of ${rule.selector}, let its row center it`);
       }
       if (isHostRule && isOffCenter(declarations)) {
@@ -79,21 +81,21 @@ function iconHosts(text: string, marks: ReadonlyArray<string>): ReadonlyArray<Ic
 }
 
 function isHost(
-  part: ReadonlyArray<SelectorNode>,
+  nodes: ReadonlyArray<SelectorNode>,
   { names, tag }: IconHost,
   knownNames: ReadonlySet<string>,
 ): boolean {
-  if (part.some((node) => selectorParser.isPseudoElement(node))) {
+  if (nodes.some((node) => selectorParser.isPseudoElement(node))) {
     return false;
   }
-  const classes = part.flatMap((node) => (node.type === 'class' ? [node.value] : []));
-  const isOtherTag = part.some((node) => node.type === 'tag' && node.value !== tag);
+  const classes = nodes.flatMap((node) => (node.type === 'class' ? [node.value] : []));
+  const isOtherTag = nodes.some((node) => node.type === 'tag' && node.value !== tag);
   const hasOtherClass = classes.some((name) => knownNames.has(name) && !names.has(name));
   return !isOtherTag && !hasOtherClass && classes.some((name) => names.has(name));
 }
 
-function isIcon(part: ReadonlyArray<SelectorNode>, classes: ReadonlyArray<string>): boolean {
-  return part.some(
+function isIcon(nodes: ReadonlyArray<SelectorNode>, classes: ReadonlyArray<string>): boolean {
+  return nodes.some(
     (node) =>
       (node.type === 'tag' && node.value === 'svg') ||
       (node.type === 'class' && classes.includes(node.value)),
@@ -128,11 +130,11 @@ function lastCompounds(rule: Rule): ReadonlyArray<ReadonlyArray<SelectorNode>> {
   return selectorParser()
     .astSync(rule.selector)
     .nodes.flatMap((selector) => {
-      const part = selectorCompounds(selector).at(-1) ?? [];
+      const nodes = selectorCompounds(selector).at(-1) ?? [];
       const parent = closestRule(rule);
-      return parent != null && part.some(({ type }) => type === 'nesting')
-        ? lastCompounds(parent).map((parentPart) => [parentPart, part].flat())
-        : [part];
+      return parent != null && nodes.some(({ type }) => type === 'nesting')
+        ? lastCompounds(parent).map((parentNodes) => [parentNodes, nodes].flat())
+        : [nodes];
     });
 }
 

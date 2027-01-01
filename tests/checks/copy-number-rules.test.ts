@@ -40,6 +40,5 @@ test('a paper size, a law article, an ordinal, and 100% stay in the copy', () =>
   expect(problemsOf(COPY_PATH, "const footer = 'Folheto 100% digital';")).toStrictEqual([]);
 });
 
-test('only the copy file is checked', () => {
-  expect(problemsOf('source/price-phase.ts', "const day = '24';")).toStrictEqual([]);
-});
+test('only the copy file is checked', () =>
+  expect(problemsOf('source/price-phase.ts', "const day = '24';")).toStrictEqual([]));

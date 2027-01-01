@@ -181,9 +181,9 @@ function textsAt(value: unknown, key: string): ReadonlyArray<string> | null {
 function textsOr(
   value: unknown,
   key: string,
-  fallback: ReadonlyArray<string>,
+  fallbacks: ReadonlyArray<string>,
 ): ReadonlyArray<string> {
-  return textsAt(value, key) ?? fallback;
+  return textsAt(value, key) ?? fallbacks;
 }
 
 function textsByName(value: unknown): Readonly<Record<string, string>> {

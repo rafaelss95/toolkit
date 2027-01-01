@@ -19,33 +19,30 @@ function readAsset(assetPath: string): Buffer {
   return Buffer.from(assets.get(assetPath) ?? 'other');
 }
 
-test('an image counts as shown when a built page or script links any build of it', () => {
+test('an image counts as shown when a built page or script links any build of it', () =>
   expect(
     unshownAssetProblems(
       ['src/assets/pages/sandcastle.webp', 'src/assets/maps/badges-map.png'],
       builtTexts,
       readAsset,
     ),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
-test('a small image counts as shown when the build writes it inside a style', () => {
+test('a small image counts as shown when the build writes it inside a style', () =>
   expect(
     unshownAssetProblems(
       ['src/assets/faces/frown.webp', 'src/assets/faces/smile.webp'],
       builtTexts,
       readAsset,
     ),
-  ).toStrictEqual(['src/assets/faces/frown.webp is imported but no built page shows it']);
-});
+  ).toStrictEqual(['src/assets/faces/frown.webp is imported but no built page shows it']));
 
-test('a small drawing counts as shown when the build writes it as text', () => {
+test('a small drawing counts as shown when the build writes it as text', () =>
   expect(
     unshownAssetProblems(['src/assets/wave.svg', 'src/assets/sea.svg'], builtTexts, readAsset),
-  ).toStrictEqual(['src/assets/sea.svg is imported but no built page shows it']);
-});
+  ).toStrictEqual(['src/assets/sea.svg is imported but no built page shows it']));
 
-test('an image that only reaches the build folder is reported', () => {
+test('an image that only reaches the build folder is reported', () =>
   expect(
     unshownAssetProblems(
       ['src/assets/pages/eagle.webp', 'src/assets/pages/sandcastle-color.webp'],
@@ -55,15 +52,13 @@ test('an image that only reaches the build folder is reported', () => {
   ).toStrictEqual([
     'src/assets/pages/eagle.webp is imported but no built page shows it',
     'src/assets/pages/sandcastle-color.webp is imported but no built page shows it',
-  ]);
-});
+  ]));
 
-test('only images in src/assets are checked', () => {
+test('only images in src/assets are checked', () =>
   expect(
     unshownAssetProblems(
       ['src/assets/page-images.ts', 'public/share-image.jpg'],
       builtTexts,
       readAsset,
     ),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));

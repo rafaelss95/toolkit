@@ -208,13 +208,13 @@ function astroTypeProblems(): ReadonlyArray<string> {
 }
 
 function runFormatters(): number {
-  const checkOption = IS_CHECK_MODE ? ['--check'] : [];
+  const checkOptions = IS_CHECK_MODE ? ['--check'] : [];
   const oxfmtExitCode = runTool(
     packageFile('oxfmt/package.json', 'bin/oxfmt'),
-    [checkOption, sharedFormatArguments()].flat(),
+    [checkOptions, sharedFormatArguments()].flat(),
   );
   const sortExitCode = IS_CHECK_MODE ? 0 : runScript('sort-styles.ts');
-  return Math.max(oxfmtExitCode, sortExitCode, runScript('format-sources.ts', checkOption));
+  return Math.max(oxfmtExitCode, sortExitCode, runScript('format-sources.ts', checkOptions));
 }
 
 function runLint(): number {

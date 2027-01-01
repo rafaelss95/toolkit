@@ -23,9 +23,8 @@ const ready: PullRequest = {
   title: 'fix: lower the notice',
 };
 
-test('a pull request with everything passed and answered is ready', () => {
-  expect(waitingReasons(ready, mainRuns)).toStrictEqual([]);
-});
+test('a pull request with everything passed and answered is ready', () =>
+  expect(waitingReasons(ready, mainRuns)).toStrictEqual([]));
 
 test('a pull request waits for each thing that is still open', () => {
   expect(waitingReasons({ ...ready, isDraft: true }, mainRuns)).toStrictEqual(['it is a draft']);
@@ -52,7 +51,7 @@ test('a pull request waits for each thing that is still open', () => {
   ]);
 });
 
-test('a pull request waits while main is broken or still runs', () => {
+test('a pull request waits while main is broken or still runs', () =>
   expect(
     waitingReasons(ready, {
       ...mainRuns,
@@ -61,8 +60,7 @@ test('a pull request waits while main is broken or still runs', () => {
         { state: CheckState.FAILED, workflowName: 'Deploy' },
       ],
     }),
-  ).toStrictEqual(['CI of main still runs', 'Deploy of main failed']);
-});
+  ).toStrictEqual(['CI of main still runs', 'Deploy of main failed']));
 
 test('the undo of the last merge goes in by itself while the site stays broken', () => {
   const undo = {

@@ -1,11 +1,10 @@
 import { expect, test } from 'vitest';
 import { marginProblems } from '#source/checks/margin-rules';
 
-test('a scrollbar track may use a margin to end before the footer', () => {
+test('a scrollbar track may use a margin to end before the footer', () =>
   expect(
     marginProblems('layout.css', '.scroller::-webkit-scrollbar-track { margin-bottom: 4rem; }'),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
 test('margins only center a block, and the reset clears them', () => {
   const style = [

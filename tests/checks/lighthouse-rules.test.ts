@@ -32,17 +32,15 @@ test('accessibility, best practices, and SEO need 100 and performance needs 90',
   ]);
 });
 
-test('a category without a score fails', () => {
+test('a category without a score fails', () =>
   expect(
     lighthouseProblems('desktop', { ...perfectScores, [LighthouseCategory.ACCESSIBILITY]: null }),
-  ).toStrictEqual(['desktop accessibility scored nothing and needs 100']);
-});
+  ).toStrictEqual(['desktop accessibility scored nothing and needs 100']));
 
-test('the summary lists every category', () => {
+test('the summary lists every category', () =>
   expect(lighthouseSummary('desktop', perfectScores)).toBe(
     'desktop: accessibility 100, best-practices 100, performance 97, seo 100',
-  );
-});
+  ));
 
 test('only a performance below the minimum is low', () => {
   expect(isPerformanceLow({ [LighthouseCategory.PERFORMANCE]: 0.89 })).toBe(true);

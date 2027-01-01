@@ -136,9 +136,9 @@ test.each([
   '{isOpen && <p><!-- note --></p>}\n',
   `<p title={\`\${/* note */ label}\`}></p>\n`,
   '{isOpen && <!-- note --> <p></p>}\n',
-])('a comment anywhere in an astro template fails: %j', (text) => {
-  expect(markupProblems('stone.astro', text)).toStrictEqual(['stone.astro has a comment']);
-});
+])('a comment anywhere in an astro template fails: %j', (text) =>
+  expect(markupProblems('stone.astro', text)).toStrictEqual(['stone.astro has a comment']),
+);
 
 test.each([
   '<p>// 1</p>\n',
@@ -149,9 +149,9 @@ test.each([
   '<p>{`<!-- 1 --> /* 1 */ // 1`}</p>\n',
   '<p>{label.replace(/[/*]/u, separator)}</p>\n',
   "<p>{Object.keys(import.meta.glob('/src/stones/*.webp'))}</p>\n",
-])('an astro text that looks like a comment passes: %j', (text) => {
-  expect(markupProblems('stone.astro', text)).toStrictEqual([]);
-});
+])('an astro text that looks like a comment passes: %j', (text) =>
+  expect(markupProblems('stone.astro', text)).toStrictEqual([]),
+);
 
 test('a comment of a script or a style is left to the rule of that language', () => {
   const text = '<style>/* note */</style>\n<script>// note\n</script>\n';

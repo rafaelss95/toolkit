@@ -30,13 +30,13 @@ export function customMediaDefinitions(text: string): ReadonlyMap<string, string
 }
 
 export function mediaConditionsOverlap(
-  one: ReadonlyArray<string>,
-  other: ReadonlyArray<string>,
+  conditions: ReadonlyArray<string>,
+  otherConditions: ReadonlyArray<string>,
   definitions: ReadonlyMap<string, string>,
 ): boolean {
-  const conditions = [one, other].flat();
-  return samples(expandedText(conditions, definitions)).some((sample) =>
-    conditions.every((condition) => matchesList(condition, sample, definitions)),
+  const allConditions = [conditions, otherConditions].flat();
+  return samples(expandedText(allConditions, definitions)).some((sample) =>
+    allConditions.every((condition) => matchesList(condition, sample, definitions)),
   );
 }
 
@@ -173,15 +173,15 @@ function matchesList(
 function samples(text: string): ReadonlyArray<MediaSample> {
   const widths = lengthSamples(text, 'width');
   const heights = lengthSamples(text, 'height');
-  const result: MediaSample[] = [];
+  const mediaSamples: MediaSample[] = [];
   for (const features of featureSamples(text)) {
     for (const width of widths) {
       for (const height of heights) {
-        result.push({ features, height, width });
+        mediaSamples.push({ features, height, width });
       }
     }
   }
-  return result;
+  return mediaSamples;
 }
 
 function sizeCondition(inner: string): SizeCondition | null {

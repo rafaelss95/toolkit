@@ -24,9 +24,7 @@ export async function themeProblems(page: Page): Promise<ReadonlyArray<string>> 
   for (const deviceTheme of Object.values(PageTheme)) {
     const chosenTheme = oppositeThemes[deviceTheme];
     await firstVisit(page, deviceTheme);
-    await toggle.evaluate((button: HTMLElement) => {
-      button.click();
-    });
+    await toggle.evaluate((button: HTMLElement) => button.click());
     await settle(page);
     if ((await page.evaluate(readColors)) !== looks[chosenTheme]) {
       problems.push(`does not switch to the ${chosenTheme} theme with its button`);
@@ -43,9 +41,7 @@ export async function themeProblems(page: Page): Promise<ReadonlyArray<string>> 
 }
 
 async function firstVisit(page: Page, deviceTheme: PageTheme): Promise<string> {
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
+  await page.evaluate(() => localStorage.clear());
   await page.emulateMedia({ colorScheme: deviceTheme });
   await page.reload();
   await settle(page);

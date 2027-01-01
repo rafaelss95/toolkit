@@ -37,9 +37,13 @@ export function overrideProblems(filePath: string, style: string): ReadonlyArray
     [[...projectCustomMedia()], [...customMediaDefinitions(style)]].flat(),
   );
   const overlaps = new Map<string, boolean>();
-  const isOverlap = (one: ReadonlyArray<string>, other: ReadonlyArray<string>): boolean => {
-    const key = JSON.stringify([one, other]);
-    const isKnownOverlap = overlaps.get(key) ?? mediaConditionsOverlap(one, other, definitions);
+  const isOverlap = (
+    conditions: ReadonlyArray<string>,
+    otherConditions: ReadonlyArray<string>,
+  ): boolean => {
+    const key = JSON.stringify([conditions, otherConditions]);
+    const isKnownOverlap =
+      overlaps.get(key) ?? mediaConditionsOverlap(conditions, otherConditions, definitions);
     overlaps.set(key, isKnownOverlap);
     return isKnownOverlap;
   };
@@ -81,8 +85,7 @@ function excludesAny(
   simpleSelectors: ReadonlyArray<string>,
 ): boolean {
   return excluded.some(
-    (compound) =>
-      compound.length > 0 && compound.every((simple) => simpleSelectors.includes(simple)),
+    (simples) => simples.length > 0 && simples.every((simple) => simpleSelectors.includes(simple)),
   );
 }
 
@@ -158,10 +161,10 @@ function compoundShape(
     }
     simpleSelectors.push(String(node).trim());
   }
-  const identity = simpleSelectors.filter(
+  const identitySelectors = simpleSelectors.filter(
     (simple) => !simple.startsWith(':') || simple.startsWith(':nth'),
   );
-  return { excluded, identity, pseudoElement, simpleSelectors, valued };
+  return { excluded, identitySelectors, pseudoElement, simpleSelectors, valued };
 }
 
 function sharesAncestors(one: SelectorShape, other: SelectorShape): boolean {
@@ -171,8 +174,12 @@ function sharesAncestors(one: SelectorShape, other: SelectorShape): boolean {
 }
 
 function sharesIdentity(one: SelectorShape, other: SelectorShape): boolean {
-  const isOneInOther = one.identity.every((simple) => other.simpleSelectors.includes(simple));
-  const isOtherInOne = other.identity.every((simple) => one.simpleSelectors.includes(simple));
+  const isOneInOther = one.identitySelectors.every((simple) =>
+    other.simpleSelectors.includes(simple),
+  );
+  const isOtherInOne = other.identitySelectors.every((simple) =>
+    one.simpleSelectors.includes(simple),
+  );
   return isOneInOther || isOtherInOne;
 }
 
@@ -201,7 +208,7 @@ function styledDeclarations(root: Container): ReadonlyArray<StyledDeclaration> {
 type SelectorShape = {
   ancestors: ReadonlyArray<string>;
   excluded: ReadonlyArray<ReadonlyArray<string>>;
-  identity: ReadonlyArray<string>;
+  identitySelectors: ReadonlyArray<string>;
   pseudoElement: string;
   simpleSelectors: ReadonlyArray<string>;
   valued: ReadonlyArray<readonly [string, string]>;

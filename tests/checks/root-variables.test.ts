@@ -17,9 +17,9 @@ test('a variable that the root declares once keeps its value on one line', () =>
   ]);
 });
 
-test.each([':root', 'html', ':where(:root)'])('%s is the root', (selector) => {
-  expect(rootNames(`${selector} {\n  --size: 1rem;\n}\n`)).toStrictEqual(['--size']);
-});
+test.each([':root', 'html', ':where(:root)'])('%s is the root', (selector) =>
+  expect(rootNames(`${selector} {\n  --size: 1rem;\n}\n`)).toStrictEqual(['--size']),
+);
 
 test.each([
   {
@@ -29,9 +29,9 @@ test.each([
   { place: 'a part of the page', style: '.card {\n  --size: 1rem;\n}\n' },
   { place: 'one theme', style: "[data-theme='dark']:root {\n  --size: 1rem;\n}\n" },
   { place: 'some screens', style: '@media (--narrow) {\n  :root {\n    --size: 1rem;\n  }\n}\n' },
-])('a variable with a value for $place is left out', ({ style }) => {
-  expect(rootNames(style)).toStrictEqual([]);
-});
+])('a variable with a value for $place is left out', ({ style }) =>
+  expect(rootNames(style)).toStrictEqual([]),
+);
 
 test('a variable that a script sets is left out', () => {
   const script = "root.style.setProperty('--size', '2rem');\n";

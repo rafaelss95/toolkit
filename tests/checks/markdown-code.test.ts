@@ -36,8 +36,7 @@ test('a fence with another indentation neither ends a block nor starts one', () 
   ]);
 });
 
-test('code inside a line stays', () => {
+test('code inside a line stays', () =>
   expect(shownLines('The `vine` and ```grape```.\n')).toStrictEqual([
     'The `vine` and ```grape```.',
-  ]);
-});
+  ]));

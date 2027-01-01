@@ -6,7 +6,7 @@ function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray
   return regularExpressionProblems(parsedSource(filePath, `${lines.join('\n')}\n`));
 }
 
-test('a regular expression inside a function is found', () => {
+test('a regular expression inside a function is found', () =>
   expect(
     problems('slug.ts', [
       'function slug(text: string): string {',
@@ -18,8 +18,7 @@ test('a regular expression inside a function is found', () => {
     'slug.ts writes the regular expression /[^a-z]+/gu inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /-/u inside a function, name it in a const at the top level',
     'slug.ts writes the regular expression /^a/u inside a function, name it in a const at the top level',
-  ]);
-});
+  ]));
 
 test('a regular expression at the top level, built from a value, or in a test passes', () => {
   expect(
@@ -36,7 +35,7 @@ test('a regular expression at the top level, built from a value, or in a test pa
   ).toStrictEqual([]);
 });
 
-test('a function that goes to the page as text keeps its regular expressions', () => {
+test('a function that goes to the page as text keeps its regular expressions', () =>
   expect(
     problems('page.ts', [
       'async function read(page: Page): Promise<void> {',
@@ -54,10 +53,9 @@ test('a function that goes to the page as text keeps its regular expressions', (
       'const start = (): void => { /d/u.test(document.title); };',
       'const startScript = start.toString();',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
-test('a function given to the page as data is not taken for the one that goes as text', () => {
+test('a function given to the page as data is not taken for the one that goes as text', () =>
   expect(
     problems('page.ts', [
       'async function read(page: Page): Promise<void> { await page.evaluate(names, clean); }',
@@ -65,10 +63,9 @@ test('a function given to the page as data is not taken for the one that goes as
     ]),
   ).toStrictEqual([
     'page.ts writes the regular expression /b/gu inside a function, name it in a const at the top level',
-  ]);
-});
+  ]));
 
-test('a call of test or exec on a top level expression that keeps its place is found', () => {
+test('a call of test or exec on a top level expression that keeps its place is found', () =>
   expect(
     problems('place.ts', [
       'const DASH_PATTERN = /-/gu;',
@@ -85,5 +82,4 @@ test('a call of test or exec on a top level expression that keeps its place is f
     'place.ts calls test on DASH_PATTERN, which keeps the place of its last match, remove its g or y flag',
     'place.ts calls exec on START_PATTERN, which keeps the place of its last match, remove its g or y flag',
     'place.ts calls test on NAME_PATTERN, which keeps the place of its last match, remove its g or y flag',
-  ]);
-});
+  ]));

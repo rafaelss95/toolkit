@@ -76,11 +76,11 @@ test.each([
   'save();\n/** @type {Stone} */\n',
   '/** @type {Stone} */\nconst stone = 1;\n',
   '#!/usr/bin/env node\n// note\nsave();\n',
-])('a comment beside any token fails: %j', (text) => {
+])('a comment beside any token fails: %j', (text) =>
   expect(typescriptProblems(parsedSource('stone.tsx', text))).toStrictEqual([
     'stone.tsx has a comment',
-  ]);
-});
+  ]),
+);
 
 test.each([
   '#!/usr/bin/env node\nsave();\n',
@@ -91,15 +91,14 @@ test.each([
   'const pattern = /https?:\\/\\/[/*]/u;\n',
   'const ratio = width / height / depth;\n',
   'const view = <a href="//example.com">{label}</a>;\n',
-])('a text that looks like a comment passes: %j', (text) => {
-  expect(typescriptProblems(parsedSource('stone.tsx', text))).toStrictEqual([]);
-});
+])('a text that looks like a comment passes: %j', (text) =>
+  expect(typescriptProblems(parsedSource('stone.tsx', text))).toStrictEqual([]),
+);
 
 test.each(['<p>// 1</p>', '<p>/* 1 */</p>', '<p>{stone}// 1</p>', '<p><b />// 1</p>'])(
   'a text of an element that looks like a comment passes: %j',
-  (markup) => {
+  (markup) =>
     expect(
       typescriptProblems(parsedSource('stone.tsx', `const view = ${markup};\n`)),
-    ).toStrictEqual([]);
-  },
+    ).toStrictEqual([]),
 );

@@ -9,8 +9,11 @@ const RED_WEIGHT_RATIO = 0.2126;
 const SCALE_DIVISOR = 1.055;
 const SCALE_SHIFT_RATIO = 0.055;
 
-export function contrastRatio(one: ReadonlyArray<number>, other: ReadonlyArray<number>): number {
-  const luminances = [luminance(one), luminance(other)] as const;
+export function contrastRatio(
+  inkChannels: ReadonlyArray<number>,
+  backgroundChannels: ReadonlyArray<number>,
+): number {
+  const luminances = [luminance(inkChannels), luminance(backgroundChannels)] as const;
   return (Math.max(...luminances) + FLARE_RATIO) / (Math.min(...luminances) + FLARE_RATIO);
 }
 
@@ -22,11 +25,11 @@ export function weakLetterShare(
   let letterCount = 0;
   let weakCount = 0;
   for (const { channels, pixelCount } of backgrounds) {
-    const letter = channels.map(
+    const letterChannels = channels.map(
       (value, index) => (inkChannels[index] ?? 0) * alpha + value * (1 - alpha),
     );
     letterCount += pixelCount;
-    weakCount += contrastRatio(letter, channels) < requiredRatio ? pixelCount : 0;
+    weakCount += contrastRatio(letterChannels, channels) < requiredRatio ? pixelCount : 0;
   }
   return letterCount === 0 ? 0 : weakCount / letterCount;
 }

@@ -115,9 +115,7 @@ async function insideCheckProblems(
 
 function centerWithoutFocus(control: Element): void {
   control.scrollIntoView({ behavior: 'instant', block: 'center' });
-  control.addEventListener('mousedown', (event) => {
-    event.preventDefault();
-  });
+  control.addEventListener('mousedown', (event) => event.preventDefault());
 }
 
 function dialogParts({ control, opened, title }: DialogSearch): ReadonlyArray<Element> {

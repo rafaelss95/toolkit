@@ -21,15 +21,14 @@ const load = {
   requestCount: 4,
 };
 
-test('a first load over its budget says by how much', () => {
+test('a first load over its budget says by how much', () =>
   expect(budgetProblems(load, settings)).toStrictEqual([
     'asks https://other.example for a file, name it in outsideOrigins of toolkit.config.json',
     'makes 4 requests in the first load, more than 3',
     'takes 13 kilobytes of image in the first load, more than 10',
-  ]);
-});
+  ]));
 
-test('a page without a budget reads the numbers to write in the configuration', () => {
+test('a page without a budget reads the numbers to write in the configuration', () =>
   expect(
     budgetProblems(
       { ...load, outsideOrigins: [] },
@@ -37,8 +36,7 @@ test('a page without a budget reads the numbers to write in the configuration', 
     ),
   ).toStrictEqual([
     'has no budget in toolkit.config.json, set maximumRequestCount and kilobyteBudgets. The first load makes 4 requests and takes these kilobytes: image 13, total 19',
-  ]);
-});
+  ]));
 
 test('an error of the page is found, and a blocked outside file is not an error', async () => {
   const body =

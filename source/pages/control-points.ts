@@ -62,8 +62,8 @@ function centeredPoints(
     .toSorted((one, other) => other.height * other.width - one.height * one.width)
     .map((line) => pointsOf(line));
   const shown = lines.flatMap((points) => shownPoints(points));
-  const [largestLine = []] = lines;
-  return shown.length === 0 ? largestLine : shown;
+  const [largestLinePoints = []] = lines;
+  return shown.length === 0 ? largestLinePoints : shown;
 }
 
 function readControl(control: HTMLElement): NamedControl {

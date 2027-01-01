@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { unsortedLists } from '#source/checks/prose-lists';
 
-test('a list written in a sentence follows the alphabet', () => {
+test('a list written in a sentence follows the alphabet', () =>
   expect(
     unsortedLists(
       'Read `utm_source`, `utm_campaign`, and `utm_content` or `pear`, `Grape` or `fig`.',
@@ -12,8 +12,7 @@ test('a list written in a sentence follows the alphabet', () => {
       sortedItems: ['utm_campaign', 'utm_content', 'utm_source'],
     },
     { items: ['pear', 'Grape', 'fig'], sortedItems: ['fig', 'Grape', 'pear'] },
-  ]);
-});
+  ]));
 
 test('a sorted list, numbers by value, a pair, and plain words are left alone', () => {
   const lines = [

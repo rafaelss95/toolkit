@@ -46,7 +46,7 @@ test('the unit tests fail under 90% coverage and run in any order', () => {
   ]);
 });
 
-test('a low threshold is read through a wrapper', () => {
+test('a low threshold is read through a wrapper', () =>
   expect(
     problems('vitest.config.ts', [
       'const LINE_COVERAGE = 80 satisfies number;',
@@ -58,12 +58,10 @@ test('a low threshold is read through a wrapper', () => {
   ).toStrictEqual([
     'vitest.config.ts must fail under 90% coverage of branches',
     'vitest.config.ts must fail under 90% coverage of lines',
-  ]);
-});
+  ]));
 
-test('another file is left alone', () => {
-  expect(problems('astro.config.ts', ['export default {};'])).toStrictEqual([]);
-});
+test('another file is left alone', () =>
+  expect(problems('astro.config.ts', ['export default {};'])).toStrictEqual([]));
 
 function problems(filePath: string, lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return testConfigurationProblems(parsedSource(filePath, lines.join('\n')));

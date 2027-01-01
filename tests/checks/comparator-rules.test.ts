@@ -6,7 +6,7 @@ function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return comparatorProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
-test('a comparator takes one and other', () => {
+test('a comparator takes one and other', () =>
   expect(
     problemsOf([
       'function bySize(left: number, right: number): number { return left - right; }',
@@ -21,10 +21,9 @@ test('a comparator takes one and other', () => {
     'fruit.ts names the parameters of byName first and second instead of one and other',
     'fruit.ts names the parameters of compareFruits apple and pear instead of one and other',
     'fruit.ts names the parameters of the comparator left and right instead of one and other',
-  ]);
-});
+  ]));
 
-test('the right names, another function, and an inline comparator are left alone', () => {
+test('the right names, another function, and an inline comparator are left alone', () =>
   expect(
     problemsOf([
       'function bySize(one: number, other: number): number { return one - other; }',
@@ -36,5 +35,4 @@ test('the right names, another function, and an inline comparator are left alone
       'sizes.sort();',
       'add(1, 2);',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));

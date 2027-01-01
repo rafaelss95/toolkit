@@ -17,9 +17,7 @@ const BRANCH_REF = 'origin/fix/notice';
 const HERO_PATH = 'tests/screenshots/phone/light-home-hero.png';
 const OFFER_PATH = 'tests/screenshots/phone/light-home-offer.png';
 
-beforeEach(() => {
-  useGitAuthor();
-});
+beforeEach(() => useGitAuthor());
 
 function change(root: string, files: Readonly<Record<string, string | null>>): void {
   for (const [path, text] of Object.entries(files)) {
@@ -73,9 +71,7 @@ test('a conflict between generated files takes the one of main, to make it again
 
 test('a conflict in a file written by hand stops the update', () => {
   const root = repository({ 'notes.txt': 'main\n' }, { 'notes.txt': 'branch\n' });
-  expect(() => {
-    bringMainIn(root);
-  }).toThrow(MainConflictError);
+  expect(() => bringMainIn(root)).toThrow(MainConflictError);
 });
 
 test('only a real change is committed and pushed', () => {

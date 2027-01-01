@@ -6,7 +6,7 @@ function problems(lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return functionStyleProblems(parsedSource('menu.ts', `${lines.join('\n')}\n`));
 }
 
-test('a top level function kept in a const is found', () => {
+test('a top level function kept in a const is found', () =>
   expect(
     problems([
       'const close = (): void => {};',
@@ -17,10 +17,9 @@ test('a top level function kept in a const is found', () => {
     'menu.ts keeps the top level function close in a const, write it with function',
     'menu.ts keeps the top level function total in a const, write it with function',
     'menu.ts keeps the top level function compare in a const, write it with function',
-  ]);
-});
+  ]));
 
-test('a function written with function inside another one is found', () => {
+test('a function written with function inside another one is found', () =>
   expect(
     problems([
       'function open(): void {',
@@ -31,10 +30,9 @@ test('a function written with function inside another one is found', () => {
   ).toStrictEqual([
     'menu.ts writes the inner function close with function, keep an arrow function in a const',
     'menu.ts writes the inner function leave with function, keep an arrow function in a const',
-  ]);
-});
+  ]));
 
-test('a top level function, an inner arrow function, and a value pass', () => {
+test('a top level function, an inner arrow function, and a value pass', () =>
   expect(
     problems([
       "const lengths = ['simple', 'detailed'].map((level) => level.length);",
@@ -48,19 +46,17 @@ test('a top level function, an inner arrow function, and a value pass', () => {
       '  press();',
       '}',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
-test('a name that Astro asks for stays in a const', () => {
+test('a name that Astro asks for stays in a const', () =>
   expect(
     problems([
       'export const GET = () => new Response();',
       'export const onRequest = (context, next) => next();',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
-test('an inner function that an arrow function cannot replace passes', () => {
+test('an inner function that an arrow function cannot replace passes', () =>
   expect(
     problems([
       'function outer(): void {',
@@ -78,10 +74,9 @@ test('an inner function that an arrow function cannot replace passes', () => {
       '  function size(value: unknown): number { return String(value).length; }',
       '}',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
-test('a function whose nested parts read their own context is found', () => {
+test('a function whose nested parts read their own context is found', () =>
   expect(
     problems([
       'function outer(): void {',
@@ -94,5 +89,4 @@ test('a function whose nested parts read their own context is found', () => {
     'menu.ts writes the inner function owner with function, keep an arrow function in a const',
     'menu.ts writes the inner function field with function, keep an arrow function in a const',
     'menu.ts writes the inner function parts with function, keep an arrow function in a const',
-  ]);
-});
+  ]));

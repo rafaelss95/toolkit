@@ -20,11 +20,10 @@ test('a name picks its own file, and not every file in a folder with that name',
   expect(chosenTestFiles([], testFiles).files).toStrictEqual(testFiles);
 });
 
-test('a name without a file lists the ones that exist', () => {
+test('a name without a file lists the ones that exist', () =>
   expect(chosenTestFiles(['grape', 'vine'], testFiles).problems).toStrictEqual([
     'vine is not a browser test, choose from grape, home',
-  ]);
-});
+  ]));
 
 test('the pattern of a file matches the end of its path and nothing else', () => {
   const pattern = new RegExp(filePattern('tests/browser/home.spec.ts'), 'u');

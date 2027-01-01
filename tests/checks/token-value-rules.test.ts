@@ -99,6 +99,5 @@ test.each(scales)('$name keep a token, a zero, and a literal inside a function',
   }
 });
 
-test('a literal inside a string stays', () => {
-  expect(tokenValueProblems('card.css', '.card { content: "gap: 2rem"; }')).toStrictEqual([]);
-});
+test('a literal inside a string stays', () =>
+  expect(tokenValueProblems('card.css', '.card { content: "gap: 2rem"; }')).toStrictEqual([]));

@@ -27,9 +27,8 @@ test('a hook the project already has stays, and the line to add is shown', () =>
   expect(hookText(root, 'pre-commit')).toBe('#!/bin/sh\necho own\n');
 });
 
-test('a folder outside Git gets no hook', () => {
-  expect(installHooks(writeTree({ 'README.md': '# Grapes\n' }))).toStrictEqual([]);
-});
+test('a folder outside Git gets no hook', () =>
+  expect(installHooks(writeTree({ 'README.md': '# Grapes\n' }))).toStrictEqual([]));
 
 function hookText(root: string, name: string): string {
   return readFileSync(join(root, '.git/hooks', name), 'utf8');

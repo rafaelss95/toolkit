@@ -81,12 +81,12 @@ async function changeOf({ look, part }: Control): Promise<ControlChange> {
   await skipMotionAround(part);
   const { animatedNames, easedNames, hasNewMotion, look: after } = await controlLook(part);
   const changes = lookChanges(look, after).filter((change) => !isDriven(change, animatedNames));
-  const abrupt = changes.filter(
+  const changesWithoutMotion = changes.filter(
     ({ name, property }) => !easedNames.includes(`${name}/${property}`),
   );
   const movingNames = new Set([animatedNames, easedNames].flat());
   return {
-    abruptChanges: abrupt.filter(({ name, property }) => {
+    abruptChanges: changesWithoutMotion.filter(({ name, property }) => {
       const isColorOfMovingMark =
         COLOR_PATTERN.test(property) &&
         !name.endsWith('-0') &&
@@ -95,7 +95,7 @@ async function changeOf({ look, part }: Control): Promise<ControlChange> {
     }),
     hasChanged: hasNewMotion || changes.length > 0,
     look: after,
-    tradingNames: tradingNames(abrupt, after),
+    tradingNames: tradingNames(changesWithoutMotion, after),
   };
 }
 

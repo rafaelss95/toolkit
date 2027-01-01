@@ -91,9 +91,9 @@ test('one control stands for every other with the same look, and a covered one i
   await expect(controlMotionProblems(page)).resolves.toStrictEqual([
     'the button "One" does not answer a press',
   ]);
-  await page.evaluate(() => {
-    document.body.insertAdjacentHTML('beforeend', '<div class="cover"></div>');
-  });
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML('beforeend', '<div class="cover"></div>'),
+  );
   await expect(controlMotionProblems(page)).resolves.toStrictEqual([]);
 });
 

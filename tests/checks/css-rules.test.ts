@@ -139,9 +139,9 @@ test.each([
   String.raw`.card\" { gap: 1rem; } /* note */`,
   '.card { background-image: url(/stone.png); /* note */ }\n',
   '.card { background-image: url("/stone.png" /* note */); }\n',
-])('a comment anywhere in a style sheet fails: %j', (style) => {
-  expect(cssProblems('style.css', style)).toContain('style.css has a comment');
-});
+])('a comment anywhere in a style sheet fails: %j', (style) =>
+  expect(cssProblems('style.css', style)).toContain('style.css has a comment'),
+);
 
 test.each([
   '.card { content: "/* note */"; }\n',
@@ -149,9 +149,9 @@ test.each([
   '.card { background-image: url(/stones/*.png); }\n',
   '.card { background-image: URL( /stones/*.png ); }\n',
   '.card { background-image: url("/stones/*.png"); }\n',
-])('a style that looks like a comment passes: %j', (style) => {
-  expect(cssProblems('style.css', style)).not.toContain('style.css has a comment');
-});
+])('a style that looks like a comment passes: %j', (style) =>
+  expect(cssProblems('style.css', style)).not.toContain('style.css has a comment'),
+);
 
 test('a string that ends in a backslash does not hide the rules after it', () => {
   const style = String.raw`.card { content: "\\"; } .title { color: red; }`;
