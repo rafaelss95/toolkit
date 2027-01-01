@@ -113,6 +113,7 @@ const describingWords = new Set<string>([
   'old',
   'older',
   'oldest',
+  'one',
   'open',
   'other',
   'outer',
