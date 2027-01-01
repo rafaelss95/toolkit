@@ -55,7 +55,7 @@ function isNamedItem(element: typescript.Expression): boolean {
 }
 
 function isPoint(node: typescript.Node): boolean {
-  if (!typescript.isVariableDeclaration(node) || node.type != null || node.initializer == null) {
+  if (!isStarted(node) || node.initializer == null || ('type' in node && node.type != null)) {
     return false;
   }
   const point = withoutWrapper(node.initializer);
@@ -75,6 +75,10 @@ function isDeclared(node: typescript.Node): node is NamedDeclaration {
   );
 }
 
+function isStarted(node: typescript.Node): node is StartedDeclaration {
+  return !typescript.isPropertySignature(node) && (isDeclared(node) || isRenamed(node));
+}
+
 function ownName(node: typescript.Node): typescript.Identifier | null {
   const isNamedHere = isDeclared(node) || isRenamed(node);
   return isNamedHere && typescript.isIdentifier(node.name) ? node.name : null;
@@ -91,4 +95,10 @@ type NamedDeclaration =
   | typescript.ParameterDeclaration
   | typescript.PropertyDeclaration
   | typescript.PropertySignature
+  | typescript.VariableDeclaration;
+
+type StartedDeclaration =
+  | typescript.BindingElement
+  | typescript.ParameterDeclaration
+  | typescript.PropertyDeclaration
   | typescript.VariableDeclaration;

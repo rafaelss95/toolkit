@@ -4,7 +4,7 @@ const CHILDREN_ENDING = 'children';
 const DESCRIBING_ENDING_PATTERN = /(?:ed|ing)$/u;
 const MEASURE_PATTERN = /In(?:[A-Z][a-z]+){1,2}$/u;
 const NEGATIVE_PREFIX_PATTERN = /^un/u;
-const MARK_PATTERN = /^(?:\d+|[a-z])$/u;
+const MARK_PATTERN = /^(?:\d+|[a-rt-z])$/u;
 const collectiveWords = new Set<string>([
   'batch',
   'cast',

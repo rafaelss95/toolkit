@@ -59,6 +59,27 @@ test('a promise executor and a setter keep their braces, since neither may retur
   expect(
     problemsOf([
       'const later = new Promise<void>((resolve) => { resolve(); });',
+      'const wrapped = new Promise<void>(((resolve) => { resolve(); }) as (resolve: () => void) => void);',
       "Object.defineProperty(shelf, 'label', { set: () => { close(); } });",
+      "Object.defineProperty(shelf, 'label', { set: (() => { close(); }) satisfies () => void });",
     ]),
   ).toStrictEqual([]));
+
+test('braces stay where the function has to return undefined', () =>
+  expect(
+    problemsOf([
+      'declare function ask(onYes: () => undefined): void;',
+      'ask(() => { close(); });',
+      'const stop = (): undefined => { close(); };',
+    ]),
+  ).toStrictEqual([]));
+
+test('a callback that may return anything has no braces', () =>
+  expect(
+    problemsOf([
+      'declare function run<T>(task: () => T): T;',
+      'declare function check(task: () => unknown): void;',
+      'run(() => { close(); });',
+      'check(() => { close(); });',
+    ]),
+  ).toHaveLength(['run', 'check'].length));
