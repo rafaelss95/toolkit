@@ -55,7 +55,7 @@ test('a plural, a collective word, and a describing word are left alone', () =>
 
 test('the two lists a comparator takes keep the names the comparator check asks for', () =>
   expect(
-    singularNames(["[['red'], ['white']].toSorted((one, other) => one.length - other.length);"]),
+    singularNames(["[['red'], ['white']].sort((one, other) => one.length - other.length);"]),
   ).toStrictEqual([]));
 
 test('a point, a text, and a name that another type chose are left alone', () =>
