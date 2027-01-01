@@ -7,12 +7,11 @@ function deliver(root: string, token: string): Delivery {
   return { output: stdout, status };
 }
 
-test('a project without a delivery has nothing to send', () => {
+test('a project without a delivery has nothing to send', () =>
   expect(deliver(writeTree({}), 'token')).toStrictEqual({
     output: 'toolkit.config.json sets no delivery\n',
     status: 0,
-  });
-});
+  }));
 
 test('a delivery needs the token, and skips files that the run did not make', () => {
   const delivery = { files: ['out/menu.pdf'], repository: 'shop/private' };

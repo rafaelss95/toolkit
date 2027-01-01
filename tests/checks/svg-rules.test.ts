@@ -38,6 +38,6 @@ test.each([
   '<svg><text><![CDATA[<style>/* 1 */</style>]]></text></svg>',
   '<svg><style>.a { content: "/* 1 */"; }</style></svg>',
   '<svg><style><![CDATA[.a { fill: url(/stones/*.svg); }]]></style></svg>',
-])('an svg text that looks like a comment passes: %j', (text) => {
-  expect(svgProblems('/repository', '/repository/public/stone.svg', text)).toStrictEqual([]);
-});
+])('an svg text that looks like a comment passes: %j', (text) =>
+  expect(svgProblems('/repository', '/repository/public/stone.svg', text)).toStrictEqual([]),
+);

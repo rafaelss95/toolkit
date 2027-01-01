@@ -37,6 +37,5 @@ test('every file that a command makes is marked as generated', () => {
   ).toStrictEqual([]);
 });
 
-test('a project that generates nothing needs no attribute', () => {
-  expect(generatedAttributeProblems(writeTree({}))).toStrictEqual([]);
-});
+test('a project that generates nothing needs no attribute', () =>
+  expect(generatedAttributeProblems(writeTree({}))).toStrictEqual([]));

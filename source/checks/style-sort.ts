@@ -19,8 +19,8 @@ export function sortedStyle(text: string): string {
       raws.semicolon = true;
     }
   });
-  for (const run of declarationRuns(root)) {
-    placeInOrder(sortedDeclarations(run));
+  for (const declarations of declarationRuns(root)) {
+    placeInOrder(sortedDeclarations(declarations));
   }
   return String(root);
 }

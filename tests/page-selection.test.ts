@@ -22,9 +22,8 @@ function focusRingProblems(): ReadonlyArray<string> {
   return [];
 }
 
-test('a check takes its name from its function', () => {
-  expect(checkName(focusRingProblems)).toBe('focus-ring');
-});
+test('a check takes its name from its function', () =>
+  expect(checkName(focusRingProblems)).toBe('focus-ring'));
 
 test('a run without names covers every check of every page', () => {
   const selection = pageSelection([], everyName);
@@ -67,11 +66,10 @@ test('a name of a page and of a check picks the check, and the path picks the pa
   ]);
 });
 
-test('an unknown name is a problem that lists the ones that exist', () => {
+test('an unknown name is a problem that lists the ones that exist', () =>
   expect(pageSelection(['theme', 'vine'], everyName).problems).toStrictEqual([
     'vine is not a page or a check, choose from /, grape, focus-ring, theme',
-  ]);
-});
+  ]));
 
 test('a check that the project leaves out only runs when the command names it', () => {
   const names = { ...everyName, skippedChecks: { theme: 'the shop has one theme' } };

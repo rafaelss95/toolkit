@@ -33,9 +33,8 @@ const validConfiguration = {
 const EXCEPTIONS =
   '| Rule | Reason |\n| --- | --- |\n| `one-var` | Each binding stays its own declaration. |\n';
 
-test('a valid configuration with a documented exception passes', () => {
-  expect(problems(validConfiguration)).toStrictEqual([]);
-});
+test('a valid configuration with a documented exception passes', () =>
+  expect(problems(validConfiguration)).toStrictEqual([]));
 
 test('a missing or commented configuration fails', () => {
   expect(oxlintConfigurationProblems(writeTree({}))).toStrictEqual(['.oxlintrc.json is missing']);
@@ -101,8 +100,8 @@ test('files stay under the line limit', () => {
     '.oxlintrc.json max-lines must limit files to 400 lines',
     '.oxlintrc.json rule max-lines is off without a reason in docs/lint-exceptions.md',
   ]);
-  const raisedLimit = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
-  expect(problems(withRule('max-lines', raisedLimit))).toStrictEqual([
+  const raisedSettings = ['error', lineLimit(LINE_LIMIT_COUNT + 1)];
+  expect(problems(withRule('max-lines', raisedSettings))).toStrictEqual([
     '.oxlintrc.json max-lines must limit files to 400 lines',
   ]);
 });

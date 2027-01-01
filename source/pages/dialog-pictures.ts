@@ -92,13 +92,12 @@ async function loadedAddress(route: Route): Promise<string> {
 }
 
 async function paintedWhiteLevel(picture: Locator): Promise<number> {
-  await picture.evaluate((element, name) => {
-    element.setAttribute(name, '');
-  }, MEASURED_ATTRIBUTE_NAME);
+  await picture.evaluate(
+    (element, name) => element.setAttribute(name, ''),
+    MEASURED_ATTRIBUTE_NAME,
+  );
   const image = await picture.screenshot({ animations: 'disabled', style: WHITE_PICTURE_STYLE });
-  await picture.evaluate((element, name) => {
-    element.removeAttribute(name);
-  }, MEASURED_ATTRIBUTE_NAME);
+  await picture.evaluate((element, name) => element.removeAttribute(name), MEASURED_ATTRIBUTE_NAME);
   const address = `${IMAGE_PREFIX}${image.toString('base64')}`;
   return picture.page().evaluate(brightestQuarterLevel, address);
 }

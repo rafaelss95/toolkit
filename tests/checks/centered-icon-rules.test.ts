@@ -67,9 +67,9 @@ test.each([
   '.opener svg { margin-top: 0; transform: rotate(180deg); }',
   '.lock { position: absolute; top: -0.25rem; }',
   '.opener { display: flex; .note { display: block; } }',
-])('a rule that keeps the icons in the center passes: %s', (style) => {
-  expect(problemsOf(style)).toStrictEqual([]);
-});
+])('a rule that keeps the icons in the center passes: %s', (style) =>
+  expect(problemsOf(style)).toStrictEqual([]),
+);
 
 test('a project that does not ask for centered icons keeps its own places', () => {
   const file = { filePath: 'source/page.css', text: '.opener { display: block; }' };

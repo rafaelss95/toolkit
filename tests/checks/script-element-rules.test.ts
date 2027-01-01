@@ -45,7 +45,7 @@ test('a data-part, a canvas, a comparison, markup, and code outside the page are
       "const isEmpty = list.innerHTML === '';",
     ]),
   ).toStrictEqual([]);
-  const lookup = ["document.querySelector('.menu');"];
-  expect(problemsOf('/shop/tests/menu.test.ts', lookup)).toStrictEqual([]);
-  expect(problemsOf('/shop/src/styles/menu.css', lookup)).toStrictEqual([]);
+  const lookupLines = ["document.querySelector('.menu');"];
+  expect(problemsOf('/shop/tests/menu.test.ts', lookupLines)).toStrictEqual([]);
+  expect(problemsOf('/shop/src/styles/menu.css', lookupLines)).toStrictEqual([]);
 });

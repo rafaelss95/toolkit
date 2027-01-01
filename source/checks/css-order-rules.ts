@@ -18,20 +18,22 @@ export function declarationRuns(root: Root): ReadonlyArray<ReadonlyArray<Declara
       openRuns.delete(parent);
       return;
     }
-    const run = openRuns.get(parent);
-    if (run != null) {
-      run.push(node);
+    const openDeclarations = openRuns.get(parent);
+    if (openDeclarations != null) {
+      openDeclarations.push(node);
       return;
     }
-    const newRun = [node];
-    openRuns.set(parent, newRun);
-    runs.push(newRun);
+    const newDeclarations = [node];
+    openRuns.set(parent, newDeclarations);
+    runs.push(newDeclarations);
   });
   return runs;
 }
 
 export function propertyOrderProblems(filePath: string, style: string): ReadonlyArray<string> {
-  return declarationRuns(parse(style)).every((run) => sortedDeclarations(run) === run)
+  return declarationRuns(parse(style)).every(
+    (declarations) => sortedDeclarations(declarations) === declarations,
+  )
     ? []
     : [`${filePath} properties are not in safe alphabetical order`];
 }
@@ -43,19 +45,19 @@ export function sortedDeclarations(
     .filter((declaration) => isCustomProperty(declaration))
     .toSorted(nameOrder);
   const sorted: Declaration[] = [];
-  let segment: Declaration[] = [];
+  let waiting: Declaration[] = [];
   for (const declaration of declarations) {
     const next = isCustomProperty(declaration) ? customProperties.shift() : declaration;
     if (next == null) {
       continue;
     }
-    if (segment.some(({ prop }) => propertiesConflict(prop, next.prop))) {
-      sorted.push(...segment.toSorted(nameOrder));
-      segment = [];
+    if (waiting.some(({ prop }) => propertiesConflict(prop, next.prop))) {
+      sorted.push(...waiting.toSorted(nameOrder));
+      waiting = [];
     }
-    segment.push(next);
+    waiting.push(next);
   }
-  sorted.push(...segment.toSorted(nameOrder));
+  sorted.push(...waiting.toSorted(nameOrder));
   return sorted.every((declaration, index) => declaration === declarations[index])
     ? declarations
     : sortedDeclarations(sorted);

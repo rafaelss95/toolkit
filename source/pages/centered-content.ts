@@ -62,8 +62,8 @@ function asideProblems(
     const end = pixelsOf(part, `padding-${side}`) + 1;
     return boxes.filter((box) => roomsOf(part, [box])[side] > end);
   });
-  const distances = [boxes, ...contents].flatMap((content) => {
-    const rooms = content.length === 0 ? null : roomsOf(part, content);
+  const distances = [boxes, ...contents].flatMap((sideBoxes) => {
+    const rooms = sideBoxes.length === 0 ? null : roomsOf(part, sideBoxes);
     return rooms == null ? [] : [rooms.left - rooms.right];
   });
   return Math.min(...distances) <= tolerance && Math.max(...distances) >= -tolerance

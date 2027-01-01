@@ -9,15 +9,14 @@ test('the shares of every machine together hold each item once', () => {
   expect(shares).toStrictEqual([['apple', 'grape'], ['banana', 'orange'], ['cherry']]);
 });
 
-test('a shard names the share that the machine takes', () => {
-  expect(machineShare('2/3')).toStrictEqual({ count: 3, index: 1 });
-});
+test('a shard names the share that the machine takes', () =>
+  expect(machineShare('2/3')).toStrictEqual({ count: 3, index: 1 }));
 
 test('one machine alone takes every item', () => {
   expect(machineShare('1/1')).toStrictEqual({ count: 1, index: 0 });
   expect(shareOf(fruits, { count: 1, index: 0 })).toStrictEqual(fruits);
 });
 
-test.each(['', '0/2', '1', '1/0', '2/1', 'one/2'])('"%s" is not a share', (shard) => {
-  expect(machineShare(shard)).toBeNull();
-});
+test.each(['', '0/2', '1', '1/0', '2/1', 'one/2'])('"%s" is not a share', (shard) =>
+  expect(machineShare(shard)).toBeNull(),
+);

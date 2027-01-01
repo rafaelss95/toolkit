@@ -11,13 +11,11 @@ const KEY_VERSION_INDEX = 12;
 const TRUNCATED_KEY_LENGTH = 40;
 const key = gitCryptKey(keyFile);
 
-test('opens a file that git-crypt encrypted', () => {
-  expect(String(decryptedFile(encrypted, key))).toBe(SECRET_TEXT);
-});
+test('opens a file that git-crypt encrypted', () =>
+  expect(String(decryptedFile(encrypted, key))).toBe(SECRET_TEXT));
 
-test('encrypts a file the way git-crypt does', () => {
-  expect(encryptedFile(Buffer.from(SECRET_TEXT), key).equals(encrypted)).toBe(true);
-});
+test('encrypts a file the way git-crypt does', () =>
+  expect(encryptedFile(Buffer.from(SECRET_TEXT), key).equals(encrypted)).toBe(true));
 
 test('tells an encrypted file from a plain one', () => {
   expect(isEncryptedFile(encrypted)).toBe(true);

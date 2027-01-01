@@ -21,11 +21,10 @@ test('every class a component styles starts with its name', () => {
   ]);
 });
 
-test('shared style sheets keep their own class names', () => {
+test('shared style sheets keep their own class names', () =>
   expect(componentClassProblems('src/styles/layout.css', '.section { gap: 1rem; }')).toStrictEqual(
     [],
-  );
-});
+  ));
 
 test('a class does not repeat a word', () => {
   expect(

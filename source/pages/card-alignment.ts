@@ -107,13 +107,13 @@ function groups(
   boxes: ReadonlyArray<CardBox>,
   isLinked: (one: CardBox, other: CardBox) => boolean,
 ): ReadonlyArray<ReadonlyArray<CardBox>> {
-  let result: ReadonlyArray<ReadonlyArray<CardBox>> = [];
+  let linkedGroups: ReadonlyArray<ReadonlyArray<CardBox>> = [];
   for (const box of boxes) {
-    const linked = result.filter((group) => group.some((member) => isLinked(member, box)));
-    const separate = result.filter((group) => !linked.includes(group));
-    result = [separate, [[linked.flat(), box].flat()]].flat();
+    const linked = linkedGroups.filter((group) => group.some((member) => isLinked(member, box)));
+    const separate = linkedGroups.filter((group) => !linked.includes(group));
+    linkedGroups = [separate, [[linked.flat(), box].flat()]].flat();
   }
-  return result;
+  return linkedGroups;
 }
 
 function isRightBelow(heading: CardBox, card: CardBox): boolean {

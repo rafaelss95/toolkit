@@ -119,11 +119,11 @@ test('a control that shows only after the page scrolls is tested there', async (
     `${LIFT_STYLE} main { height: 300vh; } .late { left: 20px; position: fixed; top: 100px; } .late[hidden] { display: none; }`,
     '<main><p>Grapes</p><button class="card late" hidden>Top</button></main>',
   );
-  await page.getByText('Top').evaluate((late) => {
+  await page.getByText('Top').evaluate((late) =>
     document.addEventListener('scroll', () => {
       late.toggleAttribute('hidden', scrollY === 0);
-    });
-  });
+    }),
+  );
   await expect(hoverStillnessProblems(page)).resolves.toStrictEqual([
     'button.card.late "Top" slides out from under a pointer on its edge (bottom) and flickers, keep that room with a pseudo-element while it is hovered',
   ]);
@@ -144,10 +144,12 @@ test('one part stands for its look, and a covered or hidden one is left out', as
 
 test('a long motion somewhere else does not hold the check', async () => {
   const page = await movingPage(LIFT_STYLE, '<main><p class="card">Grapes</p><b>Pears</b></main>');
-  await page.getByText('Pears').evaluate((pears, durationInMilliseconds) => {
-    document.addEventListener('mousemove', () => {
-      pears.animate([{ rotate: '9deg' }], durationInMilliseconds);
-    });
-  }, LONG_MOTION_IN_MILLISECONDS);
+  await page.getByText('Pears').evaluate(
+    (pears, durationInMilliseconds) =>
+      document.addEventListener('mousemove', () => {
+        pears.animate([{ rotate: '9deg' }], durationInMilliseconds);
+      }),
+    LONG_MOTION_IN_MILLISECONDS,
+  );
   await expect(hoverStillnessProblems(page)).resolves.toHaveLength(1);
 });

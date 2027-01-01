@@ -41,8 +41,8 @@ function keepCommittedLooks(): void {
 }
 
 for (let passNumber = 1; passNumber <= MAXIMUM_PASS_COUNT; passNumber += 1) {
-  const ranAgain = outputs.filter((output) => hasRunAgain(output));
-  if (ranAgain.length === 0) {
+  const repeatedOutputs = outputs.filter((output) => hasRunAgain(output));
+  if (repeatedOutputs.length === 0) {
     break;
   }
 }

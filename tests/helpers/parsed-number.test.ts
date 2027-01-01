@@ -19,9 +19,7 @@ test.each([
   ['.5', '0.5'],
   ['007', '7'],
   ['1.50', '1.5'],
-])('the text %j is the number %s', (text, number) => {
-  expect(String(numberFrom(text))).toBe(number);
-});
+])('the text %j is the number %s', (text, number) => expect(String(numberFrom(text))).toBe(number));
 
 test.each([
   '',

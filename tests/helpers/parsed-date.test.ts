@@ -66,6 +66,5 @@ test('the day of a moment depends on the time zone', () => {
   expect(calendarDateAt(moment, 'UTC')).toStrictEqual(dayAfterChristmas);
 });
 
-test('a moment that is no date has no day', () => {
-  expect(() => calendarDateAt(new Date(Number.NaN), 'UTC')).toThrow(RangeError);
-});
+test('a moment that is no date has no day', () =>
+  expect(() => calendarDateAt(new Date(Number.NaN), 'UTC')).toThrow(RangeError));

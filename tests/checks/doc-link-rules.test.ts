@@ -44,7 +44,7 @@ test('a link to a file, a folder, or a title that exists passes', () => {
   );
 });
 
-test('a link to a file or a title that is gone is reported with its line', () => {
+test('a link to a file or a title that is gone is reported with its line', () =>
   expect(
     problemsOf('# Soil\n\n[a](vines.md) and [`b`](harvest.md#vines)\n[c](#red)\n![d](vine.png)\n'),
   ).toStrictEqual([
@@ -52,8 +52,7 @@ test('a link to a file or a title that is gone is reported with its line', () =>
     'docs/soil.md:3 links to harvest.md#vines, and that file has no such title',
     'docs/soil.md:4 links to #red, and that file has no such title',
     'docs/soil.md:5 links to vine.png, and the repository has no such file',
-  ]);
-});
+  ]));
 
 test('every way to write a link is checked', () => {
   const links = [

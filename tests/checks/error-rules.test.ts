@@ -6,7 +6,7 @@ function problemsOf(filePath: string, lines: ReadonlyArray<string>): ReadonlyArr
   return errorProblems(parsedSource(filePath, lines.join('\n')));
 }
 
-test('a failure throws a subclass of Error, never Error itself', () => {
+test('a failure throws a subclass of Error, never Error itself', () =>
   expect(
     problemsOf('fruit.ts', [
       "throw new Error('The basket is empty.');",
@@ -14,10 +14,9 @@ test('a failure throws a subclass of Error, never Error itself', () => {
     ]),
   ).toStrictEqual([
     'fruit.ts:1 creates Error itself, throw a subclass of Error named for the failure',
-  ]);
-});
+  ]));
 
-test('a class named after an error extends Error, and a class that extends Error ends in Error', () => {
+test('a class named after an error extends Error, and a class that extends Error ends in Error', () =>
   expect(
     problemsOf('fruit.ts', [
       'class EmptyBasketError {}',
@@ -30,10 +29,9 @@ test('a class named after an error extends Error, and a class that extends Error
     'fruit.ts:1 names the class EmptyBasketError after an error, so it extends Error',
     'fruit.ts:2 names the class RottenFruitError after an error, so it extends Error',
     'fruit.ts:3 extends Error with EmptyBasket, end the name of the class with Error',
-  ]);
-});
+  ]));
 
-test('an error message starts with a capital letter and ends with a period', () => {
+test('an error message starts with a capital letter and ends with a period', () =>
   expect(
     problemsOf('fruit.ts', [
       'class EmptyBasketError extends Error {',
@@ -59,8 +57,7 @@ test('an error message starts with a capital letter and ends with a period', () 
     'fruit.ts:12 starts an error message without a capital letter, start it with one',
     'fruit.ts:14 starts an error message without a capital letter, start it with one',
     'fruit.ts:14 ends an error message without a period, end it with one',
-  ]);
-});
+  ]));
 
 test('a test expects a thrown error by its class', () => {
   expect(

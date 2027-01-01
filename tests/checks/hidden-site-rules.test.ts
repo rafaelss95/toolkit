@@ -14,9 +14,8 @@ function problemsOf(contents: Readonly<Record<string, string>>): ReadonlyArray<s
   );
 }
 
-test('a site that tells every search engine to stay away passes', () => {
-  expect(problemsOf(hiddenSite)).toStrictEqual([]);
-});
+test('a site that tells every search engine to stay away passes', () =>
+  expect(problemsOf(hiddenSite)).toStrictEqual([]));
 
 test.each([
   { 'index.html': '<meta name=robots content=noindex>' },
@@ -26,9 +25,9 @@ test.each([
   {
     _headers: '/assets/*\n  Cache-Control: max-age=60\n\n/*\n# Private\n  X-Robots-Tag: noindex\n',
   },
-])('another way to say the same passes: %o', (changed) => {
-  expect(problemsOf({ ...hiddenSite, ...changed })).toStrictEqual([]);
-});
+])('another way to say the same passes: %o', (changed) =>
+  expect(problemsOf({ ...hiddenSite, ...changed })).toStrictEqual([]),
+);
 
 test.each([
   { 'index.html': '<!-- <meta content="noindex" name="robots"> -->' },
@@ -37,9 +36,9 @@ test.each([
   { 'robots.txt': 'User-agent: *\nDisallow: /\nUser-agent: ExampleBot\nDisallow:\n' },
   { 'robots.txt': 'User-agent: ExampleBot\nDisallow: /\n' },
   { _headers: '/admin/*\n  X-Robots-Tag: noindex, nofollow\n' },
-])('a rule for a part of the site, or one that is not read, fails: %o', (changed) => {
-  expect(problemsOf({ ...hiddenSite, ...changed })).toHaveLength(1);
-});
+])('a rule for a part of the site, or one that is not read, fails: %o', (changed) =>
+  expect(problemsOf({ ...hiddenSite, ...changed })).toHaveLength(1),
+);
 
 test('each file that lets a search engine in fails', () => {
   expect(

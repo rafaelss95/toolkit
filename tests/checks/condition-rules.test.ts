@@ -6,7 +6,7 @@ function problemsOf(lines: ReadonlyArray<string>): ReadonlyArray<string> {
   return conditionProblems(parsedSource('fruit.ts', lines.join('\n')));
 }
 
-test('an expression joins at most four conditions', () => {
+test('an expression joins at most four conditions', () =>
   expect(
     problemsOf([
       'const isRipe = isRed && isSoft && (isSweet || isLarge) && !isOld;',
@@ -15,10 +15,9 @@ test('an expression joins at most four conditions', () => {
   ).toStrictEqual([
     'fruit.ts:1 joins 5 conditions in one expression, keep at most 4 by naming the parts or moving them into functions',
     'fruit.ts:2 joins 5 conditions in one expression, keep at most 4 by naming the parts or moving them into functions',
-  ]);
-});
+  ]));
 
-test('four conditions, named parts, and other operators pass', () => {
+test('four conditions, named parts, and other operators pass', () =>
   expect(
     problemsOf([
       'const isRipe = isRed && isSoft && (isSweet || isLarge);',
@@ -27,5 +26,4 @@ test('four conditions, named parts, and other operators pass', () => {
       'const total = one + two + three + four + five;',
       'const isChosen = pick(isRed && isSoft, isSweet && isLarge, isOld);',
     ]),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));

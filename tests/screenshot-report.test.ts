@@ -21,6 +21,5 @@ test('a new or removed section has no picture on the missing side', () => {
   expect(reportOf(ScreenshotStatus.REMOVED)).toContain('| Removed |');
 });
 
-test('a branch that keeps every look has no report', () => {
-  expect(screenshotReport({ ...refs, changes: [] })).toBeNull();
-});
+test('a branch that keeps every look has no report', () =>
+  expect(screenshotReport({ ...refs, changes: [] })).toBeNull());

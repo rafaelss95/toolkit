@@ -101,8 +101,8 @@ function isClassBasedSelector(selector: string): boolean {
     selectorParser()
       .astSync(selector)
       .nodes.every((complex) =>
-        selectorCompounds(complex).every((compound) =>
-          compound.every((node, index) => isClassBasedNode(node, index)),
+        selectorCompounds(complex).every((nodes) =>
+          nodes.every((node, index) => isClassBasedNode(node, index)),
         ),
       )
   );

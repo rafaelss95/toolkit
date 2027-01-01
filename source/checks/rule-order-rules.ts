@@ -65,8 +65,8 @@ function pseudoClassProblems(selector: string): ReadonlyArray<string> {
       if (node.type !== 'selector') {
         return;
       }
-      for (const compound of selectorCompounds(node)) {
-        const pseudoClasses = compound.flatMap((part) =>
+      for (const nodes of selectorCompounds(node)) {
+        const pseudoClasses = nodes.flatMap((part) =>
           part.type === 'pseudo' && !part.value.startsWith('::')
             ? [String(part).replaceAll(SPACE_PATTERN, '')]
             : [],

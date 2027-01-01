@@ -68,8 +68,8 @@ test('one move after the arrival and a part that moves by itself are left alone'
   const { high, low } = tops;
   const once = [places(0, high), places(0, high), places(0, low), places(0, low)];
   expect(pushedProblems([...once, places(0, low)])).toStrictEqual([]);
-  const restless = [high, low, high, low, high].map((top) => places(0, top));
-  expect(pushedProblems(restless)).toStrictEqual([]);
+  const restlessPlaces = [high, low, high, low, high].map((top) => places(0, top));
+  expect(pushedProblems(restlessPlaces)).toStrictEqual([]);
 });
 
 test('a fixed bar over the last text is found', async () => {

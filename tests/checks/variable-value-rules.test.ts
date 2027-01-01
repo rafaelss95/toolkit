@@ -50,9 +50,8 @@ test('the name of a custom property is read with var()', () => {
   ]);
 });
 
-test('a property or a function that takes a name gets it without var()', () => {
-  expect(nameDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]);
-});
+test('a property or a function that takes a name gets it without var()', () =>
+  expect(nameDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]));
 
 test('a zero beside a value with a unit has a unit too', () => {
   expect(problemsOf('bottom: calc(1rem + var(--room, 0))')).toStrictEqual([
@@ -72,9 +71,8 @@ test('a zero beside a value with a unit has a unit too', () => {
   ).toStrictEqual([sumProblem('(var(--room, var(--lift)) / 2)', 'top')]);
 });
 
-test('a zero that is multiplied, stands alone, or meets a number needs no unit', () => {
-  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]);
-});
+test('a zero that is multiplied, stands alone, or meets a number needs no unit', () =>
+  expect(validDeclarations.flatMap((declaration) => problemsOf(declaration))).toStrictEqual([]));
 
 test('a style reads its own custom property before the one of the project', () => {
   const style = '.card {\n  --lift: 1rem;\n  bottom: calc(1rem + var(--lift));\n}\n';

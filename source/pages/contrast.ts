@@ -39,16 +39,12 @@ export async function contrastProblem(page: Page, selector: string): Promise<str
 }
 
 async function paintedLetters(text: Locator, letterInk: string): Promise<string> {
-  await text.evaluate((element, name) => {
-    element.setAttribute(name, '');
-  }, MEASURED_ATTRIBUTE_NAME);
+  await text.evaluate((element, name) => element.setAttribute(name, ''), MEASURED_ATTRIBUTE_NAME);
   const image = await text.screenshot({
     animations: 'disabled',
     style: `[${MEASURED_ATTRIBUTE_NAME}] { color: ${letterInk} !important; transition: none !important; } [${OVERLAY_ATTRIBUTE_NAME}] { visibility: hidden !important; }`,
   });
-  await text.evaluate((element, name) => {
-    element.removeAttribute(name);
-  }, MEASURED_ATTRIBUTE_NAME);
+  await text.evaluate((element, name) => element.removeAttribute(name), MEASURED_ATTRIBUTE_NAME);
   return `data:image/png;base64,${image.toString('base64')}`;
 }
 

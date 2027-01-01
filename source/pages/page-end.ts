@@ -16,9 +16,9 @@ const frameLimits = { maximumFrameCount: 180, neededFrameCount: 6 } as const;
 export async function pageEndProblems(page: Page): Promise<ReadonlyArray<string>> {
   await passEveryScreen(page);
   const pushed = await pushProblems(page);
-  await page.locator(SCROLLER_SELECTOR).evaluate((scroller) => {
-    scroller.scrollTo({ behavior: 'instant', top: scroller.scrollHeight });
-  });
+  await page
+    .locator(SCROLLER_SELECTOR)
+    .evaluate((scroller) => scroller.scrollTo({ behavior: 'instant', top: scroller.scrollHeight }));
   await skipMotion(page);
   return [pushed, await coveredContentProblems(page)].flat();
 }

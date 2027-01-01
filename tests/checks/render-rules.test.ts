@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { renderProblems } from '#source/checks/render-rules';
 
-function component(markup: ReadonlyArray<string>): string {
-  return ['---', 'const count = 0;', '---', ...markup, ''].join('\n');
+function component(markupLines: ReadonlyArray<string>): string {
+  return ['---', 'const count = 0;', '---', ...markupLines, ''].join('\n');
 }
 
 test('a condition before markup is a boolean, a comparison, or a negation', () => {

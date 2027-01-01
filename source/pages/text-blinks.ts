@@ -29,15 +29,13 @@ export async function switchBlinks(page: Page, toggle: Locator): Promise<Readonl
     moments.push(await texts.evaluate(readLooks));
   }
   const chains = await texts.evaluate(readChains, hold);
-  await hold.evaluate(({ release }) => {
-    release();
-  });
+  await hold.evaluate(({ release }) => release());
   await skipMotion(page);
   moments.push(await texts.evaluate(readLooks));
   const channels = await colorChannels(page, moments.flat());
   return chains.flatMap(({ links, text }, index) => {
     const contrast = hiddenContrast(
-      moments.map((moment) => contrastOf(moment[index] ?? null, channels)),
+      moments.map((looks) => contrastOf(looks[index] ?? null, channels)),
     );
     return contrast == null ? [] : [{ cause: causeOf(links), contrast, text }];
   });
@@ -72,10 +70,13 @@ export function hiddenContrast(contrasts: ReadonlyArray<number | null>): number 
     : null;
 }
 
-function blend(top: ReadonlyArray<number>, surface: ReadonlyArray<number>): ReadonlyArray<number> {
-  const [red = 0, green = 0, blue = 0, alpha = 1] = top;
+function blend(
+  topChannels: ReadonlyArray<number>,
+  surfaceChannels: ReadonlyArray<number>,
+): ReadonlyArray<number> {
+  const [red = 0, green = 0, blue = 0, alpha = 1] = topChannels;
   return [red, green, blue].map(
-    (value, index) => value * alpha + (surface[index] ?? 0) * (1 - alpha),
+    (value, index) => value * alpha + (surfaceChannels[index] ?? 0) * (1 - alpha),
   );
 }
 
@@ -97,11 +98,14 @@ function contrastOf(look: TextLook | null, channels: ColorChannels): number | nu
   if (look == null) {
     return null;
   }
-  let surface: ReadonlyArray<number> = paperChannels;
+  let surfaceChannels: ReadonlyArray<number> = paperChannels;
   for (const color of look.layerColors.toReversed()) {
-    surface = blend(channels.get(color) ?? paperChannels, surface);
+    surfaceChannels = blend(channels.get(color) ?? paperChannels, surfaceChannels);
   }
-  return contrastRatio(blend(channels.get(look.color) ?? paperChannels, surface), surface);
+  return contrastRatio(
+    blend(channels.get(look.color) ?? paperChannels, surfaceChannels),
+    surfaceChannels,
+  );
 }
 
 function holdTransitions(properties: ReadonlyArray<string>): TransitionHold {

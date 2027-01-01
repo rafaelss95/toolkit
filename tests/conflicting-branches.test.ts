@@ -12,7 +12,7 @@ const conflicting = {
   mergeable: 'CONFLICTING',
 } as const;
 
-test('only an open branch of this repository that conflicts is updated', () => {
+test('only an open branch of this repository that conflicts is updated', () =>
   expect(
     conflictingBranches([
       conflicting,
@@ -20,8 +20,7 @@ test('only an open branch of this repository that conflicts is updated', () => {
       { ...conflicting, headRefName: 'fork', isCrossRepository: true },
       { ...conflicting, headRefName: 'clean', mergeable: 'MERGEABLE' },
     ]),
-  ).toStrictEqual(['fix/notice']);
-});
+  ).toStrictEqual(['fix/notice']));
 
 test('a branch may still be waiting for GitHub to compare it with main', () => {
   expect(isMergeabilityKnown([conflicting])).toBe(true);

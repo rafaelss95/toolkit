@@ -11,9 +11,8 @@ import { gitCryptKey } from '#source/git-crypt';
 import { keyFile, SECRET_TEXT, secretTree } from '#tests/secret-tree';
 import { writeTree } from '#tests/temporary-files';
 
-test('finds a secret file committed without encryption', () => {
-  expect(plainCommittedPaths(secretTree())).toStrictEqual(['secret/pears.txt']);
-});
+test('finds a secret file committed without encryption', () =>
+  expect(plainCommittedPaths(secretTree())).toStrictEqual(['secret/pears.txt']));
 
 test('opens the encrypted files of a checkout with the key', () => {
   const root = secretTree();

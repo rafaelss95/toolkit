@@ -58,7 +58,7 @@ export function selectorCompounds(selector: Selector): ReadonlyArray<ReadonlyArr
     }
     compounds.at(-1)?.push(node);
   }
-  return compounds.filter((compound) => compound.length > 0);
+  return compounds.filter((nodes) => nodes.length > 0);
 }
 
 export function startLineNumber(node: Node): number {

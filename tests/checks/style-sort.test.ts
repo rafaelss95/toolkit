@@ -50,9 +50,8 @@ test('rules are alphabetical, with the at-rules after them, also inside a rule',
   expect(sortedStyle(unsorted.join('\n'))).toBe(sorted.join('\n'));
 });
 
-test('a declaration without its last semicolon gets one before it moves', () => {
-  expect(sortedStyle('.vine { top: 0; color: red }')).toBe('.vine { color: red; top: 0; }');
-});
+test('a declaration without its last semicolon gets one before it moves', () =>
+  expect(sortedStyle('.vine { top: 0; color: red }')).toBe('.vine { color: red; top: 0; }'));
 
 test('an escaped quote in a selector does not start a string', () => {
   const text = `.vine\\' {\n  top: 0;\n  color: red;\n}\n\n.grape\\' {\n  top: 0;\n}\n`;

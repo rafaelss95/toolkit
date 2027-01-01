@@ -14,11 +14,11 @@ test.each([
   ["document.getElementsByName('card');", 'getElementsByName'],
   ["document.getElementsByClassName('card');", 'getElementsByClassName'],
   ["button?.closest('li');", 'closest'],
-])('a test does not look through the document: %s', (text, name) => {
+])('a test does not look through the document: %s', (text, name) =>
   expect(problemsOf(text)).toStrictEqual([
     `tests/card.test.ts:1 looks through the document with ${name}, find it by its role, text, or data-part`,
-  ]);
-});
+  ]),
+);
 
 test.each([
   "page.locator('.other');",
@@ -36,11 +36,11 @@ test.each([
   "controlsMatching('[data-part] > .toast');",
   'expect(html).toContain(\'<p class="card">\');',
   'html.match(/class="card"/gu);',
-])('a test does not look for a class or an id: %s', (text) => {
+])('a test does not look for a class or an id: %s', (text) =>
   expect(problemsOf(text)).toStrictEqual([
     'tests/card.test.ts:1 looks for an element by its class or id, find it by its role, text, or data-part',
-  ]);
-});
+  ]),
+);
 
 test.each([
   "page.getByRole('button', { name: 'Buy' });",
@@ -55,10 +55,9 @@ test.each([
   "checkStyle('.card { gap: 1rem; }');",
   'const page = { querySelector: (selector: string) => parts.get(selector) };',
   "rows[0]('grapes');",
-])('a test finds a part the way a person does, and reads its state: %s', (text) => {
-  expect(problemsOf(text)).toStrictEqual([]);
-});
+])('a test finds a part the way a person does, and reads its state: %s', (text) =>
+  expect(problemsOf(text)).toStrictEqual([]),
+);
 
-test('only a test is read', () => {
-  expect(problemsOf("document.querySelector('.card');", 'src/card.ts')).toStrictEqual([]);
-});
+test('only a test is read', () =>
+  expect(problemsOf("document.querySelector('.card');", 'src/card.ts')).toStrictEqual([]));

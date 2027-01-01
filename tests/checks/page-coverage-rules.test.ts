@@ -27,7 +27,7 @@ function settingsOf(paths: ReadonlyArray<string>): string {
   return JSON.stringify({ pages: paths.map((path) => ({ path })) });
 }
 
-test('every page has an address that the checks open', () => {
+test('every page has an address that the checks open', () =>
   expect(
     problemsOf({
       'src/pages/index.astro': PAGE,
@@ -40,10 +40,9 @@ test('every page has an address that the checks open', () => {
     'src/pages/index.astro is a page that no check opens, add its address / to pages in toolkit.config.json',
     'src/pages/labels/[slug].astro is a page that no check opens, add one address of /labels/[slug], with a real value in the brackets, to pages in toolkit.config.json',
     'src/pages/privacy.astro is a page that no check opens, add its address /privacy to pages in toolkit.config.json',
-  ]);
-});
+  ]));
 
-test('an address opens a page with any value in its brackets', () => {
+test('an address opens a page with any value in its brackets', () =>
   expect(
     problemsOf({
       'src/pages/[...path].astro': PAGE,
@@ -57,8 +56,7 @@ test('an address opens a page with any value in its brackets', () => {
         '/promoção',
       ]),
     }),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
 test('an address with a page of its own does not open the page with brackets beside it', () => {
   const files = { 'src/pages/labels/[slug].astro': PAGE, 'src/pages/labels/all.astro': PAGE };
@@ -82,7 +80,7 @@ test('an address opens only the most exact page that fits it', () => {
   expect(others).toStrictEqual([]);
 });
 
-test('a page in Markdown or plain HTML needs an address too', () => {
+test('a page in Markdown or plain HTML needs an address too', () =>
   expect(
     problemsOf({
       'src/pages/404.md': '# Lost\n',
@@ -94,10 +92,9 @@ test('a page in Markdown or plain HTML needs an address too', () => {
   ).toStrictEqual([
     'src/pages/care.mdx is a page that no check opens, add its address /care to pages in toolkit.config.json',
     'src/pages/terms.md is a page that no check opens, add its address /terms to pages in toolkit.config.json',
-  ]);
-});
+  ]));
 
-test('a redirect, an error page, a private file, and another file are no pages to open', () => {
+test('a redirect, an error page, a private file, and another file are no pages to open', () =>
   expect(
     problemsOf({
       'src/pages/404.astro': PAGE,
@@ -109,8 +106,7 @@ test('a redirect, an error page, a private file, and another file are no pages t
       'src/pages/robots.txt.ts': 'export const GET = robots;\n',
       'src/sections/Hero.astro': PAGE,
     }),
-  ).toStrictEqual([]);
-});
+  ).toStrictEqual([]));
 
 test('a page of the open secret file counts, and its address stays out of the problem', () => {
   const files = { ...secretSite, 'src/pages/club/[key].astro': PAGE };

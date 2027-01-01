@@ -39,8 +39,6 @@ test('what an install changes comes back on a machine that never ran it', () => 
 test('an install that fails leaves nothing to bring back', () => {
   const root = writeTree({ 'etc/grapes': 'green' });
   const folder = join(root, 'files');
-  expect(() => {
-    recordMachineFiles({ folder, root }, failedInstall);
-  }).toThrow(DownloadError);
+  expect(() => recordMachineFiles({ folder, root }, failedInstall)).toThrow(DownloadError);
   expect(existsSync(join(folder, 'files.tar'))).toBe(false);
 });

@@ -23,11 +23,11 @@ test.each([
   "import * as harvest from '#source/harvest'; export { harvest };",
   "import harvest from '#source/harvest'; export { harvest };",
   "import { pick } from '#source/harvest'; export default pick;",
-])('a file does not pass on what another file exports: %s', (text) => {
+])('a file does not pass on what another file exports: %s', (text) =>
   expect(problemsOf(text)).toStrictEqual([
     '/shop/source/contract/grapes.ts:1 exports what another file owns, import it from that file where it is used',
-  ]);
-});
+  ]),
+);
 
 test.each([
   "import { pick } from '#source/harvest'; export const grapes = pick();",
@@ -35,9 +35,7 @@ test.each([
   'export function pick(): void {}',
   'export {};',
   'const grapes = 1; export default grapes;',
-])('a file exports what it owns: %s', (text) => {
-  expect(problemsOf(text)).toStrictEqual([]);
-});
+])('a file exports what it owns: %s', (text) => expect(problemsOf(text)).toStrictEqual([]));
 
 test('a file or a folder that the project names is the entry to others', () => {
   const text = "export { pick } from '#source/harvest';";

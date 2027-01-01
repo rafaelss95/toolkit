@@ -18,11 +18,11 @@ test.each([
     `const card = \`<p id="\${name}" style="left: \${left}px; color: gold">Grapes</p>\`;`,
     'color: gold',
   ],
-])('markup written as text has no fixed style: %s', (text, declaration) => {
+])('markup written as text has no fixed style: %s', (text, declaration) =>
   expect(problemsOf(text)).toStrictEqual([
     `source/card.ts:1 writes the fixed style ${declaration} in markup, move it to a class`,
-  ]);
-});
+  ]),
+);
 
 test.each([
   `const card = \`<p style="left: \${left}px; --gap: \${gap}px">Grapes</p>\`;`,
@@ -31,9 +31,9 @@ test.each([
   `const card = '<p title="a style=color:gold">Grapes</p>';`,
   `const card = \`<p style="background: url('data:image/svg+xml;utf8,\${svg}')">Grapes</p>\`;`,
   'const query = \'style="color: gold"\';',
-])('a value worked out while the page runs stays in the markup: %s', (text) => {
-  expect(problemsOf(text)).toStrictEqual([]);
-});
+])('a value worked out while the page runs stays in the markup: %s', (text) =>
+  expect(problemsOf(text)).toStrictEqual([]),
+);
 
 test('a test can write any markup', () => {
   const text = 'const card = \'<p style="color: gold">Grapes</p>\';';
