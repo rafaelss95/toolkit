@@ -102,7 +102,7 @@ function featureSamples(text: string): ReadonlyArray<ReadonlyMap<string, string>
     values.add(value);
     valuesByName.set(name, values);
   }
-  let combinations: Map<string, string>[] = [new Map<string, string>()];
+  let combinations: ReadonlyArray<Map<string, string>> = [new Map<string, string>()];
   for (const [name, values] of valuesByName) {
     combinations = combinations.flatMap((features) =>
       Array.from(values, (value) => new Map(features).set(name, value)),

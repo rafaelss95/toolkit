@@ -50,7 +50,6 @@ import { keyNumberProblems } from '#source/checks/key-number-rules';
 import { labelProblems } from '#source/checks/label-rules';
 import { languageProblems } from '#source/checks/language-rules';
 import { lineEndingProblems } from '#source/checks/line-ending-rules';
-import { listParameterProblems } from '#source/checks/list-parameter-rules';
 import { markupProblems } from '#source/checks/markup-rules';
 import { motionQueryProblems } from '#source/checks/motion-rules';
 import { nativeControlProblems } from '#source/checks/native-control-rules';
@@ -84,6 +83,7 @@ import { testLookupProblems } from '#source/checks/test-lookup-rules';
 import { textStyleProblems } from '#source/checks/text-style-rules';
 import { themeProblems } from '#source/checks/theme-rules';
 import { tokenNameProblems } from '#source/checks/token-name-rules';
+import { typePropertyProblems } from '#source/checks/type-property-rules';
 import { typescriptProblems } from '#source/checks/typescript-rules';
 import { valueProblems } from '#source/checks/value-rules';
 import { vocabularyProblems } from '#source/checks/vocabulary-rules';
@@ -203,7 +203,7 @@ function scriptProblems(
     enumMapProblems(source),
     errorProblems(source),
     functionStyleProblems(source),
-    listParameterProblems(source),
+    typePropertyProblems(source),
     motionQueryProblems(source),
     pluralProblems(source),
     polarityScriptProblems(source),

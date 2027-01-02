@@ -42,6 +42,7 @@ test('a literal list uses as const instead of a readonly annotation', () => {
     "const kinds: ReadonlyArray<string> = ['tower'] as const;",
     'const empty: ReadonlyArray<string> = [];',
     "const collected: string[] = ['stone'];",
+    "let latest: ReadonlyArray<string> = ['stone'];",
     "const tags = ['badge', 'stone'] as const;",
     '',
   ].join('\n');
