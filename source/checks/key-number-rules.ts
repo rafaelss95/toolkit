@@ -52,10 +52,13 @@ function constantProblems(
   outsideUses: ReadonlyArray<KeyedUse>,
 ): ReadonlyArray<string> {
   const constants = numericConstants(source);
-  const uses = [scriptUses(source, constants), outsideUses].flat();
+  const usesByName = Map.groupBy(
+    [scriptUses(source, constants), outsideUses].flat(),
+    ({ name }) => name,
+  );
   const problems: string[] = [];
   for (const { declarationName, value } of constants) {
-    const [use, ...otherUses] = uses.filter(({ name }) => name === declarationName.text);
+    const [use, ...otherUses] = usesByName.get(declarationName.text) ?? [];
     if (use?.key == null || otherUses.length > 0) {
       continue;
     }
