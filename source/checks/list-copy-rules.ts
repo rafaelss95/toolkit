@@ -2,7 +2,7 @@ import typescript from 'typescript';
 import type { MethodCall } from '#source/checks/loop-scope';
 import type { ProjectScripts } from '#source/checks/project-program';
 import { constantValue, isMethodCall, loopProblems } from '#source/checks/loop-scope';
-import { descendants, withoutWrapper } from '#source/checks/syntax-tree';
+import { withoutWrapper } from '#source/checks/syntax-tree';
 
 export function listCopyProblems(project: ProjectScripts): ReadonlyArray<string> {
   return loopProblems(project, (checker, call) => {
@@ -23,8 +23,19 @@ function copiesEntry(
   return elements.some(
     (element) =>
       typescript.isSpreadElement(element) &&
-      descendants(constantValue(checker, element.expression)).some((node) => readsEntry(node, map)),
+      readsEntry(knownList(checker, element.expression), map),
   );
+}
+
+function knownList(
+  checker: typescript.TypeChecker,
+  expression: typescript.Expression,
+): typescript.Expression {
+  const value = constantValue(checker, expression);
+  return typescript.isBinaryExpression(value) &&
+    value.operatorToken.kind === typescript.SyntaxKind.QuestionQuestionToken
+    ? knownList(checker, value.left)
+    : value;
 }
 
 function readsEntry(node: typescript.Node, map: string): boolean {

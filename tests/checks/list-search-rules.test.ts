@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { listSearchProblems } from '#source/checks/list-search-rules';
 import { typedTreeProblems } from '#tests/typed-tree';
 
+const BASKETS_PATH = './baskets';
 const PROBLEM_PATTERN = /^\w+\.ts:\d+ goes through (?<list>.+) again on each turn of a loop, /u;
 const declarations = [
   "enum Color { GREEN = 'green', RED = 'red' }",
@@ -103,6 +104,54 @@ test('a test may search a list in a loop', () =>
         ]
           .flat()
           .join('\n'),
+      },
+      listSearchProblems,
+    ),
+  ).toStrictEqual([]));
+
+test('a key of an outer loop is searched again on each of its turns', () =>
+  expect(
+    searches([
+      'for (const name of names) { for (const row of rows) { if (row > 1) { grapes.find(({ id }) => id === name); } } }',
+    ]),
+  ).toStrictEqual(['grapes: build a Map by that key before the loop']));
+
+test('a list in a field of a class and a list of a generic type are searched too', () =>
+  expect(
+    searches([
+      'class Shop {',
+      '  readonly #grapes: ReadonlyArray<Grape> = [];',
+      '  pick(): void { names.map((name) => this.#grapes.find(({ id }) => id === name)); }',
+      '}',
+      'function pick<T extends ReadonlyArray<Grape>>(box: T): void { names.map((name) => box.find(({ id }) => id === name)); }',
+    ]),
+  ).toStrictEqual([
+    'this.#grapes: build a Map by that key before the loop',
+    'box: build a Map by that key before the loop',
+  ]));
+
+test('a list that the loop empties or replaces is left alone', () =>
+  expect(
+    searches([
+      'const picked: Grape[] = [];',
+      'for (const name of names) { picked.find(({ id }) => id === name); picked.length = 0; }',
+      'const shop: { grapes: ReadonlyArray<Grape> } = { grapes };',
+      'for (const name of names) { shop.grapes.find(({ id }) => id === name); shop.grapes = []; }',
+    ]),
+  ).toStrictEqual([]));
+
+test('a written out list is left alone under another name or from another file', () =>
+  expect(
+    typedTreeProblems(
+      {
+        'baskets.ts': "export const baskets = [{ id: 'red' }, { id: 'white' }];",
+        'fruit.ts': [
+          `import { baskets } from '${BASKETS_PATH}';`,
+          'declare const names: ReadonlyArray<string>;',
+          'const others = baskets;',
+          'names.map((name) => baskets.find(({ id }) => id === name));',
+          'names.map((name) => others.find(({ id }) => id === name));',
+        ].join('\n'),
       },
       listSearchProblems,
     ),

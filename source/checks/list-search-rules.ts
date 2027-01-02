@@ -3,6 +3,7 @@ import type { ProjectScripts } from '#source/checks/project-program';
 import type { FunctionValue } from '#source/checks/syntax-tree';
 import {
   constantValue,
+  declarationOf,
   isList,
   isMethodCall,
   loopProblems,
@@ -96,18 +97,27 @@ function isBounded(checker: typescript.TypeChecker, value: typescript.Expression
 
 function isChangedIn(list: typescript.Expression, loop: typescript.Node): boolean {
   const name = list.getText();
-  return descendants(loop).some(
-    (node) =>
-      isMethodCall(node) &&
-      listChanges.has(node.expression.name.text) &&
-      node.expression.expression.getText() === name,
-  );
+  const writtenNames = new Set([name, `${name}.length`]);
+  return descendants(loop).some((node) => {
+    if (isMethodCall(node)) {
+      const { expression, name: method } = node.expression;
+      return listChanges.has(method.text) && expression.getText() === name;
+    }
+    return (
+      typescript.isBinaryExpression(node) &&
+      node.operatorToken.kind === typescript.SyntaxKind.EqualsToken &&
+      writtenNames.has(node.left.getText())
+    );
+  });
 }
 
-function isReplaceable(checker: typescript.TypeChecker, start: typescript.Identifier): boolean {
-  const declaration = checker.getSymbolAtLocation(start)?.valueDeclaration;
+function isFixed(checker: typescript.TypeChecker, start: typescript.Expression): boolean {
+  if (!typescript.isIdentifier(start)) {
+    return start.kind === typescript.SyntaxKind.ThisKeyword;
+  }
+  const declaration = declarationOf(checker, start);
   return (
-    declaration != null && typescript.isVariableDeclaration(declaration) && !isConst(declaration)
+    declaration == null || !typescript.isVariableDeclaration(declaration) || isConst(declaration)
   );
 }
 
@@ -116,11 +126,9 @@ function isSteady(
   list: typescript.Expression,
   loop: typescript.Node,
 ): boolean {
-  const start = startOf(list);
   const isOutside =
     isList(checker, checker.getTypeAtLocation(list)) && !readsFrom(checker, list, loop);
-  const isSame =
-    typescript.isIdentifier(start) && !isReplaceable(checker, start) && !isChangedIn(list, loop);
+  const isSame = isFixed(checker, startOf(list)) && !isChangedIn(list, loop);
   return isOutside && isSame && !isWrittenOut(constantValue(checker, list));
 }
 

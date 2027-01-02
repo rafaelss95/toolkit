@@ -33,6 +33,7 @@ test('a copy outside a loop, or of another list, is left alone', () =>
       "groups.set(1, [...(groups.get(1) ?? []), 'red']);",
       'const others = new Map<number, ReadonlyArray<string>>();',
       'for (const name of names) { groups.set(name.length, [...(others.get(name.length) ?? []), name]); }',
+      'for (const name of names) { groups.set(name.length, [...names.filter((other) => groups.get(other.length) == null), name]); }',
       'for (const name of names) { groups.set(name.length, [name]); }',
       'for (const name of names) { groups.set(name.length, names); }',
     ]),

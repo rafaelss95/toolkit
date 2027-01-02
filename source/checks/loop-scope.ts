@@ -30,34 +30,28 @@ export function constantValue(
   expression: typescript.Expression,
 ): typescript.Expression {
   const written = withoutWrapper(expression);
-  const declaration = typescript.isIdentifier(written)
-    ? checker.getSymbolAtLocation(written)?.valueDeclaration
-    : null;
+  const declaration = typescript.isIdentifier(written) ? declarationOf(checker, written) : null;
   return declaration != null &&
     typescript.isVariableDeclaration(declaration) &&
     isConst(declaration) &&
     declaration.initializer != null
-    ? withoutWrapper(declaration.initializer)
+    ? constantValue(checker, declaration.initializer)
     : written;
 }
 
-export function isList(checker: typescript.TypeChecker, type: typescript.Type): boolean {
-  const members = presentTypes(type);
-  return members.length > 0 && members.every((member) => checker.isArrayType(member));
+export function declarationOf(
+  checker: typescript.TypeChecker,
+  name: typescript.Identifier,
+): typescript.Declaration | null {
+  const symbol = checker.getSymbolAtLocation(name);
+  const isImported = symbol != null && (symbol.flags & typescript.SymbolFlags.Alias) !== 0;
+  const original = isImported ? checker.getAliasedSymbol(symbol) : symbol;
+  return original?.valueDeclaration ?? null;
 }
 
-function loopAround(node: typescript.Node): typescript.Node | null {
-  const { parent } = node;
-  if (typescript.isSourceFile(parent)) {
-    return null;
-  }
-  if (typescript.isIterationStatement(parent, false) && parent.statement === node) {
-    return parent;
-  }
-  if (typescript.isFunctionLike(node)) {
-    return isWalk(node) ? node : null;
-  }
-  return loopAround(parent);
+export function isList(checker: typescript.TypeChecker, type: typescript.Type): boolean {
+  const members = presentTypes(checker.getBaseConstraintOfType(type) ?? type);
+  return members.length > 0 && members.every((member) => checker.isArrayType(member));
 }
 
 export function loopProblems(
@@ -71,14 +65,29 @@ export function loopProblems(
   const problems: string[] = [];
   for (const { filePath, source } of scripts) {
     for (const node of isTestFile(filePath) ? [] : descendants(source)) {
-      const loop = isMethodCall(node) ? loopAround(node) : null;
-      const problem = loop != null && isMethodCall(node) ? problemOf(checker, node, loop) : null;
+      const [problem = null] = isMethodCall(node)
+        ? loopsAround(node).flatMap((loop) => problemOf(checker, node, loop) ?? [])
+        : [];
       if (problem != null) {
         problems.push(`${filePath}:${String(lineNumberOf(node))} ${problem}`);
       }
     }
   }
   return problems;
+}
+
+function loopsAround(node: typescript.Node): ReadonlyArray<typescript.Node> {
+  const { parent } = node;
+  if (typescript.isSourceFile(parent)) {
+    return [];
+  }
+  if (typescript.isIterationStatement(parent, false) && parent.statement === node) {
+    return [parent, ...loopsAround(parent)];
+  }
+  if (typescript.isFunctionLike(node)) {
+    return isWalk(node) ? [node, ...loopsAround(parent)] : [];
+  }
+  return loopsAround(parent);
 }
 
 export function presentTypes(type: typescript.Type): ReadonlyArray<typescript.Type> {
