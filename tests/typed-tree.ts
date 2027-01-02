@@ -10,7 +10,7 @@ export function typedTreeProblems(
 ): ReadonlyArray<string> {
   const root = writeTree({
     'tsconfig.json': JSON.stringify({
-      compilerOptions: { lib: ['es2022'], strict: true, types: [] },
+      compilerOptions: { lib: ['es2022'], paths: { '#*': ['./*'] }, strict: true, types: [] },
       include: ['*.ts'],
     }),
     ...files,

@@ -26,7 +26,7 @@ export function readSourceTexts(root: string): ReadonlyArray<SourceText> {
   return listFiles(root).map((filePath) => ({ filePath, text: readFileSync(filePath, 'utf8') }));
 }
 
-function gitFilePaths(root: string): string[] | null {
+function gitFilePaths(root: string): ReadonlyArray<string> | null {
   try {
     const output = execFileSync(
       'git',
@@ -47,7 +47,10 @@ function gitFilePaths(root: string): string[] | null {
   }
 }
 
-function collectFilePaths(directory: string, skippedNames: ReadonlySet<string>): string[] {
+function collectFilePaths(
+  directory: string,
+  skippedNames: ReadonlySet<string>,
+): ReadonlyArray<string> {
   const filePaths: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const entryPath = join(directory, entry.name);

@@ -1,7 +1,13 @@
 import typescript from 'typescript';
 import { nameWords } from '#source/checks/name-words';
 import { isSorted } from '#source/checks/sorted-texts';
-import { descendants, isExit, lineNumberOf, withoutWrapper } from '#source/checks/syntax-tree';
+import {
+  descendants,
+  isConst,
+  isExit,
+  lineNumberOf,
+  withoutWrapper,
+} from '#source/checks/syntax-tree';
 
 const abbreviatedLimitWords = new Set<string>(['max', 'min']);
 const MINIMUM_SPREAD_COUNT = 2;
@@ -36,6 +42,9 @@ export function conventionProblems(source: typescript.SourceFile): ReadonlyArray
 
 function annotatedListProblems(node: typescript.VariableDeclaration): ReadonlyArray<string> {
   if (node.type == null || node.initializer == null || !isReadonlyArrayType(node.type)) {
+    return [];
+  }
+  if (!isConst(node)) {
     return [];
   }
   const initializer = withoutWrapper(node.initializer);
