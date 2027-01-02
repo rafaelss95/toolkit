@@ -55,6 +55,17 @@ export function isChangeable(type: typescript.Type): boolean {
   );
 }
 
+export function namedProperties(
+  checker: typescript.TypeChecker,
+  type: typescript.Type | undefined,
+  name: typescript.Node,
+): ReadonlyArray<typescript.Symbol> {
+  const key = checker.getSymbolAtLocation(name)?.name ?? name.getText();
+  return (type == null ? [] : presentTypes(type)).flatMap(
+    (member) => member.getProperty(key) ?? [],
+  );
+}
+
 export function readonlyText(node: CollectionNode): string {
   if (typescript.isArrayTypeNode(node)) {
     const { elementType } = node;
@@ -72,6 +83,15 @@ export function settledType(
     wrapperNames.has(member.getSymbol()?.name ?? ''),
   );
   return isPromise ? (checker.getAwaitedType(type) ?? type) : type;
+}
+
+export function valueParameters(
+  parameters: ReadonlyArray<typescript.Node>,
+): ReadonlyArray<typescript.ParameterDeclaration> {
+  return parameters.filter(
+    (parameter): parameter is typescript.ParameterDeclaration =>
+      typescript.isParameter(parameter) && parameter.name.getText() !== 'this',
+  );
 }
 
 function aliasOf(

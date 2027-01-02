@@ -1,7 +1,13 @@
 import typescript from 'typescript';
 import type { CollectionNode } from '#source/checks/collection-types';
 import { isFallback, isPassing, sourcesOf, symbolSources } from '#source/checks/collection-sources';
-import { collectionNodesOf, isChangeable, settledType } from '#source/checks/collection-types';
+import {
+  collectionNodesOf,
+  isChangeable,
+  namedProperties,
+  settledType,
+  valueParameters,
+} from '#source/checks/collection-types';
 
 const UNKNOWN_RECEIVER = null;
 const changeNames = new Set<string>([
@@ -129,25 +135,23 @@ function receivingParameter(
   call: CallOrNew,
 ): typescript.ParameterDeclaration | null {
   const position = call.arguments?.indexOf(value) ?? -1;
-  const parameter = checker.getResolvedSignature(call)?.declaration?.parameters[position];
-  const isSingle =
-    parameter != null && typescript.isParameter(parameter) && parameter.dotDotDotToken == null;
-  return position !== -1 && isSingle ? parameter : null;
+  const declaration = checker.getResolvedSignature(call)?.declaration;
+  const parameter = valueParameters(declaration?.parameters ?? [])[position];
+  return parameter?.dotDotDotToken == null ? (parameter ?? null) : null;
 }
 
-function receivingProperty(
+function receivingProperties(
   checker: typescript.TypeChecker,
   parent: typescript.Node,
-): typescript.Symbol | null {
+): ReadonlyArray<typescript.Symbol> {
   if (typescript.isPropertyAssignment(parent) || typescript.isShorthandPropertyAssignment(parent)) {
-    const type = checker.getContextualType(parent.parent);
-    return type?.getProperty(parent.name.getText()) ?? null;
+    return namedProperties(checker, checker.getContextualType(parent.parent), parent.name);
   }
   if (typescript.isJsxExpression(parent) && typescript.isJsxAttribute(parent.parent)) {
-    const type = checker.getContextualType(parent.parent.parent);
-    return type?.getProperty(parent.parent.name.getText()) ?? null;
+    const { name, parent: attributes } = parent.parent;
+    return namedProperties(checker, checker.getContextualType(attributes), name);
   }
-  return null;
+  return [];
 }
 
 function writtenReceivers(
@@ -162,8 +166,9 @@ function writtenReceivers(
     const owner = typescript.findAncestor(parent, typescript.isFunctionLike);
     return collectionNodesOf(checker, owner?.type);
   }
-  const property = receivingProperty(checker, parent);
-  return property == null ? [] : symbolSources(checker, property);
+  return receivingProperties(checker, parent).flatMap((property) =>
+    symbolSources(checker, property),
+  );
 }
 
 type CallOrNew = typescript.CallExpression | typescript.NewExpression;

@@ -2,7 +2,13 @@ import typescript from 'typescript';
 import type { CollectionNode } from '#source/checks/collection-types';
 import type { Receiver } from '#source/checks/collection-uses';
 import { expectedSignatures, sourcesOf, symbolSources } from '#source/checks/collection-sources';
-import { collectionNodesOf, isChangeable, settledType } from '#source/checks/collection-types';
+import {
+  collectionNodesOf,
+  isChangeable,
+  namedProperties,
+  settledType,
+  valueParameters,
+} from '#source/checks/collection-types';
 import { namedReceivers, receiversOf, wholeValue } from '#source/checks/collection-uses';
 import { presentTypes } from '#source/checks/loop-scope';
 import { isFunctionValue } from '#source/checks/syntax-tree';
@@ -17,7 +23,7 @@ export function passesOf(
   if (typescript.isClassElement(node) || typescript.isFunctionDeclaration(node)) {
     return [overloadPasses(checker, node), memberPasses(checker, node)].flat();
   }
-  if (isFunctionValue(node)) {
+  if (isFunctionValue(node) || typescript.isClassExpression(node)) {
     return functionPasses(checker, node);
   }
   if (!isReading(node)) {
@@ -100,7 +106,7 @@ function memberPasses(
   const given = checker.getTypeAtLocation(member);
   const bases = (parent.heritageClauses ?? []).flatMap(({ types }) => types);
   return bases.flatMap((base) => {
-    const property = checker.getTypeAtLocation(base).getProperty(name.getText());
+    const [property] = namedProperties(checker, checker.getTypeAtLocation(base), name);
     if (property == null) {
       return [];
     }
@@ -146,15 +152,6 @@ function pairs(
   receivers: ReadonlyArray<Receiver>,
 ): ReadonlyArray<CollectionPass> {
   return givers.flatMap((giver) => receivers.map((receiver) => ({ giver, receiver })));
-}
-
-function parameterCollections(
-  checker: typescript.TypeChecker,
-  parameter: typescript.Node | undefined,
-): ReadonlyArray<CollectionNode> {
-  return parameter != null && typescript.isParameter(parameter)
-    ? collectionNodesOf(checker, parameter.type)
-    : [];
 }
 
 function shapePasses(
@@ -217,17 +214,24 @@ function signaturePasses(
       ),
     ),
     shapePasses(checker, given.getReturnType(), () => expected.getReturnType()),
-    parameterPasses(checker, givenDeclaration.parameters, expectedDeclaration?.parameters ?? []),
+    parameterPasses(
+      checker,
+      valueParameters(givenDeclaration.parameters),
+      valueParameters(expectedDeclaration?.parameters ?? []),
+    ),
   ].flat();
 }
 
 function parameterPasses(
   checker: typescript.TypeChecker,
-  given: ReadonlyArray<typescript.Node>,
-  expected: ReadonlyArray<typescript.Node>,
+  given: ReadonlyArray<typescript.ParameterDeclaration>,
+  expected: ReadonlyArray<typescript.ParameterDeclaration>,
 ): ReadonlyArray<CollectionPass> {
   return given.flatMap((parameter, index) =>
-    pairs(parameterCollections(checker, expected[index]), parameterCollections(checker, parameter)),
+    pairs(
+      collectionNodesOf(checker, expected[index]?.type),
+      collectionNodesOf(checker, parameter.type),
+    ),
   );
 }
 

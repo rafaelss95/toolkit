@@ -139,6 +139,32 @@ test('a change inside a method, a default, a constructor, or an overload counts'
     ]),
   ).toStrictEqual([]));
 
+test('a change counts behind a quoted name, a nullable type, a this, and a class expression', () =>
+  expect(
+    steadyTypesOf([
+      'type Filler = { fill(names: string[]): void; jars: string[]; pour(names: string[]): void };',
+      'export const filler: Filler | null = {',
+      "  'fill'(names) { names.push('red'); },",
+      '  jars: [],',
+      "  ['pour'](names) { names.push('red'); },",
+      '};',
+      "export function grow({ jars }: Filler): void { jars.push('red'); }",
+      'export function pack(names: string[]): Filler | null {',
+      "  return { fill: () => {}, 'jars': names, pour: () => {} };",
+      '}',
+      'type Visit = (this: object, names?: string[]) => void;',
+      'export const visit: Visit = function (this: object, names = []) {',
+      "  names.push('red');",
+      '};',
+      "function add(this: object, names: string[]): void { names.push('red'); }",
+      'export function hand(names: string[]): void { add.call({}, names); }',
+      'type Maker = new (names: string[]) => object;',
+      'export const maker: Maker = class {',
+      "  constructor(names: string[]) { names.push('red'); }",
+      '};',
+    ]),
+  ).toStrictEqual([]));
+
 test('a change is found through a computed key and a generic call', () =>
   expect(
     steadyTypesOf([

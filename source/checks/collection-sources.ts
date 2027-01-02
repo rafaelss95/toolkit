@@ -1,6 +1,12 @@
 import typescript from 'typescript';
 import type { CollectionNode } from '#source/checks/collection-types';
-import { collectionNodesOf, isChangeable, settledType } from '#source/checks/collection-types';
+import {
+  collectionNodesOf,
+  isChangeable,
+  namedProperties,
+  settledType,
+  valueParameters,
+} from '#source/checks/collection-types';
 import { presentTypes } from '#source/checks/loop-scope';
 import { isFunctionValue, isLogical } from '#source/checks/syntax-tree';
 
@@ -111,7 +117,7 @@ function parameterSources(
   parameter: typescript.ParameterDeclaration,
 ): ReadonlyArray<CollectionNode> {
   const { initializer, parent } = parameter;
-  const index = parent.parameters.indexOf(parameter);
+  const index = valueParameters(parent.parameters).indexOf(parameter);
   const expected = expectedSignatures(checker, parent).flatMap((signature) => {
     const symbol = signature.getParameters()[index];
     return symbol == null || symbol.valueDeclaration === parameter
@@ -125,24 +131,25 @@ export function expectedSignatures(
   checker: typescript.TypeChecker,
   node: typescript.Node,
 ): ReadonlyArray<typescript.Signature> {
-  const expected = expectedFunction(checker, node);
-  return expected == null
-    ? []
-    : presentTypes(expected).flatMap((type) => type.getCallSignatures().slice(0, 1));
+  return expectedFunctions(checker, node).flatMap((expected) =>
+    presentTypes(expected).flatMap((type) => type.getCallSignatures().slice(0, 1)),
+  );
 }
 
-function expectedFunction(
+function expectedFunctions(
   checker: typescript.TypeChecker,
   node: typescript.Node,
-): typescript.Type | null {
+): ReadonlyArray<typescript.Type> {
   if (isFunctionValue(node)) {
-    return checker.getContextualType(node) ?? null;
+    return [checker.getContextualType(node) ?? []].flat();
   }
   if (!typescript.isMethodDeclaration(node) || !typescript.isObjectLiteralExpression(node.parent)) {
-    return null;
+    return [];
   }
-  const property = checker.getContextualType(node.parent)?.getProperty(node.name.getText());
-  return property == null ? null : checker.getTypeOfSymbol(property);
+  const owner = checker.getContextualType(node.parent);
+  return namedProperties(checker, owner, node.name).map((property) =>
+    checker.getTypeOfSymbol(property),
+  );
 }
 
 export function isFallback(node: typescript.Node): node is typescript.BinaryExpression {
