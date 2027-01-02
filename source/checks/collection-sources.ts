@@ -1,7 +1,8 @@
 import typescript from 'typescript';
 import type { CollectionNode } from '#source/checks/collection-types';
-import { collectionNodesOf } from '#source/checks/collection-types';
-import { isLogical } from '#source/checks/syntax-tree';
+import { collectionNodesOf, isChangeable, settledType } from '#source/checks/collection-types';
+import { presentTypes } from '#source/checks/loop-scope';
+import { isFunctionValue, isLogical } from '#source/checks/syntax-tree';
 
 export function sourcesOf(
   checker: typescript.TypeChecker,
@@ -15,11 +16,13 @@ export function sourcesOf(
     return sides.flatMap((side) => sourcesOf(checker, side));
   }
   if (typescript.isCallExpression(expression)) {
-    const signature = checker.getResolvedSignature(expression);
-    return collectionNodesOf(checker, signature?.declaration?.type);
+    return callSources(checker, expression);
   }
   if (typescript.isElementAccessExpression(expression)) {
-    return keyedSources(checker, expression);
+    const owner = checker.getTypeAtLocation(expression.expression);
+    return keyedProperties(checker, owner, expression.argumentExpression).flatMap((property) =>
+      symbolSources(checker, property),
+    );
   }
   const symbol = symbolOf(checker, expression);
   return symbol == null ? [] : symbolSources(checker, symbol);
@@ -30,6 +33,17 @@ function sidesOf(expression: typescript.Expression): ReadonlyArray<typescript.Ex
     return [expression.whenTrue, expression.whenFalse];
   }
   return isFallback(expression) ? [expression.left, expression.right] : [];
+}
+
+function callSources(
+  checker: typescript.TypeChecker,
+  call: typescript.CallExpression,
+): ReadonlyArray<CollectionNode> {
+  const signature = checker.getResolvedSignature(call);
+  const sources = collectionNodesOf(checker, signature?.declaration?.type);
+  return sources.length === 0 && isChangeable(settledType(checker, checker.getTypeAtLocation(call)))
+    ? call.arguments.flatMap((argument) => sourcesOf(checker, argument))
+    : sources;
 }
 
 export function symbolSources(
@@ -47,6 +61,9 @@ function declarationSources(
   checker: typescript.TypeChecker,
   declaration: typescript.Declaration,
 ): ReadonlyArray<CollectionNode> {
+  if (typescript.isParameter(declaration) && declaration.type == null) {
+    return parameterSources(checker, declaration);
+  }
   if (isValued(declaration)) {
     return declaration.type == null && declaration.initializer != null
       ? sourcesOf(checker, declaration.initializer)
@@ -58,44 +75,74 @@ function declarationSources(
   if (typescript.isPropertyAssignment(declaration)) {
     return sourcesOf(checker, declaration.initializer);
   }
-  const symbol = linkedSymbol(checker, declaration);
-  return symbol == null ? [] : symbolSources(checker, symbol);
+  return linkedSymbols(checker, declaration).flatMap((symbol) => symbolSources(checker, symbol));
 }
 
-function linkedSymbol(
+function linkedSymbols(
   checker: typescript.TypeChecker,
   declaration: typescript.Declaration,
-): typescript.Symbol | null {
+): ReadonlyArray<typescript.Symbol> {
   if (typescript.isBindingElement(declaration)) {
-    return boundProperty(checker, declaration);
+    return boundProperties(checker, declaration);
   }
-  if (typescript.isShorthandPropertyAssignment(declaration)) {
-    return checker.getShorthandAssignmentValueSymbol(declaration) ?? null;
-  }
-  return typescript.isParameter(declaration) ? expectedParameter(checker, declaration) : null;
+  return typescript.isShorthandPropertyAssignment(declaration)
+    ? [checker.getShorthandAssignmentValueSymbol(declaration) ?? []].flat()
+    : [];
 }
 
-function boundProperty(
+function boundProperties(
   checker: typescript.TypeChecker,
   { name, parent, propertyName }: typescript.BindingElement,
-): typescript.Symbol | null {
+): ReadonlyArray<typescript.Symbol> {
   const key = propertyName ?? name;
-  return typescript.isObjectBindingPattern(parent) && typescript.isIdentifier(key)
-    ? (checker.getTypeAtLocation(parent).getProperty(key.text) ?? null)
-    : null;
+  if (!typescript.isObjectBindingPattern(parent)) {
+    return [];
+  }
+  const owner = checker.getTypeAtLocation(parent);
+  if (typescript.isComputedPropertyName(key)) {
+    return keyedProperties(checker, owner, key.expression);
+  }
+  const isNamed = typescript.isIdentifier(key) || typescript.isStringLiteral(key);
+  return isNamed ? [owner.getProperty(key.text) ?? []].flat() : [];
 }
 
-function expectedParameter(
+function parameterSources(
   checker: typescript.TypeChecker,
   parameter: typescript.ParameterDeclaration,
-): typescript.Symbol | null {
-  const { parent } = parameter;
-  if (!typescript.isArrowFunction(parent) && !typescript.isFunctionExpression(parent)) {
+): ReadonlyArray<CollectionNode> {
+  const { initializer, parent } = parameter;
+  const index = parent.parameters.indexOf(parameter);
+  const expected = expectedSignatures(checker, parent).flatMap((signature) => {
+    const symbol = signature.getParameters()[index];
+    return symbol == null || symbol.valueDeclaration === parameter
+      ? []
+      : symbolSources(checker, symbol);
+  });
+  return initializer == null ? expected : [expected, sourcesOf(checker, initializer)].flat();
+}
+
+export function expectedSignatures(
+  checker: typescript.TypeChecker,
+  node: typescript.Node,
+): ReadonlyArray<typescript.Signature> {
+  const expected = expectedFunction(checker, node);
+  return expected == null
+    ? []
+    : presentTypes(expected).flatMap((type) => type.getCallSignatures().slice(0, 1));
+}
+
+function expectedFunction(
+  checker: typescript.TypeChecker,
+  node: typescript.Node,
+): typescript.Type | null {
+  if (isFunctionValue(node)) {
+    return checker.getContextualType(node) ?? null;
+  }
+  if (!typescript.isMethodDeclaration(node) || !typescript.isObjectLiteralExpression(node.parent)) {
     return null;
   }
-  const signature = checker.getContextualType(parent)?.getCallSignatures().at(0);
-  const symbol = signature?.getParameters().at(parent.parameters.indexOf(parameter));
-  return symbol?.valueDeclaration === parameter ? null : (symbol ?? null);
+  const property = checker.getContextualType(node.parent)?.getProperty(node.name.getText());
+  return property == null ? null : checker.getTypeOfSymbol(property);
 }
 
 export function isFallback(node: typescript.Node): node is typescript.BinaryExpression {
@@ -117,21 +164,21 @@ export function isPassing(node: typescript.Node): node is PassingExpression {
 
 function isValued(node: typescript.Declaration): node is ValuedDeclaration {
   return (
+    typescript.isParameter(node) ||
     typescript.isPropertyDeclaration(node) ||
-    typescript.isVariableDeclaration(node) ||
-    (typescript.isParameter(node) && (node.type ?? node.initializer) != null)
+    typescript.isVariableDeclaration(node)
   );
 }
 
-function keyedSources(
+function keyedProperties(
   checker: typescript.TypeChecker,
-  { argumentExpression, expression }: typescript.ElementAccessExpression,
-): ReadonlyArray<CollectionNode> {
-  const owner = checker.getTypeAtLocation(expression);
-  const key = checker.getTypeAtLocation(argumentExpression);
+  owner: typescript.Type,
+  keyExpression: typescript.Expression,
+): ReadonlyArray<typescript.Symbol> {
+  const key = checker.getTypeAtLocation(keyExpression);
   return (key.isUnion() ? key.types : [key]).flatMap((member) => {
     const property = member.isStringLiteral() ? owner.getProperty(member.value) : undefined;
-    return property == null ? [] : symbolSources(checker, property);
+    return property ?? [];
   });
 }
 

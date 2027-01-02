@@ -1,20 +1,21 @@
 import typescript from 'typescript';
 import type { CollectionNode } from '#source/checks/collection-types';
 import type { Receiver } from '#source/checks/collection-uses';
-import { sourcesOf, symbolSources } from '#source/checks/collection-sources';
+import { expectedSignatures, sourcesOf, symbolSources } from '#source/checks/collection-sources';
 import { collectionNodesOf, isChangeable, settledType } from '#source/checks/collection-types';
 import { namedReceivers, receiversOf, wholeValue } from '#source/checks/collection-uses';
 import { presentTypes } from '#source/checks/loop-scope';
 import { isFunctionValue } from '#source/checks/syntax-tree';
 
+const CONSTRUCTOR_NAME = typescript.InternalSymbolName.Constructor;
 const heldCollectionsByType = new WeakMap<typescript.Type, ReadonlyArray<HeldCollection>>();
 
 export function passesOf(
   checker: typescript.TypeChecker,
   node: typescript.Node,
 ): ReadonlyArray<CollectionPass> {
-  if (typescript.isClassElement(node)) {
-    return memberPasses(checker, node);
+  if (typescript.isClassElement(node) || typescript.isFunctionDeclaration(node)) {
+    return [overloadPasses(checker, node), memberPasses(checker, node)].flat();
   }
   if (isFunctionValue(node)) {
     return functionPasses(checker, node);
@@ -42,13 +43,18 @@ function functionPasses(
   checker: typescript.TypeChecker,
   node: typescript.Expression,
 ): ReadonlyArray<CollectionPass> {
-  const given = isCalled(node) ? null : checker.getTypeAtLocation(node).getCallSignatures().at(0);
-  if (given == null) {
+  if (isCalled(node)) {
     return [];
   }
-  const expected = expectedType(checker, node);
-  return (expected == null ? [] : presentTypes(expected)).flatMap((type) =>
-    signaturePasses(checker, given, type.getCallSignatures().at(0)),
+  const type = checker.getTypeAtLocation(node);
+  const given = type.getCallSignatures().at(0);
+  const built = type.getConstructSignatures().at(0);
+  const expected = given == null && built == null ? null : expectedType(checker, node);
+  return (expected == null ? [] : presentTypes(expected)).flatMap((target) =>
+    [
+      signaturePasses(checker, given, target.getCallSignatures().at(0)),
+      signaturePasses(checker, built, target.getConstructSignatures().at(0)),
+    ].flat(),
   );
 }
 
@@ -79,9 +85,15 @@ function isValueName(node: typescript.Identifier): boolean {
 
 function memberPasses(
   checker: typescript.TypeChecker,
-  member: typescript.ClassElement,
+  member: typescript.ClassElement | typescript.FunctionDeclaration,
 ): ReadonlyArray<CollectionPass> {
   const { name, parent } = member;
+  if (typescript.isMethodDeclaration(member) && typescript.isObjectLiteralExpression(parent)) {
+    const given = checker.getSignatureFromDeclaration(member);
+    return expectedSignatures(checker, member).flatMap((expected) =>
+      signaturePasses(checker, given, expected),
+    );
+  }
   if (name == null || !typescript.isClassLike(parent)) {
     return [];
   }
@@ -100,6 +112,33 @@ function memberPasses(
     const type = typescript.isPropertyDeclaration(member) ? member.type : undefined;
     return pairs(collectionNodesOf(checker, type), symbolReceivers(checker, property));
   });
+}
+
+function overloadPasses(
+  checker: typescript.TypeChecker,
+  node: typescript.Node,
+): ReadonlyArray<CollectionPass> {
+  if (!isImplementation(node)) {
+    return [];
+  }
+  const given = checker.getSignatureFromDeclaration(node);
+  const symbol = typescript.isConstructorDeclaration(node)
+    ? checker.getTypeAtLocation(node.parent).symbol.members?.get(CONSTRUCTOR_NAME)
+    : checker.getSymbolAtLocation(node.name ?? node);
+  return (symbol?.declarations ?? []).flatMap((declaration) =>
+    typescript.isFunctionLike(declaration)
+      ? signaturePasses(checker, given, checker.getSignatureFromDeclaration(declaration))
+      : [],
+  );
+}
+
+function isImplementation(node: typescript.Node): node is Implementation {
+  return (
+    (typescript.isConstructorDeclaration(node) ||
+      typescript.isFunctionDeclaration(node) ||
+      typescript.isMethodDeclaration(node)) &&
+    node.body != null
+  );
 }
 
 function pairs(
@@ -160,15 +199,16 @@ function heldCollections(
 
 function signaturePasses(
   checker: typescript.TypeChecker,
-  given: typescript.Signature,
+  given: typescript.Signature | undefined,
   expected: typescript.Signature | undefined,
 ): ReadonlyArray<CollectionPass> {
-  const givenDeclaration = given.getDeclaration();
-  const expectedDeclaration = expected?.getDeclaration();
-  if (expected == null || givenDeclaration === expectedDeclaration) {
+  const givenDeclaration = given?.declaration;
+  const expectedDeclaration = expected?.declaration;
+  const isSame = givenDeclaration === expectedDeclaration;
+  if (given == null || expected == null || givenDeclaration == null || isSame) {
     return [];
   }
-  const results = [
+  return [
     pairs(
       collectionNodesOf(checker, givenDeclaration.type),
       namedReceivers(
@@ -177,13 +217,18 @@ function signaturePasses(
       ),
     ),
     shapePasses(checker, given.getReturnType(), () => expected.getReturnType()),
-  ];
-  const parameters = expectedDeclaration?.parameters ?? [];
-  for (const [index, parameter] of givenDeclaration.parameters.entries()) {
-    const givers = parameterCollections(checker, parameters[index]);
-    results.push(pairs(givers, parameterCollections(checker, parameter)));
-  }
-  return results.flat();
+    parameterPasses(checker, givenDeclaration.parameters, expectedDeclaration?.parameters ?? []),
+  ].flat();
+}
+
+function parameterPasses(
+  checker: typescript.TypeChecker,
+  given: ReadonlyArray<typescript.Node>,
+  expected: ReadonlyArray<typescript.Node>,
+): ReadonlyArray<CollectionPass> {
+  return given.flatMap((parameter, index) =>
+    pairs(parameterCollections(checker, expected[index]), parameterCollections(checker, parameter)),
+  );
 }
 
 function symbolReceivers(
@@ -195,3 +240,7 @@ function symbolReceivers(
 
 export type CollectionPass = { giver: CollectionNode; receiver: Receiver };
 type HeldCollection = { givers: ReadonlyArray<CollectionNode>; property: typescript.Symbol };
+type Implementation =
+  | typescript.ConstructorDeclaration
+  | typescript.FunctionDeclaration
+  | typescript.MethodDeclaration;

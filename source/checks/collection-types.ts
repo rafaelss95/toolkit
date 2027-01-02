@@ -12,6 +12,7 @@ const wrapperNames = new Set<string>(['Awaitable', 'Promise', 'PromiseLike']);
 export function collectionNodesOf(
   checker: typescript.TypeChecker,
   node: typescript.Node | undefined,
+  outerAliases: ReadonlyArray<typescript.Node> = [],
 ): ReadonlyArray<CollectionNode> {
   if (node == null) {
     return [];
@@ -20,25 +21,30 @@ export function collectionNodesOf(
     return [node];
   }
   if (typescript.isParenthesizedTypeNode(node)) {
-    return collectionNodesOf(checker, node.type);
+    return collectionNodesOf(checker, node.type, outerAliases);
   }
   if (typescript.isUnionTypeNode(node)) {
     return node.types.some((member) => READ_PATTERN.test(member.getText()))
       ? []
-      : node.types.flatMap((member) => collectionNodesOf(checker, member));
+      : node.types.flatMap((member) => collectionNodesOf(checker, member, outerAliases));
   }
-  return typescript.isTypeReferenceNode(node) ? namedCollections(checker, node) : [];
+  return typescript.isTypeReferenceNode(node) ? namedCollections(checker, node, outerAliases) : [];
 }
 
 function namedCollections(
   checker: typescript.TypeChecker,
   node: typescript.TypeReferenceNode,
+  outerAliases: ReadonlyArray<typescript.Node>,
 ): ReadonlyArray<CollectionNode> {
   if (wrapperNames.has(node.typeName.getText())) {
-    return (node.typeArguments ?? []).flatMap((member) => collectionNodesOf(checker, member));
+    return (node.typeArguments ?? []).flatMap((member) =>
+      collectionNodesOf(checker, member, outerAliases),
+    );
   }
   const alias = aliasOf(checker, node.typeName);
-  return collectionNodesOf(checker, alias?.type);
+  return alias == null || outerAliases.includes(alias)
+    ? []
+    : collectionNodesOf(checker, alias.type, [...outerAliases, alias]);
 }
 
 export function isChangeable(type: typescript.Type): boolean {

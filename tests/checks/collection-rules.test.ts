@@ -107,6 +107,57 @@ test('a collection handed to a place that changes it stays as it is', () =>
     ]),
   ).toStrictEqual([]));
 
+test('a type that holds itself does not stop the check', () =>
+  expect(
+    steadyTypesOf([
+      'type Tree = string | Tree[];',
+      'type Later = string | Promise<Later> | number[];',
+      'type Shelf = { later: Later; tree: Tree };',
+    ]),
+  ).toStrictEqual(['fruit.ts:2 ReadonlyArray<number>', 'fruit.ts:1 ReadonlyArray<Tree>']));
+
+test('a change inside a method, a default, a constructor, or an overload counts', () =>
+  expect(
+    steadyTypesOf([
+      'type Filler = { fill: (names: string[]) => void; pour(names: string[]): void };',
+      'export const filler: Filler = {',
+      "  fill(names) { names.push('red'); },",
+      "  pour(names: string[]) { names.push('red'); },",
+      '};',
+      'type Visit = (names?: string[]) => void;',
+      "export const visit: Visit = (names = []) => { names.push('red'); };",
+      'type Maker = new (names: string[]) => object;',
+      'class Basket {',
+      '  constructor(names: string[]);',
+      '  constructor(names: string[], size?: number);',
+      "  constructor(names: string[]) { names.push('red'); }",
+      '}',
+      'export const maker: Maker = Basket;',
+      'export function add(names: string[]): void;',
+      'export function add(names: string[], count: number): void;',
+      "export function add(names: string[]): void { names.push('red'); }",
+    ]),
+  ).toStrictEqual([]));
+
+test('a change is found through a computed key and a generic call', () =>
+  expect(
+    steadyTypesOf([
+      'type Shelf = { jars: string[]; lids: string[] };',
+      'export function fill(shelf: Shelf): void {',
+      "  const { ['jars']: jars, 'lids': lids } = shelf;",
+      "  jars.push('red');",
+      "  lids.push('red');",
+      '}',
+      'function same<T>(value: T): T { return value; }',
+      'export async function grow(names: string[], others: string[]): Promise<void> {',
+      '  const later = await Promise.resolve(names);',
+      "  later.push('red');",
+      '  const kept = same(others);',
+      "  kept.push('red');",
+      '}',
+    ]),
+  ).toStrictEqual([]));
+
 test('a collection that only goes around is read only in every place', () =>
   expect(
     steadyTypesOf([
