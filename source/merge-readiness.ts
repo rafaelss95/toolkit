@@ -79,8 +79,9 @@ export function workflowStates(
   workflowNames: ReadonlyArray<string>,
   runs: ReadonlyArray<CheckContext>,
 ): ReadonlyArray<WorkflowState> {
+  const runsByName = Map.groupBy(runs, ({ name }) => name);
   return workflowNames.map((workflowName) => {
-    const workflowRuns = runs.filter(({ name }) => name === workflowName);
+    const workflowRuns = runsByName.get(workflowName) ?? [];
     return {
       state: workflowRuns.length === 0 ? CheckState.RUNNING : checkState(workflowRuns),
       workflowName,
